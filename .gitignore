@@ -35,3 +35,9 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Python
+__pycache__/
+
+# Git LFS writes its hooks here when a tool disables hooks through /dev/null
+/dev/

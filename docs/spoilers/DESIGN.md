@@ -58,25 +58,49 @@ One shaft, crossed from a small enclosed start to a far platform visible from th
 
 ## Renderer decision
 
-**Status: not decided. Nothing has been measured yet.**
+**Decision (2026-12-22): A, Forward + MSAA.** B does not hold 90 fps in VR. A headset test still has to confirm A.
 
-- **A)** Forward + MSAA, instanced meshes, LOD/HLOD, fog, few dynamic lights.
-- **B)** Deferred + Nanite + Lumen on flat, reduced settings in VR.
+- **A)** Forward + 4x MSAA, instanced meshes, LODs, fog, few dynamic lights.
+- **B)** Deferred + Nanite + Lumen + virtual shadow maps + TSR on flat, reduced settings in VR.
 
 **Rule:** choose A unless B holds 90 fps in VR (11.1 ms) without visual errors in either eye.
 
-**Known before measuring** (UE 5.9.0 source and local logs):
+### Results
 
-- Forward shading disables Nanite (`RenderUtils.cpp:1622`) and Lumen (`RenderUtils.cpp:2810`), so A and B exclude each other. Each switch needs a restart and a shader recompile.
-- Nanite can draw both eyes in one pass (`r.Nanite.MultipleSceneViewsInOnePass`).
-- Lumen uses one shared view origin for both eyes (`LumenSceneRendering.cpp:3285`).
-- SteamVR recommends 2480×2480 per eye at 90 Hz for the Steam Frame.
+`L_Shaft`, 8 fixed views, RTX 4080 SUPER, i9-10940X, editor binaries with `-game`. Times in ms.
 
-**Method:** same map, same camera positions and same resolution for both options. Record average and 99th-percentile frame, GPU, game-thread and render-thread times.
-
-| Config | Mode | Resolution | Avg ms | p99 ms | GPU ms | Visual errors |
+| Option | Resolution | Avg frame | Avg GPU | Slowest view, avg | Worst p99 | Views with p99 over 11.1 |
 |---|---|---|---|---|---|---|
-| A | Flat | | | | | |
-| A | VR | | | | | |
-| B | Flat | | | | | |
-| B | VR | | | | | |
+| A flat | 3840x2160 | 5.9 | 5.6 | 6.9 | 9.2 | 0 of 8 |
+| B flat | 3840x2160 | 14.3 | 13.8 | 15.3 | 21.3 | 8 of 8 |
+| **A stereo** | 2 x 2480x2480 | **8.5** | **8.1** | **10.2** | **12.7** | **5 of 8** |
+| B stereo, full quality | 2 x 2480x2480 | 21.4 | 21.0 | 23.2 | 27.9 | 8 of 8 |
+| B stereo, GI, reflections and shadows at level 1 | 2 x 2480x2480 | 15.7 | 15.3 | 17.5 | 23.9 | 8 of 8 |
+| B stereo, same and 70% resolution | 2 x 1736x1736 | 10.4 | 9.9 | 11.0 | 16.6 | 8 of 8 |
+
+Game thread: 1.4 to 1.8 ms everywhere. The GPU is the limit.
+
+**How to read this**
+
+- Stereo was measured with `-emulatestereo`, without a headset. SteamVR's compositor and the video stream to the Steam Frame cost extra and are not included.
+- Wallpaper Engine and other desktop programs used about 12% of the GPU during all runs.
+- A uses `InstanceLODDistanceScale` 3. At 1 it averages 7.6 ms but loses railings and wall detail close to the camera. At 6 it averages 9.0 ms.
+- Movable sun shadows are not what makes A expensive: without them it also averages 8.5 ms.
+
+### Visual errors in stereo
+
+| Option | Error | What to do |
+|---|---|---|
+| A | Movable sun: shadows are missing at the outer edge of the right eye. UE renders them for the left eye's view only (`ShadowSetup.cpp`). | No movable sun with shadows. Bake it or leave it out. |
+| A | Fog does not cover empty background, which stays black. | Fixed: `Backdrop` sphere in `L_Shaft`. |
+| B | Indirect light is missing at the outer edge of the right eye. | `r.Lumen.StereoOptimizations 0`, about 0.7 ms. Used in all B stereo rows. |
+
+### Consequences for content
+
+- No Nanite and no Lumen (`RenderUtils.cpp:1622` and `:2810`). Repeated geometry goes through `AStratumInstancedMesh`, with LODs on every detailed mesh.
+- Indirect light has to be baked or faked. How is still open.
+- **Open: A is not stable at 90 fps yet.** The two views across the whole shaft are the slowest. Profile them first, then try HLOD for distant walls and fewer triangles in the middle LODs.
+
+### Repeat the measurement
+
+Close the editor, then `Tools\run_benchmark.ps1 -Option A -View Stereo` (or `B`, `Flat`). About 90 seconds per run, results in `Saved/Benchmarks`. The scene comes from `Tools/Editor/build_kit.py` and `build_shaft.py`.

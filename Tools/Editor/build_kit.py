@@ -1,0 +1,281 @@
+"""Builds the greybox materials and meshes in /Game/Stratum/Greybox. Units are cm. Safe to run again."""
+import random
+
+import unreal
+
+FOLDER = '/Game/Stratum/Greybox'
+lib = unreal.EditorAssetLibrary
+mel = unreal.MaterialEditingLibrary
+prims = unreal.GeometryScript_Primitives
+CENTER = unreal.GeometryScriptPrimitiveOriginMode.CENTER
+OPTIONS = unreal.GeometryScriptPrimitiveOptions()
+
+
+# --- Materials ---------------------------------------------------------------
+
+def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None, unlit=False):
+    path = f'{FOLDER}/{name}'
+    if lib.does_asset_exist(path):
+        mat = lib.load_asset(path)
+        mel.delete_all_material_expressions(mat)
+    else:
+        mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property('used_with_instanced_static_meshes', True)
+    mat.set_editor_property('used_with_nanite', True)
+
+    if unlit:
+        mat.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+        mat.set_editor_property('two_sided', True)
+
+    def node(cls, x, y, **props):
+        n = mel.create_material_expression(mat, cls, x, y)
+        for key, value in props.items():
+            n.set_editor_property(key, value)
+        return n
+
+    base = node(unreal.MaterialExpressionConstant3Vector, -600, 0, constant=unreal.LinearColor(*color, 1))
+    # Every instance gets its own shade, so repetition reads as built structure.
+    shade = node(unreal.MaterialExpressionLinearInterpolate, -400, 150, const_a=0.6, const_b=1.0)
+    mel.connect_material_expressions(node(unreal.MaterialExpressionPerInstanceRandom, -600, 200), '', shade, 'Alpha')
+    mul = node(unreal.MaterialExpressionMultiply, -200, 0)
+    mel.connect_material_expressions(base, '', mul, 'A')
+    mel.connect_material_expressions(shade, '', mul, 'B')
+    mel.connect_material_property(mul, '', unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(node(unreal.MaterialExpressionConstant, -200, 300, r=roughness), '', unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(node(unreal.MaterialExpressionConstant, -200, 400, r=metallic), '', unreal.MaterialProperty.MP_METALLIC)
+
+    if emissive:
+        glow = node(unreal.MaterialExpressionConstant3Vector, -400, 500, constant=unreal.LinearColor(*emissive, 1))
+        mel.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    if highlight:
+        # Driven by AStratumControl through custom primitive data 0.
+        amount = node(unreal.MaterialExpressionScalarParameter, -600, 650, parameter_name='Highlight', default_value=0.0,
+                      use_custom_primitive_data=True, primitive_data_index=0)
+        level = node(unreal.MaterialExpressionLinearInterpolate, -400, 650, const_a=0.15, const_b=4.0)
+        mel.connect_material_expressions(amount, '', level, 'Alpha')
+        glow = node(unreal.MaterialExpressionMultiply, -200, 600)
+        mel.connect_material_expressions(node(unreal.MaterialExpressionConstant3Vector, -400, 520, constant=unreal.LinearColor(*highlight, 1)), '', glow, 'A')
+        mel.connect_material_expressions(level, '', glow, 'B')
+        mel.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+
+    mel.recompile_material(mat)
+    lib.save_loaded_asset(mat)
+    return mat
+
+
+# --- Meshes ------------------------------------------------------------------
+
+class Shape:
+    """Collects boxes and cylinders, given by their center."""
+
+    def __init__(self):
+        self.mesh = unreal.new_object(unreal.DynamicMesh)
+
+    def box(self, x, y, z, sx, sy, sz, pitch=0.0, yaw=0.0, roll=0.0):
+        t = unreal.Transform(location=[x, y, z], rotation=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw))
+        prims.append_box(self.mesh, OPTIONS, t, sx, sy, sz, 0, 0, 0, CENTER)
+        return self
+
+    def tube(self, x, y, z, radius, length, sides=16, pitch=0.0, yaw=0.0, roll=0.0):
+        t = unreal.Transform(location=[x, y, z], rotation=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw))
+        prims.append_cylinder(self.mesh, OPTIONS, t, radius, length, sides, 0, True, CENTER)
+        return self
+
+
+def static_mesh(name, shape, mat, collision=None, lods=True):
+    path = f'{FOLDER}/{name}'
+    if lib.does_asset_exist(path):
+        mesh = lib.load_asset(path)
+        unreal.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(
+            shape.mesh, mesh, unreal.GeometryScriptCopyMeshToAssetOptions(), unreal.GeometryScriptMeshWriteLOD())
+    else:
+        options = unreal.GeometryScriptCreateNewStaticMeshAssetOptions()
+        options.set_editor_property('enable_nanite', False)
+        result = unreal.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(shape.mesh, path, options)
+        mesh = result[0] if isinstance(result, tuple) else result
+    mesh.set_material(0, mat)
+
+    collision_options = unreal.GeometryScriptCollisionFromMeshOptions()
+    collision_options.set_editor_property('method', unreal.GeometryScriptCollisionGenerationMethod.CONVEX_HULLS)
+    if collision:
+        unreal.GeometryScript_Collision.set_static_mesh_collision_from_mesh(collision.mesh, mesh, collision_options)
+
+    if lods:
+        levels = [(1.0, 1.0), (0.4, 0.35), (0.12, 0.12), (0.03, 0.04)]  # triangles, screen size
+        reduction = unreal.StaticMeshReductionOptions(
+            auto_compute_lod_screen_size=False,
+            reduction_settings=[unreal.StaticMeshReductionSettings(percent_triangles=t, screen_size=s) for t, s in levels])
+        unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_lods(mesh, reduction)
+    lib.save_loaded_asset(mesh)
+    return mesh
+
+
+def wall_panel(seed):
+    """10 x 10 m, faces +X, origin at the bottom center."""
+    r = random.Random(seed)
+    s = Shape().box(-50, 0, 500, 100, 1000, 1000)
+    for y in (-480, -160, 160, 480):
+        s.box(15, y, 500, 30, 40, 1000)
+    for z in (20, 340, 660, 980):
+        s.box(10, 0, z, 20, 1000, 36)
+    for _ in range(110):
+        w, h, d = r.choice([20, 40, 60, 120, 200]), r.choice([15, 30, 60, 110]), r.uniform(4, 45)
+        s.box(d / 2, r.uniform(-500 + w / 2, 500 - w / 2), r.uniform(h / 2, 1000 - h / 2), d, w, h)
+    for _ in range(9):
+        s.tube(r.uniform(18, 45), r.uniform(-450, 450), 500, r.choice([5, 9, 14]), 1000, 14)
+    for _ in range(4):
+        s.tube(r.uniform(20, 50), 0, r.uniform(60, 940), r.choice([6, 12]), 1000, 14, roll=90)
+    return s
+
+
+def mega_block(seed):
+    """50 x 50 m, 20 m deep, faces +X, origin at the bottom center of the back."""
+    r = random.Random(seed)
+    s = Shape().box(900, 0, 2500, 1800, 5000, 5000)
+    for _ in range(160):
+        w, h, d = r.uniform(150, 1200), r.uniform(80, 900), r.uniform(20, 200)
+        s.box(1800 + d / 2, r.uniform(-2500 + w / 2, 2500 - w / 2), r.uniform(h / 2, 5000 - h / 2), d, w, h)
+    for _ in range(60):
+        side = r.choice([-1, 1])
+        w, h = r.uniform(100, 700), r.uniform(80, 900)
+        s.box(r.uniform(w / 2, 1800 - w / 2), side * 2530, r.uniform(h / 2, 5000 - h / 2), w, 60, h)
+    return s
+
+
+def tower_segment(seed):
+    """200 x 200 x 100 m, origin at the bottom center."""
+    r = random.Random(seed)
+    s = Shape().box(0, 0, 5000, 17000, 17000, 10000)
+    for z in range(500, 10000, 1000):
+        s.box(0, 0, z, 18000, 18000, 180)
+    for yaw in (0, 90, 180, 270):
+        c, n = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}[yaw]
+        for _ in range(70):
+            w, h, d = r.uniform(400, 3000), r.uniform(300, 4000), r.uniform(200, 1500)
+            u, z = r.uniform(-8500 + w / 2, 8500 - w / 2), r.uniform(h / 2, 10000 - h / 2)
+            out = 8500 + d / 2
+            s.box(c * out - n * u, n * out + c * u, z, d, w, h, yaw=yaw)
+    return s
+
+
+def walkway(rails):
+    """10 m long along +X, 4 m wide, walking surface at z = 0."""
+    s = Shape().box(500, 0, -6, 1000, 400, 12)
+    for y in (-185, 185):
+        s.box(500, y, -35, 1000, 20, 46)
+    for x in range(50, 1000, 100):
+        s.box(x, 0, -25, 14, 370, 26)
+    for x in range(10, 1000, 20):
+        s.box(x, 0, 0.5, 5, 380, 1)
+    c = Shape().box(500, 0, -20, 1000, 400, 40)
+    if rails:
+        for y in (-194, 194):
+            for z in (38, 74, 110):
+                s.tube(500, y, z, 2.6, 1000, 10, pitch=90)
+            for x in range(50, 1000, 100):
+                s.box(x, y, 55, 5, 5, 110)
+            c.box(500, y, 55, 1000, 10, 110)
+    return s, c
+
+
+def stair():
+    """Rises 5 m over 8 m along +X, 3 m wide. Collision is a ramp, so the VR camera does not bob."""
+    s, c = Shape(), Shape()
+    steps, rise, run = 25, 20.0, 32.0
+    for i in range(steps):
+        s.box(run * (i + 0.5), 0, rise * (i + 1) - 4, run + 3, 290, 8)
+    angle = 32.005
+    length = 943.4
+    for y in (-150, 150):
+        s.box(400, y, 235, length, 10, 40, pitch=angle)
+        for h in (55, 110):
+            s.tube(400, y, 250 + h, 2.6, length, 10, pitch=angle + 90)
+        for x in range(50, 800, 100):
+            s.box(x, y, x * 0.625 + 55, 5, 5, 110)
+        c.box(400, y, 300, length, 10, 110, pitch=angle)
+    c.box(400 + 10 * 0.53, 0, 250 - 10 * 0.848, length, 300, 20, pitch=angle)
+    return s, c
+
+
+def lift():
+    """5 x 5 m platform, open towards -X and +X. The frame gives VR players a fixed reference."""
+    s = Shape().box(0, 0, -15, 490, 490, 30).box(0, 0, -45, 300, 300, 30)
+    c = Shape().box(0, 0, -15, 490, 490, 30)
+    for x in range(-230, 240, 20):
+        s.box(x, 0, 0.5, 5, 480, 1)
+    for x in (-235, 235):
+        for y in (-235, 235):
+            s.box(x, y, 150, 16, 16, 300)
+            c.box(x, y, 150, 16, 16, 300)
+    for y in (-235, 235):
+        s.box(0, y, 296, 480, 16, 16)
+        for z in (30, 70, 110):
+            s.box(0, y, z, 480, 5, 5)
+        c.box(0, y, 55, 480, 10, 110)
+    for x in (-235, 235):
+        s.box(x, 0, 296, 16, 480, 16)
+    return s, c
+
+
+def truss():
+    """10 m along +X, 3 x 3 m."""
+    s = Shape()
+    for y in (-150, 150):
+        for z in (-150, 150):
+            s.box(500, y, z, 1000, 24, 24)
+    for i in range(5):
+        x = i * 200 + 100
+        for side in (-150, 150):
+            s.box(x, side, 0, 14, 14, 300)
+            s.box(x, 0, side, 14, 300, 14)
+            s.box(x + 100, side, 0, 361, 10, 10, pitch=56.3 * (1 if i % 2 else -1))
+    return s
+
+
+def pipe():
+    """10 m along +Z."""
+    s = Shape().tube(0, 0, 500, 60, 1000, 28)
+    for z in (15, 500, 985):
+        s.tube(0, 0, z, 78, 30, 28)
+    for i in range(3):
+        s.box(-70, 0, 170 + i * 330, 80, 30, 40)
+    return s
+
+
+concrete = material('M_Concrete', (0.16, 0.165, 0.17), 0.85)
+metal = material('M_Metal', (0.10, 0.105, 0.11), 0.45, 0.6)
+door_metal = material('M_Door', (0.22, 0.14, 0.09), 0.5, 0.4)
+# Forward rendering applies fog to surfaces only, so the open background needs one. Black, colored by the fog.
+material('M_Backdrop', (0.0, 0.0, 0.0), 1.0, emissive=(0.0, 0.0, 0.0), unlit=True)
+light = material('M_Light', (0.0, 0.0, 0.0), 1.0, emissive=(9.0, 11.0, 13.0))
+control = material('M_Control', (0.05, 0.05, 0.05), 0.4, highlight=(1.0, 0.45, 0.12))
+
+meshes = {}
+for i in range(3):
+    meshes[f'SM_Wall_{"ABC"[i]}'] = static_mesh(f'SM_Wall_{"ABC"[i]}', wall_panel(10 + i), concrete, Shape().box(-50, 0, 500, 100, 1000, 1000))
+meshes['SM_Mega_A'] = static_mesh('SM_Mega_A', mega_block(31), concrete, Shape().box(900, 0, 2500, 1800, 5000, 5000))
+meshes['SM_Mega_B'] = static_mesh('SM_Mega_B', mega_block(32), concrete, Shape().box(900, 0, 2500, 1800, 5000, 5000))
+meshes['SM_Tower'] = static_mesh('SM_Tower', tower_segment(41), concrete, Shape().box(0, 0, 5000, 17000, 17000, 10000))
+for name, rails in (('SM_Walkway', True), ('SM_Walkway_Open', False)):
+    shape, hull = walkway(rails)
+    meshes[name] = static_mesh(name, shape, metal, hull)
+shape, hull = stair()
+meshes['SM_Stair'] = static_mesh('SM_Stair', shape, metal, hull)
+shape, hull = lift()
+meshes['SM_Lift'] = static_mesh('SM_Lift', shape, metal, hull)
+meshes['SM_Truss'] = static_mesh('SM_Truss', truss(), metal, Shape().box(500, 0, 0, 1000, 324, 324))
+meshes['SM_Pipe'] = static_mesh('SM_Pipe', pipe(), metal, Shape().box(0, 0, 500, 120, 120, 1000))
+block = Shape().box(0, 0, 0, 100, 100, 100)
+meshes['SM_Block'] = static_mesh('SM_Block', block, concrete, block, lods=False)
+strip = Shape().box(0, 0, 0, 12, 400, 24)
+meshes['SM_LightStrip'] = static_mesh('SM_LightStrip', strip, light, strip, lods=False)
+door = Shape().box(0, 0, 175, 24, 300, 350)
+for z in range(40, 350, 45):
+    door.box(0, 0, z, 34, 280, 12)
+meshes['SM_Door'] = static_mesh('SM_Door', door, door_metal, Shape().box(0, 0, 175, 30, 300, 350), lods=False)
+button = Shape().box(3, 0, 0, 6, 26, 34).tube(9, 0, 0, 8, 8, 24, pitch=90)
+meshes['SM_Button'] = static_mesh('SM_Button', button, control, Shape().box(6, 0, 0, 14, 26, 34), lods=False)
+
+sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+RESULT = {name: {'lods': [m.get_num_triangles(i) for i in range(m.get_num_lods())],
+                 'collision': sms.get_convex_collision_count(m) + sms.get_simple_collision_count(m)} for name, m in meshes.items()}

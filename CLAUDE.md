@@ -53,4 +53,4 @@ Logs: `Saved/Logs/Stratum.log`. Check it for errors and warnings after every run
 - Ask before adding plugins or marketplace content, and before large deletions.
 - `git add` and `git commit` are left to the user. Say when to commit and suggest a message.
 - The `unreal-mcp` server controls the open editor. Make one call at a time.
-- Renderer settings are project-wide. Don't change them outside the comparison in `docs/DESIGN.md`.
+- The renderer is Forward + MSAA, without Nanite and Lumen. Don't change renderer settings without measuring again with `Tools/run_benchmark.ps1`, see `docs/DESIGN.md`.

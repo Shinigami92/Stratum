@@ -13,13 +13,15 @@ public class Stratum : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
+			"DeveloperSettings",
+			"HeadMountedDisplay",
 			"InputCore",
 			"EnhancedInput",
 			"UMG",
 			"Slate"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { });
+		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI" });
 
 		PublicIncludePaths.Add("Stratum");
 

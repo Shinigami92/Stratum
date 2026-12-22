@@ -1,0 +1,210 @@
+#include "Dev/StratumBenchmark.h"
+
+#include "Camera/CameraActor.h"
+#include "DynamicRHI.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "RenderTimer.h"
+#include "StereoRenderTargetManager.h"
+#include "Stratum.h"
+#include "UnrealClient.h"
+#if WITH_EDITOR
+#include "AssetCompilingManager.h"
+#endif
+
+namespace
+{
+	const FName BenchTag(TEXT("Bench"));
+	constexpr double WarmUpPerView = 1.0;
+	constexpr double SettleTime = 2.5;
+	constexpr double MeasureTime = 4.0;
+	constexpr double ScreenshotTime = 0.5;
+
+	double Average(const TArray<double>& Values)
+	{
+		double Sum = 0.0;
+		for (const double Value : Values)
+		{
+			Sum += Value;
+		}
+		return Values.IsEmpty() ? 0.0 : Sum / Values.Num();
+	}
+
+	double Percentile(TArray<double> Values, double Fraction)
+	{
+		if (Values.IsEmpty())
+		{
+			return 0.0;
+		}
+		Values.Sort();
+		return Values[FMath::Min(FMath::FloorToInt32(Values.Num() * Fraction), Values.Num() - 1)];
+	}
+
+	bool IsCompiling()
+	{
+#if WITH_EDITOR
+		return FAssetCompilingManager::Get().GetNumRemainingAssets() > 0;
+#else
+		return false;
+#endif
+	}
+}
+
+bool UStratumBenchmark::ShouldCreateSubsystem(UObject* Outer) const
+{
+	FString Value;
+	const UWorld* World = Cast<UWorld>(Outer);
+	return World && World->IsGameWorld() && FParse::Value(FCommandLine::Get(), TEXT("StratumBench="), Value) && Super::ShouldCreateSubsystem(Outer);
+}
+
+void UStratumBenchmark::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	FParse::Value(FCommandLine::Get(), TEXT("StratumBench="), Label);
+
+	// Optional: only views whose name starts with this, and all cameras turned by this many degrees.
+	FString OnlyView;
+	FParse::Value(FCommandLine::Get(), TEXT("StratumBenchView="), OnlyView);
+	float ExtraYaw = 0.0f;
+	FParse::Value(FCommandLine::Get(), TEXT("StratumBenchYaw="), ExtraYaw);
+
+	for (TActorIterator<ACameraActor> It(&InWorld); It; ++It)
+	{
+		if (It->Tags.Num() == 2 && It->Tags[0] == BenchTag && (OnlyView.IsEmpty() || It->Tags[1].ToString().StartsWith(OnlyView)))
+		{
+			It->AddActorWorldRotation(FRotator(0.0f, ExtraYaw, 0.0f));
+			Views.Add(*It);
+		}
+	}
+	Views.Sort([](const TWeakObjectPtr<ACameraActor>& A, const TWeakObjectPtr<ACameraActor>& B) { return A->Tags[1].LexicalLess(B->Tags[1]); });
+	if (Views.IsEmpty())
+	{
+		UE_LOG(LogStratum, Error, TEXT("Benchmark: no matching cameras tagged Bench in this map"));
+		Phase = EPhase::Done;
+		FPlatformMisc::RequestExit(false);
+		return;
+	}
+
+	for (const TCHAR* Name : { TEXT("r.VSync"), TEXT("t.MaxFPS") })
+	{
+		IConsoleManager::Get().FindConsoleVariable(Name)->Set(0, ECVF_SetByCode);
+	}
+	Output = TEXT("view,frames,width,height,frame_avg,frame_p99,gpu_avg,gpu_p99,game_avg,render_avg\n");
+	SetPhase(EPhase::WarmUp);
+}
+
+void UStratumBenchmark::ShowView(int32 Index)
+{
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (PC && Views[Index].IsValid() && PC->GetViewTarget() != Views[Index].Get())
+	{
+		PC->SetViewTarget(Views[Index].Get());
+	}
+}
+
+void UStratumBenchmark::SetPhase(EPhase NewPhase)
+{
+	Phase = NewPhase;
+	PhaseStart = FPlatformTime::Seconds();
+}
+
+void UStratumBenchmark::Tick(float DeltaTime)
+{
+	const double Now = FPlatformTime::Seconds();
+	const double FrameMs = (Now - LastTime) * 1000.0;
+	LastTime = Now;
+	const double Elapsed = Now - PhaseStart;
+
+	switch (Phase)
+	{
+	case EPhase::WarmUp:
+		// Look at everything once, so shaders and streaming are done before anything is measured.
+		if (IsCompiling())
+		{
+			PhaseStart = Now;
+		}
+		ShowView(FMath::Min(FMath::FloorToInt32(Elapsed / WarmUpPerView), Views.Num() - 1));
+		if (Elapsed > WarmUpPerView * Views.Num())
+		{
+			SetPhase(EPhase::Settle);
+		}
+		break;
+
+	case EPhase::Settle:
+		ShowView(ViewIndex);
+		if (Elapsed > SettleTime)
+		{
+			Samples = FSamples();
+			SetPhase(EPhase::Measure);
+		}
+		break;
+
+	case EPhase::Measure:
+		Samples.Frame.Add(FrameMs);
+		Samples.GPU.Add(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+		Samples.Game.Add(FPlatformTime::ToMilliseconds(GGameThreadTime));
+		Samples.Render.Add(FPlatformTime::ToMilliseconds(GRenderThreadTime));
+		if (Elapsed > MeasureTime)
+		{
+			WriteRow();
+			const FString File = FPaths::ProjectSavedDir() / TEXT("Benchmarks") / Label / Views[ViewIndex]->Tags[1].ToString() + TEXT(".png");
+			FScreenshotRequest::RequestScreenshot(File, false, false);
+			SetPhase(EPhase::Screenshot);
+		}
+		break;
+
+	case EPhase::Screenshot:
+		if (Elapsed > ScreenshotTime)
+		{
+			if (++ViewIndex < Views.Num())
+			{
+				SetPhase(EPhase::Settle);
+			}
+			else
+			{
+				Finish();
+			}
+		}
+		break;
+
+	case EPhase::Done:
+		break;
+	}
+}
+
+void UStratumBenchmark::WriteRow()
+{
+	// Size of the whole image. In stereo a headset has its own target; the emulated one draws both eyes into the window.
+	FIntPoint Size = GEngine->GameViewport->Viewport->GetSizeXY();
+	if (GEngine->IsStereoscopic3D())
+	{
+		IStereoRenderTargetManager* Targets = GEngine->StereoRenderingDevice->GetRenderTargetManager();
+		if (Targets && Targets->ShouldUseSeparateRenderTarget())
+		{
+			uint32 Width = 0, Height = 0;
+			Targets->CalculateRenderTargetSize(*GEngine->GameViewport->Viewport, Width, Height);
+			Size = FIntPoint(Width, Height);
+		}
+	}
+
+	const FString Row = FString::Printf(TEXT("%s,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f"), *Views[ViewIndex]->Tags[1].ToString(), Samples.Frame.Num(), Size.X, Size.Y,
+		Average(Samples.Frame), Percentile(Samples.Frame, 0.99), Average(Samples.GPU), Percentile(Samples.GPU, 0.99), Average(Samples.Game), Average(Samples.Render));
+	UE_LOG(LogStratum, Display, TEXT("Benchmark %s: %s"), *Label, *Row);
+	Output += Row + TEXT("\n");
+}
+
+void UStratumBenchmark::Finish()
+{
+	const FString File = FPaths::ProjectSavedDir() / TEXT("Benchmarks") / Label + TEXT(".csv");
+	FFileHelper::SaveStringToFile(Output, *File);
+	UE_LOG(LogStratum, Display, TEXT("Benchmark %s written to %s"), *Label, *File);
+	SetPhase(EPhase::Done);
+	FPlatformMisc::RequestExit(false);
+}

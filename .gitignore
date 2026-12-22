@@ -1,0 +1,37 @@
+# Unreal generated
+/Binaries/
+/Build/*
+!/Build/Windows/
+/Build/Windows/*
+!/Build/Windows/*.ico
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/Plugins/*/Binaries/
+/Plugins/*/Intermediate/
+
+# Packaged builds
+/Packaged/
+
+# Per-developer content
+/Content/Developers/
+/Content/Collections/
+
+# IDE (solution files are regenerated from the .uproject)
+.vs/
+.idea/
+.vscode/
+*.sln
+*.slnx
+*.suo
+*.user
+*.VC.db
+*.VC.opendb
+
+# Claude Code, personal settings
+.claude/settings.local.json
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

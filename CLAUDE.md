@@ -1,0 +1,56 @@
+# Stratum
+
+UE 5.9 game, playable on a flat screen and in PC VR. Read `docs/DESIGN.md` for design, scope and decisions.
+
+- Engine: `E:\Epic Games\UE_5.9`
+- Headset: Steam Frame through SteamVR (OpenXR). Standalone Android is out of scope.
+
+## Build
+
+PowerShell, from the project root:
+
+```powershell
+$UE = "E:\Epic Games\UE_5.9"
+$Proj = "$PWD\Stratum.uproject"
+
+# Editor target. Close the editor first: Live Coding blocks this build.
+& "$UE\Engine\Build\BatchFiles\Build.bat" StratumEditor Win64 Development "-project=$Proj" -waitmutex
+
+# Game target. Works while the editor is open.
+& "$UE\Engine\Build\BatchFiles\Build.bat" Stratum Win64 Development "-project=$Proj" -waitmutex
+```
+
+Live Coding (Ctrl+Alt+F11 in the editor) is fine for changes inside function bodies. After changing headers, `UPROPERTY`/`UFUNCTION` or constructors, close the editor and build the editor target.
+
+## Run
+
+```powershell
+$Editor = "$UE\Engine\Binaries\Win64\UnrealEditor.exe"
+& $Editor $Proj -ModelContextProtocolStartServer   # editor, with the unreal-mcp server
+& $Editor $Proj -game -nohmd -windowed   # flat
+& $Editor $Proj -game -vr                # VR, with SteamVR running
+```
+
+Logs: `Saved/Logs/Stratum.log`. Check it for errors and warnings after every run.
+
+## Conventions
+
+- Gameplay systems in C++. Blueprints only for assets, tuning and simple wiring.
+- World, interaction and game state are shared. Only pawns differ between flat and VR. Shared code must not check which mode is running.
+- Every interaction must work with mouse/keyboard, gamepad and VR controllers.
+- Never force VR on: `bStartInVR` stays off, and VR starts only with `-vr`.
+- Never move or rotate the VR camera without player input. See the comfort rules in `docs/DESIGN.md`.
+- Input goes through Enhanced Input. Log to `LogStratum`.
+- Epic C++ style, `Stratum` prefix on classes (`AStratumDoor`, `UStratumInteractionComponent`).
+- Asset prefixes: `BP_`, `SM_`, `M_`, `MI_`, `T_`, `IA_`, `IMC_`, `L_` for maps.
+- New content goes in `Content/Stratum/`.
+- Use original names and designs only. Nothing copied from BLAME!.
+
+## Working rules
+
+- Compile after each C++ change and check the log. Verify in the editor before calling something done.
+- VR results need a person in the headset: write exact steps and what to look for, then wait.
+- Ask before adding plugins or marketplace content, and before large deletions.
+- `git add` and `git commit` are left to the user. Say when to commit and suggest a message.
+- The `unreal-mcp` server controls the open editor. Make one call at a time.
+- Renderer settings are project-wide. Don't change them outside the comparison in `docs/DESIGN.md`.

@@ -280,9 +280,10 @@ flush()
 sun = spawn(unreal.DirectionalLight, 'Light_Above', 'Light', 0, 0, 30000, yaw=25, pitch=-68)
 c = sun.light_component
 c.set_mobility(unreal.ComponentMobility.MOVABLE)
-c.set_editor_property('intensity', 0.6)
+# No shadows: in stereo UE renders them for the left eye's view only, and they cost about 2 ms in VR.
+c.set_editor_property('cast_shadows', False)
+c.set_editor_property('intensity', 0.2)
 c.set_editor_property('light_color', unreal.Color(r=185, g=205, b=255, a=255))
-c.set_editor_property('dynamic_shadow_distance_movable_light', 40000.0)
 
 sky = spawn(unreal.SkyLight, 'Light_Ambient', 'Light', 0, 0, 5000)
 c = sky.light_component

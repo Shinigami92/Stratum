@@ -288,7 +288,9 @@ void AStratumVRCharacter::UpdateVignette(float DeltaSeconds)
 {
 	// Riding a lift is not self-motion, so only the player's own movement counts.
 	const bool bMoving = bSmoothTurning || GetCharacterMovement()->Velocity.SizeSquared() > FMath::Square(20.f);
-	const float Target = bMoving && UStratumUserSettings::Get()->bVignette ? VignetteStrength : 0.f;
+	const EStratumVignette Mode = UStratumUserSettings::Get()->Vignette;
+	const bool bShow = Mode == EStratumVignette::Always || (Mode == EStratumVignette::WhileMoving && bMoving);
+	const float Target = bShow ? VignetteStrength : 0.f;
 	Vignette = FMath::FInterpTo(Vignette, Target, DeltaSeconds, 8.f);
 	Camera->PostProcessSettings.bOverride_VignetteIntensity = true;
 	Camera->PostProcessSettings.VignetteIntensity = Vignette;

@@ -154,6 +154,11 @@ void UStratumBenchmark::Tick(float DeltaTime)
 		if (Elapsed > MeasureTime)
 		{
 			WriteRow();
+			if (FParse::Param(FCommandLine::Get(), TEXT("StratumBenchProfile")))
+			{
+				// Writes the GPU time of every pass to the log.
+				GEngine->Exec(GetWorld(), TEXT("ProfileGPU"));
+			}
 			const FString File = FPaths::ProjectSavedDir() / TEXT("Benchmarks") / Label / Views[ViewIndex]->Tags[1].ToString() + TEXT(".png");
 			FScreenshotRequest::RequestScreenshot(File, false, false);
 			SetPhase(EPhase::Screenshot);

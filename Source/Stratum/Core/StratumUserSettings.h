@@ -4,6 +4,14 @@
 #include "GameFramework/GameUserSettings.h"
 #include "StratumUserSettings.generated.h"
 
+UENUM(BlueprintType)
+enum class EStratumVignette : uint8
+{
+	Off,
+	WhileMoving,
+	Always
+};
+
 /** Player settings, saved to GameUserSettings.ini. */
 UCLASS(Config = GameUserSettings, ConfigDoNotCheckDefaults)
 class STRATUM_API UStratumUserSettings : public UGameUserSettings
@@ -27,7 +35,7 @@ public:
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
 	float SmoothTurnDegreesPerSecond = 90.f;
 
-	/** VR: darken the edges of the view while moving or turning smoothly. */
+	/** VR: darken the edges of the view. WhileMoving also covers smooth turning. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
-	bool bVignette = true;
+	EStratumVignette Vignette = EStratumVignette::Off;
 };

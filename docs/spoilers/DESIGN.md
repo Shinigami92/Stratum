@@ -35,7 +35,7 @@ See a distant landmark → find a route → get a mechanism working (door, lever
 
 ## VR comfort rules
 
-- Smooth and teleport movement, snap and smooth turning, optional vignette. All are player settings.
+- Smooth and teleport movement, snap and smooth turning, vignette (off, while moving, always; off by default). All are player settings.
 - The game never moves or rotates the camera on its own. Lifts are the exception: they move the player at constant speed, with a visible fixed frame around them.
 - Falls fade to black quickly and never show the landing.
 - On ladders the world moves only as far as the player's hand does.
@@ -58,14 +58,14 @@ One shaft, crossed from a small enclosed start to a far platform visible from th
 
 ## Renderer decision
 
-**Decision (2026-12-22): A, Forward + MSAA.** B does not hold 90 fps in VR. A headset test still has to confirm A.
+**Decision (2026-12-22): A, Forward + MSAA.** B does not hold 90 fps in VR. A first headset test on 2026-12-22 felt smooth.
 
-- **A)** Forward + 4x MSAA, instanced meshes, LODs, fog, few dynamic lights.
+- **A)** Forward + MSAA (4x in the comparison, 2x since then), instanced meshes, LODs, fog, few dynamic lights.
 - **B)** Deferred + Nanite + Lumen + virtual shadow maps + TSR on flat, reduced settings in VR.
 
 **Rule:** choose A unless B holds 90 fps in VR (11.1 ms) without visual errors in either eye.
 
-### Results
+### Comparison of A and B
 
 `L_Shaft`, 8 fixed views, RTX 4080 SUPER, i9-10940X, editor binaries with `-game`. Times in ms.
 
@@ -85,13 +85,30 @@ Game thread: 1.4 to 1.8 ms everywhere. The GPU is the limit.
 - Stereo was measured with `-emulatestereo`, without a headset. SteamVR's compositor and the video stream to the Steam Frame cost extra and are not included.
 - Wallpaper Engine and other desktop programs used about 12% of the GPU during all runs.
 - A uses `InstanceLODDistanceScale` 3. At 1 it averages 7.6 ms but loses railings and wall detail close to the camera. At 6 it averages 9.0 ms.
-- Movable sun shadows are not what makes A expensive: without them it also averages 8.5 ms.
+
+### A after the first headset test (2026-12-23)
+
+SteamVR requested 3040x3040 per eye, 50% more pixels than in the comparison. At that size the slowest view took 14.7 ms. Measured savings in that view:
+
+| Change | Saves | Status |
+|---|---|---|
+| 2x instead of 4x MSAA | about 3.8 ms | Done |
+| No sun shadows | about 2 ms | Done: `Light_Above` is weak and casts none |
+| No ambient occlusion | 0.8 ms | Done, 0.01% of pixels changed |
+| Lower shading resolution at the edge of the view (`xr.VRS.FoveationLevel 2`) | 0.2 ms | Not used, visible |
+
+| A now | Resolution | Avg frame | Slowest view, avg | Worst p99 | Views with p99 over 11.1 |
+|---|---|---|---|---|---|
+| Stereo | 2 x 3040x3040 | 8.3 | 10.5 | 13.9 | 4 of 8 |
+| Flat | 3840x2160 | 3.9 | 4.7 | 6.8 | 0 of 8 |
+
+**LODs:** `build_kit.py` builds them by rule instead of automatic reduction. A part disappears once it would be about 1.5 pixels wide in the headset, railings stay until about 300 m. Compared with full detail, at most 2% of the pixels in a view change visibly.
 
 ### Visual errors in stereo
 
 | Option | Error | What to do |
 |---|---|---|
-| A | Movable sun: shadows are missing at the outer edge of the right eye. UE renders them for the left eye's view only (`ShadowSetup.cpp`). | No movable sun with shadows. Bake it or leave it out. |
+| A | Movable sun: shadows are missing at the outer edge of the right eye. UE renders them for the left eye's view only (`ShadowSetup.cpp`). | Fixed: no movable sun with shadows. Bake sunlight if it is wanted. |
 | A | Fog does not cover empty background, which stays black. | Fixed: `Backdrop` sphere in `L_Shaft`. |
 | B | Indirect light is missing at the outer edge of the right eye. | `r.Lumen.StereoOptimizations 0`, about 0.7 ms. Used in all B stereo rows. |
 
@@ -99,7 +116,7 @@ Game thread: 1.4 to 1.8 ms everywhere. The GPU is the limit.
 
 - No Nanite and no Lumen (`RenderUtils.cpp:1622` and `:2810`). Repeated geometry goes through `AStratumInstancedMesh`, with LODs on every detailed mesh.
 - Indirect light has to be baked or faked. How is still open.
-- **Open: A is not stable at 90 fps yet.** The two views across the whole shaft are the slowest. Profile them first, then try HLOD for distant walls and fewer triangles in the middle LODs.
+- **Open:** the slowest 1% of frames are still over 11.1 ms in half of the views. The rest of the cost is mostly geometry in views across the whole shaft (04 and 08). Next: HLOD for distant walls.
 
 ### Repeat the measurement
 

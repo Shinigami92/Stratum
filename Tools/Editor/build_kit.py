@@ -1,4 +1,5 @@
 """Builds the greybox materials and meshes in /Game/Stratum/Greybox. Units are cm. Safe to run again."""
+import math
 import random
 
 import unreal
@@ -66,48 +67,86 @@ def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None
 # --- Meshes ------------------------------------------------------------------
 
 class Shape:
-    """Collects boxes and cylinders, given by their center."""
+    """Collects boxes and cylinders, given by their center.
+
+    `size` is how far a part sticks out in cm. It decides at which distance the part may disappear.
+    Without it, the thinnest side counts.
+    """
 
     def __init__(self):
-        self.mesh = unreal.new_object(unreal.DynamicMesh)
+        self.parts = []
 
-    def box(self, x, y, z, sx, sy, sz, pitch=0.0, yaw=0.0, roll=0.0):
+    def box(self, x, y, z, sx, sy, sz, pitch=0.0, yaw=0.0, roll=0.0, size=None):
         t = unreal.Transform(location=[x, y, z], rotation=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw))
-        prims.append_box(self.mesh, OPTIONS, t, sx, sy, sz, 0, 0, 0, CENTER)
+        self.parts.append((size or min(sx, sy, sz), lambda m, e: prims.append_box(m, OPTIONS, t, sx, sy, sz, 0, 0, 0, CENTER)))
         return self
 
-    def tube(self, x, y, z, radius, length, sides=16, pitch=0.0, yaw=0.0, roll=0.0):
+    def tube(self, x, y, z, radius, length, sides=16, pitch=0.0, yaw=0.0, roll=0.0, size=None):
         t = unreal.Transform(location=[x, y, z], rotation=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw))
-        prims.append_cylinder(self.mesh, OPTIONS, t, radius, length, sides, 0, True, CENTER)
+
+        def build(m, error):
+            # A polygon with n sides is off by r * (1 - cos(pi / n)).
+            n = next((n for n in (4, 6, 8, 12, 16) if n < sides and radius * (1 - math.cos(math.pi / n)) < error), sides)
+            prims.append_cylinder(m, OPTIONS, t, radius, length, n, 0, error == 0, CENTER)
+
+        self.parts.append((size or radius * 2, build))
         return self
 
+    def mesh(self, error=0.0):
+        """The shape without parts smaller than `error` in cm. The first part always stays."""
+        m = unreal.new_object(unreal.DynamicMesh)
+        for i, (size, build) in enumerate(self.parts):
+            if i == 0 or size >= error:
+                build(m, error)
+        return m
 
-def static_mesh(name, shape, mat, collision=None, lods=True):
+
+# Screen sizes at which LOD 1 to 3 start, and the size in cm of about 1.5 pixels in the headset at 1 m distance.
+SCREEN_SIZES = [0.35, 0.12, 0.04]
+PIXELS_AT_1M = 0.128
+LOD_SCALE = 3.0         # InstanceLODDistanceScale in AStratumInstancedMesh
+PROJECTION = 0.78       # of the headset
+
+
+def static_mesh(name, shape, mat, collision=None, lods=True, thin=0.0):
+    """`thin`: parts at least this size stay until the last LOD, for railings."""
+    sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     path = f'{FOLDER}/{name}'
     if lib.does_asset_exist(path):
         mesh = lib.load_asset(path)
-        unreal.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(
-            shape.mesh, mesh, unreal.GeometryScriptCopyMeshToAssetOptions(), unreal.GeometryScriptMeshWriteLOD())
+        sms.remove_lods(mesh)
+        write_lod(mesh, shape.mesh(), 0)
     else:
         options = unreal.GeometryScriptCreateNewStaticMeshAssetOptions()
         options.set_editor_property('enable_nanite', False)
-        result = unreal.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(shape.mesh, path, options)
+        result = unreal.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(shape.mesh(), path, options)
         mesh = result[0] if isinstance(result, tuple) else result
     mesh.set_material(0, mat)
 
     collision_options = unreal.GeometryScriptCollisionFromMeshOptions()
     collision_options.set_editor_property('method', unreal.GeometryScriptCollisionGenerationMethod.CONVEX_HULLS)
     if collision:
-        unreal.GeometryScript_Collision.set_static_mesh_collision_from_mesh(collision.mesh, mesh, collision_options)
+        unreal.GeometryScript_Collision.set_static_mesh_collision_from_mesh(collision.mesh(), mesh, collision_options)
 
     if lods:
-        levels = [(1.0, 1.0), (0.4, 0.35), (0.12, 0.12), (0.03, 0.04)]  # triangles, screen size
-        reduction = unreal.StaticMeshReductionOptions(
-            auto_compute_lod_screen_size=False,
-            reduction_settings=[unreal.StaticMeshReductionSettings(percent_triangles=t, screen_size=s) for t, s in levels])
-        unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_lods(mesh, reduction)
+        radius = mesh.get_bounds().sphere_radius / 100
+        for i, screen_size in enumerate(SCREEN_SIZES):
+            distance = PROJECTION * radius / screen_size * LOD_SCALE
+            error = distance * PIXELS_AT_1M
+            if thin and i < len(SCREEN_SIZES) - 1:
+                error = min(error, thin)
+            write_lod(mesh, shape.mesh(error), i + 1)
+        if not sms.set_lod_screen_sizes(mesh, [1.0] + SCREEN_SIZES):
+            raise RuntimeError(f'{name}: LOD screen sizes were not set')
     lib.save_loaded_asset(mesh)
     return mesh
+
+
+def write_lod(mesh, source, index):
+    result = unreal.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(
+        source, mesh, unreal.GeometryScriptCopyMeshToAssetOptions(), unreal.GeometryScriptMeshWriteLOD(lod_index=index))
+    if unreal.GeometryScriptOutcomePins.FAILURE in (result if isinstance(result, tuple) else (result,)):
+        raise RuntimeError(f'{mesh.get_name()}: writing LOD {index} failed')
 
 
 def wall_panel(seed):
@@ -115,12 +154,12 @@ def wall_panel(seed):
     r = random.Random(seed)
     s = Shape().box(-50, 0, 500, 100, 1000, 1000)
     for y in (-480, -160, 160, 480):
-        s.box(15, y, 500, 30, 40, 1000)
+        s.box(15, y, 500, 30, 40, 1000, size=30)
     for z in (20, 340, 660, 980):
-        s.box(10, 0, z, 20, 1000, 36)
+        s.box(10, 0, z, 20, 1000, 36, size=20)
     for _ in range(110):
         w, h, d = r.choice([20, 40, 60, 120, 200]), r.choice([15, 30, 60, 110]), r.uniform(4, 45)
-        s.box(d / 2, r.uniform(-500 + w / 2, 500 - w / 2), r.uniform(h / 2, 1000 - h / 2), d, w, h)
+        s.box(d / 2, r.uniform(-500 + w / 2, 500 - w / 2), r.uniform(h / 2, 1000 - h / 2), d, w, h, size=d)
     for _ in range(9):
         s.tube(r.uniform(18, 45), r.uniform(-450, 450), 500, r.choice([5, 9, 14]), 1000, 14)
     for _ in range(4):
@@ -134,7 +173,7 @@ def mega_block(seed):
     s = Shape().box(900, 0, 2500, 1800, 5000, 5000)
     for _ in range(160):
         w, h, d = r.uniform(150, 1200), r.uniform(80, 900), r.uniform(20, 200)
-        s.box(1800 + d / 2, r.uniform(-2500 + w / 2, 2500 - w / 2), r.uniform(h / 2, 5000 - h / 2), d, w, h)
+        s.box(1800 + d / 2, r.uniform(-2500 + w / 2, 2500 - w / 2), r.uniform(h / 2, 5000 - h / 2), d, w, h, size=d)
     for _ in range(60):
         side = r.choice([-1, 1])
         w, h = r.uniform(100, 700), r.uniform(80, 900)
@@ -154,7 +193,7 @@ def tower_segment(seed):
             w, h, d = r.uniform(400, 3000), r.uniform(300, 4000), r.uniform(200, 1500)
             u, z = r.uniform(-8500 + w / 2, 8500 - w / 2), r.uniform(h / 2, 10000 - h / 2)
             out = 8500 + d / 2
-            s.box(c * out - n * u, n * out + c * u, z, d, w, h, yaw=yaw)
+            s.box(c * out - n * u, n * out + c * u, z, d, w, h, yaw=yaw, size=d)
     return s
 
 
@@ -222,7 +261,7 @@ def truss():
     s = Shape()
     for y in (-150, 150):
         for z in (-150, 150):
-            s.box(500, y, z, 1000, 24, 24)
+            s.box(500, y, z, 1000, 24, 24, size=60)    # always kept, or a distant truss becomes a single line
     for i in range(5):
         x = i * 200 + 100
         for side in (-150, 150):
@@ -258,12 +297,12 @@ meshes['SM_Mega_B'] = static_mesh('SM_Mega_B', mega_block(32), concrete, Shape()
 meshes['SM_Tower'] = static_mesh('SM_Tower', tower_segment(41), concrete, Shape().box(0, 0, 5000, 17000, 17000, 10000))
 for name, rails in (('SM_Walkway', True), ('SM_Walkway_Open', False)):
     shape, hull = walkway(rails)
-    meshes[name] = static_mesh(name, shape, metal, hull)
+    meshes[name] = static_mesh(name, shape, metal, hull, thin=5.0)
 shape, hull = stair()
-meshes['SM_Stair'] = static_mesh('SM_Stair', shape, metal, hull)
+meshes['SM_Stair'] = static_mesh('SM_Stair', shape, metal, hull, thin=5.0)
 shape, hull = lift()
-meshes['SM_Lift'] = static_mesh('SM_Lift', shape, metal, hull)
-meshes['SM_Truss'] = static_mesh('SM_Truss', truss(), metal, Shape().box(500, 0, 0, 1000, 324, 324))
+meshes['SM_Lift'] = static_mesh('SM_Lift', shape, metal, hull, lods=False)
+meshes['SM_Truss'] = static_mesh('SM_Truss', truss(), metal, Shape().box(500, 0, 0, 1000, 324, 324), thin=10.0)
 meshes['SM_Pipe'] = static_mesh('SM_Pipe', pipe(), metal, Shape().box(0, 0, 500, 120, 120, 1000))
 block = Shape().box(0, 0, 0, 100, 100, 100)
 meshes['SM_Block'] = static_mesh('SM_Block', block, concrete, block, lods=False)

@@ -75,6 +75,12 @@ async def wait_until(condition, timeout):
 
 async def run(call_tool, mode='flat'):
     out = {}
+    # The player's saved comfort settings change how the VR pawn moves, so the test uses its own and restores them.
+    settings = unreal.GameUserSettings.get_game_user_settings()
+    fixed = {'teleport_movement': False, 'snap_turn': True, 'snap_turn_degrees': 30.0}
+    saved = {key: settings.get_editor_property(key) for key in fixed}
+    for key, value in fixed.items():
+        settings.set_editor_property(key, value)
     await call_tool('EditorToolset.EditorAppToolset.StartPIE')
     try:
         p = Player(call_tool, mode)
@@ -155,4 +161,7 @@ async def run(call_tool, mode='flat'):
             out['mouse_up_pitch'] = round(unreal.MathLibrary.normalized_delta_rotator(p.pc.get_control_rotation(), r).pitch, 1)
     finally:
         await call_tool('EditorToolset.EditorAppToolset.StopPIE')
+        for key, value in saved.items():
+            settings.set_editor_property(key, value)
+        settings.save_settings()
     return out

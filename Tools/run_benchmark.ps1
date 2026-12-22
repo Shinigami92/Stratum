@@ -5,7 +5,7 @@ Renderer settings are passed on the command line, so the project config stays as
     Tools\run_benchmark.ps1 -Option A -View Flat
     Tools\run_benchmark.ps1 -Option B -View Stereo -Cmds "sg.GlobalIlluminationQuality 1" -Label B_Stereo_LowGI
 
-Stereo renders both eyes without a headset at the per-eye size SteamVR recommends for the Steam Frame.
+Stereo renders both eyes without a headset at the size SteamVR requested for the Steam Frame, 3040x3040 per eye.
 Close the editor and other programs that use the GPU first.
 #>
 param(
@@ -18,11 +18,13 @@ param(
     # UE renders below the screen resolution on large displays by default. 0 keeps that behavior.
     [int]$ScreenPercentage = 100,
     # Multiplies the LOD distance set in AStratumInstancedMesh. No effect on Nanite. Has to be set before the map loads.
-    [int]$LODScale = 1,
+    [double]$LODScale = 1,
     # Measure only the views whose name starts with this, for example 02
     [string]$OnlyView = "",
     # Turn all cameras by this many degrees
     [int]$Yaw = 0,
+    # Write the GPU time of every pass to the log
+    [switch]$Profile,
     # The first run of an option compiles shaders and can need more
     [int]$TimeoutSeconds = 300
 )
@@ -30,14 +32,14 @@ param(
 $Root = Split-Path $PSScriptRoot
 $Editor = "E:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 if (-not $Label) { $Label = "${Option}_$View" }
-if (-not $Width) { $Width = if ($View -eq "Stereo") { 4960 } else { 3840 } }
-if (-not $Height) { $Height = if ($View -eq "Stereo") { 2480 } else { 2160 } }
+if (-not $Width) { $Width = if ($View -eq "Stereo") { 6080 } else { 3840 } }
+if (-not $Height) { $Height = if ($View -eq "Stereo") { 3040 } else { 2160 } }
 
 $Renderer = [ordered]@{ "vr.InstancedStereo" = "True" }
 if ($Option -eq "A") {
     $Renderer["r.ForwardShading"] = "True"
     $Renderer["r.AntiAliasingMethod"] = "3"
-    $Renderer["r.MSAACount"] = "4"
+    $Renderer["r.MSAACount"] = "2"
     $Renderer["r.DynamicGlobalIlluminationMethod"] = "0"
     $Renderer["r.ReflectionMethod"] = "0"
     $Renderer["r.Shadow.Virtual.Enable"] = "0"
@@ -49,6 +51,7 @@ if ($Option -eq "A") {
     $Renderer["r.ReflectionMethod"] = "1"
     $Renderer["r.Shadow.Virtual.Enable"] = "1"
     $Renderer["r.RayTracing"] = "True"
+    $Renderer["r.DefaultFeature.AmbientOcclusion"] = "True"
     $Renderer["r.Nanite.ForceEnableMeshes"] = "1"
 }
 $Overrides = ($Renderer.GetEnumerator() | ForEach-Object { "[/Script/Engine.RendererSettings]:$($_.Key)=$($_.Value)" }) -join ","
@@ -61,7 +64,7 @@ $Arguments = @(
     "`"$Root\Stratum.uproject`"", "/Game/Stratum/Maps/L_Shaft", "-game", "-windowed", "-ForceRes", "-ResX=$Width", "-ResY=$Height",
     "-StratumBench=$Label", "-StratumPawn=Flat", "-ini:Engine:$Overrides", "-log=Bench_$Label.log", "-nosound", "-unattended", "-nosplash"
 )
-$Variables = @("[ConsoleVariables]:foliage.LODDistanceScale=$LODScale")
+$Variables = @("[ConsoleVariables]:foliage.LODDistanceScale=$($LODScale.ToString([cultureinfo]::InvariantCulture))")
 if ($View -eq "Stereo") {
     $Arguments += "-emulatestereo"
     $Variables += "[ConsoleVariables]:r.StereoEmulationFOV=100"
@@ -70,6 +73,7 @@ if ($View -eq "Stereo") {
 }
 $Arguments += "-ini:Engine:$($Variables -join ',')"
 if ($OnlyView) { $Arguments += "-StratumBenchView=$OnlyView" }
+if ($Profile) { $Arguments += "-StratumBenchProfile" }
 if ($Yaw) { $Arguments += "-StratumBenchYaw=$Yaw" }
 # Quality is always set explicitly. UE saves it on exit, so the settings file is restored after the run.
 $AllCmds = @("sg.ShadowQuality 3", "sg.GlobalIlluminationQuality 3", "sg.ReflectionQuality 3", "r.ScreenPercentage $ScreenPercentage") + @($Cmds | Where-Object { $_ })

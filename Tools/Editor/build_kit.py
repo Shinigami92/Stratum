@@ -8,6 +8,7 @@ FOLDER = '/Game/Stratum/Greybox'
 lib = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
 prims = unreal.GeometryScript_Primitives
+QUERIES = unreal.GeometryScript_MeshQueries
 CENTER = unreal.GeometryScriptPrimitiveOriginMode.CENTER
 OPTIONS = unreal.GeometryScriptPrimitiveOptions()
 
@@ -41,6 +42,21 @@ float w = max(abs(ddx(x)) + abs(ddy(x)), 0.0005);
 float2 e = float2(x - 0.5 * w, x + 0.5 * w) / Period;
 float2 i = floor(e) * Width + min(frac(e) * Period, Width);
 return 1.0 - 0.65 * saturate((i.y - i.x) / w);
+'''
+
+
+# Darkens edges where surfaces meet. It asks the engine's distance map of the scene how much room there is above the surface,
+# so unlike screen-space ambient occlusion it also dims lamp light and looks the same in both eyes. Only near the camera.
+# `Unused` makes the engine keep the distance map up to date. The compiler drops it.
+OCCLUSION = '''
+const float Range = 3000.0;
+float3 p = Parameters.WorldPosition_CamRelative;
+float fade = saturate((Range - length(p)) / (0.5 * Range));
+if (fade <= 0.0) return 1.0;
+float3 n = normalize(Parameters.TangentToWorld[2]);
+float small = saturate(GetDistanceToNearestSurfaceGlobal(p + n * 30.0) / 26.0);
+float large = saturate(GetDistanceToNearestSurfaceGlobal(p + n * 110.0) / 100.0);
+return 1.0 - 0.8 * fade * (1.0 - (0.5 * small + 0.5 * large));
 '''
 
 
@@ -78,9 +94,27 @@ def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None
         base, mul = mul, node(unreal.MaterialExpressionMultiply, -50, 0)
         mel.connect_material_expressions(base, '', mul, 'A')
         mel.connect_material_expressions(groove, '', mul, 'B')
-        specular = node(unreal.MaterialExpressionMultiply, -50, 200, const_b=0.5)
-        mel.connect_material_expressions(groove, '', specular, 'A')
-        mel.connect_material_property(specular, '', unreal.MaterialProperty.MP_SPECULAR)
+    if not unlit:
+        near = node(unreal.MaterialExpressionDistanceToNearestSurface, -800, 1200)
+        mel.connect_material_expressions(node(unreal.MaterialExpressionWorldPosition, -1000, 1200), '', near, '')
+        room = custom(node, OCCLUSION, unreal.CustomMaterialOutputType.CMOT_FLOAT1, Unused=(near, ''))
+        # Baked into the mesh by Shape.mesh() for small relief. White everywhere else.
+        relief = node(unreal.MaterialExpressionVertexColor, -500, 1300)
+        occlusion = node(unreal.MaterialExpressionMultiply, -250, 1200)
+        mel.connect_material_expressions(room, '', occlusion, 'A')
+        if not mel.connect_material_expressions(relief, 'R', occlusion, 'B'):
+            raise RuntimeError('Vertex color was not connected')
+        base, mul = mul, node(unreal.MaterialExpressionMultiply, 100, 0)
+        mel.connect_material_expressions(base, '', mul, 'A')
+        mel.connect_material_expressions(occlusion, '', mul, 'B')
+        shine = node(unreal.MaterialExpressionMultiply, 100, 200, const_b=0.5)
+        mel.connect_material_expressions(occlusion, '', shine, 'A')
+        if slats:
+            both = node(unreal.MaterialExpressionMultiply, 200, 250)
+            mel.connect_material_expressions(shine, '', both, 'A')
+            mel.connect_material_expressions(groove, '', both, 'B')
+            shine = both
+        mel.connect_material_property(shine, '', unreal.MaterialProperty.MP_SPECULAR)
     mel.connect_material_property(mul, '', unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(node(unreal.MaterialExpressionConstant, -200, 300, r=roughness), '', unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(node(unreal.MaterialExpressionConstant, -200, 400, r=metallic), '', unreal.MaterialProperty.MP_METALLIC)
@@ -207,8 +241,9 @@ class Shape:
     Without it, the thinnest side counts.
     """
 
-    def __init__(self):
+    def __init__(self, relief=False):
         self.parts = []
+        self.relief = relief    # parts stick out along +X and get darker towards the surface they sit on
 
     def box(self, x, y, z, sx, sy, sz, pitch=0.0, yaw=0.0, roll=0.0, size=None):
         t = unreal.Transform(location=[x, y, z], rotation=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw))
@@ -229,9 +264,17 @@ class Shape:
     def mesh(self, error=0.0, meters=False):
         """The shape without parts smaller than `error` in cm. The first part always stays."""
         m = unreal.new_object(unreal.DynamicMesh)
+        shades = []
         for i, (size, build) in enumerate(self.parts):
             if i == 0 or size >= error:
                 build(m, error)
+                if self.relief:
+                    x = [QUERIES.get_vertex_position(m, v)[0].x for v in range(len(shades), QUERIES.get_vertex_count(m))]
+                    low, high = min(x), max(x)
+                    shades += [0.8 if i == 0 else 0.4 + 0.6 * ((v - low) / (high - low)) ** 0.7 for v in x]
+        if self.relief:
+            colors = unreal.GeometryScript_List.convert_array_to_color_list([unreal.LinearColor(s, s, s, 1) for s in shades])
+            unreal.GeometryScript_VertexColors.set_mesh_per_vertex_colors(m, colors)
         if meters:
             # UVs are the position from above, in meters.
             unreal.GeometryScript_UVs.set_mesh_u_vs_from_planar_projection(
@@ -290,7 +333,7 @@ def write_lod(mesh, source, index):
 def wall_panel(seed):
     """10 x 10 m, faces +X, origin at the bottom center."""
     r = random.Random(seed)
-    s = Shape().box(-50, 0, 500, 100, 1000, 1000)
+    s = Shape(relief=True).box(-50, 0, 500, 100, 1000, 1000)
     for y in (-480, -160, 160, 480):
         s.box(15, y, 500, 30, 40, 1000, size=30)
     for z in (20, 340, 660, 980):

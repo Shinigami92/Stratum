@@ -95,18 +95,23 @@ SteamVR requested 3040x3040 per eye, 50% more pixels than in the comparison. At 
 |---|---|---|
 | 2x instead of 4x MSAA | about 3.8 ms | Done |
 | No sun shadows | about 2 ms | Done: `Light_Above` is weak and casts none |
-| No ambient occlusion | 0.8 ms | Done, 0.01% of pixels changed |
+| No ambient occlusion | 0.8 ms | Done, 0.01% of pixels changed. Replaced by edge darkening in the materials, see below |
 | Lower shading resolution at the edge of the view (`xr.VRS.FoveationLevel 2`) | 0.2 ms | Not used, visible |
 
 | A now | Resolution | Avg frame | Slowest view, avg | Worst p99 | Views with p99 over 11.1 |
 |---|---|---|---|---|---|
 | Stereo, before the haze | 2 x 3040x3040 | 8.3 | 10.5 | 13.9 | 4 of 8 |
 | **Stereo, with haze and 7 LODs** | 2 x 3040x3040 | **8.7** | **10.8** | **13.8** | **5 of 8** |
+| **Stereo, with edge darkening** | 2 x 3040x3040 | **8.2** | **10.1** | **12.6** | **3 of 8** |
 | Flat, before the haze | 3840x2160 | 3.9 | 4.7 | 6.8 | 0 of 8 |
+
+The last row was measured on a quieter PC. In a direct comparison, edge darkening makes it slightly slower, not faster.
 
 **LODs:** `build_kit.py` builds seven per mesh by rule instead of automatic reduction. A part disappears once it would be about 1.5 pixels wide in the headset, railings stay until about 360 m. Thin patterns such as the bridge slats belong in the material, where they fade out without a step.
 
 **Haze:** `M_Haze` draws soft glowing ellipsoids with an exact formula per pixel, about 0.6 ms in the slowest views. It is additive, needs no sorting, matches in both eyes and is drawn with MSAA. It fades when the camera comes close, so large volumes stay off the route. Volumetric fog is not used.
+
+**Edge darkening:** UE's ambient occlusion only dims ambient light in Forward, of which there is almost none, so it stays off. Instead, every lit material asks the engine's distance map of the scene how much room there is above the surface and darkens edges within 30 m of the camera. That also dims lamp light, follows doors and lifts, and matches in both eyes. Small relief on wall panels is baked into vertex colors by `build_kit.py`. Cost: 0.1 to 0.3 ms standing still, about 1.5 ms if the whole map were refreshed every frame.
 
 ### Visual errors in stereo
 

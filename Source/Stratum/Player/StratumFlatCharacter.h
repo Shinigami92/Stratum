@@ -17,8 +17,21 @@ class STRATUM_API AStratumFlatCharacter : public AStratumCharacterBase
 public:
 	AStratumFlatCharacter();
 
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	UFUNCTION(BlueprintPure, Category = "Camera")
+	UCameraComponent* GetCamera() const { return Camera; }
+
+	UFUNCTION(BlueprintPure, Category = "Interaction")
+	UStratumInteractorComponent* GetInteractor() const { return Interactor; }
+
 protected:
+	virtual void BeginPlay() override;
 	virtual void BindInput(UEnhancedInputComponent& Input, const UStratumInputSet& Set) override;
+	virtual void FaceYaw(float Yaw) override;
+	virtual void EndClimb(EMovementMode NextMode) override;
+	virtual void JumpFromLadder() override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<UCameraComponent> Camera;
@@ -29,10 +42,37 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Camera", meta = (Units = "DegreesPerSecond"))
 	float LookRateDegrees = 150.f;
 
+	UPROPERTY(EditAnywhere, Category = "Climbing", meta = (Units = "CentimetersPerSecond"))
+	float ClimbSpeed = 150.f;
+
+	/** Distance of the body from the rungs. Has to be more than the body radius, or it scrapes along the ledge. */
+	UPROPERTY(EditAnywhere, Category = "Climbing", meta = (Units = "cm"))
+	float ClimbDistance = 42.f;
+
 private:
 	void Move(const FInputActionValue& Value);
 	void LookDelta(const FInputActionValue& Value);
 	void LookRate(const FInputActionValue& Value);
+	/** Applies the player's sensitivity and up/down settings. */
+	static FVector2D AdjustLook(const FVector2D& Axis);
+	/** Passes the edge smoothing of the player settings on to the renderer. */
+	void UpdateEdges();
+	int32 EdgeSamples = 0;
+
 	void BeginInteract();
 	void EndInteract();
+
+	/** Gets onto a ladder the player walks or falls into, or walks off above. */
+	void LookForLadder();
+	void UpdateClimb(float DeltaSeconds);
+	void UpdateClimbOver(float DeltaSeconds);
+
+	/** Move input of this frame while on a ladder. */
+	FVector2D ClimbInput = FVector2D::ZeroVector;
+	/** The way from the top rung onto the ledge runs on its own. */
+	bool bClimbingOver = false;
+	FVector ClimbOverTarget = FVector::ZeroVector;
+	/** After walking off the edge onto a ladder, the same key leads on down instead of straight back up. */
+	bool bKeepDescending = false;
+	double LadderBlockedUntil = -1.0;
 };

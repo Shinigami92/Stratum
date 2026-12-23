@@ -21,7 +21,17 @@ public:
 	TObjectPtr<UInputAction> Move;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shared")
+	TObjectPtr<UInputAction> Jump;
+
+	/** Hold it, or tap it to keep going until the player stops. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shared")
+	TObjectPtr<UInputAction> Sprint;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shared")
 	TObjectPtr<UInputAction> Lamp;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shared")
+	TObjectPtr<UInputAction> Menu;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flat")
 	TObjectPtr<UInputMappingContext> FlatContext;

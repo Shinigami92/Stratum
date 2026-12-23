@@ -1,0 +1,9 @@
+# Saving, second run: everything has to be as it was left
+at 9775 2600 -2000
+expect Sphere_3
+wait Door_Exit 1
+shot loaded -135 10
+place 9600 -7420 -4500
+use Button_Lift_Inside
+ride Lift 0.05 lift_has_power 180 0
+done

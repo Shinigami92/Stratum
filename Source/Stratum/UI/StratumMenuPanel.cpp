@@ -1,0 +1,223 @@
+#include "UI/StratumMenuPanel.h"
+
+#include "CollisionQueryParams.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/WidgetComponent.h"
+#include "Engine/HitResult.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInterface.h"
+#include "MotionControllerComponent.h"
+#include "UI/SStratumMenu.h"
+#include "UObject/ConstructorHelpers.h"
+#include "Widgets/Layout/SScaleBox.h"
+
+namespace StratumMenuPanel
+{
+	/** Pixels per unit of the layout. About as fine as the headset can show at this distance. */
+	constexpr float Sharpness = 4.f / 3.f;
+	/** Width in the world at the full distance. */
+	constexpr float WorldWidth = 100.f;
+	constexpr float FullDistance = 150.f;
+	/** Closer than this the eyes can't focus on it comfortably. */
+	constexpr float MinDistance = 50.f;
+	constexpr float LeaveDistance = 350.f;
+	constexpr float BeamThickness = 0.3f;
+	/** The maps use a fixed exposure of 2 stops. The menu is drawn before that, so it has to be darker by as much. */
+	constexpr float Brightness = 0.25f;
+
+	/** Optional: a material that ignores depth, so nothing can cut through the panel. */
+	const TCHAR* const OnTopMaterial = TEXT("/Game/Stratum/UI/M_Menu.M_Menu");
+	const TCHAR* const BeamMaterial = TEXT("/Game/Stratum/Greybox/M_Control.M_Control");
+
+	static UMaterialInterface* LoadMaterial(const TCHAR* Path)
+	{
+		return LoadObject<UMaterialInterface>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+}
+
+AStratumMenuPanel::AStratumMenuPanel()
+{
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+
+	PrimaryActorTick.bCanEverTick = false;
+
+	Panel = CreateDefaultSubobject<UWidgetComponent>(TEXT("Panel"));
+	SetRootComponent(Panel);
+	Panel->SetWidgetSpace(EWidgetSpace::World);
+	Panel->SetDrawSize(FVector2D(SStratumMenu::Width, SStratumMenu::Height) * StratumMenuPanel::Sharpness);
+	Panel->SetBlendMode(EWidgetBlendMode::Transparent);
+	Panel->SetTintColorAndOpacity(FLinearColor(StratumMenuPanel::Brightness, StratumMenuPanel::Brightness, StratumMenuPanel::Brightness, 1.f));
+	Panel->SetTickWhenOffscreen(true);
+	Panel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Panel->SetCastShadow(false);
+
+	const auto MakeBeam = [this](const TCHAR* Name)
+	{
+		UStaticMeshComponent* Beam = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Beam->SetupAttachment(Panel);
+		Beam->SetStaticMesh(Cylinder.Object);
+		// The beam runs from the hand to the panel, so it is placed in the world and not on the panel.
+		Beam->SetUsingAbsoluteLocation(true);
+		Beam->SetUsingAbsoluteRotation(true);
+		Beam->SetUsingAbsoluteScale(true);
+		Beam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Beam->SetCastShadow(false);
+		Beam->bAffectDistanceFieldLighting = false;
+		Beam->SetVisibility(false);
+		return Beam;
+	};
+	LeftBeam = MakeBeam(TEXT("LeftBeam"));
+	RightBeam = MakeBeam(TEXT("RightBeam"));
+}
+
+void AStratumMenuPanel::Show(const APlayerController& PC, const APawn& Body, const TSharedRef<SStratumMenu>& InMenu)
+{
+	using namespace StratumMenuPanel;
+
+	Menu = InMenu;
+	if (UMaterialInterface* Material = LoadMaterial(OnTopMaterial))
+	{
+		Panel->SetMaterial(0, Material);
+	}
+	Panel->SetSlateWidget(SNew(SScaleBox).Stretch(EStretch::ScaleToFit)[InMenu]);
+
+	UMaterialInterface* Glow = LoadMaterial(BeamMaterial);
+	for (UStaticMeshComponent* Beam : { LeftBeam.Get(), RightBeam.Get() })
+	{
+		if (Glow)
+		{
+			Beam->SetMaterial(0, Glow);
+		}
+		Beam->SetCustomPrimitiveDataFloat(0, 0.3f);
+	}
+
+	TInlineComponentArray<UMotionControllerComponent*> Controllers(&Body);
+	for (UMotionControllerComponent* Controller : Controllers)
+	{
+		(Controller->MotionSource == FName(TEXT("Left")) ? Left : Right).Controller = Controller;
+	}
+
+	// Level and at eye height, wherever the head looks up or down.
+	FVector Eyes;
+	FRotator View;
+	PC.GetPlayerViewPoint(Eyes, View);
+	const FRotator Heading(0.0, View.Yaw, 0.0);
+	const FVector Forward = Heading.Vector();
+	const FVector Side = FRotationMatrix(Heading).GetUnitAxis(EAxis::Y);
+
+	// Nine lines from the eyes through the panel. If one hits a wall, the panel moves closer and shrinks with the distance.
+	const FVector2D Half(WorldWidth * 0.5, WorldWidth * 0.5 * SStratumMenu::Height / SStratumMenu::Width);
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumMenu), false, &Body);
+	double Free = 1.0;
+	for (int32 X = -1; X <= 1; ++X)
+	{
+		for (int32 Y = -1; Y <= 1; ++Y)
+		{
+			const FVector End = Eyes + Forward * FullDistance + Side * (Half.X * X) + FVector::UpVector * (Half.Y * Y);
+			FHitResult Hit;
+			if (GetWorld()->LineTraceSingleByChannel(Hit, Eyes, End, ECC_Visibility, Params))
+			{
+				Free = FMath::Min(Free, static_cast<double>(Hit.Time) - 0.05);
+			}
+		}
+	}
+	const double Distance = FMath::Max(Free * FullDistance, static_cast<double>(MinDistance));
+	const double Scale = WorldWidth / Panel->GetDrawSize().X * Distance / FullDistance;
+	SetActorTransform(FTransform((-Forward).Rotation(), Eyes + Forward * Distance, FVector(Scale)));
+
+	// On a lift the panel rides along.
+	USceneComponent* Floor = Cast<USceneComponent>(Body.GetMovementBaseObject());
+	if (Floor && Floor->Mobility == EComponentMobility::Movable)
+	{
+		AttachToComponent(Floor, FAttachmentTransformRules::KeepWorldTransform);
+	}
+}
+
+void AStratumMenuPanel::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Panel->SetSlateWidget(nullptr);
+	Menu.Reset();
+	Super::EndPlay(EndPlayReason);
+}
+
+bool AStratumMenuPanel::FindAim(const FVector& Start, const FVector& Direction, FVector2D& OutAim, double& OutDistance) const
+{
+	const FVector Normal = Panel->GetForwardVector();
+	const double Towards = -FVector::DotProduct(Direction, Normal);
+	if (Towards < 0.05)
+	{
+		return false;
+	}
+	OutDistance = FVector::DotProduct(Start - Panel->GetComponentLocation(), Normal) / Towards;
+	if (OutDistance < 0.0)
+	{
+		return false;
+	}
+
+	// Seen from the front, the panel's Y axis points to the left.
+	const FVector Local = Panel->GetComponentTransform().InverseTransformPosition(Start + Direction * OutDistance);
+	OutAim = FVector2D(0.5, 0.5) - FVector2D(Local.Y, Local.Z) / Panel->GetDrawSize();
+	return OutAim.X >= 0.0 && OutAim.X <= 1.0 && OutAim.Y >= 0.0 && OutAim.Y <= 1.0;
+}
+
+void AStratumMenuPanel::UpdateHand(FHand& Hand, UStaticMeshComponent& Beam)
+{
+	Hand.Aim.Reset();
+	const UMotionControllerComponent* Controller = Hand.Controller.Get();
+	FVector2D Aim;
+	double Distance = 0.0;
+	if (Controller && Controller->IsTracked() && FindAim(Controller->GetComponentLocation(), Controller->GetForwardVector(), Aim, Distance))
+	{
+		Hand.Aim = Aim;
+		// The engine's cylinder is 100 cm long and wide and stands on its Z axis.
+		const FVector Direction = Controller->GetForwardVector();
+		const double Thickness = StratumMenuPanel::BeamThickness / 100.0;
+		Beam.SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(Direction).ToQuat(), Controller->GetComponentLocation() + Direction * Distance * 0.5,
+			FVector(Thickness, Thickness, Distance / 100.0)));
+	}
+	Beam.SetVisibility(Hand.Aim.IsSet());
+}
+
+bool AStratumMenuPanel::UpdatePointing(const APlayerController& PC)
+{
+	UpdateHand(Left, *LeftBeam);
+	UpdateHand(Right, *RightBeam);
+
+	if (!(bLeftLeads ? Left : Right).Aim.IsSet())
+	{
+		bLeftLeads = Left.Aim.IsSet();
+	}
+	const FHand& Lead = bLeftLeads ? Left : Right;
+	if (Menu.IsValid())
+	{
+		if (Lead.Aim.IsSet())
+		{
+			Menu->PointAt(Lead.Aim.GetValue());
+		}
+		else
+		{
+			Menu->StopPointing();
+		}
+	}
+
+	FVector Eyes;
+	FRotator View;
+	PC.GetPlayerViewPoint(Eyes, View);
+	return FVector::Dist(Eyes, GetActorLocation()) < StratumMenuPanel::LeaveDistance;
+}
+
+bool AStratumMenuPanel::Press(bool bLeft)
+{
+	const FHand& Hand = bLeft ? Left : Right;
+	if (!Menu.IsValid() || !Hand.Aim.IsSet())
+	{
+		return false;
+	}
+	bLeftLeads = bLeft;
+	Menu->PointAt(Hand.Aim.GetValue());
+	Menu->PressAt(Hand.Aim.GetValue());
+	return true;
+}

@@ -1,0 +1,61 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "StratumMenuPanel.generated.h"
+
+class APawn;
+class APlayerController;
+class SStratumMenu;
+class UMotionControllerComponent;
+class UStaticMeshComponent;
+class UWidgetComponent;
+
+/** The menu as a panel in the world, with a beam from every hand that points at it. Stays where it was opened. */
+UCLASS(NotPlaceable, Transient)
+class AStratumMenuPanel : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AStratumMenuPanel();
+
+	/** Puts the panel in front of the player's eyes, closer if something is in the way, but always equally large to the eye. */
+	void Show(const APlayerController& PC, const APawn& Body, const TSharedRef<SStratumMenu>& InMenu);
+
+	/** Lets the hands point. Returns false once the player is too far away to use the panel. */
+	bool UpdatePointing(const APlayerController& PC);
+
+	/** Presses what this hand points at. Returns false if it points somewhere else. */
+	bool Press(bool bLeft);
+
+protected:
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	UPROPERTY(VisibleAnywhere, Category = "Menu")
+	TObjectPtr<UWidgetComponent> Panel;
+
+	UPROPERTY(VisibleAnywhere, Category = "Menu")
+	TObjectPtr<UStaticMeshComponent> LeftBeam;
+
+	UPROPERTY(VisibleAnywhere, Category = "Menu")
+	TObjectPtr<UStaticMeshComponent> RightBeam;
+
+private:
+	struct FHand
+	{
+		TWeakObjectPtr<UMotionControllerComponent> Controller;
+		/** Where it points on the panel, 0 to 1 from the top left. */
+		TOptional<FVector2D> Aim;
+	};
+
+	/** Where the ray meets the panel. */
+	bool FindAim(const FVector& Start, const FVector& Direction, FVector2D& OutAim, double& OutDistance) const;
+	void UpdateHand(FHand& Hand, UStaticMeshComponent& Beam);
+
+	TSharedPtr<SStratumMenu> Menu;
+	FHand Left;
+	FHand Right;
+	/** The hand that moves the dot. The other one takes over when it presses, or when this one points away. */
+	bool bLeftLeads = false;
+};

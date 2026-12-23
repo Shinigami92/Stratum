@@ -1,16 +1,19 @@
 #include "Dev/StratumBenchmark.h"
 
 #include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "DynamicRHI.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Player/StratumBodyComponent.h"
 #include "RenderTimer.h"
 #include "StereoRenderTargetManager.h"
 #include "Stratum.h"
@@ -84,7 +87,7 @@ void UStratumBenchmark::OnWorldBeginPlay(UWorld& InWorld)
 		}
 	}
 	Views.Sort([](const TWeakObjectPtr<ACameraActor>& A, const TWeakObjectPtr<ACameraActor>& B) { return A->Tags[1].LexicalLess(B->Tags[1]); });
-	if (Views.IsEmpty())
+	if (Views.IsEmpty() && OnlyView != TEXT("Body"))
 	{
 		UE_LOG(LogStratum, Error, TEXT("Benchmark: no matching cameras tagged Bench in this map"));
 		Phase = EPhase::Done;
@@ -98,6 +101,35 @@ void UStratumBenchmark::OnWorldBeginPlay(UWorld& InWorld)
 	}
 	Output = TEXT("view,frames,width,height,frame_avg,frame_p99,gpu_avg,gpu_p99,game_avg,render_avg\n");
 	SetPhase(EPhase::WarmUp);
+}
+
+void UStratumBenchmark::AddBodyView()
+{
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	UStratumBodyComponent* Body = Pawn ? Pawn->FindComponentByClass<UStratumBodyComponent>() : nullptr;
+	if (!Body)
+	{
+		return;
+	}
+	bBodyAdded = true;
+
+	FString OnlyView;
+	FParse::Value(FCommandLine::Get(), TEXT("StratumBenchView="), OnlyView);
+	const FString Name = TEXT("Body");
+	if (!OnlyView.IsEmpty() && !Name.StartsWith(OnlyView))
+	{
+		return;
+	}
+	// The pawn has to look down as well, or it hides its body. Normally only its own view shows it.
+	const FRotator Down(-60.0, Pawn->GetActorRotation().Yaw, 0.0);
+	PC->SetControlRotation(Down);
+	Body->SetOnlyOwnerSee(false);
+	ACameraActor* Camera = GetWorld()->SpawnActor<ACameraActor>(Pawn->GetPawnViewLocation(), Down);
+	Camera->GetCameraComponent()->SetFieldOfView(90.f);
+	Camera->GetCameraComponent()->SetConstraintAspectRatio(false);
+	Camera->Tags = { BenchTag, FName(*Name) };
+	Views.Add(Camera);
 }
 
 void UStratumBenchmark::ShowView(int32 Index)
@@ -125,10 +157,18 @@ void UStratumBenchmark::Tick(float DeltaTime)
 	switch (Phase)
 	{
 	case EPhase::WarmUp:
+		if (!bBodyAdded)
+		{
+			AddBodyView();
+		}
 		// Look at everything once, so shaders and streaming are done before anything is measured.
 		if (IsCompiling())
 		{
 			PhaseStart = Now;
+		}
+		if (Views.IsEmpty())
+		{
+			break;
 		}
 		ShowView(FMath::Min(FMath::FloorToInt32(Elapsed / WarmUpPerView), Views.Num() - 1));
 		if (Elapsed > WarmUpPerView * Views.Num())

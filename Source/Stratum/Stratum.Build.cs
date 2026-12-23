@@ -18,10 +18,16 @@ public class Stratum : ModuleRules
 			"InputCore",
 			"EnhancedInput",
 			"UMG",
-			"Slate"
+			"Slate",
+			"SlateCore"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "AudioMixer", "RenderCore", "RHI" });
+
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.Add("UnrealEd");	// Dev/StratumEditorTools
+		}
 
 		PublicIncludePaths.Add("Stratum");
 

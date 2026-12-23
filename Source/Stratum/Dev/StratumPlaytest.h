@@ -1,0 +1,72 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "Tasks/Pipe.h"
+#include "StratumPlaytest.generated.h"
+
+class APlayerController;
+class AStratumZone;
+
+namespace Stratum
+{
+	/** Notes an event for the playtest file, with time and place of the player. Does nothing in shipping builds. */
+	STRATUM_API void Track(const UObject* World, const TCHAR* Event, const FString& Detail = FString());
+}
+
+/**
+ * Writes down how a playthrough went, for Tools/summarize_playtest.py. One file per playthrough in Saved/Playtests,
+ * nothing leaves this PC. Only on maps with zones, not in shipping builds and not during benchmarks.
+ * -StratumPlaytestName=<Name> is added to the file name.
+ */
+UCLASS()
+class UStratumPlaytest : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
+	virtual void Deinitialize() override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void OnWorldEndPlay(UWorld& InWorld) override;
+	virtual void Tick(float DeltaTime) override;
+	virtual bool IsTickable() const override { return State == EState::Waiting || State == EState::Recording; }
+	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UStratumPlaytest, STATGROUP_Tickables); }
+
+	void AddEvent(const TCHAR* Event, const FString& Detail);
+
+private:
+	enum class EState : uint8 { Idle, Waiting, Recording, Done };
+
+	void FindZones();
+	void UpdatePlayer();
+	FString GetZoneAt(const FVector& Position) const;
+	void AddRow(const FString& FrameTime, const TCHAR* Event, const FString& Detail);
+	void Flush();
+	void Finish();
+
+	struct FZone
+	{
+		TWeakObjectPtr<const AStratumZone> Actor;
+		FString Name;
+	};
+
+	/** Smallest first, so a zone inside another one wins. */
+	TArray<FZone> Zones;
+	/** Rows that are not in the file yet. */
+	FString Buffer;
+	FString File;
+	/** Keeps the writes in order without waiting for the disk. */
+	UE::Tasks::FPipe Writer{ TEXT("StratumPlaytest") };
+
+	/** The last known state of the player. It stays when the pawn is already gone at the end. */
+	FVector Location = FVector::ZeroVector;
+	FRotator View = FRotator::ZeroRotator;
+	double Speed = 0.0;
+
+	double Time = 0.0;
+	double SinceSample = 0.0;
+	double SinceFlush = 0.0;
+	int32 Frames = 0;
+	EState State = EState::Idle;
+};

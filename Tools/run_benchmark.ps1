@@ -13,6 +13,8 @@ param(
     [Parameter(Mandatory)][ValidateSet("Flat", "Stereo")][string]$View,
     [string]$Cmds = "",
     [string]$Label = "",
+    # Map in /Game/Stratum/Maps
+    [string]$Map = "L_Shaft",
     [int]$Width = 0,
     [int]$Height = 0,
     # UE renders below the screen resolution on large displays by default. 0 keeps that behavior.
@@ -34,6 +36,9 @@ $Editor = "E:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 if (-not $Label) { $Label = "${Option}_$View" }
 if (-not $Width) { $Width = if ($View -eq "Stereo") { 6080 } else { 3840 } }
 if (-not $Height) { $Height = if ($View -eq "Stereo") { 3040 } else { 2160 } }
+
+# The benchmark runs with the flat body, which sets its own edge smoothing. VR uses the value from the config
+if ($View -eq "Stereo") { $Cmds = (@("r.MSAACount 2", $Cmds) | Where-Object { $_ }) -join "," }
 
 $Renderer = [ordered]@{ "vr.InstancedStereo" = "True" }
 if ($Option -eq "A") {
@@ -61,7 +66,7 @@ $Log = "$Root\Saved\Logs\Bench_$Label.log"
 $Started = Get-Date
 
 $Arguments = @(
-    "`"$Root\Stratum.uproject`"", "/Game/Stratum/Maps/L_Shaft", "-game", "-windowed", "-ForceRes", "-ResX=$Width", "-ResY=$Height",
+    "`"$Root\Stratum.uproject`"", "/Game/Stratum/Maps/$Map", "-game", "-windowed", "-ForceRes", "-ResX=$Width", "-ResY=$Height",
     "-StratumBench=$Label", "-StratumPawn=Flat", "-ini:Engine:$Overrides", "-log=Bench_$Label.log", "-nosound", "-unattended", "-nosplash"
 )
 $Variables = @("[ConsoleVariables]:foliage.LODDistanceScale=$($LODScale.ToString([cultureinfo]::InvariantCulture))")

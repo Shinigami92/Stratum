@@ -1,0 +1,196 @@
+#include "Dev/StratumPlaytest.h"
+
+#include "Core/StratumSettings.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/DateTime.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "Stratum.h"
+#include "World/StratumZone.h"
+
+void Stratum::Track(const UObject* World, const TCHAR* Event, const FString& Detail)
+{
+#if !UE_BUILD_SHIPPING
+	const UWorld* Context = GEngine ? GEngine->GetWorldFromContextObject(World, EGetWorldErrorMode::ReturnNull) : nullptr;
+	if (UStratumPlaytest* Playtest = Context ? Context->GetSubsystem<UStratumPlaytest>() : nullptr)
+	{
+		Playtest->AddEvent(Event, Detail);
+	}
+#endif
+}
+
+bool UStratumPlaytest::ShouldCreateSubsystem(UObject* Outer) const
+{
+#if UE_BUILD_SHIPPING
+	return false;
+#else
+	FString Bench;
+	const UWorld* World = Cast<UWorld>(Outer);
+	return World && World->IsGameWorld() && !FParse::Value(FCommandLine::Get(), TEXT("StratumBench="), Bench) && !FParse::Value(FCommandLine::Get(), TEXT("StratumViews="), Bench) && Super::ShouldCreateSubsystem(Outer);
+#endif
+}
+
+void UStratumPlaytest::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	State = EState::Waiting;
+}
+
+void UStratumPlaytest::OnWorldEndPlay(UWorld& InWorld)
+{
+	// Before the actors are gone.
+	Finish();
+	Super::OnWorldEndPlay(InWorld);
+}
+
+void UStratumPlaytest::Deinitialize()
+{
+	Finish();
+	Super::Deinitialize();
+}
+
+void UStratumPlaytest::Tick(float DeltaTime)
+{
+	constexpr double SampleTime = 0.2;
+	constexpr double FlushTime = 10.0;
+	constexpr double SearchTime = 10.0;
+
+	Time += DeltaTime;
+	if (State == EState::Waiting)
+	{
+		FindZones();
+		if (State == EState::Waiting && Time > SearchTime)
+		{
+			// A map without zones, such as the test level.
+			State = EState::Done;
+			Buffer.Empty();
+		}
+		if (State != EState::Recording)
+		{
+			return;
+		}
+	}
+
+	++Frames;
+	SinceSample += DeltaTime;
+	SinceFlush += DeltaTime;
+	if (SinceSample >= SampleTime)
+	{
+		UpdatePlayer();
+		AddRow(FString::Printf(TEXT("%.2f"), SinceSample * 1000.0 / Frames), TEXT(""), FString());
+		SinceSample = 0.0;
+		Frames = 0;
+	}
+	if (SinceFlush >= FlushTime)
+	{
+		SinceFlush = 0.0;
+		Flush();
+	}
+}
+
+void UStratumPlaytest::FindZones()
+{
+	for (TActorIterator<AStratumZone> It(GetWorld()); It; ++It)
+	{
+		Zones.Add({ *It, It->ZoneName.IsNone() ? It->GetName() : It->ZoneName.ToString() });
+	}
+	if (Zones.IsEmpty())
+	{
+		return;
+	}
+	Zones.Sort([](const FZone& A, const FZone& B) { return A.Actor->GetVolume() < B.Actor->GetVolume(); });
+
+	FString Extra;
+	if (FParse::Value(FCommandLine::Get(), TEXT("StratumPlaytestName="), Extra))
+	{
+		Extra = TEXT("_") + FPaths::MakeValidFileName(Extra, TEXT('_'));
+	}
+	const FString Name = FDateTime::Now().ToString(TEXT("%Y-%m-%d_%H-%M-%S")) + (Stratum::IsVRSession() ? TEXT("_VR") : TEXT("_Flat")) + Extra;
+	File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Playtests") / Name + TEXT(".csv"));
+	// Events from the first frames are already in the buffer.
+	Buffer = TEXT("time,x,y,z,yaw,pitch,speed,frame_ms,zone,event,detail\n") + Buffer;
+	State = EState::Recording;
+	UE_LOG(LogStratum, Log, TEXT("Playtest: %d zones, writing to %s"), Zones.Num(), *File);
+	AddEvent(TEXT("Start"), UWorld::RemovePIEPrefix(GetWorld()->GetMapName()));
+}
+
+void UStratumPlaytest::UpdatePlayer()
+{
+	const APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (Pawn)
+	{
+		FVector Eyes;
+		PC->GetPlayerViewPoint(Eyes, View);
+		Location = Pawn->GetActorLocation();
+		Speed = Pawn->GetVelocity().Size();
+	}
+}
+
+FString UStratumPlaytest::GetZoneAt(const FVector& Position) const
+{
+	for (const FZone& Zone : Zones)
+	{
+		const AStratumZone* Actor = Zone.Actor.Get();
+		if (Actor && Actor->Contains(Position))
+		{
+			return Zone.Name;
+		}
+	}
+	return FString();
+}
+
+void UStratumPlaytest::AddEvent(const TCHAR* Event, const FString& Detail)
+{
+	if (State == EState::Waiting || State == EState::Recording)
+	{
+		UpdatePlayer();
+		AddRow(FString(), Event, Detail);
+	}
+}
+
+void UStratumPlaytest::AddRow(const FString& FrameTime, const TCHAR* Event, const FString& Detail)
+{
+	auto Clean = [](FString Text)
+	{
+		for (const TCHAR* Bad : { TEXT(","), TEXT("\""), TEXT("\n"), TEXT("\r") })
+		{
+			Text.ReplaceInline(Bad, TEXT(" "));
+		}
+		return Text;
+	};
+	Buffer += FString::Printf(TEXT("%.2f,%.0f,%.0f,%.0f,%.1f,%.1f,%.0f,%s,%s,%s,%s\n"), Time, Location.X, Location.Y, Location.Z,
+		FRotator::NormalizeAxis(View.Yaw), FRotator::NormalizeAxis(View.Pitch), Speed, *FrameTime, *Clean(GetZoneAt(Location)), *Clean(Event), *Clean(Detail));
+}
+
+void UStratumPlaytest::Flush()
+{
+	if (Buffer.IsEmpty() || File.IsEmpty())
+	{
+		return;
+	}
+	Writer.Launch(TEXT("StratumPlaytest"), [Rows = MoveTemp(Buffer), Path = File]
+	{
+		FFileHelper::SaveStringToFile(Rows, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+	});
+	Buffer.Empty();
+}
+
+void UStratumPlaytest::Finish()
+{
+	if (State == EState::Recording)
+	{
+		AddEvent(TEXT("Quit"), FString());
+		Flush();
+		UE_LOG(LogStratum, Log, TEXT("Playtest written to %s"), *File);
+	}
+	State = EState::Done;
+	Writer.WaitUntilEmpty();
+}

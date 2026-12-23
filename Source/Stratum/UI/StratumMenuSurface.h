@@ -1,0 +1,34 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class APlayerController;
+class AStratumCharacterBase;
+class SStratumMenu;
+
+/** Where the menu is shown and what points at it. The rest of the menu does not know which one is in use. */
+class IStratumMenuSurface
+{
+public:
+	virtual ~IStratumMenuSurface() = default;
+
+	/** Chosen by what the body has: with hands the menu is a panel in the world, without them it is on the screen. */
+	static TSharedRef<IStratumMenuSurface> Make(const AStratumCharacterBase& Body);
+
+	virtual const TCHAR* GetName() const = 0;
+
+	/** True if hands point at the menu, and with them at everything else. */
+	virtual bool HasHands() const { return false; }
+
+	/** False while the player needs the hands for something else. */
+	virtual bool CanOpen(const AStratumCharacterBase& Body) const { return true; }
+
+	virtual void Open(APlayerController& PC, const AStratumCharacterBase& Body, const TSharedRef<SStratumMenu>& Menu) = 0;
+	virtual void Close(APlayerController& PC) = 0;
+
+	/** Returns false once the menu can't be used any more where it is. */
+	virtual bool Tick(const APlayerController& PC) { return true; }
+
+	/** The button of a hand. Returns false if that hand does not point at the menu. */
+	virtual bool Press(bool bLeft) { return false; }
+};

@@ -30,6 +30,8 @@ private:
 		TArray<double> Frame, GPU, Game, Render;
 	};
 
+	/** The last view: the player looks down at their own body. */
+	void AddBodyView();
 	void ShowView(int32 Index);
 	void SetPhase(EPhase NewPhase);
 	void WriteRow();
@@ -41,6 +43,7 @@ private:
 	FSamples Samples;
 	EPhase Phase = EPhase::WarmUp;
 	int32 ViewIndex = 0;
+	bool bBodyAdded = false;
 	double PhaseStart = 0.0;
 	double LastTime = 0.0;
 };

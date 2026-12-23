@@ -1,0 +1,23 @@
+# Short check that the test level L_Shaft still works: MAP=L_Shaft PARTS=0 Tools/run_route.sh Shaft Tools/shaft_checks.txt
+place -10500 500 0
+blocked -9900 500
+place -10320 620 0
+use Button_Door
+wait Door_Start 1
+walk -10400 500
+walk -9700 500 0
+walk -5200 500 0
+fall -5200 1500
+walk -1500 500 0
+walk -1300 1300 0
+walk 100 1300 500
+walk 1300 1300 1000
+walk 1300 0 1000
+walk 1852 80 1000
+use Button_Lift_Inside
+ride Lift_Pillar 0.5 Lift 0 0
+wait Lift_Pillar 1
+walk 2400 0 7000
+walk 9800 0 7000
+shot Tower 0 4
+done

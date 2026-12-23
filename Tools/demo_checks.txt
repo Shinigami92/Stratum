@@ -1,0 +1,68 @@
+# Things that must not be possible, falling and coming back. Positions fit Tools/Editor/build_demo.py. Commands: see StratumRouteTest.h
+part -10300 500 150
+# There is no lamp before it is found
+lamp 0
+# The start door is closed, the shortcut door stays closed from the ledge
+blocked -9800 500
+place -9300 500 150
+walk -9760 1250 150
+expect Sphere_1
+place -9700 4500 150
+blocked -10400 4500
+# Standing here while the door is closed is not the end. Sprinting works, and stops at railings like walking
+place -9750 3000 150
+sprint -9750 5200 150
+# Beside the first bridge
+place -9300 7450 0
+blocked -8600 7450
+# Corners of the ring and the lobby where the bridges arrive
+place -1350 1400 -2500
+blocked -1400 1900
+place 1400 -1420 -2500
+blocked 1400 -1900
+place 7700 -6100 -4500
+blocked 7000 -6100
+place -9500 500 150
+blocked -8700 500
+# Railings cannot be jumped
+place -9250 500 150
+blocked -8700 500 jump
+# Falling off the open end of the ledge leads back to the sphere
+place -9700 -2200 150
+fall -9000 -2200
+at -9775 1250 150
+# The practice gap costs nothing: down into it and out again without help
+place -9700 2250 150
+walk -9700 2500
+sleep 0.5
+at -9700 2500 70
+walk -9870 2500 110
+walk -9870 2850 150
+part 1250 1350 -1400
+# Sphere 2, a fall in the jumping part leads back to it
+walk 1250 1330 -1400
+expect Sphere_2
+place 2530 1873 -1400
+fall 2795 2023
+at 1150 1220 -1400
+# VR teleport: one gap works, two gaps at once don't, and neither does a point over the edge
+place 2530 1873 -1400
+teleport 2820 2038 1 -1400
+teleport 3780 2584 0 -1400
+place 2530 1873 -1400
+teleport 3350 2340 0 -1400
+# The exit opens only with the lever, and the wall beside it cannot be passed
+place 10500 4700 -1400
+blocked 9700 4500 jump
+place 9500 5200 -1400
+blocked 9500 4600 jump
+# No way back up at the point of no return
+place 9700 3700 -1600
+blocked 9700 4400 jump
+place 9700 2800 -2000
+blocked 9700 3300 jump
+# The lift has no power, the gap in front of the lobby is too far
+place 9600 -7420 -4500
+use Button_Lift_Inside
+still Lift
+done

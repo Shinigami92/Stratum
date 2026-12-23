@@ -1,0 +1,77 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Core/StratumSaveable.h"
+#include "GameFramework/Actor.h"
+#include "Mechanisms/StratumSwitchable.h"
+#include "StratumLightRow.generated.h"
+
+class UInstancedStaticMeshComponent;
+class UStaticMesh;
+
+/**
+ * Lamps that come on one after the other when they get power, and stay on.
+ * Dark lamps are not drawn. The dead fixtures around them are ordinary meshes.
+ */
+UCLASS()
+class STRATUM_API AStratumLightRow : public AActor, public IStratumSwitchable, public IStratumSaveable
+{
+	GENERATED_BODY()
+
+public:
+	AStratumLightRow();
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights")
+	TObjectPtr<UStaticMesh> LampMesh;
+
+	/** Relative to the actor, in the order in which they come on. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights")
+	TArray<FTransform> Lamps;
+
+	/** Time between two lamps. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights", meta = (ClampMin = "0", Units = "s"))
+	float Interval = 0.35f;
+
+	/** A dull thud per lamp, about a dozen per row. The sound needs its time to reach the player. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights")
+	bool bThud = true;
+
+	/** Real lights spread evenly over the row. Each one costs frame time. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights", meta = (ClampMin = "0"))
+	int32 MaxLights = 0;
+
+	/** Candelas. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights")
+	float LightIntensity = 30.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights", meta = (Units = "cm"))
+	float LightRadius = 1500.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights")
+	FColor LightColor = FColor(255, 214, 170);
+
+	UFUNCTION(BlueprintPure, Category = "Lights")
+	bool IsOn() const { return bOn; }
+
+	virtual void OnConstruction(const FTransform& Transform) override;
+
+	virtual bool ApplyAction(EStratumControlAction Action) override;
+	virtual bool CanApply(EStratumControlAction Action) const override;
+	virtual void SaveState(FStratumActorState& Out) const override;
+	virtual void LoadState(const FStratumActorState& In) override;
+
+protected:
+	virtual void BeginPlay() override;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lights")
+	TObjectPtr<UInstancedStaticMeshComponent> LampInstances;
+
+private:
+	void LightNext();
+	void ShowLamp(int32 Index);
+	void Thud(const FVector& Location);
+
+	int32 NextLamp = 0;
+	bool bOn = false;
+	FTimerHandle NextTimer;
+};

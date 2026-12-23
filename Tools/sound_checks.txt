@@ -1,0 +1,41 @@
+# What can be heard where. Played by Tools/run_sound_check.sh
+part -13500 -750 150
+sleep 2
+record 01_corridor_far 4
+place -10300 620 150
+sleep 1.5
+record 02_door_closed 3
+use Button_Door_Start
+record 03_door_opening 3.4
+wait Door_Start 1
+sleep 0.5
+record 04_door_open 3
+place -10900 500 150
+sleep 1.5
+record 05_open_door_from_7m 3
+place -9100 900 150
+sleep 2
+record 06_ledge 4
+place -9750 900 150
+sleep 1
+record 07_ledge_wall 3
+part 10850 5500 -1400
+sleep 2
+record 08_station 3
+use Lever_Power
+record 09_lever_and_lights 6
+place 9600 -7420 -4500
+sleep 1
+use Button_Lift_Inside
+record 10_lift_start 4
+ride Lift 0.7 lift_70 0 0
+record 11_lift_closed_shaft 3
+ride Lift 0.9 lift_90 0 0
+record 12_lift_reveal 4
+wait Lift 1
+sleep 3
+record 13_top 3
+place 10600 -7500 10500
+sleep 2
+record 14_edge 4
+done

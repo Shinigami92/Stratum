@@ -67,7 +67,10 @@ def context(name, description, mappings):
 
 a = {
     'move': action('Move', V.AXIS2D, 'Move'),
+    'jump': action('Jump', V.BOOLEAN, 'Jump'),
+    'sprint': action('Sprint', V.BOOLEAN, 'Sprint'),
     'lamp': action('Lamp', V.BOOLEAN, 'Lamp on/off'),
+    'menu': action('Menu', V.BOOLEAN, 'Settings menu'),
     'look_delta': action('LookDelta', V.AXIS2D, 'Look (mouse)'),
     'look_rate': action('LookRate', V.AXIS2D, 'Look (stick)'),
     'interact': action('Interact', V.BOOLEAN, 'Interact'),
@@ -77,6 +80,9 @@ a = {
     'toggle_teleport': action('ToggleTeleport', V.BOOLEAN, 'Switch teleport/smooth movement'),
     'toggle_snap_turn': action('ToggleSnapTurn', V.BOOLEAN, 'Switch snap/smooth turning'),
 }
+
+# The menu may pause the game, and the same button has to close it again.
+a['menu'].set_editor_property('trigger_when_paused', True)
 
 flat = context('IMC_Flat', 'Flat screen', [
     (a['move'], 'W', [swizzle]),
@@ -91,12 +97,20 @@ flat = context('IMC_Flat', 'Flat screen', [
     (a['interact'], 'Gamepad_FaceButton_Bottom', []),
     (a['lamp'], 'F', []),
     (a['lamp'], 'Gamepad_FaceButton_Top', []),
+    (a['jump'], 'SpaceBar', []),
+    (a['jump'], 'Gamepad_FaceButton_Right', []),
+    (a['sprint'], 'LeftShift', []),
+    (a['sprint'], 'Gamepad_LeftThumbstick', []),
+    (a['menu'], 'Tab', []),
+    (a['menu'], 'Gamepad_Special_Right', []),
 ])
 
 # SteamVR maps the Steam Frame controllers onto the Touch layout.
 vr = context('IMC_VR', 'VR controllers', [
     (a['move'], 'OculusTouch_Left_Thumbstick_2D', [dead_zone]),
     (a['move'], 'ValveIndex_Left_Thumbstick_2D', [dead_zone]),
+    (a['sprint'], 'OculusTouch_Left_Thumbstick_Click', []),
+    (a['sprint'], 'ValveIndex_Left_Thumbstick_Click', []),
     (a['turn'], 'OculusTouch_Right_Thumbstick_X', [dead_zone]),
     (a['turn'], 'ValveIndex_Right_Thumbstick_X', [dead_zone]),
     (a['interact_left'], 'OculusTouch_Left_Trigger_Click', []),
@@ -111,6 +125,9 @@ vr = context('IMC_VR', 'VR controllers', [
     (a['toggle_teleport'], 'ValveIndex_Left_B_Click', []),
     (a['toggle_snap_turn'], 'OculusTouch_Right_B_Click', []),
     (a['toggle_snap_turn'], 'ValveIndex_Right_B_Click', []),
+    (a['jump'], 'OculusTouch_Right_A_Click', []),
+    (a['jump'], 'ValveIndex_Right_A_Click', []),
+    (a['menu'], 'OculusTouch_Left_Menu_Click', []),  # the Index has no free button for it
 ])
 
 input_set = data_asset('DA_StratumInput', unreal.StratumInputSet)

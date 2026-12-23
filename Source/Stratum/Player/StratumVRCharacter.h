@@ -11,6 +11,7 @@ class UMotionControllerComponent;
 class UStaticMeshComponent;
 class UStratumInteractorComponent;
 struct FInputActionValue;
+struct FPredictProjectilePathResult;
 
 /** VR: headset and motion controllers. The camera only moves when the player moves. */
 UCLASS()
@@ -27,11 +28,35 @@ public:
 	UFUNCTION(BlueprintPure, Category = "VR")
 	bool IsHeadBlocked() const { return bHeadBlocked; }
 
+	UFUNCTION(BlueprintPure, Category = "VR")
+	UCameraComponent* GetCamera() const { return Camera; }
+
+	UFUNCTION(BlueprintPure, Category = "VR")
+	UMotionControllerComponent* GetHand(bool bLeft) const { return bLeft ? LeftHand : RightHand; }
+
+	UFUNCTION(BlueprintPure, Category = "Interaction")
+	UStratumInteractorComponent* GetInteractor(bool bLeft) const { return bLeft ? LeftInteractor : RightInteractor; }
+
+	/** True while this hand holds on to a ladder. */
+	UFUNCTION(BlueprintPure, Category = "Climbing")
+	bool IsHolding(bool bLeft) const { return bLeft ? bLeftHolds : bRightHolds; }
+
+	/** True if the arc currently points at a place the player can get to. */
+	UFUNCTION(BlueprintPure, Category = "Teleport")
+	bool IsTeleportValid() const { return bAimingTeleport && bTeleportValid; }
+
+	/** True if a body can get from its place to the given floor: with a jump, or by simply walking there. */
+	UFUNCTION(BlueprintCallable, Category = "Teleport")
+	bool CanReach(const FVector& Floor) const;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void BindInput(UEnhancedInputComponent& Input, const UStratumInputSet& Set) override;
 	virtual void OnRecovered() override;
+	virtual void FaceYaw(float Yaw) override;
+	virtual void EndClimb(EMovementMode NextMode) override;
+	virtual void Rumble(float Strength, float Seconds) override;
 
 	/** Tracking space. Its floor is the bottom of the capsule. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
@@ -85,15 +110,26 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "VR")
 	float VignetteStrength = 1.5f;
 
+	/** Letting go of a ladder with the feet this far below the ledge still leads onto it. */
+	UPROPERTY(EditAnywhere, Category = "Climbing", meta = (Units = "cm"))
+	float LedgeReach = 40.f;
+
+	/** Where the body starts when it gets onto a ladder from above. More than the body radius, or it scrapes along the ledge. */
+	UPROPERTY(EditAnywhere, Category = "Climbing", meta = (Units = "cm"))
+	float ClimbDistance = 42.f;
+
 private:
 	void Move(const FInputActionValue& Value);
 	void StopMove();
 	void Turn(const FInputActionValue& Value);
 	void StopTurn();
-	void BeginInteractLeft();
-	void EndInteractLeft();
-	void BeginInteractRight();
-	void EndInteractRight();
+	void BeginInteractLeft() { BeginInteract(true); }
+	void EndInteractLeft() { EndInteract(true); }
+	void BeginInteractRight() { BeginInteract(false); }
+	void EndInteractRight() { EndInteract(false); }
+	/** Operates what the hand points at, or grabs a ladder. */
+	void BeginInteract(bool bLeft);
+	void EndInteract(bool bLeft);
 	void ToggleTeleport();
 	void ToggleSnapTurn();
 
@@ -104,10 +140,27 @@ private:
 	bool IsLineBlocked(const FVector& From, const FVector& To) const;
 	/** Rotates around the head, not around the body. */
 	void TurnBy(float Degrees);
+	void GrabLadder(bool bLeft);
+	void ReleaseLadder(bool bLeft);
+	/** The body moves opposite to the leading hand, so that hand stays where it is in the world. Nothing else moves it. */
+	void UpdateClimb();
+	/** Gets the body from the ledge to the front of the ladder, in the dark. */
+	void MountFromAbove();
+	/** Moves the player in the dark. */
+	void Blink(const FVector& Location);
+	/** Puts the head back over the body. Only while the view is black. */
+	void CenterHead();
+
+	/** Optional, see UStratumUserSettings::bBodyInVR. It takes the place of the simple hands. */
+	void UpdateTrackedBody(float DeltaSeconds);
+
 	void UpdateTeleportAim();
+	bool AimAtFloor(const FHitResult& Hit);
+	bool AimAtLadder(const FPredictProjectilePathResult& Path);
+	bool IsWalkableLine(const FVector& From, const FVector& To) const;
 	void HideTeleportAim();
 	void UpdateVignette(float DeltaSeconds);
-	void Pulse(EControllerHand Hand, float Amplitude);
+	void Pulse(EControllerHand Hand, float Amplitude, float Seconds = 0.05f);
 
 	bool bHeadBlocked = false;
 	float HeadFade = 0.f;
@@ -116,5 +169,13 @@ private:
 	bool bSnapTurnReady = true;
 	bool bSmoothTurning = false;
 	FVector TeleportTarget = FVector::ZeroVector;
+	bool bLeftHolds = false;
+	bool bRightHolds = false;
+	/** The hand that grabbed last moves the body. */
+	bool bLeftLeads = false;
+	/** Where the leading hand was in tracking space when the body last followed it. */
+	FVector LastHandOffset = FVector::ZeroVector;
+	/** How fast the player walks around in the room. */
+	FVector RoomVelocity = FVector::ZeroVector;
 	float Vignette = 0.f;
 };

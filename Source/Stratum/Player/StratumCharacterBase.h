@@ -2,13 +2,19 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Player/StratumLimits.h"
 #include "StratumCharacterBase.generated.h"
 
+class AStratumLadder;
+class AStratumLampPickup;
+class UAudioComponent;
 class UEnhancedInputComponent;
 class USpotLightComponent;
+class UStratumBodyComponent;
 class UStratumInputSet;
+struct FStratumBodyState;
 
-/** What both bodies share: walking, falling back to the last safe ledge, and the lamp. */
+/** What both bodies share: walking, sprinting, jumping, climbing, coming back after a fall, the sounds of all that, and the lamp. */
 UCLASS(Abstract)
 class STRATUM_API AStratumCharacterBase : public ACharacter
 {
@@ -20,6 +26,12 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void FellOutOfWorld(const UDamageType& DamageType) override;
 	virtual void OnMovementModeChanged(EMovementMode PrevMovementMode, uint8 PreviousCustomMode) override;
+	virtual void Landed(const FHitResult& Hit) override;
+	virtual void CheckJumpInput(float DeltaTime) override;
+
+	/** The player asked for the menu. */
+	DECLARE_MULTICAST_DELEGATE(FOnMenu);
+	FOnMenu OnMenu;
 
 	UFUNCTION(BlueprintPure, Category = "Falling")
 	FVector GetSafeLocation() const { return SafeLocation; }
@@ -27,13 +39,58 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Falling")
 	bool IsRecovering() const { return bRecovering; }
 
+	/** Same as the jump button. On a ladder it lets go. */
+	UFUNCTION(BlueprintCallable, Category = "Jumping")
+	void PressJump();
+
+	UFUNCTION(BlueprintPure, Category = "Climbing")
+	bool IsClimbing() const { return Ladder != nullptr; }
+
+	UFUNCTION(BlueprintPure, Category = "Climbing")
+	AStratumLadder* GetLadder() const { return Ladder; }
+
+	/** False until the lamp was found, on maps where there is one to find. */
+	UFUNCTION(BlueprintPure, Category = "Lamp")
+	bool HasLamp() const;
+
+	UFUNCTION(BlueprintPure, Category = "Lamp")
+	bool IsLampOn() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Lamp")
+	void SetLampOn(bool bOn);
+
+	UFUNCTION(BlueprintPure, Category = "Movement")
+	bool IsSprinting() const { return bSprinting; }
+
+	/** Puts the player somewhere else at once, looking in the given direction. In VR only while the view is black. */
+	UFUNCTION(BlueprintCallable, Category = "Movement")
+	void PlaceBody(const FVector& Location, float ViewYaw);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void BindInput(UEnhancedInputComponent& Input, const UStratumInputSet& Set);
 
-	/** Called after the body was put back on safe ground. */
+	/** Called after the body was put somewhere else. */
 	virtual void OnRecovered() {}
+
+	/** Turns the view, not only the body. */
+	virtual void FaceYaw(float Yaw) {}
+
+	/** Holds the body on the ladder. How it moves from there is up to the pawn. */
+	virtual void BeginClimb(AStratumLadder& NewLadder);
+
+	/** Lets go. Does nothing when not climbing. */
+	virtual void EndClimb(EMovementMode NextMode);
+
+	/** The jump button was pressed on a ladder. */
+	virtual void JumpFromLadder() {}
+
+	/** Counts the way along the ladder and sounds the rungs. */
+	void AddClimbedDistance(float Distance);
+
+	/** Vibration in whatever the player holds. Strength is 0 to 1. */
+	virtual void Rumble(float Strength, float Seconds);
 
 	/** True if a walkable surface lies within a step below the given body position. */
 	bool HasFloorBelow(const FVector& BodyLocation) const;
@@ -41,15 +98,39 @@ protected:
 	/** True if a falling body would land before a fade that starts now is over. */
 	bool WouldLandDuringFade() const;
 
+	/** True while in the air because of a jump, and not because the ground ended. */
+	bool IsJumping() const { return bJumping; }
+
+	double GetFeetZ() const;
+
+	/**
+	 * Shows or hides the visible body and poses it. Called at the end of the tick, when everything has moved.
+	 * The pawn fills in eyes, view, chest direction and hands, the rest is the same for both. Returns true if the body is shown.
+	 */
+	bool UpdateBody(bool bShow, FStratumBodyState& State, float DeltaSeconds);
+
 	void ToggleLamp();
 	void Fade(float From, float To, float Duration) const;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lamp")
 	TObjectPtr<USpotLightComponent> Lamp;
 
-	/** Drops up to this height are survived. Deeper falls fade out and return to safe ground. */
-	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "cm"))
-	float MaxDrop = 250.f;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Body")
+	TObjectPtr<UStratumBodyComponent> VisibleBody;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AStratumLadder> Ladder;
+
+	/**
+	 * Speed while sprinting. Walking is MaxWalkSpeed of the movement component.
+	 * Jumps always take off with StratumLimits::JumpSpeed, so sprinting never makes a gap possible that was not before.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Movement", meta = (Units = "CentimetersPerSecond"))
+	float SprintSpeed = 560.f;
+
+	/** Drops up to this height are survived. Deeper falls fade out and return to the last light sphere or safe ground. */
+	UPROPERTY(VisibleAnywhere, Category = "Falling", meta = (Units = "cm"))
+	float MaxDrop = StratumLimits::SafeDrop;
 
 	/** Deeper falls last this long before they fade out, or less if the ground comes first. */
 	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "cm"))
@@ -65,14 +146,61 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "cm"))
 	float SafeMargin = 70.f;
 
+	/** A jump still counts this long after leaving the edge, and when pressed this long before landing. */
+	UPROPERTY(EditAnywhere, Category = "Jumping", meta = (Units = "s"))
+	float JumpGrace = 0.12f;
+
+	/** Length of one step at walking pace. */
+	UPROPERTY(EditAnywhere, Category = "Sound", meta = (Units = "cm"))
+	float StepLength = 75.f;
+
+	/** Length of one step at full speed on flat. With short steps the legs would have to make more than five a second. */
+	UPROPERTY(EditAnywhere, Category = "Sound", meta = (Units = "cm"))
+	float LongStepLength = 110.f;
+
+	/** Length of one step while sprinting on flat. */
+	UPROPERTY(EditAnywhere, Category = "Sound", meta = (Units = "cm"))
+	float SprintStepLength = 160.f;
+
 private:
+	void OpenMenu();
+	void PressSprint();
+	void ReleaseSprint();
+	void UpdateSprint(float DeltaSeconds);
+	float GetStepLength(float Speed) const;
 	void UpdateSafeLocation();
+	void UpdateSteps(float DeltaSeconds);
+	void UpdateFallWind(float DeltaSeconds);
 	void StartRecovery();
 	void FinishRecovery();
+	void MoveBodyTo(const FVector& Location);
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> FallWind;
+
+	/** The lamp of this map that can be found, if there is one. */
+	mutable TWeakObjectPtr<AStratumLampPickup> LampPickup;
+
+	float WalkSpeed = 400.f;
+	bool bSprinting = false;
+	bool bSprintHeld = false;
+	bool bSprintedBefore = false;
+	double SprintPressedAt = 0.0;
+	double LastMoveInputAt = 0.0;
 
 	FVector SafeLocation = FVector::ZeroVector;
 	double FallStartZ = 0.0;
+	double AirStartTime = 0.0;
+	double JumpWantedUntil = -1.0;
+	double CoyoteUntil = -1.0;
+	bool bJumping = false;
 	bool bRecovering = false;
+	float WalkedDistance = 0.f;
+	/** The foot that touched the ground last. */
+	bool bLeftFoot = false;
+	float ClimbedDistance = 0.f;
+	float DescendTime = 0.f;
+	float WindVolume = 0.f;
 	FTimerHandle SafeLocationTimer;
 	FTimerHandle RecoveryTimer;
 };

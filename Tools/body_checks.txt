@@ -1,0 +1,34 @@
+# Pictures of the player's own body: PARTS=0 Tools/run_route.sh Body Tools/body_checks.txt -StratumBodyInVR
+place -9750 500 150
+shot stand_19 0 -19
+shot stand_25 0 -25
+shot stand_45 0 -45
+shot stand_70 0 -70
+shot stand_89 0 -89
+place -9750 900 150
+act walk_a 0 1 0.60 -90 -60
+act walk_b 0 1 0.15 -90 -60
+act walk_c 0 1 0.15 -90 -60
+act walk_d 0 1 0.15 -90 -75
+place -9750 600 150
+act back 0 -1 0.6 -90 -60
+act side 1 0 0.5 180 -60
+place -9750 1300 150
+act sprint_a 0 1 0.70 -90 -50
+act sprint_b 0 1 0.09 -90 -50
+act sprint_c 0 1 0.09 -90 -50
+act sprint_d 0 1 0.09 -90 0
+place -9750 900 150
+act jump_up 0 1 0.55 -90 -60 0.4
+act jump_top 0 1 0.15 -90 -60
+place -9750 5150 150
+act fall 0 1 0.55 90 -60
+place -10700 5900 650
+act stairs 0 1 0.9 -90 -60
+place 600 1300 -2000
+act ladder_on 0 1 1.5 0 10
+act ladder_down 0 0 0.3 0 -60
+act ladder_side 0 0 0.3 60 -45
+place -11500 500 150
+shot lamp_light 0 -50
+done

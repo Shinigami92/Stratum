@@ -1,0 +1,4 @@
+# Shows that find_flicker.py finds z-fighting. Build the map with -DemoKeepCoplanar first, and without it afterwards.
+place -11400 500 150
+shot floor 0 -15
+done

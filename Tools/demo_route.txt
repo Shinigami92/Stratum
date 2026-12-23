@@ -1,0 +1,157 @@
+# Written by Tools/Editor/build_demo.py. Commands: see Source/Stratum/Dev/StratumRouteTest.h
+part -13600 -750 150
+walk -12150 -750 150
+walk -12150 500 150
+walk -11300 500 150
+shot 01_Corridor 0 0
+walk -10300 620 150
+use Button_Door_Start
+wait Door_Start 1
+walk -10300 500 150
+shot 02_Door 0 5
+walk -9750 500 150
+shot 03_FirstView 0 12
+shot 04_FirstView_Gate 9 27
+walk -9080 700 150
+shot 05_FirstView_Down 20 -45
+walk -9760 -2000 150
+shot 06_Nook 30 5
+walk -9750 1250 150
+expect Sphere_1
+shot 07_Sphere_1 180 -8
+jump -9700 2350 -9700 2760 150
+walk -9650 4500 150
+shot 08_ShortcutDoor 180 0
+walk -9750 5700 100
+walk -9500 6900 0
+shot 09_Dock 140 35
+shot 10_FirstBridge -37 -10
+walk -8880 6950 0
+walk -5260 4140
+shot 11_OnFirstBridge -37 5
+shot 12_BridgeBack 143 20
+walk -1450 1190 -2500
+walk -1300 -1300 -2500
+walk 1450 -1150 -2500
+shot 13_SecondBridge -43 -8
+walk 1640 -1330 -2500
+walk 7600 -6950 -4500
+shot 14_Lobby 0 5
+walk 9100 -7500 -4500
+walk 9600 -7420 -4500
+use Button_Lift_Inside
+still Lift
+walk 9100 -7500 -4500
+walk 7600 -6950 -4500
+walk 1640 -1330 -2500
+walk 1300 -1300 -2500
+walk 1300 1500 -2500
+walk 800 1520 -2500
+walk -950 1520 -2500
+walk -950 1300 -2500
+walk 200 1300 -2000
+shot 15_Ladder 0 20
+climb 685 1300 -2000 -1400 180
+walk 1250 1350 -1400
+expect Sphere_2
+shot 16_JumpPart 30 -8
+walk 1613 1351 -1400
+jump 2530 1873 2795 2023 -1400
+jump 3008 2145 3316 2320 -1400
+jump 3616 2491 3925 2667 -1400
+walk 4046 2736 -1400
+shot 17_Beam 30 -15
+walk 4177 2810 -1400
+walk 5089 3330 -1400
+jump 5354 3481 5680 3666 -1360
+jump 5893 3788 6236 3983 -1420
+jump 6536 4154 6844 4329 -1400
+walk 7001 4419 -1400
+shot 18_JumpPartBack 210 -5
+part 7001 4419 -1400
+walk 9500 5500 -1400
+shot 19_PowerStation 0 0
+walk 10050 5500 -1400
+walk 10850 5500 -1400
+use Lever_Power
+sleep 3
+wait Door_Exit 1
+walk 10500 4500 -1400
+walk 10640 4460 -1400
+use Lamp_Found
+lamp 0
+lamp 1
+walk 10500 4500 -1400
+shot 20_Exit 180 0
+walk 9700 4500 -1400
+shot 21_PowerLights -135 5
+shot 22_Drops -90 -25
+walk 9700 3700 -1600
+walk 9700 3200 -1800
+walk 9720 2600 -2000
+expect Sphere_3
+shot 23_BelowDrops 90 15
+walk 9700 2250 -2000
+walk 9700 1300 -2500
+walk 9700 250 -3000
+shot 24_Tight -90 0
+walk 9700 -1550 -3000
+walk 9700 -2600 -3500
+shot 25_NorthStairs -100 -10
+walk 9700 -3600 -4000
+walk 9700 -4780 -4500
+use Button_Bridge
+wait Bridge_Lobby 1
+shot 26_RisenBridge -90 -10
+walk 9700 -6100 -4500
+walk 9100 -7000 -4500
+walk 9100 -7500 -4500
+walk 9600 -7420 -4500
+use Button_Lift_Inside
+ride Lift 0.25 27_LiftOpen 180 -20
+ride Lift 0.65 28_LiftClosed 0 10
+ride Lift 0.86 29_LiftSlits 0 0
+ride Lift 0.94 30_LiftReveal 0 5
+wait Lift 1
+walk 10600 -7500 10500
+shot 31_Reveal 0 3
+shot 32_RevealSide 60 0
+walk 11380 -6150 10500
+walk 13230 -3480 10500
+shot 33_Pier 10 0
+shot 34_PierToPlatform 110 0
+walk 13330 -2580 10500
+walk 12780 -330 10500
+walk 12430 620 10500
+walk 12150 2100 10500
+walk 11600 3010 10500
+shot 35_FarPlatform 180 5
+shot 36_PlatformView 0 3
+walk 10900 3600 10500
+walk 9700 3600 10500
+walk 9950 3010 10500
+expect Sphere_4
+walk 9040 3010 10500
+shot 37_BackToStart 188 -28
+walk 9300 4200 10500
+shot 38_Gondola 180 0
+walk 8700 4280 10500
+use Button_Gondola_Inside
+ride Gondola 0.3 39_GondolaRide 173 -15
+ride Gondola 0.8 40_GondolaEnd 173 -20
+wait Gondola 1
+walk -10300 6500 650
+shot 41_Dock 0 10
+walk -10700 6300 650
+walk -10700 5050 150
+walk -10380 4180 150
+use Button_Shortcut
+wait Door_Shortcut 1
+walk -10300 4500 150
+shot 42_ShortcutOpen 0 5
+walk -9700 4500 150
+card 42_Ending
+jump -9700 2650 -9700 2240 150
+walk -9750 1250 150
+shot 43_BackAtStart 0 10
+done

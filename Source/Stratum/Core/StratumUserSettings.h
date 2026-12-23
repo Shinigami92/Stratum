@@ -38,4 +38,24 @@ public:
 	/** VR: darken the edges of the view. WhileMoving also covers smooth turning. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
 	EStratumVignette Vignette = EStratumVignette::Off;
+
+	/** VR: show body, arms and legs. They are estimated from head and hands, which can look wrong, so this is a choice. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
+	bool bBodyInVR = false;
+
+	/** Everything that can be heard, 0 to 1. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Sound")
+	float MasterVolume = 0.8f;
+
+	/** Flat: multiplies the mouse and stick speed. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
+	float LookSensitivity = 1.f;
+
+	/** Flat: samples per pixel at the edges of things, 2, 4 or 8. More is smoother and slower. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
+	int32 FlatEdgeSamples = 4;
+
+	/** Flat: looking up and down reversed. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
+	bool bInvertLook = false;
 };

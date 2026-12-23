@@ -1,0 +1,14 @@
+# Saving, first run: change things, then quit. See Tools/run_save_check.sh
+part 7001 4419 -1400
+walk 9500 5500 -1400
+walk 10850 5500 -1400
+use Lever_Power
+wait Door_Exit 1
+walk 10500 4500 -1400
+walk 9700 4500 -1400
+walk 9700 3700 -1600
+walk 9700 3200 -1800
+walk 9720 2600 -2000
+expect Sphere_3
+sleep 2
+done

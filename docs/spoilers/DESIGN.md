@@ -2,14 +2,34 @@
 
 A walking simulator / immersive sim about crossing a megastructure nobody explains. Fully playable on a flat screen and in PC VR.
 
-The setting is original. The mood owes something to BLAME!; names, characters and designs must not be taken from it.
+The game is heavily inspired by the manga BLAME!, its main reference. It may feel like being in that world, but the game itself never mentions it. Names, characters and designs are our own and must not be taken from it. What we take is under "The world".
 
 ## Pillars
 
-1. **Scale you can feel.** Distances are real and reachable. The player should regularly see where they were, or where they are going, and find it absurdly far away.
+1. **Scale you can feel.** Up to a few kilometers, distances are real and reachable. The player should regularly see where they were, or where they are going, and find it absurdly far away. Behind that the world goes on and on, see "Size without an end".
 2. **Alone.** Nobody else is here, and nothing hunts you. Tension comes from height, darkness and distance.
 3. **The structure is the story.** No dialogue, logs or objective markers. Mechanisms, wear, layout and a few traces of people are the only explanation.
 4. **One world, two bodies.** Flat and VR share the same spaces, mechanisms and rules. Neither is a cut-down version.
+
+## The world
+
+Decided on 2026-12-23. The structure kept building long after anybody told it what for. It is not evil, it just goes on. Nobody explains this, it can only be seen:
+
+- **Size without an end.** The structure is as large as a solar system and filled, not hollow. There is no outside, no sky and no last wall. A single room can be larger than a planet. The player never learns how large it is and never sees an end:
+  - No visible floor, last ceiling or last wall. Layers fade into haze.
+  - Behind the farthest thing there is always something else, such as a second space seen through a gap.
+  - Traveling takes long. Lifts pass many levels nobody ever enters.
+- **Built without a plan.** Doors to nowhere, stairs without a goal, balconies nobody can reach. The way the player takes still works, the pointless parts are around it. They must not look like a way on, see "Teaching the limits".
+- **Layers grown over older ones.** Newer walls cover older structure, which shows through gaps. Edges are ragged, masses hang down from above. Flat walls in an even grid are the exception.
+- **Cables and thick hoses.** They run along walls, sag between them and hang down in bundles. They are also a measure for size: the player stands next to one and then sees the same one far away.
+- **Still growing.** Far away, parts move and something is being built. This belongs to the views after the shaft, not into the shaft.
+- **Strata.** The world is divided into strata by massive layers. They can be seen once the player is out of the shaft.
+
+**The giant room:** somewhere in the world there is a room so huge that its walls fade out into the mist. In its middle hangs a planet, about like Venus, that has mostly been harvested. It is the biggest wow moment of the game and can be seen from several places, for example from something like a control center. A planet taken apart also shows where the material for all this comes from. Not part of the demo.
+
+**Style:** a bit more black shapes against pale haze. The dark blue of the demo stays the base.
+
+**Left out:** everything like the reference's Safeguard, Silicon Life, human settlements and weapons. The player stays alone.
 
 ## Core loop
 
@@ -23,7 +43,7 @@ See a distant landmark → find a route → get a mechanism working (door, lever
 | Falling | About 9 m of fall, then fade and return to the last light sphere. Drops up to 2.5 m are survived | Before the first sphere, the last safe ledge is used. If the ground is closer, the fade starts earlier |
 | Challenges | Jumping puzzles and other parkour parts instead of enemies, some with a point of no return | The limits must be learned without text. Every point of no return leads back into the loop |
 | Inhabitants | None | No AI, combat or damage |
-| World | One continuous World Partition map | HLOD for distant structure. Streaming must hold the VR frame budget |
+| World | One continuous World Partition map, no loading screens | Places nobody can see are unloaded while the player moves on. Looking back from afar shows a simple version of them (HLOD). Streaming must hold the VR frame budget |
 | Interaction | Mechanisms only. Every lever or button changes something the player can see or hear | No carrying, inventory or physics grabbing. Not every control is for a lift |
 | Light | Mostly fixed, plus a carried lamp and a few switched local lights. The lamp is found on the way, not there from the start | Places before it must work without it. Baked lighting is possible |
 | Body | The player sees their own hands, body, legs and feet | One rig for both pawns. In VR legs are estimated, so the body is optional there. On flat, arms swing with the steps and hold the rungs of ladders |

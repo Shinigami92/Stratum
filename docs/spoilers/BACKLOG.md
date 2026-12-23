@@ -31,14 +31,27 @@ What comes next, in the suggested order. Design and decisions are in `DESIGN.md`
 5. **Look and feel.** What makes the game look and feel like a big production, most effect first. Reflections, bevels and the first particles are done.
    - Chosen from a long feature list on Reddit: <https://www.reddit.com/r/aigamedev/comments/1ym641u/ask_ai_to_consider_all_these_features_to_make/>. What does not fit is under "Decided against".
    - a) **Indirect light.** Light does not bounce, so shadows look dead. Compare baked light (needs `r.AllowStaticLighting` and lightmap UVs, the kit has none) with weak fill lights without shadows, placed by hand.
-   - b) **Composition.** Silhouettes, leading lines, light against dark, one color mood per region, things that show scale.
+   - b) **Composition.** Silhouettes, leading lines, light against dark, one color mood per region, things that show scale. A bit more black shapes against pale haze, for example behind the route in two or three places. The dark blue stays the base.
    - c) **Details up close.** Worn edges, decals for stains, cracks and faded markings, damp spots with small puddles.
-   - d) **Movement in the world.** Hanging cables, slowly turning parts. Something special when a light sphere wakes up.
+   - d) **Movement in the world.** Slightly swinging cables, slowly turning parts. Something special when a light sphere wakes up.
    - e) **Color grading.** One filmic look for the whole game, subtle bloom.
    - f) **No stutter.** Prepare shaders before play (PSO precaching), and check it in a packaged build.
    - g) **Shimmer on distant walls.** Much calmer since the first playtest, see "Noise on distant walls" in `DESIGN.md`. Check it in the headset, where the setting for edges is lower. Two small spots of z-fighting are left in dark places: a block on the east wall seen from the gondola, a pipe end low on the north wall.
    - Measure every step in stereo and compare pictures before and after.
-6. **More wall shapes.** The relief of blocks and pipes comes from only three panels (`wall_panel` in `build_kit.py`), so it repeats.
+6. **Closer to the reference.** Wanted by the user on 2026-12-23, rules in "The world" in `DESIGN.md`. Today the shaft looks too planned: flat walls in an even grid, everything on the route has a purpose, a few straight pipes.
+   - In the shaft:
+     - a) **Built without a plan.** Doors to nowhere, stairs without a goal. Around the route, out of reach.
+     - b) **Layers grown over older ones.** Ragged edges, hanging masses, older structure visible through gaps. The relief of all walls comes from only three panels (`wall_panel` in `build_kit.py`), so it repeats. New shapes solve both.
+     - c) **Cables and thick hoses.** Along the walls, sagging across the shaft, hanging in bundles. Idea for the measure for size: one thick hose passes right beside the route and can then be followed with the eye up to the top of the shaft.
+   - After the shaft, in the big space and in later regions:
+     - d) **Still growing.** Moving parts in the far. `AStratumDrifter` can already turn things or move them back and forth, today only the ring around the big tower uses it. Idea: distant machines that place blocks, so a tower is taller on the way back.
+     - e) **Strata.** Massive layers above and below the big space. Idea: a hole in the upper one shows how thick it is and lets light fall in from the stratum above.
+     - f) **Size without an end.** Today the big space looks 3 to 5 km wide and reads as one large room. Never show an end, only layers that fade into haze. Put something behind the farthest thing, for example a second space seen through a gap in a layer. Let lifts pass many levels.
+   - Watch out for:
+     - Keep new shapes away from the route, the lift and the gondola. A pointless door or stair must not look like the way on.
+     - In the headset only about 1 ms per frame is left, see "Performance reserve". Measure in stereo before and after.
+     - Small relief far away brings back the noise of the first playtest. Prefer large parts, check with `Tools/check_views.sh`.
+     - `build_demo.py` draws all random numbers from one generator (`rng`). New parts need their own, or every existing wall changes.
 7. **Packaged build.** `Tools/package.sh` works (first run 21 minutes, 1.2 GB). Pictures and the menu were checked in the packaged game, a whole playthrough was not. Open points:
    - It starts with `L_Shaft`, because that is still `GameDefaultMap`. `L_Demo` has to be named at the start.
    - At start the engine logs 6 errors `Failed to create pipeline state` while it prepares its own shaders. Nothing is missing in the pictures. Look at it together with 5 f.
@@ -58,9 +71,19 @@ Only when the user asks for it. About three agents, not one per item: the editor
 
 Things that decide whether 1 to 5 hours are possible. Keep them in mind while building the demo, but do not build them yet.
 
-- **Several regions.** Each with its own mood, shapes, light and sound, connected by shortcuts and lifts, so the world folds back onto itself.
+- **Several regions.** Each with its own mood, shapes, light and sound, connected by shortcuts and lifts, so the world folds back onto itself. Idea: a region is a stratum, and the way to the next one leads through the massive layer between them.
 - **Building levels faster.** One script per level does not scale to hours. The kit has to work for placing pieces by hand in the editor, with scripts for walls and repeated parts.
-- **Loading while playing.** World Partition streaming within the VR frame time. Closed lift rides and tight corridors can hide it.
+- **Loading while playing.** No loading screens. World Partition unloads old places that cannot be seen anymore, within the VR frame time. Closed lift rides and tight corridors can hide it. Old places seen again from afar are shown as a simple version (HLOD). In `L_Demo` everything is always loaded (`is_spatially_loaded` is off in `build_demo.py`), so none of this has been tried yet.
+- **The giant room.** Definitely wanted: walls that fade out into the mist, a mostly harvested planet in the middle, see "The world" in `DESIGN.md`. Seen from several places, for example a control center.
+   - It does not need its real size. At thousands of kilometers, neither walking nor the two eyes in VR show any difference, so a smaller model closer to the camera looks the same. That also keeps it cheap.
+   - For the same reason the planet looks identical from all places within walking distance. If it should show another side, the way between two places has to be a very long ride, or the planet turns slowly.
+   - Machines that still take it apart would fit "Still growing".
+   - Try it early as one view in a test map, in the headset: does it feel huge, or like a picture on a wall?
+- **Maglev train** (idea of the user, 2026-12-23). For distances no lift or walk can cover, for example between two views of the giant room.
+   - Getting it to run is a task like the lift: power for the track, a lever in the cabin. The track can be seen long before, as a line that leads into the haze.
+   - Dark tunnels between the stations hide unloading and loading. Nobody can tell in there how far the train goes, so a ride of minutes can stand for thousands of kilometers. Then the tunnel ends and the windows show a new place.
+   - The train can stand still while tunnel and track move past it. That avoids trouble with standing and walking inside at high speed.
+   - Comfort in VR as in the lift: the cabin is the fixed frame, constant speed, very soft start and stop, no sharp curves. Try it in the headset before planning around it.
 - **New things over time.** New kinds of mechanisms, movement (grappling hook) and places, so hour three does not feel like hour one.
 
 ## Along the way

@@ -49,9 +49,18 @@ The VR pawn was tested without a headset: simulated input, no tracked hands.
 | The flashlight was there without a reason | It is found on the chair in the power station |
 | No sprint on the keyboard | Left Shift, gamepad and VR: press the left stick. Hold or tap. "Controls" page in the menu |
 | No arms when looking down | Flat always shows the body, arms swing and hold rungs |
-| Fall beside the first bridge (from the log) | Railing was missing there, and also at the ring, the lobby, the gallery and beside the stairs. All closed. `check_edges` finds such places |
+| Fall beside the first bridge (from the log) | Wrongly taken for a mistake: the player jumped on purpose to test the light spheres. Railings were added there, at the ring, the lobby, the gallery and beside the stairs. Which of them go again is in `BACKLOG.md` |
 
 Checked again with 0 failures: whole route and `demo_checks.txt` with both pawns, saving, menu, `L_Shaft`, sound. Saves from before are ignored, so the demo starts from the beginning.
+
+## First playtest in VR (2026-12-23, 22:27)
+
+7:52 min, 805 m, 0 falls, 19 jumps, all four light spheres, end card reached after 7:23. No errors from the game in the log. The visible body was on.
+
+- **Good:** no noisy walls, no z-fighting, jumping, sprinting, ladder, taking the lamp. The light spheres are a favorite: how they wake up, their sound and light. Keep them as they are.
+- **Buttons on the Steam Frame** are in the wrong places, see `BACKLOG.md`.
+- **Time:** corridor 1:00 as planned. Jumping part 0:19 instead of 1:00. The point of no return took 1:02 instead of 0:12, because of the search for the lamp button. The way to the lobby and back was skipped.
+- **Frames:** 90 per second. SteamVR counted 236 dropped of 42,255. Most of them came in short stalls of about 40 ms every 10 seconds, which are not from the game: they also happen with the game closed, at the same moment as `nvidia_gpu_exporter.exe` reads the GPU. Not proven yet: play once with it stopped and compare.
 
 ## How to work on it
 
@@ -80,7 +89,6 @@ Git Bash, project root, editor closed:
 
 ## Open problems
 
-- Nobody has worn a headset with it yet.
 - VR, ladder from the top: the player is turned by 180 degrees during the black blink. Check in the headset.
 - VR body: arms could not be tested without tracked controllers. In the pictures, looking down steeper than about 80 degrees shows the inside of the chest. Off by default.
 - The settings menu was tested with stick and keyboard input. Mouse, gamepad buttons and pointing with a VR hand were not.
@@ -89,7 +97,7 @@ Git Bash, project root, editor closed:
 
 ## Headset test
 
-About 20 minutes. Stop at any time if it feels bad, and note where. Controls: left stick walks, right stick turns, right A jumps, pressing the left stick sprints, left X switches the lamp once it is found, trigger or grip uses things and holds rungs, left menu button opens the settings (Quest-style controllers). Left Y switches teleport, right B switches snap turning.
+Done once on 2026-12-23. The button names below fit Quest-style controllers, not the Steam Frame. About 20 minutes. Stop at any time if it feels bad, and note where. Controls: left stick walks, right stick turns, right A jumps, pressing the left stick sprints, left X switches the lamp once it is found, trigger or grip uses things and holds rungs, left menu button opens the settings (Quest-style controllers). Left Y switches teleport, right B switches snap turning.
 
 1. **Start door.** Stand in the corridor, listen, then press the button right of the door. Does the wind come from the door and grow with the gap?
 2. **Menu.** Open it here and once on the moving lift. Is it sharp, at a good height, does it stay in place? Point with a hand, then use only the stick. Change a value, close it, open it again.
@@ -109,4 +117,4 @@ Afterwards: `python Tools/summarize_playtest.py` shows the time per zone and the
 
 ## Next step
 
-The headset test above. After that `BACKLOG.md`.
+`BACKLOG.md`, first the Steam Frame buttons.

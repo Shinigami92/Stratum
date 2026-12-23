@@ -51,7 +51,7 @@ The player must be able to judge how far they can jump and how deep they can dro
 - **A ruler in the world.** Concrete slabs are 2 m high: dropping down one slab is safe, two are not.
 - **Practice first.** The first gap sits above a shallow drop where a miss costs nothing. The first drops grow step by step on the normal route.
 - **Feedback before the limit.** The deeper the drop, the harder the landing sounds and feels: body, sound, controller vibration. The camera is not shaken in VR.
-- **Railings where a fall is not meant.** `Tools/run_scripts.sh check_edges` lists every open edge of the route.
+- **Open edges are welcome.** Not every edge has a railing. Standing beside a deep drop should feel a bit scary, and the light spheres make a fall cheap. `Tools/run_scripts.sh check_edges` lists every open edge of the route, as an overview and not as a list of mistakes.
 - **Points of no return look like one.** The place below is visible from the edge, with light on the way on. The first one is short and its shortcut is close.
 
 ## Sound

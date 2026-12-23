@@ -2,7 +2,7 @@
 
 What comes next, in the suggested order. Design and decisions are in `DESIGN.md`, rules in `CLAUDE.md`. Remove items when they are done.
 
-**State (2026-12-23, evening):** a first version of the 10-minute demo in its own map `L_Demo`, playable from start to end on flat and in VR. It has jump, ladder, light spheres with saving, lever and lift, a jumping part, a point of no return, the big reveal, the shortcut, generated sound, particles, reflections, playtest tracking, a player body and a settings menu. Tested with an automatic player and in pictures, **not yet by a person, not in a headset, and nobody has listened to the sounds**. How it was built and tested: `DEMO_PROGRESS.md`. The route: `DEMO_ROUTE.md`. `L_Shaft` is unchanged and stays the map for comparisons.
+**State (2026-12-23, evening):** a first version of the 10-minute demo in its own map `L_Demo`, playable from start to end on flat and in VR. It has jump, ladder, light spheres with saving, lever and lift, a jumping part, a point of no return, the big reveal, the shortcut, generated sound, particles, reflections, playtest tracking, a player body and a settings menu. Played once from start to end on flat and once in the headset, both on 2026-12-23. The VR round felt good: jumping, sprinting, ladder, lamp, calm walls, and above all the light spheres. How it was built and tested: `DEMO_PROGRESS.md`. The route: `DEMO_ROUTE.md`. `L_Shaft` is unchanged and stays the map for comparisons.
 
 ## Milestones
 
@@ -12,11 +12,18 @@ What comes next, in the suggested order. Design and decisions are in `DESIGN.md`
 
 ## Next: the 10-minute demo
 
-1. **Play it.** The first round on flat is done (2026-12-23, see `DEMO_PROGRESS.md`). Next in the headset, with the steps in `DEMO_PROGRESS.md`. Every playthrough is recorded: `python Tools/summarize_playtest.py` compares the time per zone with the plan. Questions: where do players get lost, where is it boring, which jump is too hard, which view makes them stop?
-   - **Too short.** The route took 6:36 instead of about 10 minutes. Corridor 0:17 (plan 1:00), jumping part 0:31 (1:00), power station 0:08 (0:30). Decide after the VR round whether these places need more to do.
-   - **Lift pit.** When the lift is away, nothing closes the shaft at the bottom. The player fell in once. A door that follows the lift would help.
+1. **Play it.** First rounds on flat and in VR are done, results in `DEMO_PROGRESS.md`. Every playthrough is recorded: `python Tools/summarize_playtest.py` compares the time per zone with the plan. Questions: where do players get lost, where is it boring, which jump is too hard, which view makes them stop?
+   - **Steam Frame buttons.** All four letter buttons (A, B, X, Y) are on the right controller, the left one has the D-pad. UE 5.9 does not know these controllers, so the game asks for Touch controllers and SteamVR translates (`drivers/frame_controller/resources/input/frame_controller_remapping.json`): Touch X becomes D-pad down, Y the other three D-pad directions, B all of B, X and Y, and the menu button becomes View ("Select"). In the VR round this cost about 40 seconds: searching for the lamp button switched turning and teleport 16 times.
+     - Take the switches for teleport and snap turning off the controllers. They stay in the menu.
+     - Then the lamp can move to Touch B, which is B, X and Y on the Steam Frame. This needs only `create_input.py`.
+     - The menu on Menu ("Start") and separate X and Y are out of reach through Touch. They need the controllers' own profile. SteamVR offers `XR_VALVE_frame_controller_interaction`, and the engine lets own code add one (`IOpenXRExtensionPlugin::GetInteractionProfiles`).
+     - Update the "Controls" page of the menu (`StratumMenuModel.cpp`) and the headset steps.
+   - **Too many railings.** Open edges are welcome, see "Teaching the limits" in `DESIGN.md`. After the flat round, railings were added beside the first bridge, at the corners of the ring and the lobby, at the gallery, beside the stairs and next to the practice gap (commit `2a2f471`). Go through them and take out those that only take the thrill away. `demo_checks.txt` tests four of them.
+   - **Too short.** Until the shortcut door it took 6:36 on flat and 7:23 in VR, instead of about 10 minutes. The jumping part took 0:31 and 0:19 (plan 1:00), nobody fell there by mistake in VR. Decide whether it needs more to do.
+   - **End card.** In VR it was closed after 1.2 seconds. If that was a button pressed by chance, ignore input for the first 2 seconds.
+   - **Lift pit.** When the lift is away, nothing closes the shaft at the bottom. Fine as an open edge, but falling in should lead back to a sensible place.
 2. **Listen to it.** The sounds come from formulas (`Tools/make_sounds.py`). Loudness at the important places was measured in the running game, but how they sound was never judged by ear. Tune volume and character, first the wind at the start door.
-3. **VR body.** Off by default (settings menu). Check hand rotation, elbows and the distance between chest and eyes in the headset. In the pictures, looking down steeper than about 80 degrees shows the inside of the chest.
+3. **VR body.** Off by default (settings menu). It was on for the whole VR round without complaints, but nobody looked at it closely. Check hand rotation, elbows and the distance between chest and eyes in the headset. In the pictures, looking down steeper than about 80 degrees shows the inside of the chest.
    - The mannequin from the UE template is a stand-in. Replace it with an own design.
    - Flat: hands that reach for buttons and levers are missing.
 4. **Parkour, second round.** Moving platforms, lifts to jump from, and sliding down steep surfaces. Sliding is new movement, starts only when the player chooses to, and needs a comfort check in the headset.
@@ -68,7 +75,7 @@ Things that decide whether 1 to 5 hours are possible. Keep them in mind while bu
 
 - **Giant moving platform.** It slowly crosses the shaft every few minutes, whether the player is there or not. First only something to watch, later the player finds out they can ride it. Lift comfort rules apply: constant speed, fixed frame around the player.
 - **Grappling hook** (maybe). Something the player finds and unlocks, which opens new routes and shortcuts. Being pulled is hard on VR comfort, so try a prototype in the headset before designing around it.
-- **Performance reserve.** The slowest 1% of frames stay under 11.1 ms only while the PC is quiet. Next idea: HLOD for distant walls (benchmark views 04 and 08).
+- **Performance reserve.** In the headset the GPU needs 10.2 ms per frame on average (SteamVR's own count), 11.1 is the limit. The benchmark shows 5 to 9 ms, because it leaves out the video stream and SteamVR. The slowest 1% of frames stay under 11.1 ms only while the PC is quiet. Next idea: HLOD for distant walls (benchmark views 04 and 08).
 
 ## Decided against
 

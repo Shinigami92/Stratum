@@ -14,7 +14,37 @@ OPTIONS = unreal.GeometryScriptPrimitiveOptions()
 
 # --- Materials ---------------------------------------------------------------
 
-def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None, unlit=False):
+def custom(node, code, output, **inputs):
+    """HLSL node. `inputs` maps names to (expression, output name)."""
+    n = node(unreal.MaterialExpressionCustom, -500, 900)
+    pins = []
+    for key in inputs:
+        pin = unreal.CustomInput()
+        pin.set_editor_property('input_name', key)
+        pins.append(pin)
+    n.set_editor_property('inputs', pins)
+    n.set_editor_property('output_type', output)
+    n.set_editor_property('code', code)
+    for key, (source, pin) in inputs.items():
+        if not mel.connect_material_expressions(source, pin, n, key):
+            raise RuntimeError(f'Custom node: input {key} was not connected')
+    return n
+
+
+# Dark grooves across a walkway: 5 cm wide, every 20 cm, on the top side only. UVs are in meters. The share of a groove
+# inside each pixel is computed exactly, so the pattern turns into its average in the distance instead of flickering or popping.
+SLATS = '''
+if (Normal.z < 0.9 || abs(UV.y) > 1.9) return 1.0;
+const float Period = 0.2, Width = 0.05;
+float x = UV.x - 0.075;
+float w = max(abs(ddx(x)) + abs(ddy(x)), 0.0005);
+float2 e = float2(x - 0.5 * w, x + 0.5 * w) / Period;
+float2 i = floor(e) * Width + min(frac(e) * Period, Width);
+return 1.0 - 0.65 * saturate((i.y - i.x) / w);
+'''
+
+
+def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None, unlit=False, slats=False):
     path = f'{FOLDER}/{name}'
     if lib.does_asset_exist(path):
         mat = lib.load_asset(path)
@@ -41,6 +71,16 @@ def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None
     mul = node(unreal.MaterialExpressionMultiply, -200, 0)
     mel.connect_material_expressions(base, '', mul, 'A')
     mel.connect_material_expressions(shade, '', mul, 'B')
+    if slats:
+        groove = custom(node, SLATS, unreal.CustomMaterialOutputType.CMOT_FLOAT1,
+                        UV=(node(unreal.MaterialExpressionTextureCoordinate, -800, 900), ''),
+                        Normal=(node(unreal.MaterialExpressionVertexNormalWS, -800, 1000), ''))
+        base, mul = mul, node(unreal.MaterialExpressionMultiply, -50, 0)
+        mel.connect_material_expressions(base, '', mul, 'A')
+        mel.connect_material_expressions(groove, '', mul, 'B')
+        specular = node(unreal.MaterialExpressionMultiply, -50, 200, const_b=0.5)
+        mel.connect_material_expressions(groove, '', specular, 'A')
+        mel.connect_material_property(specular, '', unreal.MaterialProperty.MP_SPECULAR)
     mel.connect_material_property(mul, '', unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(node(unreal.MaterialExpressionConstant, -200, 300, r=roughness), '', unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(node(unreal.MaterialExpressionConstant, -200, 400, r=metallic), '', unreal.MaterialProperty.MP_METALLIC)
@@ -59,6 +99,100 @@ def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None
         mel.connect_material_expressions(level, '', glow, 'B')
         mel.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
+    mel.recompile_material(mat)
+    lib.save_loaded_asset(mat)
+    return mat
+
+
+# Glow inside an ellipsoid, thickest in the middle and gone at its surface. The amount along the view ray has an exact formula,
+# so there are no layers to see and both eyes agree. `Haze.a` favors the upper end, `Noise` breaks it up into slow wisps.
+HAZE = '''
+float3 ro = Cam / 50.0;
+float3 ray = Pix / 50.0 - ro;
+float len = length(ray);
+float3 rd = ray / len;
+float b = dot(rd, ro);
+float3 q = ro - b * rd;             // closest point of the ray to the center
+float k = 1.0 - dot(q, q);
+if (k <= 0.0) return 0.0;
+float h = sqrt(k);
+float s1 = max(-h, b);
+float s2 = min(h, b + len * SceneZ / PixZ);
+if (s2 <= s1) return 0.0;
+float d = 0.75 * (k * (s2 - s1) - (s2 * s2 * s2 - s1 * s1 * s1) / 3.0);
+d *= k * k;                         // no visible rim
+float up = saturate(0.5 + 0.25 * (2.0 * q.z + rd.z * (s1 + s2)));
+d *= lerp(1.0, up * up, Top);
+if (Noise > 0.0)
+{
+    // Two samples along the ray, four octaves each. The rotation keeps the octaves from lining up.
+    const float3x3 Turn = float3x3(0.0, 1.62, 1.21, -1.62, 0.73, -0.97, -1.21, -0.97, 1.29);
+    float n = 0.0;
+    for (int i = 1; i <= 2; i++)
+    {
+        float3 p = (q + rd * lerp(s1, s2, i / 3.0)) * Size + float3(0.021, 0.013, -0.017) * Time + Size;
+        p += 0.7 * sin(p.yzx * 0.8);
+        float a = 0.5;
+        for (int o = 0; o < 4; o++)
+        {
+            n += a * dot(sin(p), cos(p.yzx));
+            p = mul(Turn, p) + 1.7;
+            a *= 0.55;
+        }
+    }
+    d *= lerp(1.0, 1.6 * smoothstep(-0.9, 1.3, n), Noise);
+}
+// Only the outside is drawn, so it fades before the camera gets in.
+return d * saturate((length(ro) - 1.0) * 3.0);
+'''
+
+
+def haze_material(name):
+    path = f'{FOLDER}/{name}'
+    if lib.does_asset_exist(path):
+        mat = lib.load_asset(path)
+        mel.delete_all_material_expressions(mat)
+    else:
+        mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+    for key, value in {
+        'shading_model': unreal.MaterialShadingModel.MSM_UNLIT,
+        'blend_mode': unreal.BlendMode.BLEND_ADDITIVE,
+        # The only translucency pass that is drawn with MSAA. After DOF, everything in front of haze gets jagged edges.
+        'translucency_pass': unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF,
+        'use_translucency_vertex_fog': False,
+    }.items():
+        mat.set_editor_property(key, value)
+
+    def node(cls, x, y, **props):
+        n = mel.create_material_expression(mat, cls, x, y)
+        for key, value in props.items():
+            n.set_editor_property(key, value)
+        return n
+
+    def local(cls, y):
+        n = node(unreal.MaterialExpressionTransformPosition, -900, y,
+                 transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD,
+                 transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+        mel.connect_material_expressions(node(cls, -1200, y), '', n, '')
+        return n
+
+    color = node(unreal.MaterialExpressionVectorParameter, -900, 400, parameter_name='Haze',
+                 use_custom_primitive_data=True, primitive_data_index=0)
+    amount = custom(node, HAZE, unreal.CustomMaterialOutputType.CMOT_FLOAT1,
+                    Cam=(local(unreal.MaterialExpressionCameraPositionWS, 0), ''),
+                    Pix=(local(unreal.MaterialExpressionWorldPosition, 150), ''),
+                    SceneZ=(node(unreal.MaterialExpressionSceneDepth, -900, 250), ''),
+                    PixZ=(node(unreal.MaterialExpressionPixelDepth, -900, 320), ''),
+                    Top=(color, 'A'),
+                    Noise=(node(unreal.MaterialExpressionScalarParameter, -900, 650, parameter_name='Noise',
+                                use_custom_primitive_data=True, primitive_data_index=4), ''),
+                    Size=(node(unreal.MaterialExpressionScalarParameter, -900, 750, parameter_name='NoiseSize',
+                               use_custom_primitive_data=True, primitive_data_index=5), ''),
+                    Time=(node(unreal.MaterialExpressionTime, -900, 850), ''))
+    glow = node(unreal.MaterialExpressionMultiply, -200, 400)
+    mel.connect_material_expressions(color, '', glow, 'A')
+    mel.connect_material_expressions(amount, '', glow, 'B')
+    mel.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(mat)
     lib.save_loaded_asset(mat)
     return mat
@@ -92,34 +226,38 @@ class Shape:
         self.parts.append((size or radius * 2, build))
         return self
 
-    def mesh(self, error=0.0):
+    def mesh(self, error=0.0, meters=False):
         """The shape without parts smaller than `error` in cm. The first part always stays."""
         m = unreal.new_object(unreal.DynamicMesh)
         for i, (size, build) in enumerate(self.parts):
             if i == 0 or size >= error:
                 build(m, error)
+        if meters:
+            # UVs are the position from above, in meters.
+            unreal.GeometryScript_UVs.set_mesh_u_vs_from_planar_projection(
+                m, 0, unreal.Transform(scale=[100, 100, 100]), unreal.GeometryScriptMeshSelection())
         return m
 
 
-# Screen sizes at which LOD 1 to 3 start, and the size in cm of about 1.5 pixels in the headset at 1 m distance.
-SCREEN_SIZES = [0.35, 0.12, 0.04]
+# Screen sizes at which LOD 1 to 6 start, and the size in cm of about 1.5 pixels in the headset at 1 m distance.
+SCREEN_SIZES = [0.35, 0.2, 0.12, 0.08, 0.055, 0.035]
 PIXELS_AT_1M = 0.128
 LOD_SCALE = 3.0         # InstanceLODDistanceScale in AStratumInstancedMesh
 PROJECTION = 0.78       # of the headset
 
 
-def static_mesh(name, shape, mat, collision=None, lods=True, thin=0.0):
+def static_mesh(name, shape, mat, collision=None, lods=True, thin=0.0, meters=False):
     """`thin`: parts at least this size stay until the last LOD, for railings."""
     sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     path = f'{FOLDER}/{name}'
     if lib.does_asset_exist(path):
         mesh = lib.load_asset(path)
         sms.remove_lods(mesh)
-        write_lod(mesh, shape.mesh(), 0)
+        write_lod(mesh, shape.mesh(meters=meters), 0)
     else:
         options = unreal.GeometryScriptCreateNewStaticMeshAssetOptions()
         options.set_editor_property('enable_nanite', False)
-        result = unreal.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(shape.mesh(), path, options)
+        result = unreal.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(shape.mesh(meters=meters), path, options)
         mesh = result[0] if isinstance(result, tuple) else result
     mesh.set_material(0, mat)
 
@@ -135,7 +273,7 @@ def static_mesh(name, shape, mat, collision=None, lods=True, thin=0.0):
             error = distance * PIXELS_AT_1M
             if thin and i < len(SCREEN_SIZES) - 1:
                 error = min(error, thin)
-            write_lod(mesh, shape.mesh(error), i + 1)
+            write_lod(mesh, shape.mesh(error, meters), i + 1)
         if not sms.set_lod_screen_sizes(mesh, [1.0] + SCREEN_SIZES):
             raise RuntimeError(f'{name}: LOD screen sizes were not set')
     lib.save_loaded_asset(mesh)
@@ -204,8 +342,6 @@ def walkway(rails):
         s.box(500, y, -35, 1000, 20, 46)
     for x in range(50, 1000, 100):
         s.box(x, 0, -25, 14, 370, 26)
-    for x in range(10, 1000, 20):
-        s.box(x, 0, 0.5, 5, 380, 1)
     c = Shape().box(500, 0, -20, 1000, 400, 40)
     if rails:
         for y in (-194, 194):
@@ -283,10 +419,13 @@ def pipe():
 
 concrete = material('M_Concrete', (0.16, 0.165, 0.17), 0.85)
 metal = material('M_Metal', (0.10, 0.105, 0.11), 0.45, 0.6)
+deck = material('M_Deck', (0.10, 0.105, 0.11), 0.45, 0.6, slats=True)
 door_metal = material('M_Door', (0.22, 0.14, 0.09), 0.5, 0.4)
 # Forward rendering applies fog to surfaces only, so the open background needs one. Black, colored by the fog.
 material('M_Backdrop', (0.0, 0.0, 0.0), 1.0, emissive=(0.0, 0.0, 0.0), unlit=True)
 light = material('M_Light', (0.0, 0.0, 0.0), 1.0, emissive=(9.0, 11.0, 13.0))
+light_warm = material('M_Light_Warm', (0.0, 0.0, 0.0), 1.0, emissive=(13.0, 7.4, 3.2))
+haze_material('M_Haze')
 control = material('M_Control', (0.05, 0.05, 0.05), 0.4, highlight=(1.0, 0.45, 0.12))
 
 meshes = {}
@@ -297,7 +436,7 @@ meshes['SM_Mega_B'] = static_mesh('SM_Mega_B', mega_block(32), concrete, Shape()
 meshes['SM_Tower'] = static_mesh('SM_Tower', tower_segment(41), concrete, Shape().box(0, 0, 5000, 17000, 17000, 10000))
 for name, rails in (('SM_Walkway', True), ('SM_Walkway_Open', False)):
     shape, hull = walkway(rails)
-    meshes[name] = static_mesh(name, shape, metal, hull, thin=5.0)
+    meshes[name] = static_mesh(name, shape, deck, hull, thin=5.0, meters=True)
 shape, hull = stair()
 meshes['SM_Stair'] = static_mesh('SM_Stair', shape, metal, hull, thin=5.0)
 shape, hull = lift()
@@ -308,6 +447,7 @@ block = Shape().box(0, 0, 0, 100, 100, 100)
 meshes['SM_Block'] = static_mesh('SM_Block', block, concrete, block, lods=False)
 strip = Shape().box(0, 0, 0, 12, 400, 24)
 meshes['SM_LightStrip'] = static_mesh('SM_LightStrip', strip, light, strip, lods=False)
+meshes['SM_LightStrip_Warm'] = static_mesh('SM_LightStrip_Warm', strip, light_warm, strip, lods=False)
 door = Shape().box(0, 0, 175, 24, 300, 350)
 for z in range(40, 350, 45):
     door.box(0, 0, z, 34, 280, 12)

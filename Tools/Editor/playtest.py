@@ -122,7 +122,7 @@ async def run(call_tool, mode='flat'):
         safe = p.pawn.get_safe_location()
         lowest = [0.0]
         walk = asyncio.ensure_future(p.walk(1.6 if p.vr else 1.2))
-        for _ in range(45):
+        for _ in range(80):
             lowest[0] = min(lowest[0], p.at.z - 90)
             await asyncio.sleep(0.05)
         await walk

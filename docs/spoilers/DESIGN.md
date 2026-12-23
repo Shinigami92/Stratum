@@ -20,11 +20,12 @@ See a distant landmark → find a route → get a mechanism working (door, lever
 | Topic | Decision | Consequence |
 |---|---|---|
 | Traversal | Walk, stairs, ladders, lifts | Ladder movement mode for both pawns. In VR: hand over hand, or skip by teleport |
-| Falling | Short drop, then fade and return to the last safe ledge | Shared safe-ledge tracking. No long fall motion |
+| Falling | About 9 m of fall, then fade and return to the last safe ledge. Drops up to 2.5 m are survived | Shared safe-ledge tracking. If the ground is closer, the fade starts earlier |
 | Inhabitants | None | No AI, combat or damage |
 | World | One continuous World Partition map | HLOD for distant structure. Streaming must hold the VR frame budget |
 | Interaction | Mechanisms only | No carrying, inventory or physics grabbing |
 | Light | Mostly fixed, plus a carried lamp and a few switched local lights | Baked lighting is possible |
+| Mood | Dark, with cold light from above through haze. Warm lamps only where a person can stand | Warm light doubles as a quiet guide along the route |
 
 ## Architecture
 
@@ -37,7 +38,7 @@ See a distant landmark → find a route → get a mechanism working (door, lever
 
 - Smooth and teleport movement, snap and smooth turning, vignette (off, while moving, always; off by default). All are player settings.
 - The game never moves or rotates the camera on its own. Lifts are the exception: they move the player at constant speed, with a visible fixed frame around them.
-- Falls fade to black quickly and never show the landing.
+- Falls fade to black after about 1.4 s and never show the landing.
 - On ladders the world moves only as far as the player's hand does.
 
 ## Vertical slice: 10 minutes
@@ -99,10 +100,13 @@ SteamVR requested 3040x3040 per eye, 50% more pixels than in the comparison. At 
 
 | A now | Resolution | Avg frame | Slowest view, avg | Worst p99 | Views with p99 over 11.1 |
 |---|---|---|---|---|---|
-| Stereo | 2 x 3040x3040 | 8.3 | 10.5 | 13.9 | 4 of 8 |
-| Flat | 3840x2160 | 3.9 | 4.7 | 6.8 | 0 of 8 |
+| Stereo, before the haze | 2 x 3040x3040 | 8.3 | 10.5 | 13.9 | 4 of 8 |
+| **Stereo, with haze and 7 LODs** | 2 x 3040x3040 | **8.7** | **10.8** | **13.8** | **5 of 8** |
+| Flat, before the haze | 3840x2160 | 3.9 | 4.7 | 6.8 | 0 of 8 |
 
-**LODs:** `build_kit.py` builds them by rule instead of automatic reduction. A part disappears once it would be about 1.5 pixels wide in the headset, railings stay until about 300 m. Compared with full detail, at most 2% of the pixels in a view change visibly.
+**LODs:** `build_kit.py` builds seven per mesh by rule instead of automatic reduction. A part disappears once it would be about 1.5 pixels wide in the headset, railings stay until about 360 m. Thin patterns such as the bridge slats belong in the material, where they fade out without a step.
+
+**Haze:** `M_Haze` draws soft glowing ellipsoids with an exact formula per pixel, about 0.6 ms in the slowest views. It is additive, needs no sorting, matches in both eyes and is drawn with MSAA. It fades when the camera comes close, so large volumes stay off the route. Volumetric fog is not used.
 
 ### Visual errors in stereo
 
@@ -116,7 +120,7 @@ SteamVR requested 3040x3040 per eye, 50% more pixels than in the comparison. At 
 
 - No Nanite and no Lumen (`RenderUtils.cpp:1622` and `:2810`). Repeated geometry goes through `AStratumInstancedMesh`, with LODs on every detailed mesh.
 - Indirect light has to be baked or faked. How is still open.
-- **Open:** the slowest 1% of frames are still over 11.1 ms in half of the views. The rest of the cost is mostly geometry in views across the whole shaft (04 and 08). Next: HLOD for distant walls.
+- **Open:** the slowest 1% of frames are still over 11.1 ms in 5 of 8 views. The rest of the cost is mostly geometry in views across the whole shaft (04 and 08). Next: HLOD for distant walls.
 
 ### Repeat the measurement
 

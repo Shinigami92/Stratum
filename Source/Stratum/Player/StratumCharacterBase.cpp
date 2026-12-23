@@ -120,10 +120,24 @@ void AStratumCharacterBase::OnMovementModeChanged(EMovementMode PrevMovementMode
 void AStratumCharacterBase::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (!bRecovering && GetCharacterMovement()->IsFalling() && FallStartZ - GetActorLocation().Z > MaxDrop)
+	if (!bRecovering && GetCharacterMovement()->IsFalling())
 	{
-		StartRecovery();
+		const float Drop = FallStartZ - GetActorLocation().Z;
+		if (Drop > FallDistance || (Drop > MaxDrop && WouldLandDuringFade()))
+		{
+			StartRecovery();
+		}
 	}
+}
+
+bool AStratumCharacterBase::WouldLandDuringFade() const
+{
+	const float Travel = -GetVelocity().Z * FadeOutTime - 0.5f * GetCharacterMovement()->GetGravityZ() * FMath::Square(FadeOutTime);
+	const FVector Start = GetActorLocation();
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumLanding), false, this);
+	FHitResult Hit;
+	return GetWorld()->SweepSingleByChannel(Hit, Start, Start - FVector(0.f, 0.f, FMath::Max(Travel, 0.f)), FQuat::Identity, ECC_Pawn,
+		GetCapsuleComponent()->GetCollisionShape(), Params);
 }
 
 void AStratumCharacterBase::FellOutOfWorld(const UDamageType& DamageType)

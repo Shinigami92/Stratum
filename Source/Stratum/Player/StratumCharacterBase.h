@@ -38,6 +38,9 @@ protected:
 	/** True if a walkable surface lies within a step below the given body position. */
 	bool HasFloorBelow(const FVector& BodyLocation) const;
 
+	/** True if a falling body would land before a fade that starts now is over. */
+	bool WouldLandDuringFade() const;
+
 	void ToggleLamp();
 	void Fade(float From, float To, float Duration) const;
 
@@ -48,8 +51,12 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "cm"))
 	float MaxDrop = 250.f;
 
+	/** Deeper falls last this long before they fade out, or less if the ground comes first. */
+	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "cm"))
+	float FallDistance = 900.f;
+
 	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "s"))
-	float FadeOutTime = 0.2f;
+	float FadeOutTime = 0.4f;
 
 	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "s"))
 	float FadeInTime = 0.6f;

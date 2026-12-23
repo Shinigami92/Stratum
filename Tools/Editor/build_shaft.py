@@ -244,21 +244,41 @@ block(U, 2120, 2140, 270, 330, LIFT_TOP, LIFT_TOP + 150)
 
 spawn(unreal.PlayerStart, 'PlayerStart', 'Mechanisms', -12200, PATH_Y, 95)
 
-# --- Light: few sources, the same for both renderer options -------------------
+# --- Light: few sources ------------------------------------------------------
+# Cold light belongs to the structure and comes from above. Warm lamps mark where a person can stand.
 
-def lamp(label, x, y, z, intensity, radius, shadows, yaw=0.0):
+COLD, WARM = (205, 225, 255), (255, 204, 150)
+
+
+def haze(label, x, y, z, rx, ry, rz, color, top=0.0, noise=0.0, size=4.0, pitch=0.0, yaw=0.0):
+    """A soft glowing ellipsoid with the given radii. Fades out when the camera comes close, so keep big ones off the route."""
+    a = spawn(unreal.StaticMeshActor, f'Haze_{label}', 'Haze', x, y, z, yaw, pitch)
+    a.set_actor_scale3d(unreal.Vector(rx / 50, ry / 50, rz / 50))
+    c = a.static_mesh_component
+    c.set_static_mesh(lib.load_asset('/Engine/BasicShapes/Sphere'))
+    c.set_material(0, lib.load_asset(f'{KIT}/M_Haze'))
+    c.set_collision_profile_name('NoCollision')
+    for key in ('cast_shadow', 'affect_distance_field_lighting', 'affect_dynamic_indirect_lighting', 'visible_in_ray_tracing'):
+        c.set_editor_property(key, False)
+    for i, value in enumerate((*color, top, noise, size)):
+        c.set_default_custom_primitive_data_float(i, value)
+
+
+def lamp(label, x, y, z, intensity, radius, shadows, yaw=0.0, color=WARM, glow=650):
     p = spawn(unreal.PointLight, label, 'Light', x, y, z)
     c = p.point_light_component
     c.set_mobility(unreal.ComponentMobility.MOVABLE)
     c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS)
-    c.set_editor_property('intensity', intensity)
+    c.set_editor_property('intensity', intensity * (0.45 if color == WARM else 1.0))
     c.set_editor_property('attenuation_radius', radius)
-    c.set_editor_property('light_color', unreal.Color(r=205, g=225, b=255, a=255))
+    c.set_editor_property('light_color', unreal.Color(r=color[0], g=color[1], b=color[2], a=255))
     c.set_editor_property('cast_shadows', shadows)
-    add('Light', 'SM_LightStrip', x, y, z + 25, yaw=yaw)
+    add('Light', 'SM_LightStrip_Warm' if color == WARM else 'SM_LightStrip', x, y, z + 25, yaw=yaw)
+    if glow:
+        haze(label, x, y, z, glow, glow, glow, [0.065 * (v / 255) ** 2.2 for v in color])
 
 
-lamp('Light_Corridor', -11300, PATH_Y, 360, 12, 1500, True)
+lamp('Light_Corridor', -11300, PATH_Y, 360, 12, 1500, True, glow=0)
 lamp('Light_Door', -9900, PATH_Y + 500, 420, 60, 3500, True, 90)
 lamp('Light_Bridge', -5600, PATH_Y + 230, 260, 40, 3500, True, 90)
 lamp('Light_Ring', -1400, 1200, 420, 60, 4000, True)
@@ -267,13 +287,37 @@ lamp('Light_LiftBottom', 1300, 500, 1400, 60, 3500, True)
 lamp('Light_LiftTop', 2400, 0, 7450, 80, 5000, True)
 lamp('Light_Opening', 9700, 0, 7700, 120, 8000, True)
 for i, (x, y, z) in enumerate([(-9700, -6000, -6000), (9700, 5200, -11000), (4000, 9700, 15000), (-3500, -9700, 21000)]):
-    lamp(f'Light_Wall_{i}', x, y, z, 1500, 14000, False)
+    lamp(f'Light_Wall_{i}', x, y, z, 1500, 14000, False, color=COLD, glow=3400)
 for _ in range(110):    # glow only, no light source
     side = rng.choice(list(SIDES))
     at, yaw = SIDES[side]
     x, y = at(rng.uniform(-9000, 9000))
     inward = unreal.Rotator(yaw=yaw).get_forward_vector() * 70
     add('Light', 'SM_LightStrip', x + inward.x, y + inward.y, rng.uniform(-Z_RANGE, Z_RANGE), yaw=yaw)
+for _ in range(46):     # rows of small warm lights
+    side = rng.choice(list(SIDES))
+    at, yaw = SIDES[side]
+    u0, z0 = rng.uniform(-9000, 7000), rng.uniform(-Z_RANGE, Z_RANGE - 2000)
+    inward = unreal.Rotator(yaw=yaw).get_forward_vector() * 60
+    for _ in range(rng.randint(3, 11)):
+        u, z = u0 + rng.randrange(0, 9) * 240, z0 + rng.randrange(0, 5) * 380
+        if in_opening({'South': -1, 'North': 1}.get(side, 0), u, z):
+            continue
+        x, y = at(u)
+        add('Light', 'SM_LightStrip_Warm', x + inward.x, y + inward.y, z, yaw=yaw, scale=(1, rng.choice([0.15, 0.3, 0.3, 0.6]), 1.8))
+
+# Light falling down the shaft and in through the opening
+haze('Shaft', -4500, 4600, 24000, 4000, 4000, 23000, (0.12, 0.175, 0.25), top=1.0)
+haze('Shaft_Thin', 4200, -5200, 27000, 1900, 1900, 18000, (0.085, 0.125, 0.18), top=1.0, pitch=6)
+haze('Opening', 9500, 1500, 20000, 3200, 4000, 15000, (0.095, 0.14, 0.20), top=0.6, noise=0.4, size=2.5, pitch=-14)
+# Mist in the depth and between the high bridges
+for i, (x, y, z, r, flat) in enumerate([
+        (-4000, 3000, -9000, 6500, 1300), (4500, -3500, -12500, 7000, 1700), (-1500, -4500, -17000, 8000, 2400),
+        (3000, 4500, -23000, 8500, 3000), (5000, 5000, 14500, 5200, 1100), (-5500, -5000, 19500, 4800, 1200)]):
+    haze(f'Mist_{i}', x, y, z, r, r, flat, (0.050, 0.070, 0.097), noise=1.0, size=4.0 + i * 0.7)
+# Outside: a glow behind the far tower, and mist around its foot
+haze('Far_Glow', 470000, 20000, 60000, 130000, 420000, 270000, (0.11, 0.16, 0.225))
+haze('Far_Mist', 150000, -20000, -50000, 95000, 190000, 45000, (0.055, 0.08, 0.11), noise=0.8, size=5.0)
 
 flush()
 
@@ -290,15 +334,23 @@ c = sky.light_component
 c.set_mobility(unreal.ComponentMobility.MOVABLE)
 c.set_editor_property('source_type', unreal.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP)
 c.set_editor_property('cubemap', lib.load_asset('/Engine/EngineResources/GrayTextureCube'))
-c.set_editor_property('intensity', 0.12)
+c.set_editor_property('intensity', 0.08)
 c.set_editor_property('light_color', unreal.Color(r=150, g=175, b=215, a=255))
 
-fog = spawn(unreal.ExponentialHeightFog, 'Fog', 'Light', 0, 0, -40000)
+# One thin layer everywhere, one that swallows the depth. It is dark, except when looking up towards the light.
+fog = spawn(unreal.ExponentialHeightFog, 'Fog', 'Light', 0, 0, 0)
 c = fog.component
-c.set_editor_property('fog_density', 0.006)
-c.set_editor_property('fog_height_falloff', 0.001)
-c.set_editor_property('fog_max_opacity', 0.97)
-c.set_editor_property('fog_inscattering_luminance', unreal.LinearColor(0.035, 0.05, 0.07, 1))
+c.set_editor_property('fog_density', 0.008)
+c.set_editor_property('fog_height_falloff', 0.01)
+second = unreal.ExponentialHeightFogData()
+for key, value in {'fog_density': 0.04, 'fog_height_falloff': 0.3, 'fog_height_offset': -20000}.items():
+    second.set_editor_property(key, value)
+c.set_editor_property('second_fog_data', second)
+c.set_editor_property('fog_max_opacity', 0.98)
+c.set_editor_property('fog_inscattering_luminance', unreal.LinearColor(0.017, 0.025, 0.036, 1))
+c.set_editor_property('directional_inscattering_luminance', unreal.LinearColor(0.07, 0.105, 0.155, 1))
+c.set_editor_property('directional_inscattering_exponent', 5.0)
+c.set_editor_property('directional_inscattering_start_distance', 3000.0)
 
 backdrop = spawn(unreal.StaticMeshActor, 'Backdrop', 'Light')
 c = backdrop.static_mesh_component

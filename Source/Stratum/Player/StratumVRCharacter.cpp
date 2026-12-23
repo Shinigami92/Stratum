@@ -1,6 +1,7 @@
 #include "Player/StratumVRCharacter.h"
 
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -11,6 +12,7 @@
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
 #include "HeadMountedDisplayTypes.h"
 #include "IXRTrackingSystem.h"
 #include "InputActionValue.h"
@@ -29,6 +31,7 @@ namespace
 	constexpr float TeleportPush = 0.7f;
 	constexpr float SnapPush = 0.7f;
 	constexpr float StickRelease = 0.3f;
+	const FName FoveationTag(TEXT("StratumFoveation"));
 }
 
 AStratumVRCharacter::AStratumVRCharacter()
@@ -92,9 +95,29 @@ AStratumVRCharacter::AStratumVRCharacter()
 	TeleportMarker->SetVisibility(false);
 }
 
+void AStratumVRCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	IConsoleManager::Get().UnsetAllConsoleVariablesWithTag(FoveationTag);
+	Super::EndPlay(EndPlayReason);
+}
+
 void AStratumVRCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// Set here and not in the config, because the engine would use it on a flat screen as well.
+	const TPair<const TCHAR*, int32> Foveation[] = {
+		{ TEXT("r.VRS.Enable"), FoveationLevel > 0 ? 1 : 0 },
+		{ TEXT("r.VRS.ContrastAdaptiveShading"), 0 },
+		{ TEXT("xr.VRS.FoveationLevel"), FoveationLevel },
+	};
+	for (const TPair<const TCHAR*, int32>& Setting : Foveation)
+	{
+		if (IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(Setting.Key))
+		{
+			Variable->Set(Setting.Value, ECVF_SetByCode, FoveationTag);
+		}
+	}
 
 	if (GEngine->XRSystem.IsValid())
 	{
@@ -125,6 +148,7 @@ void AStratumVRCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	FollowHead();
+	UpdateHeadFade(DeltaSeconds);
 	if (bAimingTeleport)
 	{
 		UpdateTeleportAim();
@@ -154,6 +178,38 @@ void AStratumVRCharacter::FollowHead()
 
 	SetActorLocation(Body + Offset, true);
 	TrackingOrigin->AddWorldOffset(Body - GetActorLocation());
+}
+
+bool AStratumVRCharacter::IsLineBlocked(const FVector& From, const FVector& To) const
+{
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumReach), false, this);
+	return GetWorld()->LineTraceTestByChannel(From, To, ECC_Pawn, Params);
+}
+
+void AStratumVRCharacter::UpdateHeadFade(float DeltaSeconds)
+{
+	if (IsRecovering())
+	{
+		// The fall has its own fade.
+		bHeadBlocked = false;
+		HeadFade = 0.f;
+		return;
+	}
+
+	// The body never enters a wall, so everything between it and the head has to be free.
+	const FVector Head = Camera->GetComponentLocation();
+	const FVector Body = GetActorLocation();
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumHead), false, this);
+	bHeadBlocked = IsLineBlocked(FVector(Body.X, Body.Y, Head.Z), Head)
+		|| GetWorld()->OverlapBlockingTestByChannel(Head, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(HeadRadius), Params);
+
+	const float Previous = HeadFade;
+	HeadFade = FMath::FInterpConstantTo(HeadFade, bHeadBlocked ? 1.f : 0.f, DeltaSeconds, 1.f / HeadFadeTime);
+	const APlayerController* PC = GetController<APlayerController>();
+	if (HeadFade != Previous && PC && PC->PlayerCameraManager)
+	{
+		PC->PlayerCameraManager->SetManualCameraFade(HeadFade, FLinearColor::Black, false);
+	}
 }
 
 void AStratumVRCharacter::Move(const FInputActionValue& Value)
@@ -204,7 +260,9 @@ void AStratumVRCharacter::UpdateTeleportAim()
 
 	const float HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	const FVector Ground = Path.HitResult.ImpactPoint;
-	bTeleportValid = bHit && Path.HitResult.ImpactNormal.Z >= GetCharacterMovement()->GetWalkableFloorZ();
+	// A hand can reach through a wall, but teleporting from there must not work.
+	bTeleportValid = bHit && !bHeadBlocked && !IsLineBlocked(Camera->GetComponentLocation(), LeftHand->GetComponentLocation())
+		&& Path.HitResult.ImpactNormal.Z >= GetCharacterMovement()->GetWalkableFloorZ();
 	if (bTeleportValid)
 	{
 		TeleportTarget = Ground + FVector(0.f, 0.f, HalfHeight + 3.f);

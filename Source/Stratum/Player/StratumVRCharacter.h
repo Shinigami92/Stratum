@@ -23,8 +23,13 @@ public:
 
 	virtual void Tick(float DeltaSeconds) override;
 
+	/** True while the head is inside or behind something solid. The view is black then. */
+	UFUNCTION(BlueprintPure, Category = "VR")
+	bool IsHeadBlocked() const { return bHeadBlocked; }
+
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void BindInput(UEnhancedInputComponent& Input, const UStratumInputSet& Set) override;
 	virtual void OnRecovered() override;
 
@@ -63,8 +68,19 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "VR", meta = (Units = "cm"))
 	float LeanAllowance = 60.f;
 
+	/** The view fades to black when something solid is this close to the eyes. */
+	UPROPERTY(EditAnywhere, Category = "VR", meta = (Units = "cm"))
+	float HeadRadius = 12.f;
+
+	UPROPERTY(EditAnywhere, Category = "VR", meta = (Units = "s"))
+	float HeadFadeTime = 0.12f;
+
 	UPROPERTY(EditAnywhere, Category = "Teleport", meta = (Units = "CentimetersPerSecond"))
 	float TeleportThrowSpeed = 900.f;
+
+	/** Coarser shading towards the edge of the lenses. 0 is off, 1 to 3 save more and more. Edges of objects stay sharp. */
+	UPROPERTY(EditDefaultsOnly, Category = "VR", meta = (ClampMin = 0, ClampMax = 3))
+	int32 FoveationLevel = 2;
 
 	UPROPERTY(EditAnywhere, Category = "VR")
 	float VignetteStrength = 1.5f;
@@ -83,6 +99,9 @@ private:
 
 	/** Moves the body under the head, so walking in the room works. */
 	void FollowHead();
+	/** The headset cannot be stopped by a wall, and pushing the camera back would be forced motion. So the view goes dark. */
+	void UpdateHeadFade(float DeltaSeconds);
+	bool IsLineBlocked(const FVector& From, const FVector& To) const;
 	/** Rotates around the head, not around the body. */
 	void TurnBy(float Degrees);
 	void UpdateTeleportAim();
@@ -90,6 +109,8 @@ private:
 	void UpdateVignette(float DeltaSeconds);
 	void Pulse(EControllerHand Hand, float Amplitude);
 
+	bool bHeadBlocked = false;
+	float HeadFade = 0.f;
 	bool bAimingTeleport = false;
 	bool bTeleportValid = false;
 	bool bSnapTurnReady = true;

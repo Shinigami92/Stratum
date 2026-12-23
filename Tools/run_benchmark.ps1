@@ -76,7 +76,10 @@ if ($OnlyView) { $Arguments += "-StratumBenchView=$OnlyView" }
 if ($Profile) { $Arguments += "-StratumBenchProfile" }
 if ($Yaw) { $Arguments += "-StratumBenchYaw=$Yaw" }
 # Quality is always set explicitly. UE saves it on exit, so the settings file is restored after the run.
-$AllCmds = @("sg.ShadowQuality 3", "sg.GlobalIlluminationQuality 3", "sg.ReflectionQuality 3", "r.ScreenPercentage $ScreenPercentage") + @($Cmds | Where-Object { $_ })
+$AllCmds = @("sg.ShadowQuality 3", "sg.GlobalIlluminationQuality 3", "sg.ReflectionQuality 3", "r.ScreenPercentage $ScreenPercentage")
+# The benchmark uses the flat pawn, so this repeats what AStratumVRCharacter sets
+if ($View -eq "Stereo" -and $Option -eq "A") { $AllCmds += "r.VRS.Enable 1", "r.VRS.ContrastAdaptiveShading 0", "xr.VRS.FoveationLevel 2" }
+$AllCmds += @($Cmds | Where-Object { $_ })
 $Arguments += "-ExecCmds=`"$($AllCmds -join ', ')`""
 
 $Settings = "$Root\Saved\Config\WindowsEditor\GameUserSettings.ini"

@@ -85,6 +85,8 @@ async def run(call_tool, mode='flat'):
     try:
         p = Player(call_tool, mode)
         out['pawn'] = p.pawn.get_class().get_name()
+        foveation = lambda: unreal.SystemLibrary.get_console_variable_int_value('xr.VRS.FoveationLevel')
+        out['foveation_only_in_vr'] = (foveation() > 0) == p.vr
 
         # 1. The closed door blocks the way, the button opens it.
         await p.place(-10500, 500, 0)
@@ -130,14 +132,34 @@ async def run(call_tool, mode='flat'):
         out['fall_recovered'] = p.at.z > 85 and abs(p.at.y - 500) < 200
         out['fall_safe_location'] = [round(safe.x), round(safe.y), round(safe.z)]
 
-        # 5. Lamp
+        # 5. The shaft wall is solid on both sides of the door, and so is the pillar.
+        for name, x, y, yaw in (('right', -9700, 1300, 180), ('left', -9700, -300, 180), ('pillar', -1300, 300, 0)):
+            await p.place(x, y, 0, yaw=yaw)
+            await p.walk(1.6 if p.vr else 1.2)
+            limit = x + 300 if yaw == 0 else x - 300
+            out[f'wall_{name}_blocks'] = p.at.z > 85 and (p.at.x < limit if yaw == 0 else p.at.x > limit)
+            if p.vr and name == 'right':
+                # Leaning into the wall turns the view black, leaning back brings it back.
+                camera = p.pawn.get_editor_property('camera')
+                rest = camera.get_editor_property('relative_location').copy()    # the property itself is a live reference
+                body = p.at
+                camera.set_world_location(camera.get_world_location() + unreal.Vector(-60, 0, 0), False, True)
+                await asyncio.sleep(0.4)
+                out['head_in_wall_dark'] = p.pawn.is_head_blocked()
+                out['body_stays_out'] = abs(p.at.x - body.x) < 5
+                camera.set_relative_location(rest, False, True)
+                p.pawn.get_editor_property('tracking_origin').set_relative_location(unreal.Vector(0, 0, -90), False, True)
+                await asyncio.sleep(0.4)
+                out['head_back_clear'] = not p.pawn.is_head_blocked()
+
+        # 6. Lamp
         lamp = p.pawn.get_editor_property('lamp')
         before = lamp.is_visible()
         await p.press('OculusTouch_Left_X_Click' if p.vr else 'F')
         out['lamp_toggles'] = lamp.is_visible() != before
 
         if p.vr:
-            # 6. VR only: snap turn, then teleport.
+            # 7. VR only: snap turn, then teleport.
             await p.place(-1300, -1300, 0)
             yaw = p.pawn.get_actor_rotation().yaw
             await p.press('OculusTouch_Right_Thumbstick_X', 0.4)
@@ -152,7 +174,7 @@ async def run(call_tool, mode='flat'):
             out['teleport_cm'] = round((p.at - start).length())
             await p.press('OculusTouch_Left_Y_Click')
         else:
-            # 6. Flat only: mouse and stick look.
+            # 7. Flat only: mouse and stick look.
             r = p.pc.get_control_rotation()
             await p.press('Gamepad_RightX', 0.5)
             out['stick_yaw'] = round(unreal.MathLibrary.normalized_delta_rotator(p.pc.get_control_rotation(), r).yaw)

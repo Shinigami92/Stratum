@@ -15,7 +15,7 @@ OPTIONS = unreal.GeometryScriptPrimitiveOptions()
 
 # --- Materials ---------------------------------------------------------------
 
-def custom(node, code, output, **inputs):
+def custom(node, code, output, outputs=(), preamble='', **inputs):
     """HLSL node. `inputs` maps names to (expression, output name)."""
     n = node(unreal.MaterialExpressionCustom, -500, 900)
     pins = []
@@ -25,6 +25,8 @@ def custom(node, code, output, **inputs):
         pins.append(pin)
     n.set_editor_property('inputs', pins)
     n.set_editor_property('output_type', output)
+    n.set_editor_property('additional_outputs', list(outputs))
+    n.set_editor_property('preamble', preamble)
     n.set_editor_property('code', code)
     for key, (source, pin) in inputs.items():
         if not mel.connect_material_expressions(source, pin, n, key):
@@ -52,7 +54,7 @@ OCCLUSION = '''
 const float Range = 3000.0;
 float3 p = Parameters.WorldPosition_CamRelative;
 float fade = saturate((Range - length(p)) / (0.5 * Range));
-if (fade <= 0.0) return 1.0;
+BRANCH if (fade <= 0.0) return 1.0;
 float3 n = normalize(Parameters.TangentToWorld[2]);
 float small = saturate(GetDistanceToNearestSurfaceGlobal(p + n * 30.0) / 26.0);
 float large = saturate(GetDistanceToNearestSurfaceGlobal(p + n * 110.0) / 100.0);
@@ -60,7 +62,159 @@ return 1.0 - 0.8 * fade * (1.0 - (0.5 * small + 0.5 * large));
 '''
 
 
-def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None, unlit=False, slats=False):
+# Textures from build_textures.py. They are mapped by position along the main axis of each face, so the meshes need no UVs.
+# `Part` is random per part of a wall panel (vertex color), `Instance` per instance. Nothing may repeat visibly:
+# - Concrete (`Slabs` > 0): every 2 m slab between the joints is one of 16 in the texture, mirrored, on floors also turned.
+# - Metal and paint: patches of about 1 m show different places of the texture.
+# - Large stains come from two layers of clouds with sizes and angles that never line up again.
+SURFACE_FUNCTIONS = '''
+float3 SurfaceRand(float2 cell, float2 seed, int salt)
+{
+    uint3 v = uint3(int3(int2(cell), int(seed.x * 256.0 + seed.y) * 8 + salt)) * 1664525u + 1013904223u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    return float3(v & 0xffffffu) / 16777216.0;
+}
+'''
+SURFACE = '''
+const float3 WorldPos = Parameters.WorldPosition_CamRelative;
+const float3 N = normalize(Parameters.TangentToWorld[2]);
+float3 face = abs(cross(ddx(Pos), ddy(Pos)));
+float wall = 1.0;
+float2 p;
+if (face.z >= max(face.x, face.y)) { p = Pos.xy; wall = 0.0; }
+else if (face.x >= face.y) p = float2(Pos.y, -Pos.z);
+else p = float2(Pos.x, -Pos.z);
+float2 dx = ddx(p), dy = ddy(p);
+// Whole numbers, because the last digits differ between pixels
+float2 seed = floor(float2(Instance, Part) * 255.0 + 0.5);
+p += 1000.0 * SurfaceRand(0.0, seed, 0).xy;
+
+// The only thing left in the distance
+float3 clouds = Texture2DSample(Clouds, CloudsSampler, p / 2900.0).rgb;
+float3 clouds2 = Texture2DSample(Clouds, CloudsSampler, float2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) / 7300.0).rgb;
+float broad = lerp(0.66, 1.34, 0.5 * (clouds.r + clouds2.g));
+
+// Everything finer is gone after 60 m. Most of the picture is further away than that.
+float3 bc = 1.0;
+float3 m = float3(1.0, Dull, 0.12);
+Normal = N;
+float dist = length(WorldPos);
+float near = saturate((6000.0 - dist) / 2500.0);
+BRANCH if (near > 0.0)
+{
+    float2 uv;
+    float3 fineColor, fine, t;
+    if (Slabs > 0.0)
+    {
+        float2 g = p * Slabs / Tile;
+        float2 cell = floor(g);
+        float2 f = g - cell - 0.5;
+        float3 how = SurfaceRand(cell, seed, 1);
+        float3 which = SurfaceRand(cell, seed, 2);
+        // Dirt runs down, so slabs on walls are only mirrored
+        float2 flip = float2(how.x < 0.5 ? -1.0 : 1.0, how.y < 0.5 && wall == 0.0 ? -1.0 : 1.0);
+        f *= flip; dx *= flip; dy *= flip;
+        if (how.z < 0.5 && wall == 0.0) { f = f.yx; dx = dx.yx; dy = dy.yx; }
+        uv = (floor(which.xy * Slabs) + f + 0.5) / Slabs;
+        float2 gx = dx / Tile, gy = dy / Tile;
+        fineColor = 2.0 * Texture2DSampleGrad(BC, BCSampler, uv, gx, gy).rgb * lerp(0.9, 1.1, which.z);
+        fine = Texture2DSampleGrad(M, MSampler, uv, gx, gy).rgb;
+        t = UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, uv, gx, gy)).xyz;
+    }
+    else
+    {
+        // The level of a cloud decides which place of the texture shows. Only the borders between two places need both.
+        uv = p / Tile;
+        float2 gx = dx / Tile, gy = dy / Tile;
+        float level = 10.0 * Texture2DSampleGrad(Clouds, CloudsSampler, p / 1600.0, dx / 1600.0, dy / 1600.0).b;
+        float place = floor(level);
+        float mix = smoothstep(0.35, 0.65, level - place);
+        float2 here = uv + SurfaceRand(place + (mix >= 1.0 ? 1.0 : 0.0), seed, 1).xy;
+        fineColor = 2.0 * Texture2DSampleGrad(BC, BCSampler, here, gx, gy).rgb;
+        fine = Texture2DSampleGrad(M, MSampler, here, gx, gy).rgb;
+        t = UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, here, gx, gy)).xyz;
+        BRANCH if (mix > 0.0 && mix < 1.0)
+        {
+            float2 there = uv + SurfaceRand(place + 1.0, seed, 1).xy;
+            float3 fine2 = Texture2DSampleGrad(M, MSampler, there, gx, gy).rgb;
+            // Rust wins over clean metal, so it keeps its sharp outline
+            mix = saturate(mix + 4.0 * mix * (1.0 - mix) * 0.5 * (fine2.b - fine.b));
+            fineColor = lerp(fineColor, 2.0 * Texture2DSampleGrad(BC, BCSampler, there, gx, gy).rgb, mix);
+            t = lerp(t, UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, there, gx, gy)).xyz, mix);
+            fine = lerp(fine, fine2, mix);
+        }
+        // Rust is stronger in some places than in others
+        fine.b *= lerp(0.65, 1.0, smoothstep(0.38, 0.52, 0.5 * (clouds.g + clouds2.r)));
+    }
+    bc = lerp(bc, fineColor, near);
+    fine.g = lerp(fine.g, Dull, saturate((dist - 1500.0) / 3000.0));
+    m = lerp(m, fine, near);
+
+    float3 a = cross(ddy(WorldPos), N), b = cross(N, ddx(WorldPos));
+    float3 T = a * dx.x + b * dy.x, B = a * dx.y + b * dy.y;
+    float scale = rsqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
+    Normal = normalize((T * t.x + B * t.y) * scale * near * Bump + N * t.z);
+}
+
+float3 color = Tint * bc * broad * lerp(0.8, 1.2, frac(Part * 3.7));
+Rough = m.g;
+Metal = Metallic;
+Cavity = m.r;
+if (Rust > 0.0)
+{
+    color = lerp(color, float3(0.058, 0.033, 0.021) * bc, m.b * Rust);
+    Metal *= 1.0 - m.b;
+}
+else
+{
+    color *= 1.0 - 0.6 * m.b * wall;
+    Rough -= 0.18 * m.b * wall;
+}
+return color;
+'''
+TEXTURES = '/Game/Stratum/Textures'
+
+
+def surface(node, name, tile, slabs, tint, roughness, metallic, rust, bump, world):
+    """Adds the textures to a material. Outputs: color, Normal (world space), Rough, Metal, Cavity."""
+    def texture(suffix, sampler, y):
+        asset = lib.load_asset(f'{TEXTURES}/T_{suffix}')
+        if not asset:
+            raise RuntimeError(f'T_{suffix} is missing. Run build_textures.py first.')
+        return node(unreal.MaterialExpressionTextureObject, -1000, y, texture=asset, sampler_type=sampler), ''
+
+    if world:   # blocks are scaled, so their own position cannot be used
+        position = node(unreal.MaterialExpressionTruncateLWC, -1000, 1700)
+        mel.connect_material_expressions(node(unreal.MaterialExpressionWorldPosition, -1200, 1700), '', position, '')
+    else:       # the vertex shader has it for free, the pixel shader would have to load the instance transform
+        position = node(unreal.MaterialExpressionVertexInterpolator, -1000, 1700)
+        if not mel.connect_material_expressions(node(unreal.MaterialExpressionLocalPosition, -1200, 1700), '', position, ''):
+            raise RuntimeError('Local position was not connected')
+
+    def number(value, y):
+        return node(unreal.MaterialExpressionConstant, -1000, y, r=value), ''
+
+    outputs = []
+    for key, kind in (('Normal', 'FLOAT3'), ('Rough', 'FLOAT1'), ('Metal', 'FLOAT1'), ('Cavity', 'FLOAT1')):
+        output = unreal.CustomOutput()
+        output.set_editor_property('output_name', key)
+        output.set_editor_property('output_type', getattr(unreal.CustomMaterialOutputType, f'CMOT_{kind}'))
+        outputs.append(output)
+    samplers = unreal.MaterialSamplerType
+    return custom(node, SURFACE, unreal.CustomMaterialOutputType.CMOT_FLOAT3, outputs, SURFACE_FUNCTIONS,
+                  Pos=(position, ''), Tint=(tint, ''), Tile=number(tile, 1800), Slabs=number(slabs, 1825), Metallic=number(metallic, 1850), Dull=number(roughness, 1875),
+                  Rust=number(1.0 if rust else 0.0, 1900), Bump=number(bump, 1950),
+                  Instance=(node(unreal.MaterialExpressionPerInstanceRandom, -1000, 2000), ''),
+                  Part=(node(unreal.MaterialExpressionVertexColor, -1000, 2050), 'G'),
+                  BC=texture(f'{name}_BC', samplers.SAMPLERTYPE_COLOR, 2100), M=texture(f'{name}_M', samplers.SAMPLERTYPE_LINEAR_COLOR, 2300),
+                  NM=texture(f'{name}_N', samplers.SAMPLERTYPE_NORMAL, 2500),
+                  Clouds=texture('Noise', samplers.SAMPLERTYPE_LINEAR_COLOR, 2700))
+
+
+def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None, unlit=False, slats=False,
+             texture=None, tile=200.0, slabs=0, rust=False, bump=1.0, world=False):
     path = f'{FOLDER}/{name}'
     if lib.does_asset_exist(path):
         mat = lib.load_asset(path)
@@ -87,6 +241,9 @@ def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None
     mul = node(unreal.MaterialExpressionMultiply, -200, 0)
     mel.connect_material_expressions(base, '', mul, 'A')
     mel.connect_material_expressions(shade, '', mul, 'B')
+    mat.set_editor_property('tangent_space_normal', not texture)
+    if texture:
+        look = mul = surface(node, texture, tile, slabs, mul, roughness, metallic, rust, bump, world)
     if slats:
         groove = custom(node, SLATS, unreal.CustomMaterialOutputType.CMOT_FLOAT1,
                         UV=(node(unreal.MaterialExpressionTextureCoordinate, -800, 900), ''),
@@ -104,6 +261,11 @@ def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None
         mel.connect_material_expressions(room, '', occlusion, 'A')
         if not mel.connect_material_expressions(relief, 'R', occlusion, 'B'):
             raise RuntimeError('Vertex color was not connected')
+        if texture:
+            deep = node(unreal.MaterialExpressionMultiply, -150, 1300)
+            mel.connect_material_expressions(occlusion, '', deep, 'A')
+            mel.connect_material_expressions(look, 'Cavity', deep, 'B')
+            occlusion = deep
         base, mul = mul, node(unreal.MaterialExpressionMultiply, 100, 0)
         mel.connect_material_expressions(base, '', mul, 'A')
         mel.connect_material_expressions(occlusion, '', mul, 'B')
@@ -116,8 +278,13 @@ def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None
             shine = both
         mel.connect_material_property(shine, '', unreal.MaterialProperty.MP_SPECULAR)
     mel.connect_material_property(mul, '', unreal.MaterialProperty.MP_BASE_COLOR)
-    mel.connect_material_property(node(unreal.MaterialExpressionConstant, -200, 300, r=roughness), '', unreal.MaterialProperty.MP_ROUGHNESS)
-    mel.connect_material_property(node(unreal.MaterialExpressionConstant, -200, 400, r=metallic), '', unreal.MaterialProperty.MP_METALLIC)
+    if texture:
+        for output, prop in (('Normal', 'NORMAL'), ('Rough', 'ROUGHNESS'), ('Metal', 'METALLIC')):
+            if not mel.connect_material_property(look, output, getattr(unreal.MaterialProperty, f'MP_{prop}')):
+                raise RuntimeError(f'{name}: {output} was not connected')
+    else:
+        mel.connect_material_property(node(unreal.MaterialExpressionConstant, -200, 300, r=roughness), '', unreal.MaterialProperty.MP_ROUGHNESS)
+        mel.connect_material_property(node(unreal.MaterialExpressionConstant, -200, 400, r=metallic), '', unreal.MaterialProperty.MP_METALLIC)
 
     if emissive:
         glow = node(unreal.MaterialExpressionConstant3Vector, -400, 500, constant=unreal.LinearColor(*emissive, 1))
@@ -271,9 +438,10 @@ class Shape:
                 if self.relief:
                     x = [QUERIES.get_vertex_position(m, v)[0].x for v in range(len(shades), QUERIES.get_vertex_count(m))]
                     low, high = min(x), max(x)
-                    shades += [0.8 if i == 0 else 0.4 + 0.6 * ((v - low) / (high - low)) ** 0.7 for v in x]
+                    part = random.Random(i).random()    # the same in every LOD
+                    shades += [(0.8 if i == 0 else 0.4 + 0.6 * ((v - low) / (high - low)) ** 0.7, part) for v in x]
         if self.relief:
-            colors = unreal.GeometryScript_List.convert_array_to_color_list([unreal.LinearColor(s, s, s, 1) for s in shades])
+            colors = unreal.GeometryScript_List.convert_array_to_color_list([unreal.LinearColor(s, part, 0, 1) for s, part in shades])
             unreal.GeometryScript_VertexColors.set_mesh_per_vertex_colors(m, colors)
         if meters:
             # UVs are the position from above, in meters.
@@ -460,10 +628,13 @@ def pipe():
     return s
 
 
-concrete = material('M_Concrete', (0.16, 0.165, 0.17), 0.85)
-metal = material('M_Metal', (0.10, 0.105, 0.11), 0.45, 0.6)
-deck = material('M_Deck', (0.10, 0.105, 0.11), 0.45, 0.6, slats=True)
-door_metal = material('M_Door', (0.22, 0.14, 0.09), 0.5, 0.4)
+CONCRETE = {'color': (0.16, 0.165, 0.17), 'roughness': 0.85, 'texture': 'Concrete', 'tile': 800.0, 'slabs': 4}
+METAL = {'color': (0.10, 0.105, 0.11), 'roughness': 0.45, 'metallic': 0.6, 'texture': 'Metal', 'tile': 200.0, 'rust': True}
+concrete = material('M_Concrete', **CONCRETE)
+concrete_block = material('M_Concrete_Block', **CONCRETE, world=True)
+metal = material('M_Metal', **METAL)
+deck = material('M_Deck', **METAL, slats=True)
+door_metal = material('M_Door', (0.22, 0.14, 0.09), 0.5, 0.4, texture='Paint', tile=200.0, rust=True)
 # Forward rendering applies fog to surfaces only, so the open background needs one. Black, colored by the fog.
 material('M_Backdrop', (0.0, 0.0, 0.0), 1.0, emissive=(0.0, 0.0, 0.0), unlit=True)
 light = material('M_Light', (0.0, 0.0, 0.0), 1.0, emissive=(9.0, 11.0, 13.0))
@@ -472,8 +643,10 @@ haze_material('M_Haze')
 control = material('M_Control', (0.05, 0.05, 0.05), 0.4, highlight=(1.0, 0.45, 0.12))
 
 meshes = {}
+# Reaches out to the relief, so nobody gets their eyes into it.
+wall_hull = Shape().box(-27.5, 0, 500, 145, 1000, 1000)
 for i in range(3):
-    meshes[f'SM_Wall_{"ABC"[i]}'] = static_mesh(f'SM_Wall_{"ABC"[i]}', wall_panel(10 + i), concrete, Shape().box(-50, 0, 500, 100, 1000, 1000))
+    meshes[f'SM_Wall_{"ABC"[i]}'] = static_mesh(f'SM_Wall_{"ABC"[i]}', wall_panel(10 + i), concrete, wall_hull)
 meshes['SM_Mega_A'] = static_mesh('SM_Mega_A', mega_block(31), concrete, Shape().box(900, 0, 2500, 1800, 5000, 5000))
 meshes['SM_Mega_B'] = static_mesh('SM_Mega_B', mega_block(32), concrete, Shape().box(900, 0, 2500, 1800, 5000, 5000))
 meshes['SM_Tower'] = static_mesh('SM_Tower', tower_segment(41), concrete, Shape().box(0, 0, 5000, 17000, 17000, 10000))
@@ -487,7 +660,7 @@ meshes['SM_Lift'] = static_mesh('SM_Lift', shape, metal, hull, lods=False)
 meshes['SM_Truss'] = static_mesh('SM_Truss', truss(), metal, Shape().box(500, 0, 0, 1000, 324, 324), thin=10.0)
 meshes['SM_Pipe'] = static_mesh('SM_Pipe', pipe(), metal, Shape().box(0, 0, 500, 120, 120, 1000))
 block = Shape().box(0, 0, 0, 100, 100, 100)
-meshes['SM_Block'] = static_mesh('SM_Block', block, concrete, block, lods=False)
+meshes['SM_Block'] = static_mesh('SM_Block', block, concrete_block, block, lods=False)
 strip = Shape().box(0, 0, 0, 12, 400, 24)
 meshes['SM_LightStrip'] = static_mesh('SM_LightStrip', strip, light, strip, lods=False)
 meshes['SM_LightStrip_Warm'] = static_mesh('SM_LightStrip_Warm', strip, light_warm, strip, lods=False)

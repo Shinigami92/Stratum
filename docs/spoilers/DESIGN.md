@@ -38,6 +38,7 @@ See a distant landmark → find a route → get a mechanism working (door, lever
 
 - Smooth and teleport movement, snap and smooth turning, vignette (off, while moving, always; off by default). All are player settings.
 - The game never moves or rotates the camera on its own. Lifts are the exception: they move the player at constant speed, with a visible fixed frame around them.
+- Walls are solid for the body, but nothing can stop the player's head. When the head gets into something solid the view fades to black within 0.12 s and comes back outside. The camera is never pushed back. Teleport does not work through walls.
 - Falls fade to black after about 1.4 s and never show the landing.
 - On ladders the world moves only as far as the player's hand does.
 
@@ -96,22 +97,33 @@ SteamVR requested 3040x3040 per eye, 50% more pixels than in the comparison. At 
 | 2x instead of 4x MSAA | about 3.8 ms | Done |
 | No sun shadows | about 2 ms | Done: `Light_Above` is weak and casts none |
 | No ambient occlusion | 0.8 ms | Done, 0.01% of pixels changed. Replaced by edge darkening in the materials, see below |
-| Lower shading resolution at the edge of the view (`xr.VRS.FoveationLevel 2`) | 0.2 ms | Not used, visible |
+| Coarser shading at the edge of the view (`xr.VRS.FoveationLevel 2`) | about 1 ms since the textures | On in VR, looked fine in the headset. See below |
 
 | A now | Resolution | Avg frame | Slowest view, avg | Worst p99 | Views with p99 over 11.1 |
 |---|---|---|---|---|---|
 | Stereo, before the haze | 2 x 3040x3040 | 8.3 | 10.5 | 13.9 | 4 of 8 |
 | **Stereo, with haze and 7 LODs** | 2 x 3040x3040 | **8.7** | **10.8** | **13.8** | **5 of 8** |
 | **Stereo, with edge darkening** | 2 x 3040x3040 | **8.2** | **10.1** | **12.6** | **3 of 8** |
+| Stereo, without textures, slower PC | 2 x 3040x3040 | 9.4 | 11.5 | 16.0 | 7 of 8 |
+| Stereo, with textures, slower PC | 2 x 3040x3040 | 10.0 | 11.9 | 19.6 | 7 of 8 |
+| Stereo, with textures and foveation, slower PC | 2 x 3040x3040 | 9.0 | 11.1 | 15.7 | 7 of 8 |
+| **Stereo, same with shuffled textures, quiet PC** | 2 x 3040x3040 | **7.5** | **9.3** | **10.9** | **0 of 8** |
 | Flat, before the haze | 3840x2160 | 3.9 | 4.7 | 6.8 | 0 of 8 |
+| Flat, with textures, slower PC | 3840x2160 | 4.7 | 5.5 | 8.5 | 0 of 8 |
 
-The last row was measured on a quieter PC. In a direct comparison, edge darkening makes it slightly slower, not faster.
+Only rows measured on the same day compare directly. The edge darkening row came from a quiet PC, and in a direct comparison it makes things slightly slower, not faster. For the three "slower PC" rows everything took about 1 ms longer than that, with or without textures. The difference to the last stereo row is mostly the PC as well.
 
 **LODs:** `build_kit.py` builds seven per mesh by rule instead of automatic reduction. A part disappears once it would be about 1.5 pixels wide in the headset, railings stay until about 360 m. Thin patterns such as the bridge slats belong in the material, where they fade out without a step.
 
 **Haze:** `M_Haze` draws soft glowing ellipsoids with an exact formula per pixel, about 0.6 ms in the slowest views. It is additive, needs no sorting, matches in both eyes and is drawn with MSAA. It fades when the camera comes close, so large volumes stay off the route. Volumetric fog is not used.
 
 **Edge darkening:** UE's ambient occlusion only dims ambient light in Forward, of which there is almost none, so it stays off. Instead, every lit material asks the engine's distance map of the scene how much room there is above the surface and darkens edges within 30 m of the camera. That also dims lamp light, follows doors and lifts, and matches in both eyes. Small relief on wall panels is baked into vertex colors by `build_kit.py`. Cost: 0.1 to 0.3 ms standing still, about 1.5 ms if the whole map were refreshed every frame.
+
+**Textures:** all are our own, made by `Tools/Editor/build_textures.py` from noise formulas: concrete (8 m, 4096 px), metal and paint (2 m, 2048 px), each with color, normal and a mask for cavities, roughness and stains or rust. About 100 MB together, always loaded. The materials map them by position along the main axis of each face, so meshes need no UVs. Fine detail fades out at 60 m.
+
+**Against repetition** (in `SURFACE`, `build_kit.py`): the concrete texture holds 16 different slabs of 2 m. Every slab in the world picks one at random, mirrored, on floors also turned. The joints between slabs hide the change. Metal and paint have no joints, so patches of about 1 m show different places of the texture and blend at their borders. Large stains come from two cloud layers of 29 m and 73 m at different angles, which practically never line up again. New surfaces should use one of these two ways.
+
+**Foveation:** `AStratumVRCharacter` turns on coarser shading towards the edge of the lenses (`FoveationLevel`, 2 by default). Outlines stay sharp, but thin lines in textures, such as bridge slats and joints, get small steps out there at 1:1. That was hardly noticeable in the headset. To compare, start with `-ExecCmds="xr.VRS.FoveationLevel 0"`. `run_benchmark.ps1` uses the same setting for stereo.
 
 ### Visual errors in stereo
 
@@ -125,8 +137,8 @@ The last row was measured on a quieter PC. In a direct comparison, edge darkenin
 
 - No Nanite and no Lumen (`RenderUtils.cpp:1622` and `:2810`). Repeated geometry goes through `AStratumInstancedMesh`, with LODs on every detailed mesh.
 - Indirect light has to be baked or faked. How is still open.
-- **Open:** the slowest 1% of frames are still over 11.1 ms in 5 of 8 views. The rest of the cost is mostly geometry in views across the whole shaft (04 and 08). Next: HLOD for distant walls.
+- **Open:** the slowest 1% of frames stay under 11.1 ms only while the PC is quiet. The rest of the cost is mostly geometry in views across the whole shaft (04 and 08). Next: HLOD for distant walls.
 
 ### Repeat the measurement
 
-Close the editor, then `Tools\run_benchmark.ps1 -Option A -View Stereo` (or `B`, `Flat`). About 90 seconds per run, results in `Saved/Benchmarks`. The scene comes from `Tools/Editor/build_kit.py` and `build_shaft.py`.
+Close the editor, then `Tools\run_benchmark.ps1 -Option A -View Stereo` (or `B`, `Flat`). About 90 seconds per run, results in `Saved/Benchmarks`. The scene comes from three scripts in `Tools/Editor`, run in this order: `build_textures.py`, `build_kit.py`, `build_shaft.py`. The last two are enough when the textures stay the same.

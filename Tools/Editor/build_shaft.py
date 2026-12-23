@@ -100,7 +100,7 @@ for side, (at, yaw) in SIDES.items():
             if in_opening(x_side, u, z) or (side == 'South' and u == PATH_Y and z == 0):
                 continue
             x, y = at(u)
-            add(band, rng.choice(['SM_Wall_A', 'SM_Wall_B', 'SM_Wall_C']), x, y, z, yaw=yaw)
+            add(band, rng.choice(['SM_Wall_A', 'SM_Wall_B', 'SM_Wall_C']), x, y, z, yaw=yaw, collide=True)
         for u in (-8200, -7900, -4600, 3100, 3400, 7700):
             if not in_opening(x_side, u, z):
                 x, y = at(u)
@@ -130,7 +130,7 @@ for z in range(-Z_RANGE, Z_RANGE, 1000):
     band = f'Pillar/{(z + Z_RANGE) // 10000}'
     for u in (-500, 500):
         for yaw, (x, y) in {0: (1000, u), 180: (-1000, u), 90: (u, 1000), -90: (u, -1000)}.items():
-            add(band, rng.choice(['SM_Wall_A', 'SM_Wall_B', 'SM_Wall_C']), x, y, z, yaw=yaw)
+            add(band, rng.choice(['SM_Wall_A', 'SM_Wall_B', 'SM_Wall_C']), x, y, z, yaw=yaw, collide=True)
 block('Route/Pillar', -950, 950, -950, 950, -2000, 9000)
 
 # --- Bridges that only exist to be seen --------------------------------------

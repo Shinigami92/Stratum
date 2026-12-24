@@ -95,7 +95,18 @@ Walking: about 0.8 km. Lowest to highest point: 150 m.
 
 ## Open edges
 
-`Tools/run_scripts.sh check_edges` lists all edges with a deep fall and no railing. Open on purpose: the dead end west of S1, the ladder, the jumping part, the three drops, the end of the raised bridge, the lift door, the landing and the piers outside. The list also shows roofs and the insides of walls, which nobody reaches.
+`Tools/run_scripts.sh check_edges` lists all edges with a deep fall and no railing. Open on purpose: the dead end west of S1, one side of the first bridge at the ledge, two corners of the ring, the gallery beside the ladder, the stairs of the north ledge, two corners of the lobby, the jumping part, the three drops, the end of the raised bridge, the lift door, the landing and the piers outside. The list also shows roofs and the insides of walls, which nobody reaches.
+
+## Lift pit
+
+When the lift is away, its shaft is open at the bottom. Who falls in comes back beside the lift door in the lobby (`AStratumFallZone`), not to the last sphere.
+
+## Around the route
+
+Out of reach, only to look at. Nothing of it stands in the way or in an important view, `Tools/Editor/keep_out.py` checks that at every build.
+
+- **Shaft** (`demo_growth.py`): ragged layers over the walls, hanging masses, lost doors and balconies, a broken staircase around the pillar, cables, and the thick hose from the first bridge up the shaft. Pale haze behind black masses in the west, south-west and east.
+- **Big space** (`demo_far.py`): layers above and below with openings, towers, cranes that build a tower, a bridge and a hanging mass, a second paler space on the left. Everything there is 0.5 to 7 km away.
 
 ## Light spheres
 

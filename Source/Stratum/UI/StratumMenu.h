@@ -19,6 +19,7 @@ struct FInputActionValue;
  * The settings menu. Opens and closes on AStratumCharacterBase::OnMenu and on Escape.
  * The game goes on behind it, because stopping the world would also stop the hands and the lift the player stands on.
  * The body ignores all input until the menu closes. Settings apply at once and are saved when it closes.
+ * The card at the end appears by itself, so it first ignores all input for a moment. A button pressed by chance must not close it unread.
  *
  * -StratumMenuTest opens the menu 3 s after the start, changes every option and puts it back without saving, closes the menu,
  * checks that the player can walk again and logs all of it. The picture goes to Saved/MenuTest.
@@ -38,6 +39,10 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Menu")
 	bool IsOpen() const { return State != EState::Closed; }
+
+	/** False while the card at the end still ignores all input. */
+	UFUNCTION(BlueprintPure, Category = "Menu")
+	bool IsListening() const;
 
 	/** Takes effect in the next tick, so it is safe to call from input events and from the menu itself. */
 	UFUNCTION(BlueprintCallable, Category = "Menu")
@@ -65,6 +70,10 @@ private:
 	void Close();
 	void GiveInputBack();
 	bool IsInputReleased() const;
+	/** True while the card at the end can't even be closed. */
+	bool IsTooEarly() const;
+	/** True while a key is held that would go on moving the selection. */
+	bool IsRepeating() const;
 	void UpdateStick();
 	void Click() const;
 	void CloseThen(EAfter What);
@@ -114,6 +123,8 @@ private:
 	FVector2D Stick = FVector2D::ZeroVector;
 	FIntPoint StickDirection = FIntPoint::ZeroValue;
 	double StickRepeatAt = 0.0;
+	/** Pushed since before the menu listened, so it has to be released first. */
+	bool bStickHeld = false;
 
 	/** Automatic test: small steps, one after the other. */
 	TArray<TFunction<void()>> TestSteps;

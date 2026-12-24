@@ -97,7 +97,7 @@ Git Bash, project root, editor closed:
 
 ## Headset test
 
-Done once on 2026-12-23. The button names below fit Quest-style controllers, not the Steam Frame. About 20 minutes. Stop at any time if it feels bad, and note where. Controls: left stick walks, right stick turns, right A jumps, pressing the left stick sprints, left X switches the lamp once it is found, trigger or grip uses things and holds rungs, left menu button opens the settings (Quest-style controllers). Left Y switches teleport, right B switches snap turning.
+Done once on 2026-12-23. About 20 minutes. Stop at any time if it feels bad, and note where. Controls: left stick walks, right stick turns, right A jumps, pressing the left stick sprints, right B switches the lamp once it is found (on the Steam Frame B, X or Y), trigger or grip uses things and holds rungs, the left menu button opens the settings (View on the Steam Frame). Teleport and snap turning are only in the menu.
 
 1. **Start door.** Stand in the corridor, listen, then press the button right of the door. Does the wind come from the door and grow with the gap?
 2. **Menu.** Open it here and once on the moving lift. Is it sharp, at a good height, does it stay in place? Point with a hand, then use only the stick. Change a value, close it, open it again.
@@ -106,7 +106,7 @@ Done once on 2026-12-23. The button names below fit Quest-style controllers, not
 5. **Drops, first bridge, ring, stairs.** Do depth and height feel real? Do the drops of water help? Look at the far walls while turning your head: calm, or do they glitter? Sprint along the bridge: comfortable?
 6. **Ladder.** Climb hand over hand to the top, go back down once, let go once in the middle. Is the last step onto the ledge smooth? From the top: is the turn during the blink confusing?
 7. **Jumping part.** Fall on purpose once. Is the fade fine, do you know where you are afterwards?
-8. **Lever and lamp.** Pull the lever down. Can you see and hear the shaft wake up? Do you notice the lamp on the chair? Take it with the trigger, switch it with X.
+8. **Lever and lamp.** Pull the lever down. Can you see and hear the shaft wake up? Do you notice the lamp on the chair? Take it with the trigger, switch it with B.
 9. **Point of no return.** Is it clear before the drop that there is no way back?
 10. **Lift and reveal.** Does the closed shaft feel tight, does the opening surprise you? Any stutter when it opens?
 11. **Gondola and shortcut.** Is the long ride comfortable? Do you recognize the door from the start? A few seconds after stepping out of it the end card opens. Does it come at the right moment, can you read it, does "Keep exploring" close it?
@@ -117,4 +117,4 @@ Afterwards: `python Tools/summarize_playtest.py` shows the time per zone and the
 
 ## Next step
 
-`BACKLOG.md`, first the Steam Frame buttons.
+`BACKLOG.md`. The world around the route changed a lot in the night of 2026-12-24, see `WORLD_PROGRESS.md`.

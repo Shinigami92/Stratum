@@ -23,14 +23,16 @@ class USceneComponent;
  *   wait <label> <0|1>               until a mover arrived at its start or end
  *   still <label>                    a mover must not move
  *   ride <label> progress shot yaw pitch
+ *   train <label> <part>             until a maglev train has passed this part of its way, in either direction. 0 and 1: stands at that station, doors open
  *   expect <label>                   a light sphere must be awake and be the place to return to
  *   blocked x y [jump]               walk there, but something has to be in the way, also when jumping
  *   at x y floor                     the player has to be there now
- *   fall x y                         walk there and fall, the player has to come back to the last sphere
+ *   fall x y [label]                 walk there and fall, the player has to come back to the last sphere, or to the place of this fall zone
  *   teleport x y <0|1> floor         VR only: teleport there. 0 means it has to be refused
  *   act name right forward seconds yaw pitch [jump after]     moves without turning, then takes a picture while still moving.
  *                                    Sprints if the name starts with it
- *   card name                        the card at the end of the demo has to open. Takes a picture and closes it
+ *   card name                        the card at the end of the demo has to open and to ignore all input for 2 s, also what is held
+ *                                    beyond that. Takes a picture and closes it
  *   sprint x y [floor]               like walk, with the sprint button held
  *   lamp <0|1>                       press the lamp button. The lamp has to be on or off afterwards
  *   record name seconds              writes what can be heard to a wav file. Needs real time, see Tools/run_sound_check.sh

@@ -1,0 +1,15 @@
+# Walls beside the route that used to be a flat grid
+place -9750 500 150
+shot 01_first 0 12
+shot 02_first_gate 9 27
+place 7600 -6950 -4500
+shot 03_lobby_wall 0 10
+shot 04_lobby_wall_right 40 20
+shot 05_lobby_left -30 25
+place 2600 2300 -1400
+shot 06_beam_wall 5 0
+shot 07_beam_wall_down 0 -30
+place 9700 -1550 -3000
+shot 08_ledge_up 10 40
+shot 09_ledge_back 90 15
+done

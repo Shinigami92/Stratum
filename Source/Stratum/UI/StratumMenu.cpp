@@ -35,6 +35,8 @@ namespace StratumMenuInput
 	constexpr double NextRepeat = 0.15;
 	/** Whoever still holds something after this time does it on purpose. */
 	constexpr double ReleaseTime = 1.0;
+	/** The card at the end ignores everything for this long. */
+	constexpr double CardWaitTime = 2.0;
 }
 
 bool UStratumMenu::ShouldCreateSubsystem(UObject* Outer) const
@@ -72,19 +74,23 @@ void UStratumMenu::Tick(float DeltaTime)
 	if (bToggle)
 	{
 		bToggle = false;
-		if (IsOpen())
-		{
-			Close();
-		}
-		else
+		if (!IsOpen())
 		{
 			Open(EStratumMenuPage::Settings);
+		}
+		else if (!IsTooEarly())
+		{
+			Close();
 		}
 	}
 
 	if ((State == EState::Opening || bGiveBack) && (IsInputReleased() || GetWorld()->GetRealTimeSeconds() - SwitchedAt > StratumMenuInput::ReleaseTime))
 	{
 		bGiveBack ? GiveInputBack() : TakeInput();
+	}
+	if (IsOpen() && Model->IsLocked() && !IsTooEarly() && !IsRepeating())
+	{
+		Model->SetLocked(false);
 	}
 	if (IsOpen())
 	{
@@ -156,6 +162,29 @@ void UStratumMenu::FindPlayer()
 	}
 }
 
+bool UStratumMenu::IsListening() const
+{
+	return State == EState::Open && !Model->IsLocked();
+}
+
+bool UStratumMenu::IsTooEarly() const
+{
+	return Model->IsLocked() && GetWorld()->GetRealTimeSeconds() - SwitchedAt < StratumMenuInput::CardWaitTime;
+}
+
+bool UStratumMenu::IsRepeating() const
+{
+	for (const FKey& Key : { EKeys::Up, EKeys::Down, EKeys::Left, EKeys::Right,
+		EKeys::Gamepad_DPad_Up, EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right })
+	{
+		if (Controller->IsInputKeyDown(Key))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 bool UStratumMenu::ShowEnding()
 {
 	return Player.IsValid() && Controller.IsValid() && !IsOpen() && Open(EStratumMenuPage::Ending);
@@ -193,11 +222,13 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 		Facts.Falls = Progress->GetFalls();
 	}
 	Model = MakeShared<FStratumMenuModel>(MoveTemp(Actions), Page, Facts);
+	Model->SetLocked(Page == EStratumMenuPage::Ending);
 	Widget = SNew(SStratumMenu, Model.ToSharedRef());
 	Surface = NewSurface;
 	State = EState::Opening;
 	SwitchedAt = GetWorld()->GetRealTimeSeconds();
 	bChanged = false;
+	bStickHeld = false;
 
 	// The body stops now. It keeps its input until the sticks are released, so that it also notices the release.
 	Controller->SetIgnoreMoveInput(true);
@@ -209,6 +240,11 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 	}
 
 	Surface->Open(*Controller, *Player, Widget.ToSharedRef());
+	if (Model->IsLocked())
+	{
+		// Nobody asked for the card, so what is pressed now was meant for the game. The body must not follow it behind the card.
+		TakeInput();
+	}
 	Click();
 	Stratum::Track(this, TEXT("Menu"), Page == EStratumMenuPage::Ending ? TEXT("ending") : TEXT("open"));
 	return true;
@@ -409,9 +445,11 @@ void UStratumMenu::UpdateStick()
 	if (Size.GetMax() < StickRelease)
 	{
 		StickDirection = FIntPoint::ZeroValue;
+		bStickHeld = false;
 		return;
 	}
-	if (State != EState::Open || Size.GetMax() < StickPush)
+	bStickHeld |= Model->IsLocked();
+	if (State != EState::Open || bStickHeld || Size.GetMax() < StickPush)
 	{
 		return;
 	}

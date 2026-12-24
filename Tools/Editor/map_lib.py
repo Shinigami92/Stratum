@@ -1,0 +1,384 @@
+"""Builds a map from a script: the helpers of build_demo.py as a class, for maps of their own. Units are cm.
+
+    import map_lib
+    m = map_lib.Map('L_Example')
+    m.room('Room', 0, 1000, 0, 600, 0, 300, [('+x', 200, 400, 250)])
+    m.lamp('Lamp', 500, 300, 270, 9, 1300)
+    m.player_start(200, 300, 0)
+    m.ambient()
+    m.exposure()
+    RESULT = m.finish()
+
+Safe to run again: actors are found by their label and updated, so their files keep their names. What the script no longer
+places is removed. Actors that somebody placed by hand stay, because they don't have the tag of the map.
+"""
+import importlib
+import math
+import os
+import sys
+
+import unreal
+
+if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
+    sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import coplanar
+importlib.reload(coplanar)      # an open editor would keep the old version
+
+KIT = '/Game/Stratum/Greybox'
+# Cold light belongs to the structure. Warm lamps mark where a person can stand.
+COLD, WARM = (205, 225, 255), (255, 204, 150)
+CLIP = 'Clip'                   # instances in this group are invisible walls
+
+lib = unreal.EditorAssetLibrary
+
+# The large flat parts of each mesh, relative to its origin, for the check against z-fighting
+FLAT_PARTS = {
+    'SM_Block': [((-50, -50, -50), (50, 50, 50))],
+    'SM_Walkway': [((0, -200, -12), (1000, 200, 0))], 'SM_Walkway_Open': [((0, -200, -12), (1000, 200, 0))],
+    'SM_Deck_Slab': [((-200, -200, -50), (200, 200, 0))], 'SM_Beam': [((0, -30, -40), (1000, 30, 0))],
+    'SM_Wall_A': [((-100, -500, 0), (0, 500, 1000))], 'SM_Wall_B': [((-100, -500, 0), (0, 500, 1000))], 'SM_Wall_C': [((-100, -500, 0), (0, 500, 1000))],
+    'SM_LightStrip': [((-6, -200, -12), (6, 200, 12))], 'SM_LightStrip_Warm': [((-6, -200, -12), (6, 200, 12))],
+}
+
+
+def quiet(c):
+    """For things that are only looked at: no collision, no shadow, not part of the distance map that darkens edges."""
+    c.set_collision_profile_name('NoCollision')
+    for key in ('cast_shadow', 'affect_distance_field_lighting', 'affect_dynamic_indirect_lighting', 'visible_in_ray_tracing'):
+        c.set_editor_property(key, False)
+
+
+class Map:
+    def __init__(self, name, tag=None, flat_parts=None):
+        """`flat_parts`: more entries like FLAT_PARTS, for meshes of this map."""
+        self.path = f'/Game/Stratum/Maps/{name}'
+        self.tag = tag or name
+        self.flat_parts = {**FLAT_PARTS, **(flat_parts or {})}
+        self.levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+        self.actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+        self.meshes, self.batches, self.counts, self.problems, self.used = {}, {}, {}, [], set()
+        if lib.does_asset_exist(self.path):
+            self.levels.load_level(self.path)
+        else:
+            self.levels.new_level(self.path, True)
+        world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+        world.get_world_settings().set_editor_property('default_game_mode', unreal.StratumGameMode)
+        self.existing = {a.get_actor_label(): a for a in self.actors.get_all_level_actors() if a.actor_has_tag(self.tag) or a.actor_has_tag('Bench')}
+
+    # --- Basics ---
+
+    def mesh(self, name):
+        if name not in self.meshes:
+            self.meshes[name] = lib.load_asset(f'{KIT}/{name}') if lib.does_asset_exist(f'{KIT}/{name}') else None
+            if not self.meshes[name]:
+                self.problems.append(f'mesh {name} is missing')
+        return self.meshes[name]
+
+    def cls(self, name):
+        """A class that may not be compiled yet."""
+        found = getattr(unreal, name, None)
+        if not found and f'class {name} is missing' not in self.problems:
+            self.problems.append(f'class {name} is missing')
+        return found
+
+    def put(self, obj, **values):
+        for key, value in values.items():
+            try:
+                obj.set_editor_property(key, value)
+            except Exception as error:
+                self.problems.append(f'{obj.get_name()}.{key}: {str(error)[:120]}')
+
+    def spawn(self, kind, label, folder, x=0.0, y=0.0, z=0.0, yaw=0.0, pitch=0.0, scale=None, rotation=None):
+        """`rotation`: an unreal.Rotator instead of yaw and pitch"""
+        location = unreal.Vector(x, y, z)
+        rotation = rotation or unreal.Rotator(roll=0, pitch=pitch, yaw=yaw)
+        if label in self.used:
+            raise RuntimeError(f'{label} is used twice')
+        self.used.add(label)
+        a = self.existing.get(label)
+        if a and a.get_class() == kind.static_class():
+            a.modify(True)      # otherwise the change is not saved
+            a.set_actor_location_and_rotation(location, rotation, False, True)
+        else:
+            if a:
+                self.actors.destroy_actor(a)
+            a = self.actors.spawn_actor_from_class(kind, location, rotation)
+            a.set_actor_label(label)
+            a.set_folder_path(folder)
+            a.tags = [self.tag]
+            a.set_editor_property('is_spatially_loaded', False)
+        if scale:
+            a.set_actor_scale3d(unreal.Vector(*scale))
+        return a
+
+    # --- Solid things ---
+
+    def add(self, group, name, x, y, z, yaw=0.0, pitch=0.0, scale=(1, 1, 1), collide=False, roll=0.0):
+        """Queues one instance. Instances with the same group and mesh end up in one actor. finish() places them."""
+        self.batches.setdefault((group, name, collide), []).append([x, y, z, yaw, pitch, roll, list(scale)])
+
+    def block(self, group, x0, x1, y0, y1, z0, z1, collide=True):
+        """A plain box between two corners."""
+        self.add(group, 'SM_Block', (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, scale=((x1 - x0) / 100, (y1 - y0) / 100, (z1 - z0) / 100), collide=collide)
+
+    def turned(self, group, x, y, top, length, width, thick, yaw, pitch=0.0, collide=True):
+        """A box turned by any angle, given by the middle of its top."""
+        down = unreal.Rotator(pitch=pitch, yaw=yaw).get_up_vector() * (-thick / 2)
+        self.add(group, 'SM_Block', x + down.x, y + down.y, top + down.z, yaw=yaw, pitch=pitch, scale=(length / 100, width / 100, thick / 100), collide=collide)
+
+    def room(self, group, x0, x1, y0, y1, z0, z1, doors=(), wall=100, sides='-x+x-y+y', floor=True, ceiling=True):
+        """Walls, floor and ceiling around an inner box. `doors`: (side, from, to, height), height 0 is up to the ceiling."""
+        if floor:
+            self.block(group, x0 - wall, x1 + wall, y0 - wall, y1 + wall, z0 - wall, z0)
+        if ceiling:
+            self.block(group, x0 - wall, x1 + wall, y0 - wall, y1 + wall, z1, z1 + wall)
+        for side in ('-x', '+x', '-y', '+y'):
+            if side not in sides:
+                continue
+            along_y = side[1] == 'x'
+            a0, a1 = (y0, y1) if along_y else (x0, x1)
+            fixed = {'-x': (x0 - wall, x0), '+x': (x1, x1 + wall), '-y': (y0 - wall, y0), '+y': (y1, y1 + wall)}[side]
+
+            def piece(u0, u1, low, high):
+                if u1 - u0 < 1 or high - low < 1:
+                    return
+                if along_y:
+                    self.block(group, *fixed, u0, u1, low, high)
+                else:
+                    self.block(group, u0, u1, *fixed, low, high)
+
+            at = a0
+            for _, d0, d1, h in sorted(d for d in doors if d[0] == side):
+                piece(at, d0, z0, z1)
+                if h:
+                    piece(d0, d1, z0 + h, z1)
+                at = d1
+            piece(at, a1, z0, z1)
+
+    def rail(self, group, x0, y0, x1, y1, z, post=200):
+        """A railing on the edge of a ledge: thin bars to see, and an invisible wall of the same height to lean on."""
+        length = math.hypot(x1 - x0, y1 - y0)
+        yaw = math.degrees(math.atan2(y1 - y0, x1 - x0))
+        for h in (38, 74, 110):
+            self.turned(group, (x0 + x1) / 2, (y0 + y1) / 2, z + h, length, 5, 5, yaw, collide=False)
+        n = max(1, round(length / post))
+        for i in range(n + 1):
+            self.turned(group, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z + 108, 4, 4, 108, yaw, collide=False)
+        self.turned(CLIP, (x0 + x1) / 2, (y0 + y1) / 2, z + 110, length, 10, 110, yaw)
+
+    def single(self, label, mesh, x=0.0, y=0.0, z=0.0, yaw=0.0, pitch=0.0, scale=None, data=(), material=None, folder='Single', only_seen=True):
+        """One mesh as its own actor. `mesh`: a name from the kit or a full path. `data`: custom primitive data."""
+        a = self.spawn(unreal.StaticMeshActor, label, f'{self.tag}/{folder}', x, y, z, yaw, pitch, scale)
+        c = a.static_mesh_component
+        c.set_static_mesh(lib.load_asset(mesh) if '/' in mesh else self.mesh(mesh))
+        if material:
+            c.set_material(0, lib.load_asset(f'{KIT}/{material}'))
+        if only_seen:
+            quiet(c)
+        for i, value in enumerate(data):
+            c.set_default_custom_primitive_data_float(i, float(value))
+        return a
+
+    # --- Light and mist ---
+
+    def haze(self, label, x, y, z, rx, ry, rz, color, top=0.0, noise=0.0, size=4.0, pitch=0.0, yaw=0.0):
+        """A soft glowing ellipsoid with the given radii. Fades out when the camera comes close, so keep big ones off the route."""
+        return self.single(f'Haze_{label}', '/Engine/BasicShapes/Sphere', x, y, z, yaw, pitch, (rx / 50, ry / 50, rz / 50),
+                           (*color, top, noise, size), 'M_Haze', 'Haze')
+
+    def lamp(self, label, x, y, z, intensity, radius, shadows=False, yaw=0.0, color=WARM, glow=0, strip=400, post=0, offset=25):
+        """A point light with a glowing strip `offset` above it. `strip`: its length across the direction of `yaw`, 0 for none.
+        `post`: height of the pole it stands on. Without one it needs a wall or ceiling behind it."""
+        p = self.spawn(unreal.PointLight, label, f'{self.tag}/Light', x, y, z)
+        c = p.point_light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS)
+        c.set_editor_property('intensity', intensity * (0.45 if color == WARM else 1.0))
+        c.set_editor_property('attenuation_radius', float(radius))
+        c.set_editor_property('light_color', unreal.Color(r=color[0], g=color[1], b=color[2], a=255))
+        c.set_editor_property('cast_shadows', shadows)
+        if strip:
+            self.add('Light', 'SM_LightStrip_Warm' if color == WARM else 'SM_LightStrip', x, y, z + offset, yaw=yaw, scale=(1, min(strip, 140 if post else strip) / 400, 0.6 if post else 1))
+        if post:
+            self.turned('Light/Posts', x, y, z + offset + 15, 9, 9, post + offset + 15, yaw, collide=False)
+            self.turned('Light/Posts', x, y, z + offset + 15, 16, 150, 8, yaw, collide=False)
+        if glow:
+            self.haze(label, x, y, z, glow, glow, glow, [0.055 * (v / 255) ** 2.2 for v in color])
+        return p
+
+    def spot(self, label, x, y, z, target, intensity, radius, cone, inner=0.0, shadows=True, color=COLD):
+        """A spot light that points at `target`. Its shadows match in both eyes, unlike those of a movable sun."""
+        rotation = unreal.MathLibrary.find_look_at_rotation(unreal.Vector(x, y, z), unreal.Vector(*target))
+        a = self.spawn(unreal.SpotLight, label, f'{self.tag}/Light', x, y, z, rotation=rotation)
+        c = a.spot_light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_editor_property('intensity_units', unreal.LightUnits.CANDELAS)
+        c.set_editor_property('intensity', float(intensity))
+        c.set_editor_property('attenuation_radius', float(radius))
+        c.set_editor_property('outer_cone_angle', float(cone))
+        c.set_editor_property('inner_cone_angle', float(inner))
+        c.set_editor_property('light_color', unreal.Color(r=color[0], g=color[1], b=color[2], a=255))
+        c.set_editor_property('cast_shadows', shadows)
+        return a
+
+    def sun(self, yaw, pitch, intensity=0.2, color=(185, 205, 255), label='Light_Above'):
+        """Weak light from one direction. It shines through walls, because in stereo its shadows would be missing in the right eye."""
+        a = self.spawn(unreal.DirectionalLight, label, f'{self.tag}/Light', 0, 0, 30000, yaw, pitch)
+        c = a.light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_editor_property('cast_shadows', False)
+        c.set_editor_property('intensity', float(intensity))
+        c.set_editor_property('light_color', unreal.Color(r=color[0], g=color[1], b=color[2], a=255))
+        return a
+
+    def ambient(self, intensity=0.08, color=(150, 175, 215)):
+        a = self.spawn(unreal.SkyLight, 'Light_Ambient', f'{self.tag}/Light', 0, 0, 5000)
+        c = a.light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_editor_property('source_type', unreal.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP)
+        c.set_editor_property('cubemap', lib.load_asset('/Engine/EngineResources/GrayTextureCube'))
+        c.set_editor_property('intensity', float(intensity))
+        c.set_editor_property('light_color', unreal.Color(r=color[0], g=color[1], b=color[2], a=255))
+        return a
+
+    def fog(self, density=0.008, falloff=0.01, color=(0.017, 0.025, 0.036), glow=(0.07, 0.105, 0.155), low=None):
+        """Height fog as in L_Demo. In Forward it is worked out per vertex: surfaces of many meters need vertices in between.
+        `low`: (density, falloff, height) of a second, thicker layer."""
+        a = self.spawn(unreal.ExponentialHeightFog, 'Fog', f'{self.tag}/Light')
+        c = a.component
+        c.set_editor_property('fog_density', density)
+        c.set_editor_property('fog_height_falloff', falloff)
+        if low:
+            second = unreal.ExponentialHeightFogData()
+            for key, value in zip(('fog_density', 'fog_height_falloff', 'fog_height_offset'), low):
+                second.set_editor_property(key, value)
+            c.set_editor_property('second_fog_data', second)
+        c.set_editor_property('fog_max_opacity', 0.98)
+        c.set_editor_property('fog_inscattering_luminance', unreal.LinearColor(*color, 1))
+        c.set_editor_property('directional_inscattering_luminance', unreal.LinearColor(*glow, 1))
+        c.set_editor_property('directional_inscattering_exponent', 5.0)
+        c.set_editor_property('directional_inscattering_start_distance', 3000.0)
+        return a
+
+    def backdrop(self, radius=800000.0, material='M_Backdrop'):
+        """The sphere behind everything. Fog covers only surfaces, so an open background needs one."""
+        s = radius / 50
+        return self.single('Backdrop', '/Engine/BasicShapes/Sphere', scale=(s, s, s), material=material, folder='Light')
+
+    def exposure(self, bias=2.0):
+        volume = self.spawn(unreal.PostProcessVolume, 'Exposure', f'{self.tag}/Light')
+        volume.set_editor_property('unbound', True)
+        s = volume.get_editor_property('settings')
+        for key, value in {
+            'auto_exposure_method': unreal.AutoExposureMethod.AEM_MANUAL,
+            'auto_exposure_apply_physical_camera_exposure': False,
+            'auto_exposure_bias': float(bias),
+            'motion_blur_amount': 0.0,
+        }.items():
+            s.set_editor_property('override_' + key, True)
+            s.set_editor_property(key, value)
+        volume.set_editor_property('settings', s)
+        return volume
+
+    def reflection(self, label, x, y, z, radius, brightness=1.0):
+        """Metal and damp concrete show this picture of their surroundings. The smallest one around a point wins."""
+        a = self.spawn(unreal.SphereReflectionCapture, f'Reflection_{label}', f'{self.tag}/Reflections', x, y, z)
+        self.put(a.get_editor_property('capture_component'), influence_radius=float(radius), brightness=float(brightness))
+        return a
+
+    # --- Life ---
+
+    def player_start(self, x, y, floor, yaw=0.0):
+        return self.spawn(unreal.PlayerStart, 'PlayerStart', f'{self.tag}/Mechanisms', x, y, floor + 95, yaw)
+
+    def drifter(self, label, mesh, x, y, z, yaw=0.0, turn=None, travel=None, speed=200.0, phase=0.0, scale=None, rotation=None):
+        """Something in the distance that slowly turns (`turn`: degrees per second around its own Z axis) or travels there and back."""
+        if not self.cls('StratumDrifter'):
+            return None
+        a = self.spawn(unreal.StratumDrifter, label, f'{self.tag}/Far', x, y, z, yaw, scale=scale, rotation=rotation)
+        a.get_editor_property('mesh').set_static_mesh(self.mesh(mesh))
+        self.put(a, turn_rate=unreal.Rotator(yaw=turn or 0.0), travel=unreal.Vector(*(travel or (0, 0, 0))), speed=float(speed), phase=float(phase))
+        return a
+
+    def sound(self, label, name, x, y, z, volume, radius, pitch=1.0, **more):
+        """A loop at a place. `name`: a sound from Content/Stratum/Sounds without S_."""
+        if not self.cls('StratumAmbientSound'):
+            return None
+        a = self.spawn(unreal.StratumAmbientSound, f'Sound_{label}', f'{self.tag}/Sound', x, y, z)
+        self.put(a, sound_name=name, volume=float(volume), radius=float(radius), pitch=float(pitch), **more)
+        return a
+
+    def zone(self, name, x0, x1, y0, y1, z0, z1):
+        """A named part of the map. Playtests are recorded only in maps with at least one zone."""
+        a = self.spawn(unreal.StratumZone, 'Zone_' + name.replace(' ', '_'), f'{self.tag}/Zones', (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+        a.set_editor_property('zone_name', name)
+        a.set_editor_property('extent', unreal.Vector((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2))
+        return a
+
+    def bench(self, name, x, y, z, yaw=0.0, pitch=0.0):
+        """A view for Tools/run_benchmark.ps1. Names start with a number, they are measured in this order."""
+        cam = self.spawn(unreal.CameraActor, f'Bench_{name}', f'{self.tag}/Benchmark', x, y, z, yaw, pitch)
+        cam.tags = ['Bench', name]
+        cam.camera_component.set_editor_property('field_of_view', 90.0)
+        cam.camera_component.set_editor_property('constrain_aspect_ratio', False)
+        return cam
+
+    # --- End ---
+
+    def prevent_flicker(self):
+        """Moves faces apart that would lie in exactly one plane, see coplanar.py. Returns how many, and what is left."""
+        boxes = []
+        for (group, name, _), rows in self.batches.items():
+            if group == CLIP or name not in self.flat_parts:
+                continue
+            for row in rows:
+                x, y, z, yaw, pitch, roll, scale = row
+                if roll:
+                    continue
+                for low, high in self.flat_parts[name]:
+                    boxes.append(coplanar.Box((x, y, z), yaw, pitch, [low[k] * scale[k] for k in range(3)], [high[k] * scale[k] for k in range(3)],
+                                              name != 'SM_Block', f'{group} {name}', row if name == 'SM_Block' else None))
+        count, rest = coplanar.separate(boxes)
+        for box in boxes:
+            if box.source:
+                middle = [(box.low[i] + box.high[i]) / 2 for i in range(3)]
+                for k in range(3):
+                    box.source[k] = box.origin[k] + sum(box.axes[i][k] * middle[i] for i in range(3))
+                box.source[6] = [(box.high[i] - box.low[i]) / 100 for i in range(3)]
+        return count, rest
+
+    def flush(self):
+        for (group, name, collide), rows in self.batches.items():
+            if not self.mesh(name):
+                continue
+            a = self.spawn(unreal.StratumInstancedMesh, f'{group}_{name}{"" if collide else "_NC"}'.replace('/', '_'), f'{self.tag}/{group}')
+            c = a.get_editor_property('instances')
+            c.clear_instances()
+            c.set_static_mesh(self.mesh(name))
+            c.set_collision_profile_name('BlockAll' if collide else 'NoCollision')
+            c.set_visibility(group != CLIP)
+            c.add_instances([unreal.Transform(location=[x, y, z], rotation=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw), scale=scale)
+                             for x, y, z, yaw, pitch, roll, scale in rows], False, True)
+            self.counts[name] = self.counts.get(name, 0) + len(rows)
+
+    def finish(self, reflections=False):
+        """Places everything queued, removes what is no longer used, saves. Returns the text for RESULT."""
+        moved, rest = self.prevent_flicker()
+        self.flush()
+        stale = [a for label, a in self.existing.items() if label not in self.used]
+        if stale:
+            self.actors.destroy_actors(stale)
+        if reflections:             # they show the finished map, so they come last
+            self.levels.save_current_level()
+            if not (self.cls('StratumEditorTools') and unreal.StratumEditorTools.build_reflections()):
+                self.problems.append('reflections could not be built')
+        self.levels.save_current_level()
+        lib.save_directory('/Game/Stratum/Maps', only_if_is_dirty=True)
+        triangles = sum(self.mesh(name).get_num_triangles(0) * k for name, k in self.counts.items())
+        for a in self.actors.get_all_level_actors():
+            if a.get_actor_label() in self.used and a.get_class() in (unreal.StaticMeshActor.static_class(), unreal.StratumDrifter.static_class()):
+                c = a.get_component_by_class(unreal.StaticMeshComponent)
+                used = c.get_editor_property('static_mesh') if c else None
+                triangles += used.get_num_triangles(0) if used else 0
+        return {'problems': self.problems, 'coplanar_faces_moved': moved, 'coplanar_faces_left': rest[:20], 'stale': len(stale),
+                'actors': len(self.used), 'triangles_lod0': triangles, 'instances': self.counts}

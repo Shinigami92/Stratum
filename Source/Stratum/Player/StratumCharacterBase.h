@@ -5,6 +5,7 @@
 #include "Player/StratumLimits.h"
 #include "StratumCharacterBase.generated.h"
 
+class AStratumFallZone;
 class AStratumLadder;
 class AStratumLampPickup;
 class UAudioComponent;
@@ -128,7 +129,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Movement", meta = (Units = "CentimetersPerSecond"))
 	float SprintSpeed = 560.f;
 
-	/** Drops up to this height are survived. Deeper falls fade out and return to the last light sphere or safe ground. */
+	/** Drops up to this height are survived. Deeper falls fade out and return to the last light sphere or safe ground, see also AStratumFallZone. */
 	UPROPERTY(VisibleAnywhere, Category = "Falling", meta = (Units = "cm"))
 	float MaxDrop = StratumLimits::SafeDrop;
 
@@ -195,6 +196,8 @@ private:
 	double CoyoteUntil = -1.0;
 	bool bJumping = false;
 	bool bRecovering = false;
+	/** The zone the current fall leads back from. Remembered, because the body goes on falling during the fade. */
+	TWeakObjectPtr<const AStratumFallZone> FallZone;
 	float WalkedDistance = 0.f;
 	/** The foot that touched the ground last. */
 	bool bLeftFoot = false;

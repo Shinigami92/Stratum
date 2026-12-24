@@ -72,21 +72,44 @@ void UStratumBenchmark::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 	FParse::Value(FCommandLine::Get(), TEXT("StratumBench="), Label);
 
-	// Optional: only views whose name starts with this, and all cameras turned by this many degrees.
+	// Optional: only views whose name starts with one of these (04+11), and all cameras turned by this many degrees.
 	FString OnlyView;
 	FParse::Value(FCommandLine::Get(), TEXT("StratumBenchView="), OnlyView);
+	TArray<FString> Wanted;
+	OnlyView.ParseIntoArray(Wanted, TEXT("+"));
 	float ExtraYaw = 0.0f;
 	FParse::Value(FCommandLine::Get(), TEXT("StratumBenchYaw="), ExtraYaw);
 
 	for (TActorIterator<ACameraActor> It(&InWorld); It; ++It)
 	{
-		if (It->Tags.Num() == 2 && It->Tags[0] == BenchTag && (OnlyView.IsEmpty() || It->Tags[1].ToString().StartsWith(OnlyView)))
+		if (It->Tags.Num() == 2 && It->Tags[0] == BenchTag && 
+			(Wanted.IsEmpty() || Wanted.ContainsByPredicate([&It](const FString& Part) { return It->Tags[1].ToString().StartsWith(Part); })))
 		{
 			It->AddActorWorldRotation(FRotator(0.0f, ExtraYaw, 0.0f));
 			Views.Add(*It);
 		}
 	}
 	Views.Sort([](const TWeakObjectPtr<ACameraActor>& A, const TWeakObjectPtr<ACameraActor>& B) { return A->Tags[1].LexicalLess(B->Tags[1]); });
+	// Optional: every view once more without the actors whose name in the editor starts with this. A+B gives two more, A,B hides both at once.
+	FString Hide;
+	FParse::Value(FCommandLine::Get(), TEXT("StratumBenchHide="), Hide, false);
+	TArray<FString> Hides;
+	Hide.ParseIntoArray(Hides, TEXT("+"));
+	const TArray<TWeakObjectPtr<ACameraActor>> Cameras = Hides.IsEmpty() ? TArray<TWeakObjectPtr<ACameraActor>>() : Views;
+	for (const TWeakObjectPtr<ACameraActor>& Camera : Cameras)
+	{
+		Views.RemoveSingle(Camera);
+		Views.Add(Camera);
+		for (const FString& Part : Hides)
+		{
+			ACameraActor* Copy = InWorld.SpawnActor<ACameraActor>(Camera->GetActorLocation(), Camera->GetActorRotation());
+			Copy->GetCameraComponent()->SetFieldOfView(Camera->GetCameraComponent()->FieldOfView);
+			Copy->GetCameraComponent()->SetConstraintAspectRatio(Camera->GetCameraComponent()->bConstrainAspectRatio);
+			Copy->Tags = { BenchTag, FName(*(Camera->Tags[1].ToString() + TEXT(" without ") + Part.Replace(TEXT(","), TEXT(" ")))) };
+			Hidden.Add(Copy, Part);
+			Views.Add(Copy);
+		}
+	}
 	if (Views.IsEmpty() && OnlyView != TEXT("Body"))
 	{
 		UE_LOG(LogStratum, Error, TEXT("Benchmark: no matching cameras tagged Bench in this map"));
@@ -138,6 +161,22 @@ void UStratumBenchmark::ShowView(int32 Index)
 	if (PC && Views[Index].IsValid() && PC->GetViewTarget() != Views[Index].Get())
 	{
 		PC->SetViewTarget(Views[Index].Get());
+#if WITH_EDITOR
+		if (!Hidden.IsEmpty())
+		{
+			TArray<FString> Parts;
+			Hidden.FindRef(Views[Index].Get()).ParseIntoArray(Parts, TEXT(","));
+			for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+			{
+				const bool bHide = Parts.ContainsByPredicate([&It](const FString& Part) { return It->GetActorLabel().StartsWith(Part); });
+				if (bHide != HiddenNow.Contains(*It))
+				{
+					It->SetActorHiddenInGame(bHide);
+					bHide ? (void)HiddenNow.Add(*It) : (void)HiddenNow.Remove(*It);
+				}
+			}
+		}
+#endif
 	}
 }
 

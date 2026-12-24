@@ -1,0 +1,33 @@
+# Walks through L_GiantRoom and takes pictures: MAP=L_GiantRoom PARTS=0 PAWNS=Flat Tools/run_route.sh Giant Tools/giant_room_views.txt
+# The way from the start to the balcony. Then the railing, the window and the desks have to hold, also when jumping.
+place -1780 -2100 0
+shot 01_Start 0 0
+walk -770 -2100 0
+shot 02_Corner 90 0
+walk -770 -760 0
+walk -770 -560 0
+shot 03_TurnToWindow 40 3
+walk -560 -60 0
+shot 04_Room 0 4
+walk -230 0 0
+shot 05_Window 0 5
+walk 170 0 0
+shot 06_Balcony 0 6
+walk 190 -500 0
+shot 07_Left -72 -4
+shot 08_Down -25 -55
+walk 190 500 0
+shot 09_Right 68 0
+shot 10_Up 15 48
+walk 190 0 0
+blocked 420 0 jump
+walk 190 0 0
+blocked 190 1000 jump
+walk 190 0 0
+walk -90 0 0
+walk -90 380 0
+blocked 120 380 jump
+walk -90 0 0
+walk -600 0 0
+shot 11_Desks -38 -12
+done

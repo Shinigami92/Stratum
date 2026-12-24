@@ -1,0 +1,108 @@
+# The whole ride in L_Maglev and back: MAP=L_Maglev PARTS=0 Tools/run_route.sh Maglev Tools/maglev_route.txt
+# Needs the command "train <label> <part of the way>". The train takes 87 s of game time for each direction.
+# Numbers behind "train": 0 is station A, 1 is station B, both with open doors. The tunnel is between 0.042 and 0.708.
+at -600 -1400 0
+walk -600 -700 0
+shot 01_PlatformA 40 0
+# The edge and the open side have to hold
+walk 500 -400 0
+shot 02_HallFromPlatform 60 -6
+blocked 500 200 jump
+walk 500 -400 0
+blocked 1300 -400 jump
+walk 0 -500 0
+shot 03_OpenDoor 90 0
+train Maglev 0
+walk 0 0 0
+shot 04_Cabin 15 -6
+shot 05_CabinBack 195 -6
+walk 40 55 0
+shot 06_WindowA 90 0
+# --- To station B ---
+walk 290 40 0
+use Lever_Maglev
+walk 40 55 0
+train Maglev 0.008
+shot 07_HallStarts 90 0
+train Maglev 0.02
+shot 08_HallPasses 60 0
+walk 300 0 0
+train Maglev 0.034
+shot 09_MouthAhead 0 -1
+walk 40 55 0
+train Maglev 0.06
+shot 10_TunnelStarts 110 0
+train Maglev 0.12
+shot 11_Tunnel 90 0
+shot 12_TunnelSideways 35 0
+# Nothing opens during the ride
+walk 0 0 0
+blocked 0 -500 jump
+walk 0 0 0
+blocked 0 500 jump
+walk 300 0 0
+shot 13_TunnelAhead 0 -1
+train Maglev 0.45
+shot 14_LightAhead 0 0
+train Maglev 0.6
+shot 15_LightNear 0 0
+walk 40 55 0
+train Maglev 0.69
+shot 16_LastTunnel 90 0
+train Maglev 0.712
+shot 17_HallOpens 90 0
+train Maglev 0.73
+shot 18_HallB 90 0
+shot 19_HallBBack 135 2
+train Maglev 0.8
+shot 20_HallBAhead 45 0
+shot 21_HallBUp 80 18
+walk 300 0 0
+train Maglev 0.9
+shot 22_StationAhead 0 -2
+walk 40 55 0
+train Maglev 0.97
+shot 23_Arriving 90 0
+train Maglev 1
+shot 24_DoorB -90 0
+walk 0 0 0
+walk 0 -500 0
+shot 25_PlatformB 0 0
+walk 1100 -500 0
+walk 1550 500 0
+shot 26_Balcony 70 0
+shot 27_BalconyAhead 10 3
+shot 28_BalconyDown 70 -45
+shot 29_TrainFromBalcony 200 0
+blocked 1550 1300 jump
+walk 1550 500 0
+blocked 2700 500 jump
+walk 1550 500 0
+blocked 500 500 jump
+walk 1550 500 0
+# --- And back ---
+walk 1100 -500 0
+walk 0 -500 0
+walk 0 0 0
+walk 290 40 0
+use Lever_Maglev
+walk 40 55 0
+train Maglev 0.95
+shot 30_BackHallB 90 0
+train Maglev 0.72
+shot 31_BackMouth 150 0
+train Maglev 0.5
+shot 32_BackTunnel 90 0
+walk -300 0 0
+train Maglev 0.1
+shot 33_BackLightAhead 180 0
+walk 40 55 0
+train Maglev 0.03
+shot 34_BackHallA 90 0
+train Maglev 0
+walk 0 0 0
+walk 0 -500 0
+walk -600 -700 0
+walk -600 -1300 0
+shot 35_BackInCorridor 90 0
+done

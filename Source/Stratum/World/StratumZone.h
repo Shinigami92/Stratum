@@ -6,7 +6,7 @@
 
 class UBoxComponent;
 
-/** A named box along the route. The playtest file notes in which one the player is. Has no effect on the game. */
+/** A named box along the route. The playtest file notes in which one the player is. Has no effect by itself; AStratumLoadLock uses zones to know where the player is. */
 UCLASS()
 class STRATUM_API AStratumZone : public AActor
 {

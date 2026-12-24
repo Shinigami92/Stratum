@@ -1,0 +1,20 @@
+# Pictures out of the train at one place of its way, without a ride. The place comes from a console command:
+#   for p in 0.01 0.03 0.05 0.3 0.6 0.70 0.715 0.75 0.85 0.95; do
+#     MAP=L_Maglev PARTS=0 PAWNS=Flat Tools/run_route.sh "MaglevAt_$p" Tools/maglev_views.txt "-ExecCmds=stratum.MaglevShow $p"
+#   done
+# 0 is station A, 1 is station B, the tunnel is between 0.042 and 0.708. Needs no other command than those of every route.
+sleep 1
+place 40 55 0
+shot 01_Window 90 0
+shot 02_WindowLeft 50 0
+shot 03_WindowRight 130 0
+shot 04_WindowUp 80 20
+place 300 0 0
+shot 05_Ahead 0 -1
+place -300 0 0
+shot 06_Behind 180 -1
+place 0 40 0
+shot 07_Door -90 0
+place -300 -60 0
+shot 08_Cabin 12 -4
+done

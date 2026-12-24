@@ -380,6 +380,7 @@ float s2 = min(h, b + len * SceneZ / PixZ);
 if (s2 <= s1) return 0.0;
 float d = 0.75 * (k * (s2 - s1) - (s2 * s2 * s2 - s1 * s1 * s1) / 3.0);
 d *= k * k;                         // no visible rim
+if (Noise < 0.0) d *= pow(k, -Noise);   // around lamps, where even that reads as a disc
 float up = saturate(0.5 + 0.25 * (2.0 * q.z + rd.z * (s1 + s2)));
 d *= lerp(1.0, up * up, Top);
 if (Noise > 0.0)

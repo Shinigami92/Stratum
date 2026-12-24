@@ -12,16 +12,17 @@ blocked -10400 4500
 # Standing here while the door is closed is not the end. Sprinting works, and stops at railings like walking
 place -9750 3000 150
 sprint -9750 5200 150
-# Beside the first bridge
+# Open edges are cheap: beside the first bridge a fall leads back to the sphere
 place -9300 7450 0
-blocked -8600 7450
-# Corners of the ring and the lobby where the bridges arrive
-place -1350 1400 -2500
-blocked -1400 1900
-place 1400 -1420 -2500
-blocked 1400 -1900
-place 7700 -6100 -4500
-blocked 7000 -6100
+fall -8500 7450
+at -9775 1250 150
+# The railings that stayed
+place -9300 6300 0
+blocked -8600 6300
+place -1350 0 -2500
+blocked -1900 0
+place 1400 0 -2500
+blocked 1900 0
 place -9500 500 150
 blocked -8700 500
 # Railings cannot be jumped
@@ -65,4 +66,14 @@ blocked 9700 3300 jump
 place 9600 -7420 -4500
 use Button_Lift_Inside
 still Lift
+# With power the lift can be called away. The open pit leads back to the lobby, not to the last sphere
+place 10850 5500 -1400
+use Lever_Power
+sleep 3
+place 10300 -7100 10500
+use Button_Lift_Top
+wait Lift 1
+place 9100 -7500 -4500
+fall 9700 -7500 Fall_LiftPit
+at 9100 -7500 -4500
 done

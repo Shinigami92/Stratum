@@ -21,8 +21,10 @@ param(
     [int]$ScreenPercentage = 100,
     # Multiplies the LOD distance set in AStratumInstancedMesh. No effect on Nanite. Has to be set before the map loads.
     [double]$LODScale = 1,
-    # Measure only the views whose name starts with this, for example 02
+    # Measure only the views whose name starts with this, for example 02 or 04+11
     [string]$OnlyView = "",
+    # Measure every view again without some actors, to see what they cost: Haze_Mist+Grown_Below,Grown_Hanging are two more per view
+    [string]$Hide = "",
     # Turn all cameras by this many degrees
     [int]$Yaw = 0,
     # Write the GPU time of every pass to the log
@@ -78,6 +80,7 @@ if ($View -eq "Stereo") {
 }
 $Arguments += "-ini:Engine:$($Variables -join ',')"
 if ($OnlyView) { $Arguments += "-StratumBenchView=$OnlyView" }
+if ($Hide) { $Arguments += "-StratumBenchHide=$Hide" }
 if ($Profile) { $Arguments += "-StratumBenchProfile" }
 if ($Yaw) { $Arguments += "-StratumBenchYaw=$Yaw" }
 # Quality is always set explicitly. UE saves it on exit, so the settings file is restored after the run.

@@ -116,7 +116,7 @@ TSharedRef<SWidget> SStratumMenu::MakeRow(int32 Index)
 	SAssignNew(Row.Line, SBox).HeightOverride(50.f)
 	[
 		SNew(SBorder).BorderImage(&White).Padding(FMargin(0.f)).VAlign(VAlign_Fill)
-		.BorderBackgroundColor_Lambda([Shared, Index] { return FSlateColor(Shared->GetSelected() == Index ? StratumMenuStyle::SelectedLine : FLinearColor::Transparent); })
+		.BorderBackgroundColor_Lambda([Shared, Index] { return FSlateColor(Shared->IsMarked(Index) ? StratumMenuStyle::SelectedLine : FLinearColor::Transparent); })
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()
@@ -124,7 +124,7 @@ TSharedRef<SWidget> SStratumMenu::MakeRow(int32 Index)
 				SNew(SBox).WidthOverride(6.f)
 				[
 					SNew(SImage).Image(&White)
-					.ColorAndOpacity_Lambda([Shared, Index] { return FSlateColor(Shared->GetSelected() == Index ? StratumMenuStyle::Accent : FLinearColor::Transparent); })
+					.ColorAndOpacity_Lambda([Shared, Index] { return FSlateColor(Shared->IsMarked(Index) ? StratumMenuStyle::Accent : FLinearColor::Transparent); })
 				]
 			]
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(12.f, 0.f)
@@ -139,7 +139,7 @@ TSharedRef<SWidget> SStratumMenu::MakeRow(int32 Index)
 				{
 					const FStratumMenuEntry& Shown = Shared->GetEntries()[Index];
 					return FSlateColor(Shared->IsConfirming(Index) ? StratumMenuStyle::Accent
-						: Shown.IsIdle && Shown.IsIdle() ? StratumMenuStyle::DimText : StratumMenuStyle::Text);
+						: Shared->IsLocked() || (Shown.IsIdle && Shown.IsIdle()) ? StratumMenuStyle::DimText : StratumMenuStyle::Text);
 				})
 			]
 			+ SHorizontalBox::Slot().AutoWidth()
@@ -159,7 +159,7 @@ TSharedRef<SWidget> SStratumMenu::MakeValue(int32 Index)
 		return SNew(SBox).WidthOverride(44.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
 			SNew(STextBlock).Text(Sign).Font(StratumMenuStyle::Font(TEXT("Bold"), 20))
-			.ColorAndOpacity_Lambda([Shared, Index] { return FSlateColor(Shared->GetSelected() == Index ? StratumMenuStyle::Accent : StratumMenuStyle::DimText); })
+			.ColorAndOpacity_Lambda([Shared, Index] { return FSlateColor(Shared->IsMarked(Index) ? StratumMenuStyle::Accent : StratumMenuStyle::DimText); })
 		];
 	};
 
@@ -185,6 +185,11 @@ const SStratumMenu::FRow* SStratumMenu::FindRow(const FVector2f& Absolute) const
 
 void SStratumMenu::Hover(const FVector2f& Absolute)
 {
+	if (Model->IsLocked())
+	{
+		// Not remembered either, so a hand that already points at an entry selects it as soon as that is possible.
+		return;
+	}
 	const FRow* Row = FindRow(Absolute);
 	const int32 Entry = Row ? Row->Entry : INDEX_NONE;
 	if (Entry != Hovered)

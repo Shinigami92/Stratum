@@ -130,8 +130,6 @@ private:
 	/** Operates what the hand points at, or grabs a ladder. */
 	void BeginInteract(bool bLeft);
 	void EndInteract(bool bLeft);
-	void ToggleTeleport();
-	void ToggleSnapTurn();
 
 	/** Moves the body under the head, so walking in the room works. */
 	void FollowHead();

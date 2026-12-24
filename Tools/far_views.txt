@@ -1,0 +1,18 @@
+# Views of the big space behind the gate: RESX=1600 RESY=900 PAWNS=Flat PARTS=0 Tools/run_route.sh Far Tools/far_views.txt
+place 11150 -7000 10500
+shot 01_reveal 0 0
+shot 02_reveal_up 10 25
+shot 03_reveal_down 0 -25
+shot 04_reveal_left -40 5
+shot 05_reveal_right 40 5
+shot 06_reveal_far_right 75 10
+place 12600 3000 10500
+shot 07_platform 0 0
+shot 08_platform_left -45 0
+shot 09_platform_up 0 45
+place -9750 500 150
+shot 10_first_gate 9 27
+shot 11_first_up 5 55
+place -8880 6950 0
+shot 12_bridge_up -20 50
+done

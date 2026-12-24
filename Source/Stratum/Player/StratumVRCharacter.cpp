@@ -25,7 +25,6 @@
 #include "MotionControllerComponent.h"
 #include "Player/StratumBodyComponent.h"
 #include "Player/StratumInputSet.h"
-#include "Stratum.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/StratumLadder.h"
@@ -159,8 +158,6 @@ void AStratumVRCharacter::BindInput(UEnhancedInputComponent& Input, const UStrat
 	Input.BindAction(Set.InteractLeft, ETriggerEvent::Completed, this, &AStratumVRCharacter::EndInteractLeft);
 	Input.BindAction(Set.InteractRight, ETriggerEvent::Started, this, &AStratumVRCharacter::BeginInteractRight);
 	Input.BindAction(Set.InteractRight, ETriggerEvent::Completed, this, &AStratumVRCharacter::EndInteractRight);
-	Input.BindAction(Set.ToggleTeleport, ETriggerEvent::Started, this, &AStratumVRCharacter::ToggleTeleport);
-	Input.BindAction(Set.ToggleSnapTurn, ETriggerEvent::Started, this, &AStratumVRCharacter::ToggleSnapTurn);
 }
 
 void AStratumVRCharacter::Tick(float DeltaSeconds)
@@ -169,7 +166,13 @@ void AStratumVRCharacter::Tick(float DeltaSeconds)
 	UpdateClimb();
 	FollowHead();
 	UpdateHeadFade(DeltaSeconds);
-	if (bAimingTeleport && !GetCharacterMovement()->IsMovingOnGround())
+	if (IsMoveInputIgnored())
+	{
+		// The menu is open. It can change how the sticks work, and the body may never hear that they were released.
+		// So a turn ends here, and below the aim of a teleport.
+		StopTurn();
+	}
+	if (bAimingTeleport && (IsMoveInputIgnored() || !GetCharacterMovement()->IsMovingOnGround()))
 	{
 		// From the air the arc would reach further than a jump.
 		bAimingTeleport = false;
@@ -291,9 +294,9 @@ void AStratumVRCharacter::UpdateHeadFade(float DeltaSeconds)
 void AStratumVRCharacter::Move(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>();
-	if (IsClimbing())
+	if (IsClimbing() || IsMoveInputIgnored())
 	{
-		// Only hands move the body on a ladder.
+		// Only hands move the body on a ladder. And while the menu opens, a teleport must not be aimed.
 		return;
 	}
 
@@ -497,6 +500,10 @@ void AStratumVRCharacter::Turn(const FInputActionValue& Value)
 {
 	const float Axis = Value.Get<float>();
 	const UStratumUserSettings* Settings = UStratumUserSettings::Get();
+	if (IsMoveInputIgnored())
+	{
+		return;
+	}
 
 	if (Settings->bSnapTurn)
 	{
@@ -694,24 +701,4 @@ void AStratumVRCharacter::Pulse(EControllerHand Hand, float Amplitude, float Sec
 	PC->SetHapticsByValue(0.5f, Amplitude, Hand);
 	FTimerHandle Stop;
 	GetWorldTimerManager().SetTimer(Stop, FTimerDelegate::CreateWeakLambda(PC, [PC, Hand] { PC->SetHapticsByValue(0.f, 0.f, Hand); }), Seconds, false);
-}
-
-void AStratumVRCharacter::ToggleTeleport()
-{
-	UStratumUserSettings* Settings = UStratumUserSettings::Get();
-	Settings->bTeleportMovement = !Settings->bTeleportMovement;
-	Settings->SaveConfig();
-	bAimingTeleport = false;
-	HideTeleportAim();
-	UE_LOG(LogStratum, Log, TEXT("VR movement: %s"), Settings->bTeleportMovement ? TEXT("teleport") : TEXT("smooth"));
-}
-
-void AStratumVRCharacter::ToggleSnapTurn()
-{
-	UStratumUserSettings* Settings = UStratumUserSettings::Get();
-	Settings->bSnapTurn = !Settings->bSnapTurn;
-	Settings->SaveConfig();
-	bSmoothTurning = false;
-	bSnapTurnReady = true;
-	UE_LOG(LogStratum, Log, TEXT("VR turning: %s"), Settings->bSnapTurn ? TEXT("snap") : TEXT("smooth"));
 }

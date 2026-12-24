@@ -19,6 +19,7 @@
 #include "Player/StratumInputSet.h"
 #include "Stratum.h"
 #include "TimerManager.h"
+#include "World/StratumFallZone.h"
 #include "World/StratumLadder.h"
 #include "World/StratumLampPickup.h"
 #include "World/StratumSound.h"
@@ -194,6 +195,11 @@ void AStratumCharacterBase::ReleaseSprint()
 void AStratumCharacterBase::UpdateSprint(float DeltaSeconds)
 {
 	const double Now = GetWorld()->GetTimeSeconds();
+	if (IsMoveInputIgnored())
+	{
+		// The menu is open, and the body may never hear that the button was released.
+		bSprintHeld = false;
+	}
 	if (GetLastMovementInputVector().SizeSquared2D() > 0.05)
 	{
 		LastMoveInputAt = Now;
@@ -481,6 +487,7 @@ void AStratumCharacterBase::StartRecovery()
 	{
 		Progress->AddFall();
 	}
+	FallZone = AStratumFallZone::Find(GetWorld(), GetActorLocation());
 	EndClimb(MOVE_Falling);
 	bRecovering = true;
 	JumpWantedUntil = -1.0;
@@ -490,20 +497,28 @@ void AStratumCharacterBase::StartRecovery()
 
 void AStratumCharacterBase::FinishRecovery()
 {
+	const TCHAR* Reason = TEXT("ledge");
 	FTransform Respawn;
 	const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
-	const bool bSphere = Progress && Progress->GetRespawn(Respawn);
-	if (bSphere)
+	if (const AStratumFallZone* Zone = FallZone.Get())
 	{
+		Reason = TEXT("zone");
+		Respawn = Zone->GetRespawn(*this);
+		PlaceBody(Respawn.GetLocation(), Respawn.Rotator().Yaw);
+	}
+	else if (Progress && Progress->GetRespawn(Respawn))
+	{
+		Reason = TEXT("sphere");
 		PlaceBody(Respawn.GetLocation(), Respawn.Rotator().Yaw);
 	}
 	else
 	{
 		MoveBodyTo(SafeLocation);
 	}
+	FallZone = nullptr;
 	bRecovering = false;
-	UE_LOG(LogStratum, Log, TEXT("Returned to %s at %s"), bSphere ? TEXT("the last sphere") : TEXT("safe ground"), *GetActorLocation().ToCompactString());
-	Stratum::Track(this, TEXT("Return"), bSphere ? TEXT("sphere") : TEXT("ledge"));
+	UE_LOG(LogStratum, Log, TEXT("Returned to %s at %s"), Reason, *GetActorLocation().ToCompactString());
+	Stratum::Track(this, TEXT("Return"), Reason);
 	Fade(1.f, 0.f, FadeInTime);
 }
 

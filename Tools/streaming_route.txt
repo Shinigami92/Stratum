@@ -1,0 +1,60 @@
+# L_Streaming: from place A through the lock to place B and back. Run with
+#   MAP=L_Streaming PARTS=0 Tools/run_route.sh Streaming Tools/streaming_route.txt
+# and check the logs with Tools/streaming_check.py. Commands: see Source/Stratum/Dev/StratumRouteTest.h
+#
+# The test runs faster than real time, but loading does not. So there are pauses where a player would still be walking.
+# A picture makes one very long frame. So there are none while something loads or unloads, or in the 5 s after a door began to open.
+
+# Place A, held since the start
+shot 01_A_View 180 0
+still Door_B
+walk -600 0 0
+wait Door_A 1
+sleep 5
+shot 02_Door_A_Open 0 0
+
+# Into the lock: B is requested behind the first door. That door closes at 10 m, then A is released
+walk 1400 0
+wait Door_A 0
+walk 1880 0
+walk 1880 1680
+# Here both places are out of range, so A has to go and B is only there because it was requested
+walk 2350 1680
+sleep 10
+still Door_B
+shot 03_Lock 0 0
+
+# Place B
+walk 3700 1680
+wait Door_B 1
+sleep 5
+shot 04_Door_B_Open 0 0
+walk 5000 1680
+shot 05_B_Room 8 0
+walk 6500 1680
+wait Door_B 0
+shot 06_B_Back 170 0
+
+# And back: now A is requested and B released
+walk 5200 1680
+wait Door_B 1
+sleep 5
+walk 3300 1680
+wait Door_B 0
+walk 2350 1680
+sleep 10
+walk 1880 1680
+walk 1880 0
+walk 1300 0
+still Door_A
+shot 07_Lock_Back 180 0
+walk 900 0
+wait Door_A 1
+sleep 5
+walk -1500 0
+wait Door_A 0
+walk -4000 0
+# Has to look like 01_A_View
+shot 08_A_View_Again 180 0
+sleep 2
+done

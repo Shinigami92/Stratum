@@ -13,7 +13,11 @@ import unreal
 
 sys.path.insert(0, unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()) + 'Tools/Editor')
 import coplanar
+import growth_shapes
+import keep_out
 importlib.reload(coplanar)
+importlib.reload(growth_shapes)
+importlib.reload(keep_out)
 
 MAP = '/Game/Stratum/Maps/L_Demo'
 KIT = '/Game/Stratum/Greybox'
@@ -460,7 +464,7 @@ if SIMPLE:
 # First drops: 0.5 m, then 1 m
 block(R, -10000, -9500, 5300, 6100, START - 250, START - 50)
 block(R, -10000, -8900, 6100, 7700, -200, 0)
-# Closed everywhere except at the quiet end. Tools/run_scripts.sh check_edges finds edges without a railing
+# Closed except at the quiet end and beside the first bridge. Tools/run_scripts.sh check_edges lists the open edges
 rail(R, -9000, -500, -9000, 1500, START)
 rail(R, -9500, -500, -9000, -500, START)
 rail(R, -9000, 1500, -9500, 1500, START)
@@ -472,10 +476,7 @@ rail(R, -9500, 5300, -9500, 6100, START - 50)
 rail(R, -10000, 7700, -8900, 7700, 0)
 B1 = (-8880, 6950, 0), (-1640, 1330, RING)       # first and second bridge
 B2 = (1640, -1330, RING), (7380, -6750, LOBBY)
-left, right = bridge_rail(*B1, 1, -8900), bridge_rail(*B1, -1, -8900)
-rail(R, -8900, 6100, *right, 0)
-rail(R, *left, -8900, 7700, 0)
-rail(R, *left, *beside(*B1, 0, 194)[0][:2], 0)
+rail(R, -8900, 6100, *bridge_rail(*B1, -1, -8900), 0)       # the other side of the bridge is open
 rail(R, -9500, 6100, -8900, 6100, 0)
 
 row_south = light_row('Row_South', [(-9945, y, START + 330 - (150 if y > 6100 else 0), 0, (1, 0.6, 1)) for y in range(-2250, 7600, 700)
@@ -508,16 +509,11 @@ block(R, -1600, -1000, -1600, 1600, RING - 60, RING)
 block(R, 1000, 1600, -1600, 1600, RING - 60, RING)
 block(R, -1000, 1000, 1000, 1600, RING - 60, RING)
 block(R, -1000, 1000, -1600, -1000, RING - 60, RING)
-left, right = bridge_rail(*B1, 1, -1600), bridge_rail(*B1, -1, -1600)
-rail(R, -1600, -1600, *right, RING)
-rail(R, *right, *beside(*B1, 1, -194)[0][:2], RING)
-rail(R, *left, -1600, 1600, RING)
-rail(R, -1600, 1600, 1600, 1600, RING)
-left, right = bridge_rail(*B2, 1, 1600), bridge_rail(*B2, -1, 1600)
-rail(R, -1600, -1600, 1600, -1600, RING)
-rail(R, 1600, -1600, *right, RING)
-rail(R, *left, 1600, 1600, RING)
-rail(R, *left, *beside(*B2, 0, 194)[0][:2], RING)
+# The two corners where the bridges arrive are open
+rail(R, -1600, -1600, -1600, 950, RING)
+rail(R, -1150, 1600, 1600, 1600, RING)
+rail(R, -1600, -1600, 1050, -1600, RING)
+rail(R, 1600, -900, 1600, 1600, RING)
 bridge(R, *B2)
 
 go('walk', -8880, 6950, 0)
@@ -548,11 +544,7 @@ block(R, 0, 700, 1000, 1600, -2040, -2000)
 rail(R, 0, 1600, 700, 1600, -2000)
 block(R, 700, 760, 1000, 1600, -2000, GALLERY - 60)
 block(R, 700, 1700, 1000, 1700, GALLERY - 60, GALLERY)
-rail(R, 725, 1700, 1700, 1700, GALLERY)
-rail(R, 725, 1000, 725, 1180, GALLERY)     # beside the ladder
-rail(R, 725, 1420, 725, 1700, GALLERY)
-rail(R, 1030, 1005, 1700, 1005, GALLERY)
-rail(R, 1700, 1005, 1700, 1160, GALLERY)
+rail(R, 760, 1700, 1700, 1700, GALLERY)
 if SIMPLE:
     turned(R, 350, 1300, -1690, 930, 200, 10, 0, 40.6)
 elif cls('StratumLadder'):
@@ -665,9 +657,6 @@ for y, z in STAIRS:
 for y0, y1, z in LANDINGS:
     block(R, N0, 10000, y0, y1, z - 60, z)
     rail(R, N0, y0, N0, y1, z)
-for y, z in [(2200, S3), (1200, -2500), (-1700, -3000), (-2700, -3500), (-3700, -4000)] + STAIRS:       # beside both ends of each flight
-    rail(R, N0, y, 9545, y, z)
-    rail(R, 9855, y, 9990, y, z)
 # The tight passage between two volumes
 block(R, N0 - 200, 10000, -1400, 100, -3400, -3000)
 block(R, N0 - 200, 9645, -1400, 100, -3000, -1900)
@@ -691,12 +680,9 @@ LY0, LY1 = LIFT_Y - 250, LIFT_Y + 250
 block(R, 7400, 9400, -8400, -5900, LOBBY - 60, LOBBY)
 block(R, 9400, 10000, LY1, -5900, LOBBY - 60, LOBBY)
 block(R, 9400, 10000, -8400, LY0, LOBBY - 60, LOBBY)
-left, right = bridge_rail(*B2, 1, 7400), bridge_rail(*B2, -1, 7400)
-rail(R, 7400, -8400, *right, LOBBY)
-rail(R, *right, *beside(*B2, 1, -194)[0][:2], LOBBY)
-rail(R, *left, 7400, -5900, LOBBY)
+rail(R, 7400, -8400, 7400, -7100, LOBBY)
 rail(R, 7400, -8400, 10000, -8400, LOBBY)
-rail(R, 7400, -5900, 9500, -5900, LOBBY)
+rail(R, 7700, -5900, 9500, -5900, LOBBY)
 # Closed shaft
 block(R, 9280, 9400, LY0 - 100, LY1 + 100, HOUSING, SKY)
 block(R, 9400, 10000, LY0 - 100, LY0, HOUSING, SKY)
@@ -714,6 +700,9 @@ block(R, 9400, 10000, LY1 + 100, LIFT_Y + 1500, SKY - 60, SKY)
 
 lift = mover('Lift', 'SM_Lift', LIFT_X, LIFT_Y, LOBBY, (0, 0, TOP - LOBBY), 300, powered=False, sounds=LIFT_SOUNDS)
 button('Button_Lift_Inside', lift, ACT.TOGGLE, LIFT_X, LIFT_Y + 222, LOBBY + 125, -90, attach=lift)
+if cls('StratumFallZone'):       # a fall into the open pit leads back to the lobby. Wider than the pit, a jump carries the body sideways
+    pit = spawn(unreal.StratumFallZone, 'Fall_LiftPit', 'Demo/Mechanisms', LIFT_X + 50, LIFT_Y, LOBBY - 700)
+    put(pit, extent=unreal.Vector(700, 900, 600), return_location=unreal.Vector(9100, LIFT_Y, LOBBY), return_yaw=0.0)
 block(R, 9170, 9190, -7130, -7070, LOBBY, LOBBY + 150)
 button('Button_Lift_Bottom', lift, ACT.MOVE_TO_START, 9168, -7100, LOBBY + 125, 180)
 
@@ -785,7 +774,7 @@ bridge(R, (12430, 620, TOP), (12150, 1960, TOP))
 for x, y, yaw in PIERS:
     turned(R, x, y, TOP, 900, 900, 120, yaw)
     block('Route/Pier', x - 160, x + 160, y - 160, y + 160, TOP - 16000, TOP - 120)
-for x, y, x1, y1 in ((13890, -3640, 14090, -2890), (14090, -2890, 13820, -2560), (13050, -110, 13180, 430), (12130, 90, 12080, 560)):
+for x, y, x1, y1 in ((14071, -3258, 13708, -2479), (12963, -110, 13151, 407), (12121, 90, 12270, 500)):
     rail(R, x, y, x1, y1, TOP)
 
 R = 'Route/Platform'
@@ -807,6 +796,10 @@ block(R, 9700, 10400, G0 - 150, G1 + 150, 14000, 14300)
 row_gate = light_row('Row_Gate', [(9690, y, z, 0, (1, 0.3, 14)) for z in range(TOP + 300, 14000, 500) for y in (G0 - 75, G1 + 75)], 0.2,
                      max_lights=2, intensity=60, radius=3500)
 block(R, 10395, 10425, 2900, 3120, TOP, TOP + 230)
+# Its back is what one sees on the way back from the view: supports, a cabinet and pipes instead of a bare slab
+for x1, y0, y1, z0, z1 in ((10452, 2912, 2930, 0, 218), (10452, 3090, 3108, 0, 218), (10446, 2895, 3125, 196, 214), (10466, 2956, 3040, 22, 128), (10471, 2964, 3032, 74, 79),
+                           (10438, 3052, 3060, 0, 196), (10438, 3066, 3072, 0, 196), (10434, 2938, 3084, 150, 157), (10480, 2904, 3116, 0, 14)):
+    block('Route/Sphere_Back', 10420, x1, y0, y1, TOP + z0, TOP + z1, collide=False)
 sphere('Sphere_4', 10395, 3010, TOP, 180, [row_gate], 450)
 
 gondola = mover('Gondola', 'SM_Lift', 8700, 4200, TOP, (-18400, 2300, DOCK - TOP), 600, sounds=LIFT_SOUNDS)
@@ -880,8 +873,19 @@ for i, (side, z, u0, u1) in enumerate([('East', -900, 7500, -9000), ('West', -32
     at, yaw = SIDES[side]
     inward = unreal.Rotator(yaw=yaw).get_forward_vector() * 60
     step = -900 if u1 < u0 else 900
-    power_rows.append(light_row(f'Row_Power_{i}', [(at(u)[0] + inward.x, at(u)[1] + inward.y, z, yaw, (1.5, 0.9, 1.8)) for u in range(u0, u1, step)],
-                                0.28, thud=True))
+    # Some lamps are missing, and all of them hang on a rail with arms into the wall and feeds from above, or they seem to float
+    gone = random.Random(310 + i)
+    places = [u for u in range(u0, u1, step) if gone.random() > 0.18]
+    power_rows.append(light_row(f'Row_Power_{i}', [(at(u)[0] + inward.x, at(u)[1] + inward.y, z, yaw, (1.5, 0.9, 1.8)) for u in places], 0.28, thud=True))
+    low, high = min(u0, u1) - 200, max(u0, u1) + 200
+    wall = HALF if side == 'East' else -HALF
+    sign = -1 if side == 'East' else 1
+    ys = sorted((wall + sign * 62, wall + sign * 84))
+    block('Light/Rails', low, high, *ys, z - 58, z - 30, collide=False)
+    for u in range(u0, u1, step):
+        block('Light/Rails', u - 12, u + 12, *sorted((wall - sign * 20, wall + sign * 74)), z - 52, z - 34, collide=False)
+    for u in gone.sample(places, 4):
+        block('Light/Rails', u + 140, u + 156, *sorted((wall + sign * 60, wall + sign * 76)), z - 40, z + gone.randint(900, 2200), collide=False)
 row_lobby = light_row('Row_Lobby', [(9945, y, LOBBY + 330, 180, (1, 0.8, 1)) for y in (-6300, -6900, -8150)]
                       + [(9270, LIFT_Y, z, 0, (1, 0.8, 1.2)) for z in range(HOUSING + 200, SKY, 800)], 0.3, max_lights=2, intensity=30, radius=2600)
 
@@ -900,44 +904,13 @@ effects(lever, [(lift, ACT.POWER_ON, 0.0), (row_lobby, ACT.POWER_ON, 0.4), (exit
 C = 'Route/Cables'
 for i in range(3):
     o = i * 16
-    block(C, 9935, 9945, -7050 + o, -7040 + o, LOBBY, -1150 + o, collide=False)
-    block(C, 9935, 9945, -7050 + o, 6000, -1150 + o, -1140 + o, collide=False)
+    block(C, 9935, 9945, -7050 + o, -7040 + o, LOBBY, GALLERY + 365 + o, collide=False)
+    block(C, 9935, 9945, -7050 + o, 6000, GALLERY + 365 + o, GALLERY + 375 + o, collide=False)       # above both doors
 
-# --- Far: something much larger ----------------------------------------------
+# --- Outside: the shaft's own wall, seen from the edge ------------------------
 
-# A few clear shapes in layers. Everything stands in the mist or hangs from above, nothing floats.
-
-TOWER_X = 270000    # 2.6 km from the edge
-
-
-def stack(x, y, z0, z1, s, group='Far/Towers'):
-    """A tower of segments of 200 x 200 x 100 m, times s."""
-    z, i = z0, 0
-    while z < z1:
-        add(group, 'SM_Tower', x, y, z, yaw=90 * (i % 4), scale=(s, s, s))
-        z += 10000 * s
-        i += 1
-
-
-for i in range(16):
-    s = 3.0 if i < 11 else 2.2
-    z = -160000 + i * 30000 if i < 11 else 170000 + (i - 11) * 22000
-    add('Far/Tower', 'SM_Tower', TOWER_X, 0, z, yaw=90 * (i % 4), scale=(s, s, s))
-for x, y, z0, z1, s in (
-        (95000, -52000, -120000, 26000, 0.7), (110000, 58000, -120000, 60000, 0.9), (150000, -98000, -120000, 95000, 1.1), (165000, 120000, -120000, 30000, 1.3),
-        (210000, 74000, -120000, 120000, 1.2), (230000, -150000, -120000, 60000, 1.6), (330000, -80000, -120000, 150000, 1.6), (340000, 130000, -120000, 190000, 2.0),
-        (420000, 30000, -120000, 100000, 2.4), (420000, -190000, -120000, 180000, 2.4), (130000, -20000, -120000, -30000, 0.8), (180000, 32000, -120000, -14000, 0.9),
-        (120000, -120000, 75000, 260000, 1.2), (150000, 40000, 105000, 260000, 1.4), (260000, 180000, 90000, 260000, 2.0)):
-    stack(x, y, z0, z1, s)
-# Bridges between them, kilometers long
-for x0, y0, x1, y1, z, w in ((150000, -98000, TOWER_X, 0, 40000, 9000), (110000, 58000, 210000, 74000, 22000, 5000), (TOWER_X, 0, 340000, 130000, 95000, 12000),
-                             (95000, -52000, 150000, -98000, 9000, 4000)):
-    turned('Far/Bridges', (x0 + x1) / 2, (y0 + y1) / 2, z, math.hypot(x1 - x0, y1 - y0), w, w * 0.6, math.degrees(math.atan2(y1 - y0, x1 - x0)), collide=False)
-for _ in range(110):
-    add('Far/Lights', 'SM_LightStrip', TOWER_X - 30500, rng.uniform(-24000, 24000), rng.uniform(-90000, 160000), scale=(40, rng.uniform(2, 14), 14))
-for x, y, z1, s in ((95000, -52000, 26000, 0.7), (110000, 58000, 60000, 0.9), (150000, -98000, 95000, 1.1), (210000, 74000, 120000, 1.2)):
-    for _ in range(26):     # small warm lights give the size away
-        add('Far/Lights', 'SM_LightStrip_Warm', x - 10200 * s, y + rng.uniform(-8000, 8000) * s, rng.uniform(-60000, z1), scale=(20, rng.uniform(1, 5), 7))
+for _ in range(642):    # numbers the far space used to take. Without this, every wall below would change
+    rng.random()
 # The outside of the shaft, close to the edge
 for z in range(6000, 17000, 1000):
     for i in range(20):
@@ -946,11 +919,6 @@ for z in range(6000, 17000, 1000):
             add('Walls/Outside', rng.choice(['SM_Wall_A', 'SM_Wall_B', 'SM_Wall_C']), HALF + 103, u + 3, z + 3, yaw=0, collide=True)   # not in one plane with the inner panels
 for z, y, s in ((-20000, -22000, 4), (-14000, 21000, 5), (17000, 9000, 3), (20000, -16000, 3.5)):
     add('Walls/Outside', 'SM_Mega_A', HALF + 200, y, z, yaw=0, scale=(s, s, s))
-if cls('StratumDrifter') and has('SM_Tower_Ring'):
-    ring = spawn(unreal.StratumDrifter, 'Far_Ring', 'Demo/Far', TOWER_X, 0, 60000, 0)
-    ring.get_editor_property('mesh').set_static_mesh(mesh('SM_Tower_Ring'))
-    ring.set_editor_property('turn_rate', unreal.Rotator(yaw=0.6))
-    ring.set_actor_scale3d(unreal.Vector(2.4, 2.4, 2.4))
 
 # --- Light -------------------------------------------------------------------
 # Cold light belongs to the structure and comes from above. Warm lamps mark where a person can stand.
@@ -991,7 +959,7 @@ def lamp(label, x, y, z, intensity, radius, shadows=False, yaw=0.0, color=WARM, 
         turned('Light/Posts', x, y, z + 40, 9, 9, post + 40, yaw, collide=False)
         turned('Light/Posts', x, y, z + 40, 16, 150, 8, yaw, collide=False)
     if glow:
-        haze(label, x, y, z, glow, glow, glow, [0.055 * (v / 255) ** 2.2 for v in color])
+        haze(label, x, y, z, glow, glow, glow, [0.055 * (v / 255) ** 2.2 for v in color], noise=-4.0 if glow <= 500 else 0.0)
 
 
 def bridge_lamp(label, start, end, t, side=188, intensity=45, radius=3200):
@@ -1061,10 +1029,8 @@ haze('Gate', 8600, GATE, 12600, 2600, 2300, 2600, (0.10, 0.145, 0.21), noise=0.3
 for i, (x, y, z, r, flat) in enumerate([
         (-4000, -4500, -9500, 6000, 1300), (4500, 3500, -12500, 7000, 1700), (-1500, -4500, -17000, 8000, 2400),
         (3000, 4500, -23000, 8500, 3000), (5000, 5000, 17500, 5200, 1100), (-5500, -5000, 20500, 4800, 1200)]):
-    haze(f'Mist_{i}', x, y, z, r, r, flat, (0.050, 0.070, 0.097), noise=1.0, size=4.0 + i * 0.7)
-haze('Far_Glow', 480000, 20000, 60000, 130000, 420000, 270000, (0.11, 0.16, 0.225))
-haze('Far_Mist', 160000, -20000, -50000, 95000, 190000, 45000, (0.055, 0.08, 0.11), noise=0.8, size=5.0)
-haze('Far_Layer', 230000, 10000, 20000, 40000, 260000, 60000, (0.03, 0.045, 0.063), noise=0.5, size=3.0)
+    # Below: even and deep, or it looks like light on a floor
+    haze(f'Mist_{i}', x, y, z, r, r, flat * (1.7 if z < 0 else 1.0), (0.050, 0.070, 0.097), noise=0.35 if z < 0 else 1.0, size=4.0 + i * 0.7)
 
 sun = spawn(unreal.DirectionalLight, 'Light_Above', 'Demo/Light', 0, 0, 30000, yaw=25, pitch=-68)
 c = sun.light_component
@@ -1141,11 +1107,34 @@ if cls('StratumZone'):
         zone.set_editor_property('zone_name', name)
         zone.set_editor_property('extent', unreal.Vector((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2))
 
-# --- Details, sound and effects live in their own file -------------------------
+# --- Parts in their own files, which use the helpers and names from here -------
 
-details = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()) + 'Tools/Editor/demo_details.py'
-if unreal.Paths.file_exists(details):
-    exec(compile(open(details, encoding='utf-8').read(), details, 'exec'), globals())
+RIDES = [((LIFT_X, LIFT_Y, LOBBY), (LIFT_X, LIFT_Y, TOP)), ((8700, 4200, TOP), (-9700, 6500, DOCK))]
+SIGHTS = [      # nothing may stand in these views: name, from, to, radius
+    ('gate from the start', (-9700, 500, START + 165), (9400, GATE, TOP + 1200), 1500),
+    ('start from the gate', (9040, 3010, TOP + 165), (-9900, 500, START + 200), 500),
+    ('start from the lift', (9400, LIFT_Y, 2500), (-9900, 500, START + 200), 400),
+]
+keep = keep_out.KeepOut(ROUTE, RIDES, SIGHTS)
+
+
+def part(name):
+    """Runs Tools/Editor/<name>.py as if it stood here. -DemoSkip=<name>+<name> leaves parts out."""
+    if name in unreal.SystemLibrary.get_command_line().partition('-DemoSkip=')[2].split(' ')[0].split('+'):
+        return
+    path = f'{unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())}Tools/Editor/{name}.py'
+    if unreal.Paths.file_exists(path):
+        exec(compile(open(path, encoding='utf-8').read(), path, 'exec'), globals())
+    else:
+        problems.append(f'{name}.py is missing')
+
+
+part('demo_details')        # sound, particles, traces of people, reflections
+part('demo_growth')         # everything in the shaft that grew without a plan
+part('demo_far')            # the big space behind the gate
+
+if '-DemoRay=' in unreal.SystemLibrary.get_command_line():
+    part('debug_ray')
 
 # -DemoKeepCoplanar leaves them as they are and adds a clear case of z-fighting, to see whether Tools/find_flicker.py finds it
 if '-DemoKeepCoplanar' in unreal.SystemLibrary.get_command_line():
@@ -1198,4 +1187,6 @@ RESULT = {
     'actors': len(used),
     'triangles_lod0': sum(mesh(n).get_num_triangles(0) * k for n, k in counts.items()),
     'instances': counts,
+    'growth_left_out': globals().get('growth_left_out'),
+    'panels_removed': globals().get('panels_removed'),
 }

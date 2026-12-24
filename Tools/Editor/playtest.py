@@ -155,7 +155,7 @@ async def run(call_tool, mode='flat'):
         # 6. Lamp
         lamp = p.pawn.get_editor_property('lamp')
         before = lamp.is_visible()
-        await p.press('OculusTouch_Left_X_Click' if p.vr else 'F')
+        await p.press('OculusTouch_Right_B_Click' if p.vr else 'F')
         out['lamp_toggles'] = lamp.is_visible() != before
 
         if p.vr:
@@ -164,7 +164,9 @@ async def run(call_tool, mode='flat'):
             yaw = p.pawn.get_actor_rotation().yaw
             await p.press('OculusTouch_Right_Thumbstick_X', 0.4)
             out['snap_turn'] = round(p.pawn.get_actor_rotation().yaw - yaw, 1)
-            await p.press('OculusTouch_Left_Y_Click')
+            settings = unreal.StratumUserSettings.get_default_object()
+            old = settings.get_editor_property('teleport_movement')
+            settings.set_editor_property('teleport_movement', True)
             hand = p.pawn.get_editor_property('left_hand')
             await p.place(-1300, -1300, 0, yaw=0)
             hand.set_world_location_and_rotation(p.at + unreal.Vector(30, 0, 40), unreal.Rotator(pitch=-10), False, True)
@@ -172,7 +174,7 @@ async def run(call_tool, mode='flat'):
             await p.press('OculusTouch_Left_Thumbstick_Y', 0.6)
             await asyncio.sleep(0.3)
             out['teleport_cm'] = round((p.at - start).length())
-            await p.press('OculusTouch_Left_Y_Click')
+            settings.set_editor_property('teleport_movement', old)
         else:
             # 7. Flat only: mouse and stick look.
             r = p.pc.get_control_rotation()

@@ -55,11 +55,4 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UInputAction> InteractRight;
-
-	/** Until there is a settings menu, these switch the comfort options directly. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VR")
-	TObjectPtr<UInputAction> ToggleTeleport;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VR")
-	TObjectPtr<UInputAction> ToggleSnapTurn;
 };

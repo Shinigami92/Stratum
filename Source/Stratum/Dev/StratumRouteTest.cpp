@@ -15,7 +15,10 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputActionValue.h"
+#include "InputCoreTypes.h"
+#include "InputKeyEventArgs.h"
 #include "Interaction/StratumInteractorComponent.h"
+#include "Mechanisms/StratumMaglev.h"
 #include "Mechanisms/StratumMover.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -26,6 +29,7 @@
 #include "Stratum.h"
 #include "UI/StratumMenu.h"
 #include "UnrealClient.h"
+#include "World/StratumFallZone.h"
 #include "World/StratumLightSphere.h"
 
 namespace
@@ -582,6 +586,27 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			}
 		}
 	}
+	else if (Command == TEXT("train"))
+	{
+		const AStratumMaglev* Train = Cast<AStratumMaglev>(FindLabel(Args[1]));
+		const double Part = Arg(2);
+		if (!Train)
+		{
+			Fail(TEXT("no such train"));
+			Next();
+		}
+		else if (Part <= 0.0 || Part >= 1.0 ? Train->IsOpenAt(Part >= 1.0)
+			: Train->IsRiding() && (Train->IsHeadingToB() ? Train->GetProgress() >= Part : Train->GetProgress() <= Part))
+		{
+			Note(FString::Printf(TEXT("%s is at %.3f of its way"), *Args[1], Train->GetProgress()));
+			Next();
+		}
+		else if (Elapsed > 150.0)
+		{
+			Fail(FString::Printf(TEXT("the train is at %.3f of its way"), Train->GetProgress()));
+			Next();
+		}
+	}
 	else if (Command == TEXT("expect"))
 	{
 		const AActor* Last = GetWorld()->GetSubsystem<UStratumProgress>() ? GetWorld()->GetSubsystem<UStratumProgress>()->GetLastSphere() : nullptr;
@@ -640,15 +665,30 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		{
 			FTransform Respawn;
 			const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
-			const bool bSphere = Progress && Progress->GetRespawn(Respawn);
-			const FVector Expected = bSphere ? Respawn.GetLocation() : Player->GetSafeLocation();
-			if (FVector::Dist(Expected, Location) > 60.0)
+			const AStratumFallZone* Zone = Args.IsValidIndex(3) ? Cast<AStratumFallZone>(FindLabel(Args[3])) : nullptr;
+			FVector Expected = Player->GetSafeLocation();
+			FString Place = TEXT("the last ledge");
+			if (Zone)
+			{
+				Expected = Zone->GetRespawn(*Player).GetLocation();
+				Place = Args[3];
+			}
+			else if (Progress && Progress->GetRespawn(Respawn))
+			{
+				Expected = Respawn.GetLocation();
+				Place = LabelOf(Progress->GetLastSphere());
+			}
+			if (Args.IsValidIndex(3) && !Zone)
+			{
+				Fail(TEXT("no such fall zone"));
+			}
+			else if (FVector::Dist(Expected, Location) > 60.0)
 			{
 				Fail(FString::Printf(TEXT("came back to the wrong place, expected %s"), *Expected.ToCompactString()));
 			}
 			else
 			{
-				Note(FString::Printf(TEXT("fell and came back to %s"), bSphere ? *LabelOf(Progress->GetLastSphere()) : TEXT("the last ledge")));
+				Note(FString::Printf(TEXT("fell and came back to %s"), *Place));
 			}
 			Next();
 		}
@@ -793,7 +833,10 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	}
 	else if (Command == TEXT("card"))
 	{
-		UStratumMenu* Menu = GetWorld()->GetSubsystem<UStratumMenu>();
+		// Phase 0 waits for the card, 1 presses everything too early, 2 holds some of it until the card listens, 3 lets go,
+		// 4 takes the picture, 5 closes the card
+		const UStratumMenu* Menu = GetWorld()->GetSubsystem<UStratumMenu>();
+		const double Shown = Time - PhaseStart;
 		if (Phase == 0 && Menu->IsOpen())
 		{
 			Phase = 1;
@@ -805,22 +848,49 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			Fail(TEXT("the card did not open"));
 			Next();
 		}
-		else if (Phase == 1 && Time - PhaseStart > 1.0)
+		else if (Phase >= 1 && Phase <= 4 && !Menu->IsOpen())
+		{
+			Fail(FString::Printf(TEXT("the card closed after %.1f s"), Shown));
+			Next();
+		}
+		else if (Phase == 1 && Shown > 1.0)
 		{
 			Phase = 2;
-			PhaseStart = Time;
+			if (Menu->IsListening())
+			{
+				Fail(TEXT("the card listens too early"));
+			}
+			Press(Set->Menu);
+			APlayerController* PC = GetWorld()->GetFirstPlayerController();
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Enter, IE_Pressed, 1.f));
+			PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Enter, IE_Released, 0.f));
+		}
+		else if (Phase == 2)
+		{
+			// Each of these would run the first action, which closes the card.
+			Press(Set->InteractRight);
+			Press(Set->Move, FVector(1.0, 0.0, 0.0));
+			Phase = Shown > 2.5 ? 3 : 2;
+		}
+		else if (Phase == 3 && Shown > 2.8)
+		{
+			Phase = 4;
+			if (!Menu->IsListening())
+			{
+				Fail(TEXT("the card still ignores all input"));
+			}
 			if (bShots)
 			{
 				FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label / Args[1] + TEXT(".png"), true, false);
 			}
 		}
-		else if (Phase == 2 && Time - PhaseStart > 0.3)
+		else if (Phase == 4 && Shown > 3.1)
 		{
-			Phase = 3;
+			Phase = 5;
 			PhaseStart = Time;
-			Menu->Toggle();
+			Press(Set->Menu);
 		}
-		else if (Phase == 3 && Time - PhaseStart > 1.5)
+		else if (Phase == 5 && Shown > 1.5)
 		{
 			if (Menu->IsOpen())
 			{

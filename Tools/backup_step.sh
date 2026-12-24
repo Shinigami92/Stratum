@@ -1,4 +1,7 @@
 #!/bin/bash
-# Copies the text parts of the project to Saved/DemoBackups/<name>: Tools/backup_step.sh step3
+# Copies the project without the engine's generated files to Saved/DemoBackups/<name>: Tools/backup_step.sh step3
 cd "$(dirname "$0")/.."
-mkdir -p "Saved/DemoBackups/$1" && cp -r Source Tools Config docs "Saved/DemoBackups/$1/" && echo "backup $1 done"
+target="Saved/DemoBackups/$1"
+[ -n "$1" ] && [ ! -e "$target" ] || { echo "give a new name"; exit 1; }
+mkdir -p "$target/Content/__ExternalActors__" && cp -r Source Tools Config docs "$target/" && cp -r Content/Stratum "$target/Content/" \
+	&& cp -r Content/__ExternalActors__/Stratum "$target/Content/__ExternalActors__/" && echo "backup $1 done"

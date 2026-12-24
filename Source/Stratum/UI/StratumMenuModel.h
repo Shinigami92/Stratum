@@ -78,8 +78,14 @@ public:
 	const TArray<FStratumMenuEntry>& GetEntries() const { return Entries; }
 	int32 GetSelected() const { return Selected; }
 	const FStratumMenuEntry& GetSelectedEntry() const { return Entries[Selected]; }
+	/** True for the selected entry, but for none while locked. */
+	bool IsMarked(int32 Index) const { return Index == Selected && !bLocked; }
 	/** True after the first press on an action that wants a second one. */
 	bool IsConfirming(int32 Index) const { return Index == Confirming; }
+
+	/** While locked, nothing can be selected or run, and everything that could be is shown dimmed. */
+	void SetLocked(bool bNewLocked) { bLocked = bNewLocked; }
+	bool IsLocked() const { return bLocked; }
 
 	void Select(int32 Index);
 	/** To the next (1) or previous (-1) entry. */
@@ -106,4 +112,5 @@ private:
 	EStratumMenuPage Page = EStratumMenuPage::Settings;
 	int32 Selected = 0;
 	int32 Confirming = INDEX_NONE;
+	bool bLocked = false;
 };

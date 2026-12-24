@@ -40,6 +40,9 @@ private:
 	FString Label;
 	FString Output;
 	TArray<TWeakObjectPtr<ACameraActor>> Views;
+	/** Views that leave something out, to see what it costs: start of the names, separated by commas. */
+	TMap<TWeakObjectPtr<ACameraActor>, FString> Hidden;
+	TSet<TWeakObjectPtr<AActor>> HiddenNow;
 	FSamples Samples;
 	EPhase Phase = EPhase::WarmUp;
 	int32 ViewIndex = 0;

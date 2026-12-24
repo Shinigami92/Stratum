@@ -225,6 +225,10 @@ class Quads:
         append_buffers(m, vertices, normals, triangles, corner, r1, r2)
         return m
 
+    def separate(self):
+        """static_mesh() asks every shape for faces in one plane. Quads that turn to the camera have none."""
+        return []
+
 
 def effect(name, quads, *look, **options):
     mesh = static_mesh(f'SM_{name}', quads, effect_material(f'M_{name}', *look, **options), lods=False)

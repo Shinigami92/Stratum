@@ -1,0 +1,11 @@
+# Three pictures 60 s apart: is something being built? RESX=1600 RESY=900 PAWNS=Flat PARTS=0 Tools/run_route.sh FarTime Tools/far_growth.txt
+place 11150 -7000 10500
+shot 01_at_0 0 8
+shot 02_side_at_0 60 12
+sleep 60
+shot 03_at_60 0 8
+shot 04_side_at_60 60 12
+sleep 60
+shot 05_at_120 0 8
+shot 06_side_at_120 60 12
+done

@@ -109,20 +109,19 @@ void FStratumMenuModel::AddEnding()
 
 void FStratumMenuModel::AddControls()
 {
-	// Has to match Tools/Editor/create_input.py.
+	// Has to match Tools/Editor/create_input.py. The names fit Quest-style controllers and the Steam Frame:
+	// there B, X and Y all do the same, and the menu button is called View.
 	AddAction(LOCTEXT("Back", "Back"), [this] { ShowPage(EStratumMenuPage::Settings); });
 	if (Facts.bHands)
 	{
 		AddHeading(LOCTEXT("LeftHand", "Left controller"));
 		AddFact(LOCTEXT("Walk", "Walk, or aim a teleport"), LOCTEXT("Stick", "Stick"));
 		AddFact(LOCTEXT("SprintHands", "Sprint"), LOCTEXT("StickPress", "Press the stick"));
-		AddFact(LOCTEXT("LampHands", "Lamp, once found"), LOCTEXT("ButtonX", "X"));
-		AddFact(LOCTEXT("ToggleTeleport", "Switch walking / teleport"), LOCTEXT("ButtonY", "Y"));
-		AddFact(LOCTEXT("MenuHands", "This menu"), LOCTEXT("ButtonMenu", "Menu"));
+		AddFact(LOCTEXT("MenuHands", "This menu"), LOCTEXT("ButtonMenu", "Menu or View"));
 		AddHeading(LOCTEXT("RightHand", "Right controller"));
 		AddFact(LOCTEXT("TurnHands", "Turn"), LOCTEXT("Stick", "Stick"));
 		AddFact(LOCTEXT("JumpHands", "Jump, let go of a ladder"), LOCTEXT("ButtonA", "A"));
-		AddFact(LOCTEXT("ToggleSnapTurn", "Switch steps / smooth turning"), LOCTEXT("ButtonB", "B"));
+		AddFact(LOCTEXT("LampHands", "Lamp, once found"), LOCTEXT("ButtonB", "B"));
 		AddHeading(LOCTEXT("BothHands", "Both"));
 		AddFact(LOCTEXT("UseHands", "Use, take, pull"), LOCTEXT("Trigger", "Trigger or grip"));
 		AddFact(LOCTEXT("ClimbHands", "Climb"), LOCTEXT("Rungs", "Grab the rungs"));
@@ -196,7 +195,7 @@ void FStratumMenuModel::AddSettings()
 
 void FStratumMenuModel::Select(int32 Index)
 {
-	if (Entries.IsValidIndex(Index) && !Entries[Index].IsHeading() && Index != Selected)
+	if (!bLocked && Entries.IsValidIndex(Index) && !Entries[Index].IsHeading() && Index != Selected)
 	{
 		Selected = Index;
 		Confirming = INDEX_NONE;
@@ -216,6 +215,10 @@ void FStratumMenuModel::Move(int32 Direction)
 
 void FStratumMenuModel::Change(int32 Direction)
 {
+	if (bLocked)
+	{
+		return;
+	}
 	if (Entries[Selected].IsOption())
 	{
 		Step(Direction, Entries[Selected].bWraps);
@@ -232,6 +235,10 @@ void FStratumMenuModel::Change(int32 Direction)
 
 void FStratumMenuModel::Accept()
 {
+	if (bLocked)
+	{
+		return;
+	}
 	const FStratumMenuEntry& Entry = Entries[Selected];
 	if (Entry.IsOption())
 	{

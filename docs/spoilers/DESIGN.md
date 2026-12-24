@@ -25,7 +25,20 @@ Decided on 2026-12-23. The structure kept building long after anybody told it wh
 - **Still growing.** Far away, parts move and something is being built. This belongs to the views after the shaft, not into the shaft.
 - **Strata.** The world is divided into strata by massive layers. They can be seen once the player is out of the shaft.
 
-**The giant room:** somewhere in the world there is a room so huge that its walls fade out into the mist. In its middle hangs a planet, about like Venus, that has mostly been harvested. It is the biggest wow moment of the game and can be seen from several places, for example from something like a control center. A planet taken apart also shows where the material for all this comes from. Not part of the demo.
+**The giant room:** somewhere in the world there is a room so huge that its walls fade out into the mist. In its middle hangs a planet, about like Venus, that has mostly been harvested. It is the biggest wow moment of the game and can be seen from several places, for example from something like a control center. A planet taken apart also shows where the material for all this comes from. Not part of the demo. A first view of it is in `L_GiantRoom`.
+
+How this is built since the night of 2026-12-24 (`WORLD_PROGRESS.md` has the measurements):
+
+| Rule | In `L_Demo` |
+|---|---|
+| Size without an end | Three more openings in the layer below, two in the one above, always with something behind them. Towers go down until the mist takes them. Faint shapes stand inside every glow, or it looks like a lamp on a last wall |
+| Without a plan | Lost doors, a broken staircase around the pillar, balconies. None of them can be reached or seen as the way on |
+| Layers | Four layer shapes with ragged edges, turned and mirrored, over the old panels. Panels that are hidden completely are left out |
+| Cables, hoses | One thick hose starts beside the first bridge and can be followed with the eye around the pillar and up the shaft |
+| Still growing | Three building sites: cranes set a block every 12 to 23 seconds. Finished ones are taken apart again (`AStratumBuilder`) |
+| Black against pale | Haze in three corners of the shaft, behind the masses. Two soft volumes each, a single one shows its outline |
+
+**What makes things look huge:** detail at every size down to the smallest that can just be seen, uneven steps, thin lines instead of girders, more haze towards the bottom, and an object that does not fit into one look. What makes them look like toys: one size of detail, thick cables, clean ends, regular rows of lights.
 
 **Style:** a bit more black shapes against pale haze. The dark blue of the demo stays the base.
 
@@ -43,7 +56,7 @@ See a distant landmark → find a route → get a mechanism working (door, lever
 | Falling | About 9 m of fall, then fade and return to the last light sphere. Drops up to 2.5 m are survived | Before the first sphere, the last safe ledge is used. If the ground is closer, the fade starts earlier |
 | Challenges | Jumping puzzles and other parkour parts instead of enemies, some with a point of no return | The limits must be learned without text. Every point of no return leads back into the loop |
 | Inhabitants | None | No AI, combat or damage |
-| World | One continuous World Partition map, no loading screens | Places nobody can see are unloaded while the player moves on. Looking back from afar shows a simple version of them (HLOD). Streaming must hold the VR frame budget |
+| World | One continuous World Partition map, no loading screens | Places nobody can see are unloaded while the player moves on. Looking back from afar shows a simple version of them (HLOD). Streaming must hold the VR frame budget. First test: `L_Streaming`. A place is loaded behind a closed door and that door opens only when it is ready (`AStratumLoadLock`, `AStratumLoadArea`) |
 | Interaction | Mechanisms only. Every lever or button changes something the player can see or hear | No carrying, inventory or physics grabbing. Not every control is for a lift |
 | Light | Mostly fixed, plus a carried lamp and a few switched local lights. The lamp is found on the way, not there from the start | Places before it must work without it. Baked lighting is possible |
 | Body | The player sees their own hands, body, legs and feet | One rig for both pawns. In VR legs are estimated, so the body is optional there. On flat, arms swing with the steps and hold the rungs of ladders |

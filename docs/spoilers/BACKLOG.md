@@ -40,6 +40,14 @@ Second round on 2026-12-24, 17 minutes. Good now: the long lift with its light o
    - Found by the user: out of the lift, to the left end of the platform, then left over the railing. Between the shaft wall and the hanging masses there is a bright, flat strip from top to bottom with nothing in it. To see it: `place 11440 -8930 10500`, then `shot` at yaw -106 to -150.
    - Fill it with layers, towers and cables at several distances that get paler and paler, down into the depth and up as well.
    - Then look for others: from every place where the player can stand and in all directions, not only along the route. A script can shoot rays from there and list the directions in which nothing but the backdrop is hit over a large angle.
+8. **A real settings menu.** It should look like the one of a big production, with tabs and far more options. Today it is one long page with 13 options that only jump between a few fixed values (`Source/Stratum/UI`, `StratumUserSettings`).
+   - **Tabs:** General, Graphics, Gameplay, Controls, Sound, and Comfort for VR.
+   - **Sliders** for everything that is a number, for example volume, sensitivity, turning speed, height and lamp angle. Dragging is fine-grained, keys and the gamepad move them in steps of 5 %. The value stands beside them.
+   - **Graphics:** resolution, fullscreen, borderless window or window, V-Sync, frame limit, brightness, field of view (flat only, fixed at 90 degrees today), and quality levels for what really has an effect in this renderer (edges, shadows, mist and particles, view distance). A new resolution goes back by itself after 15 seconds if nobody confirms it. The defaults stay what was measured, and VR keeps its own values.
+   - **Controls:** change the keys for keyboard, mouse and gamepad, with a warning when a key is used twice. The page shows the keys that are really set, today it is fixed text. Enhanced Input brings support for keys that players can change. Controllers in VR are changed in SteamVR.
+   - **Sound:** separate sliders for everything, effects, surroundings and music.
+   - **Everywhere:** back to defaults for each tab, one short line that explains the chosen option, no options without effect. What only exists on flat or in VR is only shown there.
+   - It has to work with mouse, keyboard, gamepad and the pointer in VR, and be readable in the headset. `Tools/run_menu_test.sh` changes every option and has to know the new ones.
 
 Also wanted by the user after this round, described under "The 10-minute demo": a better player body (3), an easier last step off the ladder in VR (4), and under "Look and feel" (5) round shapes and more angles (h), better textures (i), better far geometry (j), more kinds of everyday objects (k) and a better lamp (l).
 
@@ -54,7 +62,7 @@ The next version should take at least 2 hours, today it is about 17 minutes. The
 
 - **How much that is:** about 10 to 12 km of route by the estimate in `DESIGN.md`, the player walked 1.5 km in the last round. Waiting or longer corridors must not fill the time.
 - **The world may be rebuilt completely.** Allowed by the user for this milestone. Today's world stays in the git history (`67ffdb8`), so nothing is lost. What the user liked is worth keeping in some form: the light spheres, the long lift with its gauge, lamps that go on one after another, the train ride, the lever in front of the planet.
-- **Plan first.** Before building: a list of places with their mood, what the player does there, what is new in each, how they connect and where the big moments are. The user decides on it.
+- **Plan first.** Before building: a list of places with their mood, what the player does there, what is new in each, how they connect and where the big moments are. It goes into `WORLD_PLAN.md`. Building starts without waiting for the user, who looks at it afterwards.
 - **What it needs before that** is under "The full game": several regions, building levels faster, loading while playing, new things over time. In `L_World` everything stays in memory today.
 - **More to do.** Only the weights ask something of the player in the new places so far. The upper station can get a longer way.
 - **Pauses.** Nobody plays 2 hours in the headset at once. Saving and going on has to work everywhere, and a light sphere should never be far.

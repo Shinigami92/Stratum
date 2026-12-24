@@ -116,7 +116,7 @@ The player must be able to judge how far they can jump and how deep they can dro
 
 ## Scope
 
-`L_World` is the game, see `WORLD_ROUTE.md`. It begins with the 10-minute demo below, which is also alone in `L_Demo`, see `DEMO_ROUTE.md`. `L_Shaft` is a test level. The goal for the full game is 1 hour or more, maybe up to 5 hours for a playthrough.
+`L_World` is the game, see `WORLD_ROUTE.md`. It begins with the 10-minute demo below, which is also alone in `L_Demo`, see `DEMO_ROUTE.md`. `L_Shaft` is a test level. The next version takes at least 2 hours (decided on 2026-12-24), the full game maybe up to 5 hours for a playthrough.
 
 ## Demo: 10 minutes
 

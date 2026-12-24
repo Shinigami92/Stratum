@@ -7,8 +7,9 @@ What comes next, in the suggested order. Design and decisions are in `DESIGN.md`
 ## Milestones
 
 1. **Test level (done).** `L_Shaft` shows that movement, look and performance work. It stays as the map for playtests and benchmarks.
-2. **10-minute demo (now).** `L_Demo`, also the first part of `L_World`. "The 10-minute demo" below serves it.
-3. **Full game (goal).** 1 hour or more, maybe up to 5 hours for a playthrough. Not planned in detail before the demo is fun. See "The full game" below.
+2. **10-minute demo (done).** `L_Demo`, also the first part of `L_World`. The whole of `L_World` takes about 17 minutes. What can still get better is under "The 10-minute demo" below.
+3. **2 hours (next).** Decided by the user on 2026-12-24: the next version of the demo takes at least 2 hours. See "The 2-hour version" below.
+4. **Full game (goal).** Maybe up to 5 hours for a playthrough. See "The full game" below.
 
 ## Next: after the second VR round
 
@@ -21,13 +22,42 @@ Second round on 2026-12-24, 17 minutes. Good now: the long lift with its light o
    - The route test, the save test at the center and the bench views 301 to 305 need the new step.
 3. **Music, for the first time.** Try a short generated piece that fits the scene when `Lever_Towers` wakes the planet. The lights spread from 7.5 to 29.5 s after the lever, the platform rises past at about 25 s, the end card comes at 36 s.
    - "No background track over everything" in `DESIGN.md` stays. Music is for rare moments like this one.
+4. **The planet, nearer and better.** Bring it much closer, for example 500 km away, so the player has to look up, down and to the sides to see all of it.
+   - Today its surface is about 3,100 km away and it fills 82 degrees of the view. At 500 km it would be 135 degrees, more than the headset shows at once.
+   - The mesh, its light, the mist and the towers are made for today's distance (`build_kit_giant.py`). Everything in front of it that is further away than 500 km has to move, and the surface needs finer detail: a pixel in the headset covers roughly 400 m there, today's smallest details are as large as cities.
+   - The window (14 m wide) and the balcony have to give room for the view up and down. Together with the blinds (2).
+   - The harvested part and the lights that look like cities should look like a big production: clear steps of the cut with depth and machines, lights in branches and clusters of different size and color instead of an even spread. What makes it read as a planet is in `DESIGN.md`, "The world".
+5. **Nothing floats, nothing clips.** Every part has to hang from, stand on or run along something that can be seen, and no part goes through another one, least of all a moving one. Found by the user:
+   - The gondola crosses the shaft without a rail or cable. It needs a line above it with something that holds it at both ends and a carriage it hangs from.
+   - Some lamps in the far view of the shaft stick out over the edge of what they are fixed to. Not located yet.
+   - Lamps on walls float in front of them. Seen at the start ledge (`Row_South` at y 5450 to 6850, up to 49 cm) and measured in the hall of the weights (`Row_Weights`, up to 85 cm). They are placed at a fixed distance from the plane of the wall, but the wall itself is deeper or flatter from place to place. A first rough count found about 290 lamps in `L_World` that are 10 cm or more away from everything, about 90 of them more than 30 cm. In the new world the scripts should find the real surface with a ray and put the lamp there, on a visible bracket where a gap is wanted.
+   - In the corridor to the train the three thick pipes (`SM_Cable`, `world_down.py`) go straight through `Door_Line`. Closed, the door is cut by them, and when it opens it slides up through them. They need a way around it: through the wall above or beside the door, with collars on both sides like at `Door_Deep`. The lamp in front of that door touches them as well.
+   - A check for this: move every door, lift and platform along its whole way and list everything it touches.
+   - Then look for more: a script like `check_leaks.py` that lists all parts that touch nothing, and lamps that reach over an edge. Many meshes have no collision, so rays miss them. The script has to switch it on first, without saving the map.
+6. **Look the right way after a fall.** The player should come back facing the way forward. Today the view is turned, but always away from the light sphere (`respawn_yaw` is 0 everywhere), and that is often not the way: in three of the four falls recorded in the headset it was behind the player. `Sphere_Deep` looks towards the train, also when the weights come first. `Sphere_Station` looks towards the giant platform, also when only the way to the planet is left.
+   - Every sphere needs its own direction, and where the way forward changes, a second one after the lever there has been pulled. The same for loading a save.
+7. **No empty places in a view.** The world must always seem to go on without end, until mist or darkness swallows it ("Size without an end" in `DESIGN.md`).
+   - Found by the user: out of the lift, to the left end of the platform, then left over the railing. Between the shaft wall and the hanging masses there is a bright, flat strip from top to bottom with nothing in it. To see it: `place 11440 -8930 10500`, then `shot` at yaw -106 to -150.
+   - Fill it with layers, towers and cables at several distances that get paler and paler, down into the depth and up as well.
+   - Then look for others: from every place where the player can stand and in all directions, not only along the route. A script can shoot rays from there and list the directions in which nothing but the backdrop is hit over a large angle.
+
+Also wanted by the user after this round, described under "The 10-minute demo": a better player body (3), an easier last step off the ladder in VR (4), and under "Look and feel" (5) round shapes and more angles (h), better textures (i), better far geometry (j), more kinds of everyday objects (k) and a better lamp (l).
 
 Not answered by the second round:
 
 - **Getting lost:** the player went to the dark train first again, tried its lever three times and then went to the weights, which is what it is meant to teach. But this player knew the way. Let somebody play who has never seen it.
 - **Comfort for others:** the lift, the start and braking of the train, and the giant platform (6 m/s in the open, without walls) brought no complaints. Other people may be more sensitive.
 
-Then: more to do in the new places (only the weights ask something of the player so far), a longer way at the upper station, streaming when the map grows.
+## The 2-hour version
+
+The next version should take at least 2 hours, today it is about 17 minutes. The room with the planet does not have to be the last scene, so the end card moves to wherever the end will be.
+
+- **How much that is:** about 10 to 12 km of route by the estimate in `DESIGN.md`, the player walked 1.5 km in the last round. Waiting or longer corridors must not fill the time.
+- **The world may be rebuilt completely.** Allowed by the user for this milestone. Today's world stays in the git history (`67ffdb8`), so nothing is lost. What the user liked is worth keeping in some form: the light spheres, the long lift with its gauge, lamps that go on one after another, the train ride, the lever in front of the planet.
+- **Plan first.** Before building: a list of places with their mood, what the player does there, what is new in each, how they connect and where the big moments are. The user decides on it.
+- **What it needs before that** is under "The full game": several regions, building levels faster, loading while playing, new things over time. In `L_World` everything stays in memory today.
+- **More to do.** Only the weights ask something of the player in the new places so far. The upper station can get a longer way.
+- **Pauses.** Nobody plays 2 hours in the headset at once. Saving and going on has to work everywhere, and a light sphere should never be far.
 
 ## The 10-minute demo
 
@@ -35,11 +65,12 @@ Then: more to do in the new places (only the weights ask something of the player
    - **Steam Frame buttons.** Done: teleport and snap turning are only in the menu, the lamp is on Touch B, which is B, X and Y on the Steam Frame. Check it in the headset. Left: the menu on Menu ("Start") and separate X and Y need the controllers' own profile. SteamVR offers `XR_VALVE_frame_controller_interaction`, and the engine lets own code add one (`IOpenXRExtensionPlugin::GetInteractionProfiles`).
    - **Too short.** Until the shortcut door it took 6:36 on flat and 7:23 in VR, instead of about 10 minutes. The jumping part took 0:31 and 0:19 (plan 1:00), nobody fell there by mistake in VR. Decide whether it needs more to do.
 2. **Listen to it.** The sounds come from formulas (`Tools/make_sounds.py`). Loudness at the important places was measured in the running game, but how they sound was never judged by ear. Tune volume and character, first the wind at the start door.
-3. **VR body.** Off by default (settings menu). It was on for the whole VR round without complaints, but nobody looked at it closely. Check hand rotation, elbows and the distance between chest and eyes in the headset. In the pictures, looking down steeper than about 80 degrees shows the inside of the chest.
-   - The mannequin from the UE template is a stand-in. Replace it with an own design.
+3. **Player body.** The user wants a better model. In VR the body is off by default (settings menu). It was on for the whole VR round without complaints, but nobody looked at it closely. Check hand rotation, elbows and the distance between chest and eyes in the headset. In the pictures, looking down steeper than about 80 degrees shows the inside of the chest.
+   - The model is still the mannequin from the UE template (`SKM_Manny_Simple`). Replace it with an own design that fits the world. The hands matter most, they are always close to the eyes in VR.
    - Flat: hands that reach for buttons and levers are missing.
 4. **Parkour, second round.** Moving platforms are in the hall of counterweights now, play them first. Open: lifts to jump from, and sliding down steep surfaces. Sliding is new movement, starts only when the player chooses to, and needs a comfort check in the headset.
    - The 2 m slabs can only serve as a ruler if a joint lines up with the edge. Today the material shifts them randomly (`SURFACE` in `kit_lib.py`), so walls below ledges need a fixed offset.
+   - **Off the ladder in VR.** Climbing up and stepping onto the platform should feel better. Today the step up only happens when the last hand lets go with the feet at most 40 cm below the edge (`LedgeReach`), then the view blinks onto the platform. In the second round the user let go 58 cm below it, fell 1.2 m and had to climb again. Ideas: accept it earlier, rails to hold on to above the edge, and pulling oneself over the edge by hand instead of the blink. Needs the headset.
 5. **Look and feel.** What makes the game look and feel like a big production, most effect first. Reflections, bevels and the first particles are done.
    - Chosen from a long feature list on Reddit: <https://www.reddit.com/r/aigamedev/comments/1ym641u/ask_ai_to_consider_all_these_features_to_make/>. What does not fit is under "Decided against".
    - a) **Indirect light.** Light does not bounce, so shadows look dead. Compare baked light (needs `r.AllowStaticLighting` and lightmap UVs, the kit has none) with weak fill lights without shadows, placed by hand.
@@ -49,6 +80,11 @@ Then: more to do in the new places (only the weights ask something of the player
    - e) **Color grading.** One filmic look for the whole game, subtle bloom.
    - f) **No stutter.** Prepare shaders before play (PSO precaching), and check it in a packaged build.
    - g) **Shimmer on distant walls.** Much calmer since the first playtest, see "Noise on distant walls" in `DESIGN.md`. Check it in the headset, where the setting for edges is lower. Two small spots of z-fighting are left in dark places: a block on the east wall seen from the gondola, a pipe end low on the north wall.
+   - h) **Round shapes and more angles.** World and routes still feel rectangular, sometimes 45 degrees. There are no round corners and no ways that turn by 15 degrees. `DESIGN.md` asks for it already ("Any angle"), the map does not do it enough. Add curved walls, corridors and ledges, round shafts and arches to the kit, bridges and tracks in wide curves, and bends of 10 to 30 degrees in the route. Straight parts stay, as a contrast. The train only gets gentle curves, for comfort.
+   - i) **Textures.** They should look more like a big production. There are only three (concrete, metal, paint), all made from formulas (`build_textures.py`). Concrete has 5 pixels per cm, metal and paint 10. Ideas: more kinds of surfaces, sharper concrete up close, dirt and wear that follow edges and water, together with c).
+   - j) **Far geometry.** Towers, layers and walls in far views look too simple. Better silhouettes, finer structure in steps down to a size the eye knows, fewer plain boxes. Watch the shimmer (g) and the frame time.
+   - k) **Everyday objects.** Always the same chair, bucket, mug and sleeping bag, one model each, together in nearly every place. Several versions of each (broken, tipped over, other sizes), other objects, and not the same group everywhere. Some places get none: "few" is the rule in "Traces of people".
+   - l) **Lamp.** A better model for the hand lamp (`SM_Lamp`). It is in the hand for most of the game, so it needs the most detail of all objects.
    - Measure every step in stereo and compare pictures before and after.
 6. **Closer to the reference.** First round done in the night of 2026-12-24, a to f of the old list. Results, measurements and what the judges found: `WORLD_PROGRESS.md`. Next:
    - Walk it on flat and in the headset. Does it feel endless? Do the pointless doors and stairs ever look like the way on?
@@ -71,7 +107,7 @@ Only when the user asks for it. About three agents, not one per item: the editor
 
 ## The full game
 
-Things that decide whether 1 to 5 hours are possible. Keep them in mind while building the demo, but do not build them yet.
+Things that decide whether 2 to 5 hours are possible. The 2-hour version needs the first ones now.
 
 - **Several regions.** Each with its own mood, shapes, light and sound, connected by shortcuts and lifts, so the world folds back onto itself. Idea: a region is a stratum, and the way to the next one leads through the massive layer between them.
 - **Building levels faster.** One script per level does not scale to hours. The kit has to work for placing pieces by hand in the editor, with scripts for walls and repeated parts.

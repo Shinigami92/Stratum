@@ -38,6 +38,8 @@ After the first VR round nobody could tell what three of the four levers had don
 ## Rules for new places
 
 - A lever shows its result where the player stands, and what it powers further away gets a line of lamps that leads there.
+- Nothing floats. Everything hangs from, stands on or runs along something that can be seen, also lifts, platforms and lamps.
+- Nothing clips. Pipes and cables go around doors, and what moves touches nothing on its whole way.
 - Every closed room goes into the list in `Tools/Editor/check_leaks.py`.
 - A script per place, with its own origin, its own tag in `map_lib.Map(...)` and its own random generator. `build_world.py` runs them and writes the test route.
 - What is big and can't be seen from elsewhere gets a tag `Far_<Name>` and an `AStratumLoadArea` with a `Zone`. Today this only hides things, everything stays in memory. Real streaming (as in `L_Streaming`) is needed when the map gets much larger.

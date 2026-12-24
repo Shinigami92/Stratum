@@ -59,8 +59,19 @@ FStratumInteraction UStratumInteractorComponent::MakeInteraction()
 
 AActor* UStratumInteractorComponent::FindInteractable()
 {
+	AActor* Near = FindWithin(Reach);
+	if (Near || FarReach <= Reach)
+	{
+		return Near;
+	}
+	AActor* Far = FindWithin(FarReach);
+	return Far && CastChecked<IStratumInteractable>(Far)->CanTakeFromAfar() ? Far : nullptr;
+}
+
+AActor* UStratumInteractorComponent::FindWithin(float Distance)
+{
 	const FVector Start = GetComponentLocation();
-	const FVector End = Start + GetForwardVector() * Reach;
+	const FVector End = Start + GetForwardVector() * Distance;
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumInteract), false, GetOwner());
 
 	FHitResult Hit;

@@ -9,8 +9,26 @@
 class UAudioComponent;
 class UStaticMeshComponent;
 
+/** A part of the way with its own speed, such as an opening in the wall that a lift passes. */
+USTRUCT(BlueprintType)
+struct FStratumSlowPart
+{
+	GENERATED_BODY()
+
+	/** Along the way, from the start position. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover", meta = (Units = "cm"))
+	float From = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover", meta = (Units = "cm"))
+	float To = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover", meta = (ClampMin = "1", Units = "CentimetersPerSecond"))
+	float Speed = 100.f;
+};
+
 /**
  * Moves one mesh between two positions at constant speed. Doors and lifts are both movers.
+ * With Acceleration it starts and stops softly and can be slower on parts of the way.
  * With CyclePause it goes there and back by itself, like a counterweight the player can ride on.
  */
 UCLASS()
@@ -27,6 +45,14 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover", meta = (ClampMin = "1", Units = "CentimetersPerSecond"))
 	float Speed = 100.f;
+
+	/** Above 0 it speeds up and slows down by this much per second, in cm/s. For long lifts. Not in a cycle, that has CycleRamp. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover", meta = (ClampMin = "0"))
+	float Acceleration = 0.f;
+
+	/** Only with Acceleration. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover")
+	TArray<FStratumSlowPart> SlowParts;
 
 	/** Without power the mover ignores its controls. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover")
@@ -107,6 +133,9 @@ private:
 	/** Puts the mesh where it belongs at the current time of the cycle. */
 	void PlaceInCycle();
 
+	/** One step with Acceleration. Returns true when it arrived. */
+	bool TickSoft(double DeltaSeconds);
+
 	void PlayOnce(FName Sound) const;
 	void StartLoop();
 	void StopLoop();
@@ -115,6 +144,9 @@ private:
 	TObjectPtr<UAudioComponent> Loop;
 
 	float Progress = 0.f;
+	/** Only with Acceleration: where it is in cm and how fast, towards the end or, below 0, towards the start. */
+	double Along = 0.0;
+	double Velocity = 0.0;
 	bool bTargetEnd = false;
 
 	/** Seconds of the cycle with power. */

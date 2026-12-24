@@ -167,6 +167,8 @@ void AStratumMover::LoadState(const FStratumActorState& In)
 	}
 	bTargetEnd = In.bOn;
 	Progress = bTargetEnd ? 1.f : 0.f;
+	Along = bTargetEnd ? FMath::Max(EndOffset.Size(), 1.0) : 0.0;
+	Velocity = 0.0;
 	MovingMesh->SetRelativeLocation(EndOffset * Progress, false, nullptr, ETeleportType::TeleportPhysics);
 	SetActorTickEnabled(false);
 	StopLoop();
@@ -182,16 +184,63 @@ void AStratumMover::Tick(float DeltaSeconds)
 	}
 
 	const float Target = bTargetEnd ? 1.f : 0.f;
-	const float Distance = FMath::Max(EndOffset.Size(), 1.f);
-	Progress = FMath::FInterpConstantTo(Progress, Target, DeltaSeconds, Speed / Distance);
-	MovingMesh->SetRelativeLocation(EndOffset * Progress);
+	bool bArrived;
+	if (Acceleration > 0.f)
+	{
+		bArrived = TickSoft(DeltaSeconds);
+	}
+	else
+	{
+		const float Distance = FMath::Max(EndOffset.Size(), 1.f);
+		Progress = FMath::FInterpConstantTo(Progress, Target, DeltaSeconds, Speed / Distance);
+		MovingMesh->SetRelativeLocation(EndOffset * Progress);
+		bArrived = Progress == Target;
+	}
 
-	if (Progress == Target)
+	if (bArrived)
 	{
 		SetActorTickEnabled(false);
 		StopLoop();
 		PlayOnce(StopSound);
 	}
+}
+
+bool AStratumMover::TickSoft(double DeltaSeconds)
+{
+	/** Slow enough to stop at once, or it would creep up to the end forever. */
+	constexpr double Crawl = 8.0;
+
+	const double Length = FMath::Max(EndOffset.Size(), 1.0);
+	const double Way = bTargetEnd ? 1.0 : -1.0;
+	const double Left = bTargetEnd ? Length - Along : Along;
+
+	// As fast as it may be here, so that it can still brake for what comes.
+	const auto BrakeFor = [this](double Goal, double Distance) { return FMath::Sqrt(FMath::Square(Goal) + 2.0 * Acceleration * FMath::Max(Distance, 0.0)); };
+	double Allowed = FMath::Min(static_cast<double>(Speed), BrakeFor(Crawl, Left));
+	for (const FStratumSlowPart& Part : SlowParts)
+	{
+		const double Entry = bTargetEnd ? Part.From - Along : Along - Part.To;
+		const double Exit = bTargetEnd ? Part.To - Along : Along - Part.From;
+		if (Exit > 0.0)
+		{
+			Allowed = FMath::Min(Allowed, BrakeFor(Part.Speed, Entry));
+		}
+	}
+
+	Velocity = FMath::FInterpConstantTo(Velocity, Way * Allowed, DeltaSeconds, static_cast<double>(Acceleration));
+	if (Velocity * Way > Allowed)
+	{
+		Velocity = Way * Allowed;
+	}
+	Along = FMath::Clamp(Along + Velocity * DeltaSeconds, 0.0, Length);
+	const bool bArrived = Along == (bTargetEnd ? Length : 0.0);
+	if (bArrived)
+	{
+		Velocity = 0.0;
+	}
+	Progress = Along / Length;
+	MovingMesh->SetRelativeLocation(EndOffset * (Along / Length));
+	return bArrived;
 }
 
 void AStratumMover::PlayOnce(FName Sound) const

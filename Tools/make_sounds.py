@@ -585,6 +585,22 @@ def power_up(r):
     return scaled(x, lambda t: smooth((s - t) / 1.0)), 0.5
 
 
+def wake(r):
+    """Something the size of a world is switched on: a slow swell from very low, with heavy relays that answer each other from further and further away."""
+    s = 16.0
+    swell = scaled(glide(s, lambda t: 27 + 14 * smooth(t / 9.0), [(1, 0.6), (1.5, 0.5), (2, 0.9), (2.006, 0.35), (3, 0.4), (4, 0.22), (4.01, 0.1), (6, 0.08)]),
+                   lambda t: smooth(t / 6.0) * smooth((s - t) / 6.0))
+    air = scaled(filtered(filtered(noise(s, r), 'low', lambda t: 90 + 420 * smooth(t / 8.0), 0.8), 'high', 40), lambda t: smooth(t / 7.0) * smooth((s - t) / 6.0))
+    relay = [(39, 1.0, 1.3), (64, 0.85, 1.1), (104, 0.6, 0.8), (171, 0.36, 0.55), (283, 0.2, 0.36), (466, 0.1, 0.22)]
+    parts = []
+    for k, at in enumerate((0.02, 1.3, 2.4, 3.3, 4.1, 4.8, 5.4, 6.0, 6.5, 7.0, 7.5, 8.0, 8.6, 9.3, 10.1)):
+        level = 0.9 * 0.86 ** k
+        parts.append((filtered(strike(s, shifted(relay, r), r, 0.003 + 0.0008 * k, at), 'low', 1500 * 0.86 ** k + 160), level))
+        parts.append((thump(s, 74, 30, 0.6, at), 22.0 * level))
+    x = space(mix((swell, 11.0), (air, 7.0), *parts), 5.0, 2.4, 0.6, 0.42)
+    return scaled(x, lambda t: smooth((s - t) / 3.0)), 0.62
+
+
 RAIL = [(37, 0.6, 0.4), (59, 0.6, 0.35), (96, 0.45, 0.3), (153, 0.28, 0.24), (247, 0.14, 0.18), (409, 0.05, 0.12)]
 ROPES = [(54, 1.0), (54.25, 0.4), (81.5, 0.5), (81.75, 0.25), (109.75, 0.25), (164.25, 0.12), (220.5, 0.05)]
 ROPE_HUM = [(f / 54, amount) for f, amount in ROPES]
@@ -646,7 +662,7 @@ SOUNDS = {
     'Jump': jump, 'Land_Soft': land_soft, 'Land_Hard': land_hard, 'Door_Loop': door_loop, 'Door_Stop': door_stop,
     'Lift_Loop': lift_loop, 'Lift_Start': lift_start, 'Lift_Stop': lift_stop, 'Button': button, 'Button_Denied': button_denied,
     'Lever': lever, 'Light_Thud': light_thud, 'Sphere_Wake': sphere_wake, 'Sphere_Loop': sphere_loop, 'Drip': drip,
-    'Maglev_Loop': maglev_loop, 'Maglev_Start': maglev_start, 'Maglev_Stop': maglev_stop, 'Power_Up': power_up,
+    'Maglev_Loop': maglev_loop, 'Maglev_Start': maglev_start, 'Maglev_Stop': maglev_stop, 'Power_Up': power_up, 'Wake': wake,
     'Weight_Loop': weight_loop, 'Weight_Start': weight_start, 'Weight_Stop': weight_stop, 'Cavern_Loop': cavern_loop,
 }
 for family, make, count in (('Step_Concrete', step_concrete, 4), ('Step_Metal', step_metal, 4), ('Step_Bridge', step_bridge, 4), ('Ladder', ladder, 4), ('Cloth', cloth, 2)):

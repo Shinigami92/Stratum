@@ -117,7 +117,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Maglev")
 	bool bPowered = true;
 
-	/** Lamps in the cabins that stay dark without power. */
+	/** Lamps in the cabins and at the first station that stay dark without power. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Maglev")
 	TArray<TObjectPtr<AActor>> OnlyWithPower;
 

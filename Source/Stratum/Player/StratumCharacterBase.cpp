@@ -144,15 +144,7 @@ void AStratumCharacterBase::OpenMenu()
 
 bool AStratumCharacterBase::HasLamp() const
 {
-	if (!LampPickup.IsValid())
-	{
-		for (TActorIterator<AStratumLampPickup> It(GetWorld()); It; ++It)
-		{
-			LampPickup = *It;
-			break;
-		}
-	}
-	return !LampPickup.IsValid() || LampPickup->IsTaken();
+	return AStratumLampPickup::HasPlayerLamp(GetWorld());
 }
 
 bool AStratumCharacterBase::IsLampOn() const

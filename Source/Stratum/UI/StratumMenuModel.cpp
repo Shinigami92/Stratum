@@ -13,6 +13,14 @@ namespace StratumMenuSettings
 		return [Field] { return static_cast<double>(UStratumUserSettings::Get()->*Field); };
 	}
 
+	/** Shows that 0 is the middle. */
+	static FText Signed(double Value)
+	{
+		FNumberFormattingOptions Options;
+		Options.AlwaysSign = Value != 0.0;
+		return FText::AsNumber(FMath::RoundToInt32(Value), &Options);
+	}
+
 	template <typename T>
 	TFunction<void(double)> Write(T UStratumUserSettings::* Field)
 	{
@@ -105,7 +113,7 @@ void FStratumMenuModel::AddEnding()
 	AddFact(LOCTEXT("PlayTime", "Time"), FText::FromString(FString::Printf(TEXT("%d:%02d"), Seconds / 60, Seconds % 60)));
 	AddFact(LOCTEXT("Falls", "Falls"), FText::AsNumber(Facts.Falls));
 	AddHeading(FText::GetEmpty());
-	AddAction(LOCTEXT("KeepExploring", "Keep exploring"), Actions.Continue);
+	AddAction(LOCTEXT("KeepExploring", "Keep exploring"), Actions.Continue).Confirm = LOCTEXT("KeepExploringConfirm", "Back to the game? Press again");
 	AddAction(LOCTEXT("StartOver", "Start over"), Actions.StartOver).Confirm = LOCTEXT("StartOverConfirm", "Lose all progress? Press again");
 	AddAction(LOCTEXT("Quit", "Quit"), Actions.Quit).Confirm = LOCTEXT("QuitConfirm", "Leave the game? Press again");
 }
@@ -127,6 +135,7 @@ void FStratumMenuModel::AddControls()
 		AddFact(LOCTEXT("LampHands", "Lamp, once found"), LOCTEXT("ButtonB", "B"));
 		AddHeading(LOCTEXT("BothHands", "Both"));
 		AddFact(LOCTEXT("UseHands", "Use, take, pull"), LOCTEXT("Trigger", "Trigger or grip"));
+		AddFact(LOCTEXT("PassLamp", "Lamp to the other hand"), LOCTEXT("PassLampHow", "Take it over"));
 		AddFact(LOCTEXT("ClimbHands", "Climb"), LOCTEXT("Rungs", "Grab the rungs"));
 		return;
 	}
@@ -171,6 +180,14 @@ void FStratumMenuModel::AddSettings()
 			default:							return LOCTEXT("Off", "Off");
 			}
 		}).bWraps = true;
+	AddOption(LOCTEXT("Height", "Height, for sitting"), Read(&UStratumUserSettings::HeightOffset), Write(&UStratumUserSettings::HeightOffset),
+		{ -60.0, -50.0, -40.0, -30.0, -20.0, -10.0, 0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0 },
+		[](double Value) { return FText::Format(LOCTEXT("Centimeters", "{0} cm"), Signed(Value)); });
+	AddOption(LOCTEXT("LampHand", "Lamp in"), Read(&UStratumUserSettings::bLampInLeftHand), Write(&UStratumUserSettings::bLampInLeftHand), { 0.0, 1.0 },
+		[](double Value) { return Value > 0.0 ? LOCTEXT("LampLeft", "Left hand") : LOCTEXT("LampRight", "Right hand"); }).bWraps = true;
+	AddOption(LOCTEXT("LampAngle", "Lamp angle"), Read(&UStratumUserSettings::LampAngle), Write(&UStratumUserSettings::LampAngle),
+		{ -40.0, -30.0, -20.0, -10.0, 0.0, 10.0, 20.0, 30.0, 40.0 },
+		[](double Value) { return FText::Format(LOCTEXT("Degrees", "{0}\u00B0"), Signed(Value)); });
 	AddOption(LOCTEXT("Body", "Visible body"), Read(&UStratumUserSettings::bBodyInVR), Write(&UStratumUserSettings::bBodyInVR), { 0.0, 1.0 }, OnOff).bWraps = true;
 
 	AddHeading(LOCTEXT("Flat", "Flat screen"));
@@ -194,6 +211,18 @@ void FStratumMenuModel::AddSettings()
 	AddHeading(LOCTEXT("Game", "Game"));
 	AddAction(LOCTEXT("StartOver", "Start over"), Actions.StartOver).Confirm = LOCTEXT("StartOverConfirm", "Lose all progress? Press again");
 	AddAction(LOCTEXT("Quit", "Quit"), Actions.Quit).Confirm = LOCTEXT("QuitConfirm", "Leave the game? Press again");
+}
+
+void FStratumMenuModel::Leave()
+{
+	if (!IsCareful())
+	{
+		Actions.Continue();
+		return;
+	}
+	// The first action of the card
+	Select(Entries.IndexOfByPredicate([](const FStratumMenuEntry& Entry) { return Entry.IsAction(); }));
+	Accept();
 }
 
 void FStratumMenuModel::Select(int32 Index)
@@ -226,7 +255,7 @@ void FStratumMenuModel::Change(int32 Direction)
 	{
 		Step(Direction, Entries[Selected].bWraps);
 	}
-	else if (Direction > 0)
+	else if (Direction > 0 && !IsCareful())
 	{
 		Accept();
 	}

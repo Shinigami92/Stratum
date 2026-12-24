@@ -75,7 +75,7 @@ Both pawns take off at 4.5 m/s and jump equally far, although VR walks at 3 m/s 
 | Second bridge | 3–4 | 16/-12/-25 to 74/-65/-45 | To the lift. It has no power, the lamps are dead | 81 m, twice |
 | Gallery | 4–4.5 | z -25 to -14 | Stairs, ladder of 6 m, S2 | 30 m |
 | Jumping part | 4.5–5.5 | 16/13/-14 to 90/55/-14 | Broken bridge: gaps of 1.5, 2.0, 2.2 and 2.4 m, one narrow beam | 85 m |
-| Power station | 5.5–6 | 100/55/-14 | Lever: power for the lift, lights wake row by row along the walls, the exit opens. A lamp burns on the chair by the exit, from here on the player carries it | 15 m |
+| Power station | 5.5–6 | 100/55/-14 | Lever: power for the lift, lights wake row by row along the walls, the exit opens. A lamp burns on a bench by the exit, 1 m high, from here on the player carries it | 15 m |
 | Point of no return | 6 | y 46 to 34, z -14 to -20 | Three drops of 2 m, S3 below | 20 m |
 | North ledge | 6–7 | y 34 to -43, z -20 to -45 | Stairs along the wall, a gap 1.1 m wide between two volumes, a control raises a bridge | 80 m |
 | Lift | 7–8 | 96/-75, z -45 to +105 | 25 s open: the start door becomes a speck. 25 s closed and dark. Light through slits, then the wall ends | 150 m up |

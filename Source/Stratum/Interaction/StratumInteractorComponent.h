@@ -24,6 +24,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Interaction", meta = (Units = "cm"))
 	float Radius = 5.f;
 
+	/** Things to take can be reached from this far, see IStratumInteractable::CanTakeFromAfar. No effect below Reach. */
+	UPROPERTY(EditAnywhere, Category = "Interaction", meta = (Units = "cm"))
+	float FarReach = 0.f;
+
 	/** Returns true if something was operated. */
 	bool BeginInteract();
 	void EndInteract();
@@ -39,6 +43,8 @@ protected:
 private:
 	FStratumInteraction MakeInteraction();
 	AActor* FindInteractable();
+	/** The first thing within Distance, if the player can operate it. */
+	AActor* FindWithin(float Distance);
 	void SetFocused(AActor* NewFocus);
 
 	TWeakObjectPtr<AActor> Focused;

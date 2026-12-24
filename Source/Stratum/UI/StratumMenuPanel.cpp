@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Interaction/StratumInteractorComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "MotionControllerComponent.h"
 #include "UI/SStratumMenu.h"
@@ -25,8 +26,19 @@ namespace StratumMenuPanel
 	constexpr float MinDistance = 50.f;
 	constexpr float LeaveDistance = 350.f;
 	constexpr float BeamThickness = 0.3f;
+	/** A panel that follows waits until the view is this far off, in degrees, and comes back to within the second angle. */
+	constexpr double FollowFrom = 32.0;
+	constexpr double FollowTo = 4.0;
+	/** Higher is faster. */
+	constexpr double FollowSpeed = 4.0;
 	/** The maps use a fixed exposure of 2 stops. The menu is drawn before that, so it has to be darker by as much. */
 	constexpr float Brightness = 0.25f;
+
+	/** Not at the feet or straight above, where nobody can look for long. */
+	static FRotator LimitPitch(const FRotator& View)
+	{
+		return FRotator(FMath::Clamp(FRotator::NormalizeAxis(View.Pitch), -30.0, 30.0), View.Yaw, 0.0);
+	}
 
 	/** Optional: a material that ignores depth, so nothing can cut through the panel. */
 	const TCHAR* const OnTopMaterial = TEXT("/Game/Stratum/UI/M_Menu.M_Menu");
@@ -73,11 +85,13 @@ AStratumMenuPanel::AStratumMenuPanel()
 	RightBeam = MakeBeam(TEXT("RightBeam"));
 }
 
-void AStratumMenuPanel::Show(const APlayerController& PC, const APawn& Body, const TSharedRef<SStratumMenu>& InMenu)
+void AStratumMenuPanel::Show(const APlayerController& PC, const APawn& Body, const TSharedRef<SStratumMenu>& InMenu, bool bInFollow)
 {
 	using namespace StratumMenuPanel;
 
 	Menu = InMenu;
+	Player = &Body;
+	bFollow = bInFollow;
 	if (UMaterialInterface* Material = LoadMaterial(OnTopMaterial))
 	{
 		Panel->SetMaterial(0, Material);
@@ -97,26 +111,56 @@ void AStratumMenuPanel::Show(const APlayerController& PC, const APawn& Body, con
 	TInlineComponentArray<UMotionControllerComponent*> Controllers(&Body);
 	for (UMotionControllerComponent* Controller : Controllers)
 	{
-		(Controller->MotionSource == FName(TEXT("Left")) ? Left : Right).Controller = Controller;
+		// Others only tell where a controller points
+		const bool bLeft = Controller->MotionSource == FName(TEXT("Left"));
+		if (!bLeft && Controller->MotionSource != FName(TEXT("Right")))
+		{
+			continue;
+		}
+		FHand& Hand = bLeft ? Left : Right;
+		Hand.Controller = Controller;
+		Hand.Pointer = Controller;
+		for (const TObjectPtr<USceneComponent>& Child : Controller->GetAttachChildren())
+		{
+			if (Cast<UStratumInteractorComponent>(Child))
+			{
+				Hand.Pointer = Child;
+			}
+		}
 	}
 
 	// Level and at eye height, wherever the head looks up or down.
 	FVector Eyes;
 	FRotator View;
 	PC.GetPlayerViewPoint(Eyes, View);
-	const FRotator Heading(0.0, View.Yaw, 0.0);
+	PlaceAt(Eyes, bFollow ? LimitPitch(View) : FRotator(0.0, View.Yaw, 0.0));
+
+	// On a lift the panel rides along.
+	USceneComponent* Floor = Cast<USceneComponent>(Body.GetMovementBaseObject());
+	if (Floor && Floor->Mobility == EComponentMobility::Movable)
+	{
+		AttachToComponent(Floor, FAttachmentTransformRules::KeepWorldTransform);
+	}
+}
+
+void AStratumMenuPanel::PlaceAt(const FVector& Eyes, const FRotator& Heading)
+{
+	using namespace StratumMenuPanel;
+
+	PanelHeading = Heading;
+	const FVector Up = FRotationMatrix(Heading).GetUnitAxis(EAxis::Z);
 	const FVector Forward = Heading.Vector();
 	const FVector Side = FRotationMatrix(Heading).GetUnitAxis(EAxis::Y);
 
 	// Nine lines from the eyes through the panel. If one hits a wall, the panel moves closer and shrinks with the distance.
 	const FVector2D Half(WorldWidth * 0.5, WorldWidth * 0.5 * SStratumMenu::Height / SStratumMenu::Width);
-	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumMenu), false, &Body);
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumMenu), false, Player.Get());
 	double Free = 1.0;
 	for (int32 X = -1; X <= 1; ++X)
 	{
 		for (int32 Y = -1; Y <= 1; ++Y)
 		{
-			const FVector End = Eyes + Forward * FullDistance + Side * (Half.X * X) + FVector::UpVector * (Half.Y * Y);
+			const FVector End = Eyes + Forward * FullDistance + Side * (Half.X * X) + Up * (Half.Y * Y);
 			FHitResult Hit;
 			if (GetWorld()->LineTraceSingleByChannel(Hit, Eyes, End, ECC_Visibility, Params))
 			{
@@ -127,12 +171,17 @@ void AStratumMenuPanel::Show(const APlayerController& PC, const APawn& Body, con
 	const double Distance = FMath::Max(Free * FullDistance, static_cast<double>(MinDistance));
 	const double Scale = WorldWidth / Panel->GetDrawSize().X * Distance / FullDistance;
 	SetActorTransform(FTransform((-Forward).Rotation(), Eyes + Forward * Distance, FVector(Scale)));
+}
 
-	// On a lift the panel rides along.
-	USceneComponent* Floor = Cast<USceneComponent>(Body.GetMovementBaseObject());
-	if (Floor && Floor->Mobility == EComponentMobility::Movable)
+void AStratumMenuPanel::Follow(const FVector& Eyes, const FRotator& View)
+{
+	using namespace StratumMenuPanel;
+	const FRotator Goal = LimitPitch(View);
+	const FRotator Off = (Goal - PanelHeading).GetNormalized();
+	bComing = FMath::Max(FMath::Abs(Off.Yaw), FMath::Abs(Off.Pitch) * 1.4) > (bComing ? FollowTo : FollowFrom);
+	if (bComing)
 	{
-		AttachToComponent(Floor, FAttachmentTransformRules::KeepWorldTransform);
+		PlaceAt(Eyes, PanelHeading + Off * FMath::Min(1.0, FollowSpeed * GetWorld()->GetDeltaSeconds()));
 	}
 }
 
@@ -169,13 +218,14 @@ void AStratumMenuPanel::UpdateHand(FHand& Hand, UStaticMeshComponent& Beam)
 	const UMotionControllerComponent* Controller = Hand.Controller.Get();
 	FVector2D Aim;
 	double Distance = 0.0;
-	if (Controller && Controller->IsTracked() && FindAim(Controller->GetComponentLocation(), Controller->GetForwardVector(), Aim, Distance))
+	const USceneComponent* Pointer = Hand.Pointer.Get();
+	if (Controller && Pointer && Controller->IsTracked() && FindAim(Pointer->GetComponentLocation(), Pointer->GetForwardVector(), Aim, Distance))
 	{
 		Hand.Aim = Aim;
 		// The engine's cylinder is 100 cm long and wide and stands on its Z axis.
-		const FVector Direction = Controller->GetForwardVector();
+		const FVector Direction = Pointer->GetForwardVector();
 		const double Thickness = StratumMenuPanel::BeamThickness / 100.0;
-		Beam.SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(Direction).ToQuat(), Controller->GetComponentLocation() + Direction * Distance * 0.5,
+		Beam.SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(Direction).ToQuat(), Pointer->GetComponentLocation() + Direction * Distance * 0.5,
 			FVector(Thickness, Thickness, Distance / 100.0)));
 	}
 	Beam.SetVisibility(Hand.Aim.IsSet());
@@ -183,6 +233,13 @@ void AStratumMenuPanel::UpdateHand(FHand& Hand, UStaticMeshComponent& Beam)
 
 bool AStratumMenuPanel::UpdatePointing(const APlayerController& PC)
 {
+	FVector Eyes;
+	FRotator View;
+	PC.GetPlayerViewPoint(Eyes, View);
+	if (bFollow)
+	{
+		Follow(Eyes, View);
+	}
 	UpdateHand(Left, *LeftBeam);
 	UpdateHand(Right, *RightBeam);
 
@@ -203,9 +260,6 @@ bool AStratumMenuPanel::UpdatePointing(const APlayerController& PC)
 		}
 	}
 
-	FVector Eyes;
-	FRotator View;
-	PC.GetPlayerViewPoint(Eyes, View);
 	return FVector::Dist(Eyes, GetActorLocation()) < StratumMenuPanel::LeaveDistance;
 }
 

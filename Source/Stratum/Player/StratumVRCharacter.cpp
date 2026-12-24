@@ -11,6 +11,7 @@
 #include "Engine/HitResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -27,6 +28,7 @@
 #include "Player/StratumInputSet.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
+#include "World/StratumLampPickup.h"
 #include "World/StratumLadder.h"
 #include "World/StratumSound.h"
 
@@ -48,6 +50,16 @@ namespace
 	/** A hand never moves this far in one frame. If it seems to, tracking jumped, and the body must not follow. */
 	constexpr double TrackingJump = 100.0;
 	constexpr float BlinkTime = 0.25f;
+
+	/** How much lower a controller points than it is held, if the headset can't tell. */
+	constexpr double UsualAim = -25.0;
+	/** The hands have to be this close to pass the lamp on. */
+	constexpr double PassDistance = 25.0;
+	/** The hand is at the handle, which is this far above the middle of the lamp. */
+	constexpr float LampBelowHand = 10.5f;
+	constexpr float LampGlassFront = 13.f;
+	/** Materials read the light (0 to 1) from custom primitive data at this index. */
+	constexpr int32 LampLightIndex = 0;
 }
 
 AStratumVRCharacter::AStratumVRCharacter()
@@ -70,30 +82,51 @@ AStratumVRCharacter::AStratumVRCharacter()
 	Camera->SetRelativeLocation(FVector(0.f, 0.f, StandingEyeHeight));
 	Camera->bLockToHmd = true;
 
-	auto MakeHand = [this, &CubeMesh = Cube.Object](const TCHAR* Side, const FName Source,
-		TObjectPtr<UMotionControllerComponent>& Hand, TObjectPtr<UStaticMeshComponent>& HandMesh, TObjectPtr<UStratumInteractorComponent>& Interactor)
+	auto MakeHand = [this, &CubeMesh = Cube.Object](const TCHAR* Side, TObjectPtr<UMotionControllerComponent>& Hand, TObjectPtr<UMotionControllerComponent>& Aim,
+		TObjectPtr<UStaticMeshComponent>& HandMesh, TObjectPtr<UStratumInteractorComponent>& Interactor)
 	{
 		Hand = CreateDefaultSubobject<UMotionControllerComponent>(*FString::Printf(TEXT("%sHand"), Side));
 		Hand->SetupAttachment(TrackingOrigin);
-		Hand->SetTrackingMotionSource(Source);
+		Hand->SetTrackingMotionSource(Side);
 
-		HandMesh = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("%sHandMesh"), Side));
-		HandMesh->SetupAttachment(Hand);
-		HandMesh->SetStaticMesh(CubeMesh);
-		HandMesh->SetRelativeScale3D(FVector(0.14f, 0.05f, 0.08f));
-		HandMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		HandMesh->SetCastShadow(false);
+		Aim = CreateDefaultSubobject<UMotionControllerComponent>(*FString::Printf(TEXT("%sAim"), Side));
+		Aim->SetupAttachment(TrackingOrigin);
+		Aim->SetTrackingMotionSource(*FString::Printf(TEXT("%sAim"), Side));
+		Aim->bDisableLowLatencyUpdate = true;
 
+		// At the hand, but turned to where the controller points
 		Interactor = CreateDefaultSubobject<UStratumInteractorComponent>(*FString::Printf(TEXT("%sInteractor"), Side));
 		Interactor->SetupAttachment(Hand);
 		Interactor->Reach = 25.f;
 		Interactor->Radius = 8.f;
-	};
-	MakeHand(TEXT("Left"), TEXT("Left"), LeftHand, LeftHandMesh, LeftInteractor);
-	MakeHand(TEXT("Right"), TEXT("Right"), RightHand, RightHandMesh, RightInteractor);
+		Interactor->FarReach = 160.f;
 
-	Lamp->SetupAttachment(LeftHand);
-	Lamp->SetRelativeLocation(FVector(10.f, 0.f, 0.f));
+		HandMesh = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("%sHandMesh"), Side));
+		HandMesh->SetupAttachment(Interactor);
+		HandMesh->SetStaticMesh(CubeMesh);
+		HandMesh->SetRelativeScale3D(FVector(0.14f, 0.05f, 0.08f));
+		HandMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		HandMesh->SetCastShadow(false);
+	};
+	MakeHand(TEXT("Left"), LeftHand, LeftAim, LeftHandMesh, LeftInteractor);
+	MakeHand(TEXT("Right"), RightHand, RightAim, RightHandMesh, RightInteractor);
+
+	LampHolder = CreateDefaultSubobject<USceneComponent>(TEXT("LampHolder"));
+	LampHolder->SetupAttachment(RightInteractor);
+	const auto MakeLampPart = [this](const TCHAR* Name)
+	{
+		UStaticMeshComponent* Part = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Part->SetupAttachment(LampHolder);
+		Part->SetRelativeLocation(FVector(0.f, 0.f, -LampBelowHand));
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Part->SetCastShadow(false);
+		Part->SetVisibility(false);
+		return Part;
+	};
+	LampModel = MakeLampPart(TEXT("LampModel"));
+	LampGlass = MakeLampPart(TEXT("LampGlass"));
+	Lamp->SetupAttachment(LampHolder);
+	Lamp->SetRelativeLocation(FVector(LampGlassFront, 0.f, -LampBelowHand));
 
 	TeleportArc = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("TeleportArc"));
 	TeleportArc->SetupAttachment(GetCapsuleComponent());
@@ -163,6 +196,9 @@ void AStratumVRCharacter::BindInput(UEnhancedInputComponent& Input, const UStrat
 void AStratumVRCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	UpdateHeight();
+	UpdatePointers();
+	UpdateLamp();
 	UpdateClimb();
 	FollowHead();
 	UpdateHeadFade(DeltaSeconds);
@@ -184,6 +220,104 @@ void AStratumVRCharacter::Tick(float DeltaSeconds)
 	}
 	UpdateVignette(DeltaSeconds);
 	UpdateTrackedBody(DeltaSeconds);
+}
+
+USceneComponent* AStratumVRCharacter::GetPointer(bool bLeft) const
+{
+	return GetInteractor(bLeft);
+}
+
+void AStratumVRCharacter::UpdateHeight()
+{
+	FVector Origin = TrackingOrigin->GetRelativeLocation();
+	const double Height = UStratumUserSettings::Get()->HeightOffset - GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
+	if (!FMath::IsNearlyEqual(Origin.Z, Height, 0.01))
+	{
+		Origin.Z = Height;
+		TrackingOrigin->SetRelativeLocation(Origin);
+	}
+}
+
+void AStratumVRCharacter::UpdatePointers()
+{
+	for (const bool bLeft : { true, false })
+	{
+		const UMotionControllerComponent* Hand = GetHand(bLeft);
+		const UMotionControllerComponent* Aim = bLeft ? LeftAim : RightAim;
+		FQuat Turn = FQuat::Identity;
+		if (Hand->IsTracked())
+		{
+			// Always the same for one controller, so it doesn't matter that both were asked at the beginning of the frame.
+			Turn = Aim->IsTracked() ? Hand->GetRelativeRotation().Quaternion().Inverse() * Aim->GetRelativeRotation().Quaternion() : FRotator(UsualAim, 0.0, 0.0).Quaternion();
+		}
+		GetPointer(bLeft)->SetRelativeRotation(Turn);
+	}
+}
+
+void AStratumVRCharacter::UpdateLamp()
+{
+	const UStratumUserSettings* Settings = UStratumUserSettings::Get();
+	USceneComponent* Hand = GetPointer(Settings->bLampInLeftHand);
+	if (LampHolder->GetAttachParent() != Hand)
+	{
+		LampHolder->AttachToComponent(Hand, FAttachmentTransformRules::KeepRelativeTransform);
+	}
+	const FRotator Tilt(Settings->LampAngle, 0.0, 0.0);
+	if (!LampHolder->GetRelativeRotation().Equals(Tilt, 0.01))
+	{
+		LampHolder->SetRelativeRotation(Tilt);
+	}
+
+	const bool bShow = HasLamp();
+	if (bShow && !LampModel->GetStaticMesh())
+	{
+		for (TActorIterator<AStratumLampPickup> It(GetWorld()); It; ++It)
+		{
+			LampModel->SetStaticMesh(It->GetMesh()->GetStaticMesh());
+			LampGlass->SetStaticMesh(It->GetGlass()->GetStaticMesh());
+			break;
+		}
+	}
+	if (LampModel->GetVisibleFlag() != bShow)
+	{
+		LampModel->SetVisibility(bShow);
+		LampGlass->SetVisibility(bShow);
+	}
+	LampGlass->SetCustomPrimitiveDataFloat(LampLightIndex, IsLampOn() ? 1.f : 0.02f);
+}
+
+void AStratumVRCharacter::SetLampHand(bool bLeft)
+{
+	UStratumUserSettings* Settings = UStratumUserSettings::Get();
+	if (Settings->bLampInLeftHand == bLeft)
+	{
+		return;
+	}
+	Settings->bLampInLeftHand = bLeft;
+	// A test must not change what the player chose.
+	if (!FParse::Param(FCommandLine::Get(), TEXT("StratumNoSave")))
+	{
+		Settings->SaveSettings();
+	}
+}
+
+void AStratumVRCharacter::TakeLamp(const USceneComponent* Source)
+{
+	SetLampHand(Source == LeftInteractor);
+	Super::TakeLamp(Source);
+}
+
+bool AStratumVRCharacter::PassLamp(bool bToLeft)
+{
+	if (!HasLamp() || UStratumUserSettings::Get()->bLampInLeftHand == bToLeft
+		|| FMath::Min(FVector::Dist(GetHand(true)->GetComponentLocation(), GetHand(false)->GetComponentLocation()),
+			FVector::Dist(GetHand(bToLeft)->GetComponentLocation(), LampModel->GetComponentLocation())) > PassDistance)
+	{
+		return false;
+	}
+	SetLampHand(bToLeft);
+	Stratum::PlaySound(this, TEXT("Cloth"), GetHand(bToLeft)->GetComponentLocation(), 0.5f, 1.f, 1500.f, 2);
+	return true;
 }
 
 void AStratumVRCharacter::UpdateTrackedBody(float DeltaSeconds)
@@ -339,7 +473,8 @@ void AStratumVRCharacter::StopMove()
 
 void AStratumVRCharacter::UpdateTeleportAim()
 {
-	FPredictProjectilePathParams Params(4.f, LeftHand->GetComponentLocation(), LeftHand->GetForwardVector() * TeleportThrowSpeed, 3.f, ECC_Pawn, this);
+	const USceneComponent* Pointer = GetPointer(true);
+	FPredictProjectilePathParams Params(4.f, Pointer->GetComponentLocation(), Pointer->GetForwardVector() * TeleportThrowSpeed, 3.f, ECC_Pawn, this);
 	Params.SimFrequency = 15.f;
 	FPredictProjectilePathResult Path;
 	const bool bHit = UGameplayStatics::PredictProjectilePath(this, Params, Path);
@@ -550,7 +685,7 @@ void AStratumVRCharacter::UpdateVignette(float DeltaSeconds)
 
 void AStratumVRCharacter::BeginInteract(bool bLeft)
 {
-	if (GetInteractor(bLeft)->BeginInteract())
+	if (GetInteractor(bLeft)->BeginInteract() || (!IsClimbing() && PassLamp(bLeft)))
 	{
 		Pulse(bLeft ? EControllerHand::Left : EControllerHand::Right, 0.6f);
 	}

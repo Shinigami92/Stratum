@@ -542,7 +542,16 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			}
 			return;
 		}
-		const float Limit = Mover->EndOffset.Size() / Mover->Speed + 5.f;
+		float Limit = Mover->EndOffset.Size() / Mover->Speed + 5.f;
+		if (Mover->Acceleration > 0.f)
+		{
+			// Speeding up and slowing down, also around every slow part
+			Limit += (1 + Mover->SlowParts.Num()) * Mover->Speed / Mover->Acceleration;
+			for (const FStratumSlowPart& Part : Mover->SlowParts)
+			{
+				Limit += (Part.To - Part.From) * (1.f / Part.Speed - 1.f / Mover->Speed);
+			}
+		}
 		const bool bArrived = Mover->GetProgress() >= Arg(2) && (Arg(2) > 0.0 || Mover->GetProgress() <= 0.f);
 		if (Elapsed > Limit)
 		{
@@ -860,7 +869,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	else if (Command == TEXT("card"))
 	{
 		// Phase 0 waits for the card, 1 presses everything too early, 2 holds some of it until the card listens, 3 lets go,
-		// 4 takes the picture, 5 closes the card
+		// 4 takes the picture, 5 presses everything once by chance, 6 and 7 press the menu button twice and so close the card
 		const UStratumMenu* Menu = GetWorld()->GetSubsystem<UStratumMenu>();
 		const double Shown = Time - PhaseStart;
 		if (Phase == 0 && Menu->IsOpen())
@@ -893,12 +902,12 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		}
 		else if (Phase == 2)
 		{
-			// Each of these would run the first action, which closes the card.
+			// On other pages each of these would run the first action.
 			Press(Set->InteractRight);
 			Press(Set->Move, FVector(1.0, 0.0, 0.0));
-			Phase = Shown > 2.5 ? 3 : 2;
+			Phase = Shown > 3.5 ? 3 : 2;
 		}
-		else if (Phase == 3 && Shown > 2.8)
+		else if (Phase == 3 && Shown > 3.8)
 		{
 			Phase = 4;
 			if (!Menu->IsListening())
@@ -910,13 +919,37 @@ void UStratumRouteTest::Tick(float DeltaTime)
 				FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label / Args[1] + TEXT(".png"), true, false);
 			}
 		}
-		else if (Phase == 4 && Shown > 3.1)
+		else if (Phase == 4 && Shown > 4.1)
 		{
+			// All at once, as if somebody grabbed the controllers. Only the menu button counts, and only as the first half of a choice.
 			Phase = 5;
 			PhaseStart = Time;
 			Press(Set->Menu);
+			Press(Set->InteractLeft);
+			Press(Set->InteractRight);
+			Press(Set->Turn, FVector(1.0, 0.0, 0.0));
 		}
-		else if (Phase == 5 && Shown > 1.5)
+		else if (Phase == 5 && Shown > 1.0)
+		{
+			if (!Menu->IsOpen())
+			{
+				Fail(TEXT("one press closed the card"));
+			}
+			Phase = 6;
+			PhaseStart = Time;
+			Press(Set->Menu);
+		}
+		else if (Phase == 6 && Shown > 0.7)
+		{
+			// The stick from before may have taken back the first half of the choice, so it can need another press. Never more than two in a row.
+			Phase = 7;
+			PhaseStart = Time;
+			if (Menu->IsOpen())
+			{
+				Press(Set->Menu);
+			}
+		}
+		else if (Phase == 7 && Shown > 1.5)
 		{
 			if (Menu->IsOpen())
 			{

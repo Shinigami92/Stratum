@@ -21,7 +21,7 @@ namespace
 	public:
 		virtual const TCHAR* GetName() const override { return TEXT("Screen"); }
 
-		virtual void Open(APlayerController& PC, const AStratumCharacterBase& Body, const TSharedRef<SStratumMenu>& Menu) override
+		virtual void Open(APlayerController& PC, const AStratumCharacterBase& Body, const TSharedRef<SStratumMenu>& Menu, bool bFollow) override
 		{
 			UGameViewportClient* Viewport = PC.GetWorld()->GetGameViewport();
 			if (!Viewport)
@@ -82,7 +82,7 @@ namespace
 		/** On a ladder the hands carry the body, so they can't point at anything. */
 		virtual bool CanOpen(const AStratumCharacterBase& Body) const override { return !Body.IsClimbing(); }
 
-		virtual void Open(APlayerController& PC, const AStratumCharacterBase& Body, const TSharedRef<SStratumMenu>& Menu) override
+		virtual void Open(APlayerController& PC, const AStratumCharacterBase& Body, const TSharedRef<SStratumMenu>& Menu, bool bFollow) override
 		{
 			FActorSpawnParameters Params;
 			Params.ObjectFlags |= RF_Transient;
@@ -90,7 +90,7 @@ namespace
 			Panel = PC.GetWorld()->SpawnActor<AStratumMenuPanel>(Params);
 			if (Panel.IsValid())
 			{
-				Panel->Show(PC, Body, Menu);
+				Panel->Show(PC, Body, Menu, bFollow);
 			}
 		}
 

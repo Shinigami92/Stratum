@@ -7,7 +7,6 @@
 
 class AStratumFallZone;
 class AStratumLadder;
-class AStratumLampPickup;
 class UAudioComponent;
 class UEnhancedInputComponent;
 class USpotLightComponent;
@@ -62,6 +61,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Lamp")
 	void SetLampOn(bool bOn);
+
+	/** The player just took a lamp, with the given hand or, on flat, the camera. */
+	virtual void TakeLamp(const USceneComponent* Source) { SetLampOn(true); }
 
 	UFUNCTION(BlueprintPure, Category = "Movement")
 	bool IsSprinting() const { return bSprinting; }
@@ -181,9 +183,6 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> FallWind;
-
-	/** The lamp of this map that can be found, if there is one. */
-	mutable TWeakObjectPtr<AStratumLampPickup> LampPickup;
 
 	float WalkSpeed = 400.f;
 	bool bSprinting = false;

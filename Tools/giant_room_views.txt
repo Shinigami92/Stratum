@@ -1,24 +1,37 @@
 # Walks through L_GiantRoom and takes pictures: MAP=L_GiantRoom PARTS=0 PAWNS=Flat Tools/run_route.sh Giant Tools/giant_room_views.txt
-# The way from the start to the balcony. Then the railing, the window and the desks have to hold, also when jumping.
-place -1780 -2100 0
+# The way from the corridor down to the balcony. Then the railing, the window and the desks have to hold, also when jumping.
+place -2380 -2100 240
 shot 01_Start 0 0
-walk -770 -2100 0
+walk -1890 -2100 240
 shot 02_Corner 90 0
-walk -770 -760 0
-walk -770 -560 0
-shot 03_TurnToWindow 40 3
-walk -560 -60 0
-shot 04_Room 0 4
+walk -1890 -1000 240
+shot 03_Enter 30 0
+walk -1890 -300 240
+shot 03b_Hall 10 -4
+walk -1890 0 240
+shot 04_Room 0 -2
+walk -1370 0 160
+walk -1070 0 80
+walk -700 0 0
+shot 04b_HallUp 170 14
 walk -230 0 0
 shot 05_Window 0 5
 walk 170 0 0
 shot 06_Balcony 0 6
 walk 150 -330 0
 use Lever_Towers
-sleep 12
+sleep 6
+shot 06b_Hall 178 6
 shot 06b_Towers -45 8
-shot 06c_Towers 0 8
-shot 06d_Towers 52 8
+sleep 6
+shot 06c_Wake 10 0
+sleep 5
+shot 06c_Carrier 28 -10
+sleep 4
+shot 06d_Carrier 30 6
+shot 06d_Wake 0 0
+sleep 3
+shot 06e_Awake 8 0
 walk 190 -500 0
 shot 07_Left -72 -4
 shot 08_Down -25 -55
@@ -26,17 +39,31 @@ walk 150 -330 0
 walk 190 500 0
 shot 09_Right 68 0
 shot 10_Up 15 48
-shot 10b_Lamp -50 34
-shot 10c_RightEdge 38 6
 walk 190 0 0
 blocked 420 0 jump
 walk 190 0 0
 blocked 190 1000 jump
 walk 190 0 0
-walk -90 0 0
-walk -90 380 0
-blocked 120 380 jump
-walk -90 0 0
+walk -230 0 0
+shot 11_HallAwake 178 12
+walk -230 550 0
+blocked 120 550 jump
+walk -230 0 0
+walk -700 0 0
+walk -930 0 0
+walk -1070 0 80
+walk -1370 0 160
+walk -1890 0 240
+shot 12_RoomAwake 0 -3
+walk -1890 0 240
+walk -1700 -960 240
+walk -1370 -970 160
+walk -1070 -970 80
+walk -700 -970 0
+shot 13_Side 20 14
+walk -600 -970 0
 walk -600 0 0
-shot 11_Desks -38 -12
+walk -1070 0 80
+walk -1370 0 160
+walk -1890 0 240
 done

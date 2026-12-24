@@ -1,5 +1,7 @@
 # Saving in the hall below the shaft, first run: MAP=L_World Tools/run_save_check.sh world_save_deep
 part -11000 -1500 -45000
+# The shortcut gives power to the lift, and that is saved
+power Lift_Down
 walk -11180 -1820 -45000
 expect Sphere_Deep
 sleep 2

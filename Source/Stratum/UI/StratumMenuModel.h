@@ -89,6 +89,12 @@ public:
 	void SetLocked(bool bNewLocked) { bLocked = bNewLocked; }
 	bool IsLocked() const { return bLocked; }
 
+	/** True on a page that must not close by a button pressed by chance: only a clear choice counts there, made twice. */
+	bool IsCareful() const { return Page == EStratumMenuPage::Ending; }
+
+	/** Back to the game. On a careful page this only offers it, and the second time it does it. */
+	void Leave();
+
 	void Select(int32 Index);
 	/** To the next (1) or previous (-1) entry. */
 	void Move(int32 Direction);

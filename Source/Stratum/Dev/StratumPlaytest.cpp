@@ -9,6 +9,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
+#include "Interaction/StratumInteractorComponent.h"
 #include "Misc/CommandLine.h"
 #include "Misc/DateTime.h"
 #include "Misc/FileHelper.h"
@@ -151,7 +152,7 @@ void UStratumPlaytest::FindZones()
 	const FString Name = FDateTime::Now().ToString(TEXT("%Y-%m-%d_%H-%M-%S")) + (Stratum::IsVRSession() ? TEXT("_VR") : TEXT("_Flat")) + Extra;
 	File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Playtests") / Name + TEXT(".csv"));
 	// Events from the first frames are already in the buffer.
-	Buffer = TEXT("time,x,y,z,yaw,pitch,speed,frame_ms,zone,event,detail\n") + Buffer;
+	Buffer = TEXT("time,x,y,z,yaw,pitch,speed,frame_ms,zone,event,detail,eyes,left_hand,right_hand,aim\n") + Buffer;
 	State = EState::Recording;
 	UE_LOG(LogStratum, Log, TEXT("Playtest: %d zones, writing to %s"), Zones.Num(), *File);
 	AddEvent(TEXT("Start"), UWorld::RemovePIEPrefix(GetWorld()->GetMapName()));
@@ -167,6 +168,13 @@ void UStratumPlaytest::UpdatePlayer()
 		PC->GetPlayerViewPoint(Eyes, View);
 		Location = Pawn->GetActorLocation();
 		Speed = Pawn->GetVelocity().Size();
+
+		// Heights above the feet, and how much lower the right controller points than it is held
+		const double Feet = Location.Z - Pawn->GetSimpleCollisionHalfHeight();
+		Pose = FString::Printf(TEXT("%.0f"), Eyes.Z - Feet);
+		TInlineComponentArray<UStratumInteractorComponent*> Hands(Pawn);
+		Pose += Hands.Num() < 2 ? FString(TEXT(",,,")) : FString::Printf(TEXT(",%.0f,%.0f,%.1f"), Hands[0]->GetComponentLocation().Z - Feet,
+			Hands[1]->GetComponentLocation().Z - Feet, FRotator::NormalizeAxis(Hands[1]->GetRelativeRotation().Pitch));
 	}
 }
 
@@ -202,8 +210,8 @@ void UStratumPlaytest::AddRow(const FString& FrameTime, const TCHAR* Event, cons
 		}
 		return Text;
 	};
-	Buffer += FString::Printf(TEXT("%.2f,%.0f,%.0f,%.0f,%.1f,%.1f,%.0f,%s,%s,%s,%s\n"), Time, Location.X, Location.Y, Location.Z,
-		FRotator::NormalizeAxis(View.Yaw), FRotator::NormalizeAxis(View.Pitch), Speed, *FrameTime, *Clean(GetZoneAt(Location)), *Clean(Event), *Clean(Detail));
+	Buffer += FString::Printf(TEXT("%.2f,%.0f,%.0f,%.0f,%.1f,%.1f,%.0f,%s,%s,%s,%s,%s\n"), Time, Location.X, Location.Y, Location.Z,
+		FRotator::NormalizeAxis(View.Yaw), FRotator::NormalizeAxis(View.Pitch), Speed, *FrameTime, *Clean(GetZoneAt(Location)), *Clean(Event), *Clean(Detail), *Pose);
 }
 
 void UStratumPlaytest::Flush()

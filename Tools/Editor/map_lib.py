@@ -313,6 +313,14 @@ class Map:
 
     # --- Life ---
 
+    def lamp_to_take(self, label, x, y, z, yaw=0.0, spare=True):
+        """The lamp the player can carry. A spare one is only there for a player who has none yet."""
+        a = self.spawn(unreal.StratumLampPickup, label, f'{self.tag}/Mechanisms', x, y, z, yaw)
+        a.get_editor_property('mesh').set_static_mesh(self.mesh('SM_Lamp'))
+        a.get_editor_property('glass').set_static_mesh(self.mesh('SM_Lamp_Glass'))
+        self.put(a, spare=spare)
+        return a
+
     def player_start(self, x, y, floor, yaw=0.0):
         return self.spawn(unreal.PlayerStart, 'PlayerStart', f'{self.tag}/Mechanisms', x, y, floor + 95, yaw)
 

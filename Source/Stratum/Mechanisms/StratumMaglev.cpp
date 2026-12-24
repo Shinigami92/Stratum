@@ -318,6 +318,10 @@ void AStratumMaglev::LoadState(const FStratumActorState& In)
 	bPowered = In.bPowered;
 	ShowPower();
 	StandAt(In.bOn);
+	if (!bPowered)
+	{
+		ShowPower();		// the station it stands at was shown with all its lamps
+	}
 }
 
 void AStratumMaglev::StartNear(const FVector& Location)

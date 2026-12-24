@@ -64,6 +64,8 @@ FRONTS = _uneven(66.0, 16.5, 2.6, 8)      # angle from the axis up to which each
 PARCEL = 1.25                           # width in degrees of one strip that is harvested in one go
 STEP = 0.65                             # grid in degrees
 
+WAKE_FROM = (1.0, 0.25, -0.17)           # as seen from EYE: where the lights begin that the last lever brings back, in the dark below the cut
+CARRIER = (5200.0, 2400.0)              # the platform that comes up then, 55 m from the balcony
 NEIGHBOR = (980.0, -4240.0, 150.0)      # another balcony 42 m away: how far the wall sticks out there, its side, floor height
 
 HARVEST_START = -6.9                    # degrees around the axis of the cut, so that the gap of the ring leaves the view of the core open
@@ -153,6 +155,7 @@ class Buffers:
                 middle = plus(center, scaled(frame[k], side * h[k]))
                 corners = [plus(middle, scaled(frame[u], p * h[u]), scaled(frame[v], q * h[v])) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
                 self.quad(corners, scaled(frame[k], side), (shade, clear))
+        return self
 
     def tube(self, points, radius, shade, sides=6, clear=1.0):
         """A round tube along points. `clear` may be a list with one value per point."""
@@ -725,6 +728,56 @@ def wall_hoses():
     return out
 
 
+def carrier():
+    """A platform for whole buildings, 26 m wide, that travels up the wall of the giant room. Origin in the middle of its floor. People stand on none of it."""
+    out, r = Buffers(), random.Random(83)
+    out.box((0, 0, -60), (2000, 2600, 120), 0.17).box((0, 0, -230), (1500, 2100, 220), 0.10)
+    for y in range(-1200, 1300, 400):                                       # ribs below
+        out.box((0, y, -190), (1960, 60, 260), 0.14)
+    for x, y in ((-900, -1200), (-900, 1200), (900, -1200), (900, 1200)):   # masts with a frame on top
+        out.box((x, y, 700), (110, 110, 1400), 0.15)
+    for z in (420, 1360):
+        for y in (-1200, 1200):
+            out.box((0, y, z), (1800, 70, 80), 0.13)
+        out.box((900, 0, z), (70, 2400, 80), 0.13)
+    out.box((-900, 0, 1360), (70, 2400, 80), 0.13).box((0, 0, 1480), (900, 1500, 160), 0.12)
+    for _ in range(16):                                                     # what it carries: blocks for a wall somewhere
+        w, d, h = r.uniform(160, 520), r.uniform(200, 620), r.uniform(80, 700)
+        out.box((r.uniform(-650, 700), r.uniform(-900, 900), h / 2 + 2), (w, d, h), r.uniform(0.10, 0.21))
+    for _ in range(26):                                                     # machines at its sides
+        w, h = r.uniform(60, 240), r.uniform(50, 200)
+        side = r.choice((-1, 1))
+        if r.random() < 0.6:
+            out.box((-1000 - 30, r.uniform(-1150, 1150), -r.uniform(40, 330)), (60 + 40 * r.random(), w, h), r.uniform(0.08, 0.18))
+        else:
+            out.box((r.uniform(-900, 900), side * 1330, -r.uniform(40, 330)), (w, 60 + 40 * r.random(), h), r.uniform(0.08, 0.18))
+    for y in (-900, 900):                                                   # it hangs on the guides behind it
+        out.box((1100, y, 100), (260, 300, 900), 0.12)
+    for k in range(9):                                                      # rows of lamps along the edge and on the frame
+        out.box((-1006, -1120 + 280 * k, -26), (14, 170, 18), 2.5, clear=2.0)
+    for y in (-1130, 1130):
+        for z in (300, 760, 1220):
+            out.box((-962, y, z), (14, 30, 150), 2.2, clear=2.0)
+    for x in (-600, 0, 600):
+        out.box((x, 0, -345), (40, 1300, 14), 2.3, clear=2.0)
+    return out
+
+
+def guides():
+    """Two girders from depth to height, on which the carrier travels. Origin like the carrier, at the height of the window."""
+    out = Buffers()
+    for y in (-900, 900):
+        for i in range(24):
+            z = -90000 + 7500 * i
+            out.box((1290, y, z + 3750), (120, 190, 7500), 0.11)
+            out.box((1420, y, z + 3750), (140, 90, 7500), 0.07)
+        for z in range(-30000, 30000, 1500):
+            out.box((1290, y, z), (150, 260, 90), 0.13)
+    for z in range(-30000, 30000, 3000):
+        out.box((1400, 0, z + 600), (70, 1700, 110), 0.09)
+    return out
+
+
 def scenery(put, heights):
     """Everything outside. `put(name, material, buffers, offset, frame)` receives each mesh, frame: the directions of its own axes."""
     lights = Lights()
@@ -733,6 +786,8 @@ def scenery(put, heights):
     put('Columns', 'giant', columns(lights))
     put('Wall', 'giant', own_wall(lights))
     put('Hoses', 'giant', wall_hoses())
+    put('Carrier', 'giant', carrier())
+    put('Guides', 'giant', guides())
     put('Lights', 'lights', lights)
     # Lamps that the player switches on, see build_giant_room.py. The far ones shine through more mist.
     for name, size, strength in (('Beacon', 2600, 1.5), ('Beacon_Far', 5200, 8.0)):
@@ -848,6 +903,15 @@ if (Data.x > 1.0) Color = float3(0.62, 0.82, 1.0) * (Data.x - 1.0);
 return lerp(GiantMist(Dir), Color, exp(-Dist / (FADE_LENGTH * max(Data.y, 0.05))));
 '''.replace('FILL_COLOR', number(FILL)).replace('SUN_COLOR', number(SUN)).replace('SUNWARDS', number(SUNWARDS)).replace('FADE_LENGTH', number(FADE))
 
+
+def wake_start():
+    """The direction from the center of the planet to where WAKE_FROM meets it."""
+    d, c = unit(WAKE_FROM), sub(PLANET, EYE)
+    along = dot(d, c)
+    far = along - math.sqrt(max((0.9 * RADIUS) ** 2 - (dot(c, c) - along * along), 0.0))
+    return unit(sub(scaled(d, far), c))
+
+
 # `Pos`: from the center of the planet. `Light`: from outside, openness. `Inner`: light of the core, 1 on the old surface.
 GROUND = VIEW + '''
 const float DEGREES = 57.29578;
@@ -916,6 +980,13 @@ BRANCH if (r < CORE_RADIUS + 0.012)
     color += float3(0.30, 0.066, 0.013) * (0.06 + 0.8 * gap) * isStep;
 }
 
+// `Wake`: 0 before the last lever, 1 after it. The lights spread over the planet from one place, with a bright front.
+float way = length(n - WAKE_START) + 0.05 * GiantNoise(n * 14.0);
+float front = Wake * 1.6 - way;
+float awake = Wake < 0.0005 ? 0.0 : smoothstep(0.0, 0.10, front);
+float flash = Wake < 0.0005 || Wake > 0.9995 ? 0.0 : exp(-abs(front - 0.03) / 0.035);
+color *= 1.0 + 1.2 * awake * step(r, CORE_RADIUS + 0.012);
+
 // Lights in the dark, like cities seen from space: nets of lines and points, in clusters. The smallest are 12 km apart.
 float night = (1.0 - smoothstep(0.01, 0.20, Light.x)) * (1.0 - saturate(Inner.y)) * step(CORE_RADIUS + 0.012, r);
 BRANCH if (night > 0.01)
@@ -928,7 +999,25 @@ BRANCH if (night > 0.01)
     float h = GiantHash(int3(floor(q)));
     float point1 = step(0.80, h) * pow(saturate(1.0 - 3.4 * dot(f, f)), 3.0) * saturate(1.7 - px * 480.0);
     float shine = cluster * (0.16 * lines1 * lines1 * lines1 + 0.11 * lines2 * lines2 * lines2 + 0.9 * point1) + 0.10 * point1 * step(0.95, h);
-    color += lerp(float3(1.0, 0.56, 0.22), float3(0.62, 0.80, 1.0), smoothstep(0.30, 0.60, GiantNoise(p * 6.0 + 9.0))) * shine * night * 0.62;
+    color += lerp(float3(1.0, 0.56, 0.22), float3(0.62, 0.80, 1.0), smoothstep(0.30, 0.60, GiantNoise(p * 6.0 + 9.0))) * shine * night * 0.62 * (0.30 + 1.15 * awake + 2.2 * flash);
+}
+
+// What wakes up on the harvested ground: a net along the borders of the strips, and something bright that travels on it
+BRANCH if (awake + flash > 0.002 && deep > 0.003 && Inner.y < 0.99)
+{
+    float2 at = float2(phi / 6.25, theta / 3.6);
+    float2 off = abs(frac(at + 0.5) - 0.5) * float2(6.25 * side, 3.6) / DEGREES * r;
+    float lw = max(1.1 * px, 0.0010);
+    float there1 = step(0.30, GiantHash(int3(int(floor(at.x + 0.5)), int(floor(at.y)), 71)));
+    float there2 = step(0.55, GiantHash(int3(int(floor(at.x)), int(floor(at.y + 0.5)), 73)));
+    float soft = min(1.0, 0.0010 / max(px, 0.00001));
+    float h1 = GiantHash(int3(int(floor(at.x + 0.5)), 5, 75));
+    float t = ResolvedView.GameTime;
+    float run = pow(saturate(1.0 - 9.0 * abs(frac(theta / 26.0 - 0.035 * t * (h1 > 0.5 ? 1.0 : -1.0) + h1) - 0.5)), 2.0);
+    float net = there1 * (1.0 - smoothstep(0.25 * lw, lw, off.x)) * (0.30 + 1.9 * run) + there2 * 0.26 * (1.0 - smoothstep(0.25 * lw, lw, off.y));
+    float knots = there1 * there2 * saturate(1.0 - dot(off, off) / (9.0 * lw * lw));
+    color += float3(1.0, 0.66, 0.32) * (net + 1.1 * knots * knots) * lerp(0.35, 1.0, isStep) * lerp(1.0, soft, 0.6) * (awake + 1.5 * flash) * (1.0 - saturate(Inner.y));
+    color += float3(1.0, 0.68, 0.36) * 0.16 * flash;
 }
 
 // Mist in front of it: more towards the bottom, in slow thin banks. The outline of the old surface is soft, it still has some air.
@@ -941,7 +1030,7 @@ float clear = PLANET_VISIBLE * (1.0 - 0.35 * edge5) * lerp(0.06, 1.0, smoothstep
 return lerp(GiantMist(Dir), color, clear) + GiantAir(Dir) * edge5 * edge * edge * saturate(Inner.y * 2.0) * clear;
 '''
 for _key, _value in (('PLANET_RADIUS', RADIUS), ('CUT_AXIS', AXIS), ('CUT_U', SIDE_U), ('CUT_V', SIDE_V), ('SUN_COLOR', SUN), ('FILL_COLOR', FILL),
-                     ('CORE_COLOR', CORE_LIGHT), ('CORE_RADIUS', LAYERS[CORE]), ('PLANET_VISIBLE', PLANET_CLEAR)):
+                     ('CORE_COLOR', CORE_LIGHT), ('CORE_RADIUS', LAYERS[CORE]), ('PLANET_VISIBLE', PLANET_CLEAR), ('WAKE_START', wake_start())):
     GROUND = GROUND.replace(_key, number(_value))
 
 # Every light is a quad around a point. It turns to the eye and never gets smaller than some pixels, only dimmer. Otherwise it would flicker.
@@ -1010,8 +1099,8 @@ def finished(mat, result, name):
     return mat
 
 
-def unlit(name, code, uvs=(), normal=False, position=False, kind=False, **props):
-    """Glows with whatever `code` returns. `uvs`: names for the UV channels."""
+def unlit(name, code, uvs=(), normal=False, position=False, kind='', **props):
+    """Glows with whatever `code` returns. `uvs`: names for the UV channels. `kind`: name of a number that every actor sets for itself, 0 if it doesn't."""
     mat, node = new_material(name, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, **props)
     inputs = {key: (node(unreal.MaterialExpressionTextureCoordinate, -1000, 100 * i, coordinate_index=i), '') for i, key in enumerate(uvs)}
     if normal:
@@ -1022,7 +1111,7 @@ def unlit(name, code, uvs=(), normal=False, position=False, kind=False, **props)
             raise RuntimeError(f'{name}: the position was not connected')
         inputs['Pos'] = passed, ''
     if kind:
-        inputs['Kind'] = node(unreal.MaterialExpressionScalarParameter, -1000, 500, parameter_name='Kind', default_value=0.0,
+        inputs[kind] = node(unreal.MaterialExpressionScalarParameter, -1000, 500, parameter_name=kind, default_value=0.0,
                               use_custom_primitive_data=True, primitive_data_index=0), ''
     return finished(mat, custom(node, code, unreal.CustomMaterialOutputType.CMOT_FLOAT3, (), MIST, **inputs), name)
 
@@ -1126,12 +1215,12 @@ class Solid:
 def build():
     sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     materials = {
-        'planet': unlit('M_Giant_Planet', GROUND, ('Light', 'Inner'), normal=True, position=True),
+        'planet': unlit('M_Giant_Planet', GROUND, ('Light', 'Inner'), normal=True, position=True, kind='Wake'),
         'giant': unlit('M_Giant', STRUCTURE, ('Data',), normal=True, position=True),
         'lights': light_material('M_Giant_Lights'),
     }
     unlit('M_Giant_Mist', BACKGROUND, two_sided=True)
-    display = unlit('M_Giant_Display', DISPLAY, position=True, kind=True)
+    display = unlit('M_Giant_Display', DISPLAY, position=True, kind='Kind', used_with_instanced_static_meshes=True)
     meshes = {}
 
     def put(name, mat, buffers, offset=None, frame=None):

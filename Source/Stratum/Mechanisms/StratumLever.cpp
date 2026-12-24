@@ -72,9 +72,10 @@ void AStratumLever::EndInteract(const FStratumInteraction& Interaction)
 
 	if (State == EState::Held && Hand == Interaction.Source)
 	{
-		// A press without pulling works like a button.
+		// A press without pulling works like a button. And who pulled a good part of the way meant it.
 		constexpr float MinTravel = 5.f;
-		SetState(HandTravel < MinTravel ? EState::GoingDown : EState::GoingUp);
+		constexpr float MeantIt = 0.3f;
+		SetState(HandTravel < MinTravel || Pull >= MeantIt ? EState::GoingDown : EState::GoingUp);
 	}
 }
 
@@ -170,8 +171,10 @@ void AStratumLever::Tick(float DeltaSeconds)
 
 void AStratumLever::FollowHand()
 {
-	constexpr float LetGoDistance = 120.f;
-	constexpr float Enough = 0.8f;
+	constexpr float LetGoDistance = 160.f;
+	constexpr float Enough = 0.55f;
+	/** A hand that goes straight down this far has pulled all the way, whatever the angle says. Easier while sitting. */
+	constexpr double WholeDrop = 40.0;
 
 	const USceneComponent* Source = Hand.Get();
 	if (!Source || FVector::DistSquared(Source->GetComponentLocation(), Handle->GetComponentLocation()) > FMath::Square(LetGoDistance))
@@ -188,14 +191,15 @@ void AStratumLever::FollowHand()
 		Stratum::PlaySound(this, TEXT("Lever"), Handle->GetComponentLocation(), 1.f, 1.f, 2000.f);
 	}
 
+	// Only the change counts, so the handle does not jump into the hand.
+	float Pulled = static_cast<float>((HandStart.Z - Local.Z) / WholeDrop);
 	float Angle = 0.f;
 	if (GetSwingAngle(Source->GetComponentLocation(), Angle) && !FMath::IsNearlyEqual(UpAngle, DownAngle))
 	{
-		// Only the change counts, so the handle does not jump into the hand.
-		const float Turned = FMath::FindDeltaAngleDegrees(HandStartAngle, Angle);
-		Pull = FMath::Clamp(PullAtGrab + Turned / (DownAngle - UpAngle), 0.f, 1.f);
-		ApplyPull();
+		Pulled = FMath::Max(Pulled, FMath::FindDeltaAngleDegrees(HandStartAngle, Angle) / (DownAngle - UpAngle));
 	}
+	Pull = FMath::Clamp(PullAtGrab + Pulled, 0.f, 1.f);
+	ApplyPull();
 	if (Pull >= Enough)
 	{
 		// The rest of the way goes by itself.

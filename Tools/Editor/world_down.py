@@ -415,7 +415,15 @@ if placed('SM_Span_Hose', -7200, 9950, -5200):
 # --- The lift -------------------------------------------------------------------
 
 down_door = mover('Door_Down', 'SM_Door', -10050, DOWN_Y, START + 6, (0, 0, 339), 110, sounds=DOOR_SOUNDS)
-down = mover('Lift_Down', 'SM_Lift', DOWN_X, DOWN_Y, START, (0, 0, DEEP - START), 700, sounds=LIFT_SOUNDS)
+down = mover('Lift_Down', 'SM_Lift', DOWN_X, DOWN_Y, START, (0, 0, DEEP - START), 1000, powered=False, sounds=LIFT_SOUNDS)
+# It starts and stops softly, hurries past blank walls and takes its time at the openings, or nobody turns around fast enough to see them
+slow_parts = []
+for (low, high), speed in zip(DOWN_VIEWS, (320.0, 480.0)):
+    part = unreal.StratumSlowPart()
+    for key, value in (('from_', START - high - 400.0), ('to', START - low + 100.0), ('speed', speed)):
+        part.set_editor_property(key, value)
+    slow_parts.append(part)
+put(down, acceleration=160.0, slow_parts=slow_parts)
 inside = button('Button_Down_Inside', down, ACT.TOGGLE, DOWN_X, DOWN_Y + 222, START + 125, -90, attach=down)
 effects(inside, [(down_door, ACT.MOVE_TO_END, 0.0)])       # nobody can be shut in at the top, whatever a save says
 button('Button_Down_Top', down, ACT.MOVE_TO_START, -9998, DOWN_Y + 260, START + 125, 0)
@@ -429,6 +437,36 @@ c.set_mobility(unreal.ComponentMobility.MOVABLE)
 c.set_static_mesh(mesh('SM_LightStrip_Dead'))
 map_lib.quiet(c)
 plate.root_component.attach_to(down.get_editor_property('moving_mesh'), '', unreal.AttachLocation.KEEP_WORLD_POSITION)
+
+
+def on_lift(label, name, x, y, z, yaw, scale):
+    a = spawn(unreal.StaticMeshActor, label, 'Demo/World', x, y, z, yaw=yaw, scale=scale)
+    a.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+    a.static_mesh_component.set_static_mesh(mesh(name))
+    map_lib.quiet(a.static_mesh_component)
+    a.root_component.attach_to(down.get_editor_property('moving_mesh'), '', unreal.AttachLocation.KEEP_WORLD_POSITION)
+
+
+# How far it still is, without a letter: a light sinks along a plate beside the button, on the side of the openings. The bright lines at the edge are
+# the openings, the short ones the old floors
+GAUGE_X, GAUGE_LOW, GAUGE_TALL = DOWN_X + 140, START + 92, 132.0
+
+
+def on_gauge(z):
+    return GAUGE_LOW + GAUGE_TALL * (z - DEEP) / (START - DEEP)
+
+
+on_lift('World_Down_Gauge', 'SM_LightStrip_Dead', GAUGE_X, DOWN_Y + 229, GAUGE_LOW + GAUGE_TALL / 2, 90, (0.25, 0.075, (GAUGE_TALL + 16) / 24))
+for i, (low, high) in enumerate(DOWN_VIEWS):
+    on_lift(f'World_Down_Gauge_View_{i}', 'SM_LightStrip', GAUGE_X + 11, DOWN_Y + 227.6, (on_gauge(low) + on_gauge(high)) / 2, 90, (0.1, 0.006, (on_gauge(high) - on_gauge(low)) / 24))
+for i, z in enumerate(NICHES):
+    on_lift(f'World_Down_Gauge_Floor_{i}', 'SM_LightStrip_Warm' if i in (1, 4, 6) else 'SM_LightStrip', GAUGE_X - 11, DOWN_Y + 227.6, on_gauge(z), 90, (0.1, 0.008, 0.03))
+gauge = spawn(unreal.StratumGauge, 'Gauge_Down', 'Demo/Mechanisms', GAUGE_X, DOWN_Y + 226.8, on_gauge(START), 90)
+pointer = gauge.get_editor_property('pointer')
+pointer.set_static_mesh(mesh('SM_LightStrip_Warm'))
+pointer.set_relative_scale3d(unreal.Vector(0.12, 0.034, 0.09))
+put(gauge, mover=down, travel=unreal.Vector(0, 0, -GAUGE_TALL))
+gauge.root_component.attach_to(down.get_editor_property('moving_mesh'), '', unreal.AttachLocation.KEEP_WORLD_POSITION)
 for label, y in (('World_Down_Lamp', DOWN_Y),):
     a = spawn(unreal.StaticMeshActor, label, 'Demo/World', DOWN_X, y, START + 284, scale=(0.9, 0.5, 0.6))
     c = a.static_mesh_component
@@ -455,7 +493,7 @@ row_down = light_row('Row_Down', [(-9985, DOWN_Y, START + 392, 0, (1, 0.7, 1)), 
                                   (-9794, DOWN_Y, START + 402, 0, (1.3, 1.0, 1)), (-9985, DOWN_Y + 190, START + 250, 0, (0.8, 0.12, 6)),       # the third one gets the light
                                   (-9900, DOWN_Y - 215, START + 402, 90, (1.3, 0.44, 1)), (-9900, DOWN_Y + 215, START + 402, 90, (1.3, 0.44, 1))],
                      0.4, thud=True, max_lights=1, intensity=36, radius=1700)
-effects(shortcut_button, [(row_down, ACT.POWER_ON, 3.0), (down_door, ACT.MOVE_TO_END, 5.0)])
+effects(shortcut_button, [(row_down, ACT.POWER_ON, 3.0), (down, ACT.POWER_ON, 3.5), (down_door, ACT.MOVE_TO_END, 5.0)])
 
 # --- Bottom: a small hall, the corridor to the line -----------------------------------
 
@@ -483,6 +521,12 @@ add('World/Light', 'SM_LightStrip_Warm', hx0 - 12, hy0 - 50, DEEP + 130, scale=(
 small_light('World_Deep_Doorway', -11380, hy0 - 50, DEEP + 205, 9.0, 900, True)
 add('World/Light', 'SM_LightStrip', hx0 + 4, DOWN_Y + 186, DEEP + 190, scale=(0.6, 0.02, 0.5))
 add(P, 'SM_Bucket', -11420, hy1 - 60, DEEP, yaw=20)
+if cls('StratumLampPickup'):                                                # only there for a player who missed the one in the shaft
+    block(P, -11120, -11050, hy1 - 76, hy1 - 23, DEEP, DEEP + 94)
+    spare = spawn(unreal.StratumLampPickup, 'Lamp_Spare_Deep', 'Demo/Mechanisms', -11086, hy1 - 48, DEEP + 103.2, -120)
+    spare.get_editor_property('mesh').set_static_mesh(mesh('SM_Lamp'))
+    spare.get_editor_property('glass').set_static_mesh(mesh('SM_Lamp_Glass'))
+    put(spare, spare=True)
 W = 'World/Way'
 CX0, CX1 = -11920, -11680                                                   # the corridor fits the one of the station
 room(W, CX1, hx0 - 100, DOWN_Y - 150, DOWN_Y + 150, DEEP, DEEP + 290, sides='-y+y')
@@ -509,6 +553,12 @@ for i in range(3):          # thick cables from the station to the hall of count
 # They go into the wall through collars, and in the corner the thin ones from the ceiling end in the same box
 for y0, y1, out in ((DOWN_Y + 152, DOWN_Y + 182, 36), (hy0 - 4, hy0 + 122, 36), (hy0 + 118, hy0 + 130, 40)):
     block(H, hx0 - 4, hx0 + out, y0, y1, DEEP + 324 - out - 4, DEEP + 324 + out + 4, collide=False)
+
+# Dark until the lever in the hall of counterweights (build_weights.py). Then a line of lamps leads from there along the cables to the train
+light_row('Row_Power', [(hx0 + 7, hy0 + 90, DEEP + 268, 0, (1, 0.22, 1)), (hx0 + 7, DOWN_Y - 200, DEEP + 268, 0, (1, 0.22, 1)),
+                        (hx0 + 7, DOWN_Y - 176, DEEP + 140, 0, (1, 0.03, 9)), (hx0 + 7, DOWN_Y + 176, DEEP + 140, 0, (1, 0.03, 9)),
+                        (-11640, DOWN_Y + 143, DEEP + 236, 90, (1, 0.22, 1)), *((CX0 + 7, y, DEEP + 214, 0, (1, 0.22, 1)) for y in (-1500, -1310, -1000, -830)),
+                        *((CX0 + 7, y, DEEP + 214, 0, (1, 0.22, 1)) for y in (-600, -430))], 0.4, thud=True, max_lights=4, intensity=1.5, radius=700)
 
 
 def lock_door(label, x, y, yaw, width, height):
@@ -567,12 +617,14 @@ go('wait', 'Door_Down', 1)
 go('walk', -9750, -1500, START)
 go('shot', '51_LiftBehindTheDoor', 180, -5)
 go('walk', DOWN_X, DOWN_Y + 60, START)
+go('shot', '51b_Gauge', 60, 0)
 go('use', 'Button_Down_Inside')
 go('ride', 'Lift_Down', 0.04, '52_OldStop', 180, 0)
 go('ride', 'Lift_Down', 0.113, '53_OldStop', 180, 0)
 go('ride', 'Lift_Down', 0.2, '54_FirstOpening', 0, 0)
 go('ride', 'Lift_Down', 0.235, '55_FirstOpeningUp', 0, 25)
 go('ride', 'Lift_Down', 0.299, '56_OldStop', 180, 0)
+go('shot', '56b_Gauge', 60, 0)
 go('ride', 'Lift_Down', 0.475, '57_SecondOpening', 0, 0)
 go('ride', 'Lift_Down', 0.52, '58_SecondOpeningDown', 25, -12)
 go('ride', 'Lift_Down', 0.56, '59_SecondOpeningUp', -20, 30)

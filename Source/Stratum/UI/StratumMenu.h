@@ -19,7 +19,8 @@ struct FInputActionValue;
  * The settings menu. Opens and closes on AStratumCharacterBase::OnMenu and on Escape.
  * The game goes on behind it, because stopping the world would also stop the hands and the lift the player stands on.
  * The body ignores all input until the menu closes. Settings apply at once and are saved when it closes.
- * The card at the end appears by itself, so it first ignores all input for a moment. A button pressed by chance must not close it unread.
+ * The card at the end appears by itself, so it first ignores all input for a moment, follows the view in VR and wants every choice twice.
+ * A button pressed by chance must not close it unread.
  *
  * -StratumMenuTest opens the menu 3 s after the start, changes every option and puts it back without saving, closes the menu,
  * checks that the player can walk again and logs all of it. The picture goes to Saved/MenuTest.
@@ -78,6 +79,8 @@ private:
 	void Click() const;
 	void CloseThen(EAfter What);
 
+	/** The menu button and Escape. */
+	void OnMenuKey();
 	void OnUp();
 	void OnDown();
 	void OnLeft();

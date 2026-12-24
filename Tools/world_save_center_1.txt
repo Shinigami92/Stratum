@@ -14,7 +14,7 @@ walk 900210 700 -45000
 wait Door_Gate 1
 walk 900210 -2900 -45000
 wait Door_Center 1
-walk 901120 -2900 -45000
+walk 900950 -2900 -45000
 expect Sphere_Center
 sleep 2
 done

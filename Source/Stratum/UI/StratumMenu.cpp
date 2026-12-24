@@ -36,7 +36,7 @@ namespace StratumMenuInput
 	/** Whoever still holds something after this time does it on purpose. */
 	constexpr double ReleaseTime = 1.0;
 	/** The card at the end ignores everything for this long. */
-	constexpr double CardWaitTime = 2.0;
+	constexpr double CardWaitTime = 3.0;
 }
 
 bool UStratumMenu::ShouldCreateSubsystem(UObject* Outer) const
@@ -154,10 +154,10 @@ void UStratumMenu::FindPlayer()
 	Controller = PC;
 	if (Body)
 	{
-		MenuHandle = Body->OnMenu.AddUObject(this, &UStratumMenu::Toggle);
+		MenuHandle = Body->OnMenu.AddUObject(this, &UStratumMenu::OnMenuKey);
 		EscapeInput = NewObject<UInputComponent>(PC, NAME_None, RF_Transient);
 		EscapeInput->RegisterComponent();
-		EscapeInput->BindKey(EKeys::Escape, IE_Pressed, this, &UStratumMenu::Toggle);
+		EscapeInput->BindKey(EKeys::Escape, IE_Pressed, this, &UStratumMenu::OnMenuKey);
 		PC->PushInputComponent(EscapeInput);
 	}
 }
@@ -241,7 +241,7 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 		Interactor->EndInteract();
 	}
 
-	Surface->Open(*Controller, *Player, Widget.ToSharedRef());
+	Surface->Open(*Controller, *Player, Widget.ToSharedRef(), Page == EStratumMenuPage::Ending);
 	if (Model->IsLocked())
 	{
 		// Nobody asked for the card, so what is pressed now was meant for the game. The body must not follow it behind the card.
@@ -295,7 +295,7 @@ void UStratumMenu::TakeInput()
 	Bind({ EKeys::Left, EKeys::Gamepad_DPad_Left }, &UStratumMenu::OnLeft, true);
 	Bind({ EKeys::Right, EKeys::Gamepad_DPad_Right }, &UStratumMenu::OnRight, true);
 	Bind({ EKeys::Enter, EKeys::SpaceBar, EKeys::E, EKeys::Gamepad_FaceButton_Bottom }, &UStratumMenu::OnAccept, false);
-	Bind({ EKeys::Gamepad_FaceButton_Right }, &UStratumMenu::Toggle, false);
+	Bind({ EKeys::Gamepad_FaceButton_Right }, &UStratumMenu::OnMenuKey, false);
 
 	// The actions cover the sticks and buttons of every kind of controller. Interact is left out, because it is also the mouse button.
 	if (const UStratumInputSet* Set = UStratumSettings::GetInputSet())
@@ -306,7 +306,7 @@ void UStratumMenu::TakeInput()
 		MenuInput->BindAction(Set->InteractRight, ETriggerEvent::Started, this, &UStratumMenu::OnRightHand);
 		if (Set->Menu)
 		{
-			MenuInput->BindAction(Set->Menu, ETriggerEvent::Started, this, &UStratumMenu::Toggle);
+			MenuInput->BindAction(Set->Menu, ETriggerEvent::Started, this, &UStratumMenu::OnMenuKey);
 		}
 	}
 	Controller->PushInputComponent(MenuInput);
@@ -386,6 +386,18 @@ void UStratumMenu::Click() const
 	Stratum::PlaySound(this, TEXT("Button"), Eyes, 0.35f, 1.f, 1000.f);
 }
 
+void UStratumMenu::OnMenuKey()
+{
+	if (IsOpen() && Model->IsCareful())
+	{
+		Model->Leave();
+	}
+	else
+	{
+		Toggle();
+	}
+}
+
 void UStratumMenu::OnUp()
 {
 	Model->Move(-1);
@@ -433,8 +445,8 @@ void UStratumMenu::OnRightHand()
 
 void UStratumMenu::Press(bool bLeft)
 {
-	// A hand that points nowhere confirms what the stick selected.
-	if (!Surface->Press(bLeft))
+	// A hand that points nowhere confirms what the stick selected. Not on the card, where it is most likely a mistake.
+	if (!Surface->Press(bLeft) && !Model->IsCareful())
 	{
 		Model->Accept();
 	}

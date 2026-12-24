@@ -110,6 +110,33 @@ Still open: the blank layer below in the second opening of the lift (`58`), the 
 - Light without a source: a lamp field with slits as long as continents, up on the left (`10b_Lamp`).
 - Lift ride too even, door and hall lights lead to the wrong place; train like a container, no feeling of speed, station like a yard. Now: side openings, pipes and gaps in the line of light pass by, the way out glows from afar, the train has a hull of its own, the station wall grows up into the mist.
 
+## After the first VR round, 2026-12-24 from 11:40
+
+The user played `L_World` from start to end in the headset (`Saved/Playtests/2026-12-24_10-45-23_VR.csv`, 25 minutes, 90 fps). What was found, and what was done:
+
+| Found | Reason | Now |
+|---|---|---|
+| Lamp hard to reach when sitting | It lay on a chair, 54 cm high, and hands had to touch it | On a bench 1 m high, and it can be pointed at from 1.6 m. Menu: "Height, for sitting" raises the player by up to 60 cm |
+| Lamp in the left hand, pointing too high | Fixed to the grip pose of the left hand | On the right hand and along the aim pose of the controller. Menu: "Lamp in" and "Lamp angle". The other hand can take it over |
+| Can the lamp be missed? | Yes, and the second one was only a mesh | Spare lamps below the lift and in the control center. They only show while the player has none (`bSpare`) |
+| Levers hard to pull all the way | The hand had to follow the arc | Pulling straight down counts, 55 % is enough, letting go after 30 % finishes it |
+| "Am I stuck?" in the long lift, openings missed | 7 m/s all the way, nothing shows the progress | `StratumGauge`: a light sinks along a plate beside the button, marks show openings and old floors. 10 m/s past walls, 3.2 and 4.8 m/s at the openings, soft start and stop (`Acceleration`, `SlowParts` in `StratumMover`). About 70 s |
+| Button at the top of that lift does nothing | The lift was already there | It has no power until the shortcut is open, so the button sounds dead |
+| What did the lever at the weights do? | Only the train and the short lift got power, both out of sight | See "What the levers do" in `WORLD_ROUTE.md`. The station is dark before |
+| Windows of the train too low | They ended at 182 cm | 218 cm, front and back 206 cm |
+| Control center too small, no reaction to its lever | One room with six desks, the lever only lit lamps on the towers | A hall with four levels, 40 desks, large displays. The lever wakes the hall, the towers and the planet, and a platform rises past the balcony |
+| End card missed and closed by accident | It stood in the world and took any button | It follows the view, ignores everything for 3 s and asks once more before it closes |
+| What did the lever at the outpost do? | Only lamps | It also starts the giant train that stands still in the mist |
+| Hole beside `Door_Center` | 1 m of wall was missing on both sides | Closed. `check_leaks.py` shoots 260 rays from every place and two heights in all closed rooms: none leaves the map |
+
+The recording has new columns at the end: heights of eyes and hands above the feet, and the angle between grip and aim.
+
+**Measured** (stereo, ms): all views of `World15` are 0.2 to 0.35 slower than `World12`, also those where nothing changed, so that is the PC during the day. The control center is a new, larger room: 6.78 (6.02 before), the others 5.98 to 6.20. Station 4.7 to 5.1, train 4.4 to 4.9. The slowest view of the map is 8.55 (03).
+
+**Tests:** all five parts of `L_World` (`W13`, `W15`), the checks of the new places, `Start4`, demo route and checks (`D15`), menu, all save tests, `L_Shaft`: 0 failures, the routes with both pawns. The packaged game too, all five parts with the flat pawn (`Pack15`). No flicker in the new hall (`V18`). Backup `Saved/DemoBackups/world8_vr_feedback`.
+
+Left as it is: smooth stains in the concrete still mirror warm light a bit, seen in the start corridor. Reflections in the control center don't change when its lights go on.
+
 ## Baseline
 
 Backup: `Saved/DemoBackups/world0_baseline` (with `Content`). An older one from 23:12, before this run, is `before_growth`; its content is the same.

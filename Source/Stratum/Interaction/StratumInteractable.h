@@ -28,6 +28,9 @@ class STRATUM_API IStratumInteractable
 public:
 	virtual bool CanInteract(const FStratumInteraction& Interaction) const { return true; }
 
+	/** Something to take can also be taken by a hand that only points at it, so nobody has to bend down to the floor. */
+	virtual bool CanTakeFromAfar() const { return false; }
+
 	/** Called once per source that starts or stops pointing here. Two hands can focus the same object. */
 	virtual void AddFocus() {}
 	virtual void RemoveFocus() {}

@@ -238,11 +238,11 @@ fixture = m.single('Row_Lift_Dead', 'SM_LightStrip_Dead', *here, yaw=90, scale=(
 for a in (on_lift, fixture):
     a.root_component.set_mobility(unreal.ComponentMobility.MOVABLE)
     a.root_component.attach_to(lift.get_editor_property('moving_mesh'), '', unreal.AttachLocation.KEEP_WORLD_POSITION)
-train = next(a for a in m.actors.get_all_level_actors() if a.get_actor_label() == 'Maglev')      # every part loads the map again, so it can't be handed over
+train, row_power = (next(a for a in m.actors.get_all_level_actors() if a.get_actor_label() == name) for name in ('Maglev', 'Row_Power'))     # every part loads the map again, so they can't be handed over
 lever = m.spawn(unreal.StratumLever, 'Lever_Line', 'Weights/Mechanisms', -2250, Y0 + 12, HIGH + 125, 90)
 lever.get_editor_property('mesh').set_static_mesh(m.mesh('SM_Lever_Base'))
 lever.get_editor_property('handle').set_static_mesh(m.mesh('SM_Lever_Handle'))
-m.put(lever, effects=[effect(row, ACT.POWER_ON, 0.4), effect(lift, ACT.POWER_ON, 1.0), effect(on_lift, ACT.POWER_ON, 2.2), effect(train, ACT.POWER_ON, 3.0), effect(way, ACT.POWER_ON, 7.0)])
+m.put(lever, effects=[effect(row, ACT.POWER_ON, 0.4), effect(lift, ACT.POWER_ON, 1.0), effect(on_lift, ACT.POWER_ON, 2.2), effect(train, ACT.POWER_ON, 3.0), effect(way, ACT.POWER_ON, 7.0), effect(row_power, ACT.POWER_ON, 8.0)])
 
 # Hoses from the lever to the line: they show where the power goes, and before that where it has to come from
 for i in range(3):

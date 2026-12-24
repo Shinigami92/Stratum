@@ -97,24 +97,26 @@ places += [(22000 - 3000 * (i % 2), 230800, -30000 + 7000 * i + lamps_dead.unifo
 towers.set_editor_property('lamps', [unreal.Transform(location=[x, y, z]) for x, y, z in places])
 m.put(towers, interval=0.2, thud=True, max_lights=0)
 
-# Behind the outpost a train of giant size goes from mist to mist, all the time and for nobody. Between the towers of build_maglev.py
+# Behind the outpost a train of giant size stands in the mist without power. The lever starts it: it comes past the outpost, and from then on it goes
+# from mist to mist for nobody. Between the towers of build_maglev.py
 FREIGHT_Y, FREIGHT_Z, FREIGHT_WAY = 46000.0, 4500.0, 380000.0
+FREIGHT_START = 80000.0                 # so far from the outpost it waits: 20 s of its way
 FREIGHT_YAW = 15.0                      # into the depth instead of straight across the view. Misses all towers by 100 m
 part('Freight_Line', 'SM_Ferry_Line', 0, FREIGHT_Y, z=FREIGHT_Z, yaw=FREIGHT_YAW)
 along = math.cos(math.radians(FREIGHT_YAW)), math.sin(math.radians(FREIGHT_YAW))
-freight = comes_along(m.spawn(unreal.StratumMover, 'Freight', 'Station B', *at(-FREIGHT_WAY * along[0], FREIGHT_Y - FREIGHT_WAY * along[1], FREIGHT_Z), FREIGHT_YAW))
+freight = comes_along(m.spawn(unreal.StratumMover, 'Freight', 'Station B', *at(-FREIGHT_START * along[0], FREIGHT_Y - FREIGHT_START * along[1], FREIGHT_Z), FREIGHT_YAW))
 body = freight.get_editor_property('moving_mesh')
 body.set_static_mesh(m.mesh('SM_Ferry_Freight'))
 map_lib.quiet(body)
 body.set_editor_property('cast_shadow', False)
-m.put(freight, end_offset=unreal.Vector(2 * FREIGHT_WAY, 0, 0), speed=6000.0, cycle_pause=20.0, cycle_ramp=10.0, cycle_shift=0.06, loop_sound='Maglev_Loop', loop_volume=0.5,
+m.put(freight, end_offset=unreal.Vector(FREIGHT_START + FREIGHT_WAY, 0, 0), speed=6000.0, cycle_pause=2.0, cycle_ramp=10.0, cycle_shift=0.0, powered=False, loop_sound='Maglev_Loop', loop_volume=0.5,
       start_sound='None', stop_sound='None', sound_radius=110000.0)
 
 lever = m.spawn(unreal.StratumLever, 'Lever_Beacons', 'Station B', *at(X, OUT + 1602, 104), -90)
 lever.get_editor_property('mesh').set_static_mesh(m.mesh('SM_Lever_Base'))
 lever.get_editor_property('handle').set_static_mesh(m.mesh('SM_Lever_Handle'))
 effects = []
-for target, delay in ((row, 0.6), (towers, 8.6)):
+for target, delay in ((row, 0.6), (towers, 8.6), (freight, 5.0)):
     e = unreal.StratumControlEffect()
     for key, value in (('target', target), ('action', unreal.StratumControlAction.POWER_ON), ('delay', delay)):
         e.set_editor_property(key, value)

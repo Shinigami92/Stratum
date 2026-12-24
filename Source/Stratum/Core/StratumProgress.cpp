@@ -10,6 +10,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Mechanisms/StratumMaglev.h"
+#include "Mechanisms/StratumMover.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Player/StratumCharacterBase.h"
@@ -112,6 +113,14 @@ bool UStratumProgress::StartAtSphere()
 		for (TActorIterator<AStratumMaglev> Train(GetWorld()); Train; ++Train)
 		{
 			Train->StartNear(It->GetActorLocation());
+		}
+		for (TActorIterator<AStratumMover> Mover(GetWorld()); Mover; ++Mover)
+		{
+			// Whatever the player would have switched on before, so that lifts also take a tester back
+			if (!Mover->IsCycling())
+			{
+				Mover->ApplyAction(EStratumControlAction::PowerOn);
+			}
 		}
 		UE_LOG(LogStratum, Log, TEXT("Test start at %s, nothing is saved"), *Label);
 		return true;

@@ -143,6 +143,8 @@ for i, x in enumerate((-400, 400)):
 m.station_lamp('A', 'Light_Corridor', -600, -1500, 215, 2.5, 800)
 if not WORLD:
     m.player_start(-600, -1400, 0, 90)
+else:               # the platform is dark until the train has power, except for this one at the way in
+    m.station_lamp('A', 'Light_Way', -600, -640, 250, 5.0, 1100)
 
 # --- Station B: a balcony in the mist --------------------------------------------
 
@@ -237,7 +239,7 @@ if not WORLD:       # in L_World the train can only be measured on the way
     m.bench('03_Back', -60, 60, 165, 140, 0)
     m.bench('04_Door', 0, 50, 165, -90, 0)
 else:
-    lamps = [a for a in m.actors.get_all_level_actors() if a.get_actor_label().startswith(('Train_Light', 'TrainB_Light'))]
+    lamps = [a for a in m.actors.get_all_level_actors() if a.get_actor_label().startswith(('Train_Light', 'TrainB_Light', 'A_Light_0', 'A_Light_1', 'A_Platform_Lamps'))]
     m.put(m.train, real_places=True, powered=False, only_with_power=lamps)      # the lever is in build_weights.py
     WORLD['in_line'](m)
 

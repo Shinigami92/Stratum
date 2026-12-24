@@ -77,7 +77,7 @@ use Lever_Power
 sleep 3
 wait Door_Exit 1
 walk 10500 4500 -1400
-walk 10640 4460 -1400
+walk 10830 4430 -1400
 use Lamp_Found
 lamp 0
 lamp 1
@@ -165,12 +165,14 @@ wait Door_Down 1
 walk -9750 -1500 150
 shot 51_LiftBehindTheDoor 180 -5
 walk -10370 -1440 150
+shot 51b_Gauge 60 0
 use Button_Down_Inside
 ride Lift_Down 0.04 52_OldStop 180 0
 ride Lift_Down 0.11 53_OldStop 180 0
 ride Lift_Down 0.2 54_FirstOpening 0 0
 ride Lift_Down 0.23 55_FirstOpeningUp 0 25
 ride Lift_Down 0.3 56_OldStop 180 0
+shot 56b_Gauge 60 0
 ride Lift_Down 0.47 57_SecondOpening 0 0
 ride Lift_Down 0.52 58_SecondOpeningDown 25 -12
 ride Lift_Down 0.56 59_SecondOpeningUp -20 30
@@ -236,10 +238,15 @@ wait Weight_Lift 1
 walk -11380 -3700 -45000
 walk -11380 -2300 -45000
 walk -11380 -1600 -45000
+walk -11380 -1800 -45000
+walk -11140 -1500 -45000
+shot 69e_PowerToTheTrain 182 0
 walk -11800 -1500 -45000
+shot 69f_Way 90 0
 walk -11800 -950 -45000
 wait Door_Line 1
 part -11800 600 -45000
+shot 70a_StationWithoutPower 40 0
 power Maglev
 shot 70_LowerStation 40 0
 walk -11200 800 -45000
@@ -291,6 +298,10 @@ sleep 5
 shot 80f_Beacons 90 0
 sleep 14
 shot 80g_AllBeacons 80 4
+sleep 5
+shot 80g_Freight 100 10
+sleep 3
+shot 80g_FreightPasses 90 10
 walk 900350 29000 -45000
 shot 80h_BackAcross 266 0
 arrive Ferry 1
@@ -306,50 +317,77 @@ walk 900210 -1600 -45000
 shot 83_WayBack 90 0
 walk 900210 -2900 -45000
 wait Door_Center 1
-walk 901120 -2900 -45000
+walk 901270 -2900 -45000
 expect Sphere_Center
-walk 901790 -2900 -45000
+walk 901270 -2900 -45000
 shot 02_Corner 90 0
-walk 901790 -1560 -45000
-walk 901790 -1360 -45000
-shot 03_TurnToWindow 40 3
-walk 902000 -860 -45000
-shot 04_Room 0 4
-walk 902330 -800 -45000
+walk 901270 -1800 -45000
+shot 03_Enter 30 0
+walk 901270 -1100 -45000
+shot 03b_Hall 10 -4
+walk 901270 -800 -45000
+shot 04_Room 0 -2
+walk 901790 -800 -45080
+walk 902090 -800 -45160
+walk 902460 -800 -45240
+shot 04b_HallUp 170 14
+walk 902930 -800 -45240
 shot 05_Window 0 5
-walk 902730 -800 -45000
+walk 903330 -800 -45240
 shot 06_Balcony 0 6
-walk 902710 -1130 -45000
+walk 903310 -1130 -45240
 use Lever_Towers
-sleep 12
+sleep 6
+shot 06b_Hall 178 6
 shot 06b_Towers -45 8
-shot 06c_Towers 0 8
-shot 06d_Towers 52 8
-sleep 2
+sleep 6
+shot 06c_Wake 10 0
+sleep 5
+shot 06c_Carrier 28 -10
+sleep 4
+shot 06d_Carrier 30 6
+shot 06d_Wake 0 0
+sleep 3
+shot 06e_Awake 8 0
+sleep 6
 card 88_Ending
-walk 902750 -1300 -45000
+walk 903350 -1300 -45240
 shot 07_Left -72 -4
 shot 08_Down -25 -55
-walk 902710 -1130 -45000
-walk 902750 -300 -45000
+walk 903310 -1130 -45240
+walk 903350 -300 -45240
 shot 09_Right 68 0
 shot 10_Up 15 48
-shot 10b_Lamp -50 34
-shot 10c_RightEdge 38 6
-walk 902750 -800 -45000
-blocked 902980 -800 jump
-walk 902750 -800 -45000
-blocked 902750 200 jump
-walk 902750 -800 -45000
-walk 902470 -800 -45000
-walk 902470 -420 -45000
-blocked 902680 -420 jump
-walk 902470 -800 -45000
-walk 901960 -800 -45000
-shot 11_Desks -38 -12
-walk 901790 -1360 -45000
-walk 901790 -2900 -45000
-walk 900860 -2900 -45000
+walk 903350 -800 -45240
+blocked 903580 -800 jump
+walk 903350 -800 -45240
+blocked 903350 200 jump
+walk 903350 -800 -45240
+walk 902930 -800 -45240
+shot 11_HallAwake 178 12
+walk 902930 -250 -45240
+blocked 903280 -250 jump
+walk 902930 -800 -45240
+walk 902460 -800 -45240
+walk 902230 -800 -45240
+walk 902090 -800 -45160
+walk 901790 -800 -45080
+walk 901270 -800 -45000
+shot 12_RoomAwake 0 -3
+walk 901270 -800 -45000
+walk 901460 -1760 -45000
+walk 901790 -1770 -45080
+walk 902090 -1770 -45160
+walk 902460 -1770 -45240
+shot 13_Side 20 14
+walk 902560 -1770 -45240
+walk 902560 -800 -45240
+walk 902090 -800 -45160
+walk 901790 -800 -45080
+walk 901270 -800 -45000
+walk 901270 -1800 -45000
+walk 901270 -2900 -45000
+walk 900760 -2900 -45000
 walk 900210 -2900 -45000
 walk 900210 -200 -45000
 wait Door_Gate 1
@@ -374,6 +412,7 @@ walk -11800 -1500 -45000
 wait Door_Deep 1
 walk -11000 -1500 -45000
 walk -10830 -1240 -45000
+power Lift_Down
 use Button_Down_Bottom
 wait Lift_Down 1
 walk -10370 -1440 -45000

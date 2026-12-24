@@ -30,7 +30,7 @@ BEAM_TOP = -112
 MOUTH_A, MOUTH_B = 6000, 42000      # way from the standing train to the tunnel, at each station
 
 CABIN_X, CABIN_Y, CABIN_HIGH, SKIN = 380, 150, 242, 16
-WINDOW_LOW, WINDOW_HIGH = 98, 182
+WINDOW_LOW, WINDOW_HIGH = 98, 218              # high enough for eyes at 1.7 m and for a view up from a seat
 DOOR_HALF, DOOR_HIGH = 80, 212
 EDGE, BACK = -180, -800             # platforms: the edge at the train and the wall behind
 HALL_A = (-9000, 6000, -830, 3200, -1500, 2200)
@@ -417,7 +417,7 @@ class Painted(Boxes):
 X, Y, HIGH, OUT = CABIN_X, CABIN_Y, CABIN_HIGH, CABIN_Y + SKIN
 BIG_WINDOWS = [(-317.5, -152.5), (-82.5, 82.5), (152.5, 317.5)]
 SIDE_WINDOWS = [(-315, -165), (165, 315)]
-END_WINDOW = (-55, 55, 98, 178)
+END_WINDOW = (-55, 55, 98, 206)
 
 
 def cabin_shell():
@@ -467,22 +467,22 @@ def hull():
                       for z, a, b, c, d, e, f in ((80, 63, 169, 474, 146, 462, 90), (190, 63, 169.5, 440, 153, 432, 82), (252, 63, 167, 412, 154, 408, 72))))
             # Lamps in a dark frame
             s.solid(*([(m * (x - 40), side * a, -78), (m * (x - 40), side * b, -78), (m * (x - 40), side * b, -42), (m * (x - 40), side * a, -42)] for x, a, b in ((640, 34, 88), (691, 36, 86))))
-        s.solid([(m * (end - 6), -161, 187), (m * (end - 6), 161, 187), (m * 446, 146, 194), (m * 446, -146, 194)],
-                [(m * (end - 6), -162, 214), (m * (end - 6), 162, 214), (m * 444, 147, 211), (m * 444, -147, 211)],
+        s.solid([(m * (end - 6), -161, 214), (m * (end - 6), 161, 214), (m * 438, 145, 219), (m * 438, -145, 219)],
+                [(m * (end - 6), -162, 234), (m * (end - 6), 162, 234), (m * 434, 145, 232), (m * 434, -145, 232)],
                 [(m * (end - 6), -150, 272), (m * (end - 6), 150, 272), (m * 411, 138, 266), (m * 411, -138, 266)])
-        s.span(m * (end + 1), m * (end + 9), -73, -59, 92, 186).span(m * (end + 1), m * (end + 9), 59, 73, 92, 186)                       # a deeper frame
+        s.span(m * (end + 1), m * (end + 9), -73, -59, 92, 213).span(m * (end + 1), m * (end + 9), 59, 73, 92, 213)                       # a deeper frame
 
     # Skin on the sides, in pieces of different length with a groove between them
     for x0, x1 in ((-394, -270), (-266, -96), (-92, 118), (122, 262), (266, 394)):
         s.span(x0, x1, OUT - 1, OUT + 5, -9, 26).span(x0 + 1, x1 - 1, OUT - 1, OUT + 3.5, 29, 89)
     for x0, x1 in ((-394, -150), (-146, 60), (64, 394)):
-        s.span(x0, x1, OUT - 1, OUT + 4, 191, 236)
+        s.span(x0, x1, OUT - 1, OUT + 4, WINDOW_HIGH + 7, 236)
     s.span(-394, 394, OUT + 2, OUT + 7.5, 24, 31)
     for m in (-1, 1):                                       # the side of the doors
         for x0, x1 in ((167, 278), (282, 394)):
             s.span(m * x0, m * x1, -OUT - 5, -OUT + 1, -9, 26).span(m * (x0 + 1), m * (x1 - 1), -OUT - 3.5, -OUT + 1, 29, 89)
-        s.span(m * 167, m * 394, -OUT - 7.5, -OUT - 2, 24, 31).span(m * 167, m * 394, -OUT - 4, -OUT + 1, 191, 236)
-        s.span(m * 322, m * 394, -OUT - 3, -OUT + 1, 91, 189).span(m * 322, m * 394, OUT - 1, OUT + 3, 91, 189)
+        s.span(m * 167, m * 394, -OUT - 7.5, -OUT - 2, 24, 31).span(m * 167, m * 394, -OUT - 4, -OUT + 1, WINDOW_HIGH + 7, 236)
+        s.span(m * 322, m * 394, -OUT - 3, -OUT + 1, 91, WINDOW_HIGH + 5).span(m * 322, m * 394, OUT - 1, OUT + 3, 91, WINDOW_HIGH + 5)
     s.span(-165, 165, -OUT - 4.5, -OUT + 1, 221, 235.4)
     # A round shoulder up to the roof
     for side in (-1, 1):
@@ -604,8 +604,8 @@ def cabin_lights():
 
 def door_leaf():
     """One half of the door. It has to look the same from both sides, the other half is this one turned around."""
-    s = Boxes().span(-81, 0, -3, 3, 1.5, 100).span(-81, 0, -3, 3, 180, DOOR_HIGH + 1)
-    s.span(-81, -60, -2.6, 2.6, 98, 182).span(-22, 0, -2.6, 2.6, 98, 182)
+    s = Boxes().span(-81, 0, -3, 3, 1.5, 100).span(-81, 0, -3, 3, 200, DOOR_HIGH + 1)
+    s.span(-81, -60, -2.6, 2.6, 98, 202).span(-22, 0, -2.6, 2.6, 98, 202)
     s.span(-3, 0, -3.4, 3.4, 1.8, DOOR_HIGH + 0.7)                                  # rubber edge
     s.span(-70, -12, -3.5, 3.5, 40, 44)
     return s

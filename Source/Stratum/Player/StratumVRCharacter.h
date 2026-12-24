@@ -37,6 +37,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Interaction")
 	UStratumInteractorComponent* GetInteractor(bool bLeft) const { return bLeft ? LeftInteractor : RightInteractor; }
 
+	/** Where this hand points. The controller itself is held at an angle that is different for every kind of controller. */
+	UFUNCTION(BlueprintPure, Category = "VR")
+	USceneComponent* GetPointer(bool bLeft) const;
+
 	/** True while this hand holds on to a ladder. */
 	UFUNCTION(BlueprintPure, Category = "Climbing")
 	bool IsHolding(bool bLeft) const { return bLeft ? bLeftHolds : bRightHolds; }
@@ -57,6 +61,7 @@ protected:
 	virtual void FaceYaw(float Yaw) override;
 	virtual void EndClimb(EMovementMode NextMode) override;
 	virtual void Rumble(float Strength, float Seconds) override;
+	virtual void TakeLamp(const USceneComponent* Source) override;
 
 	/** Tracking space. Its floor is the bottom of the capsule. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
@@ -71,6 +76,13 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UMotionControllerComponent> RightHand;
 
+	/** Only tell where the hands point, see UpdatePointers. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
+	TObjectPtr<UMotionControllerComponent> LeftAim;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
+	TObjectPtr<UMotionControllerComponent> RightAim;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UStaticMeshComponent> LeftHandMesh;
 
@@ -82,6 +94,17 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
 	TObjectPtr<UStratumInteractorComponent> RightInteractor;
+
+	/** Hangs on the hand with the lamp and is tilted by UStratumUserSettings::LampAngle. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lamp")
+	TObjectPtr<USceneComponent> LampHolder;
+
+	/** Looks like the one that was found. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lamp")
+	TObjectPtr<UStaticMeshComponent> LampModel;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lamp")
+	TObjectPtr<UStaticMeshComponent> LampGlass;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Teleport")
 	TObjectPtr<UInstancedStaticMeshComponent> TeleportArc;
@@ -130,6 +153,15 @@ private:
 	/** Operates what the hand points at, or grabs a ladder. */
 	void BeginInteract(bool bLeft);
 	void EndInteract(bool bLeft);
+
+	/** Turns what hangs on the hands to where the controllers point. */
+	void UpdatePointers();
+	void UpdateLamp();
+	/** The other hand can take the lamp over. Returns false if it isn't close enough. */
+	bool PassLamp(bool bToLeft);
+	void SetLampHand(bool bLeft);
+	/** Applies UStratumUserSettings::HeightOffset. */
+	void UpdateHeight();
 
 	/** Moves the body under the head, so walking in the room works. */
 	void FollowHead();

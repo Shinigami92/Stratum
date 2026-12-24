@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 LINE = (-11200.0, 1300.0, -45000.0)             # the train at the lower station. Its corridor meets the one of world_down.py
 TO_B = (910000.0, 0.0, 0.0)                     # from there to the upper station
-GIANT = (3760.0, -2100.0, 0.0)                  # origin of the control center, seen from the train at the upper station
+GIANT = (4360.0, -2100.0, -240.0)               # origin of the control center, seen from the train at the upper station. Its entrance is 240 higher
 WAY = (1310, 1510, -4300, -865)                 # corridor from the gate of the station: x0, x1, y0, y1
 WEIGHTS = (-11380.0, -3200.0, -45000.0)         # entrance of the hall of counterweights, behind the small hall below the shaft
 LEVEL_TALL = 260
@@ -111,7 +111,7 @@ def in_line(m):
     ends = []
     for leaf, area, approach, home in (
             (gate, 'Mist', zone('Gate of the station', 1000, 1850, -1900, 200, -100, 400), zone('Upper station', -1400, 3200, -860, 30500, -1000, 2000)),
-            (center, 'Giant', zone('Door of the center', 1290, 2500, -4400, -3650, -100, 400), zone('Control center and balcony', 1730, 4200, -4500, -900, -200, 700))):
+            (center, 'Giant', zone('Door of the center', 1290, 2500, -4400, -3650, -100, 400), zone('Control center and balcony', 1730, 4900, -4500, -900, -500, 800))):
         end = unreal.StratumLoadLockEnd()
         for key, value in {'door': leaf, 'area': areas[area], 'approach': approach, 'home': home}.items():
             end.set_editor_property(key, value)
@@ -125,17 +125,17 @@ def in_line(m):
 
 def in_giant(m):
     """Runs at the end of build_giant_room.py."""
-    x, y = -1400, -2200
-    m.add('Corridor', 'SM_SphereSocket', x, y, 0, yaw=90, collide=True)
-    row = m.spawn(unreal.StratumLightRow, 'Row_Center', f'{m.tag}/Light', -1500, -2020, 200)
+    x, y, z = -2210, -2200, 240
+    m.add('Corridor', 'SM_SphereSocket', x, y, z, yaw=90, collide=True)
+    row = m.spawn(unreal.StratumLightRow, 'Row_Center', f'{m.tag}/Light', -2350, -2012, z + 200)
     row.set_editor_property('lamp_mesh', m.mesh('SM_LightStrip_Warm'))
-    row.set_editor_property('lamps', [unreal.Transform(location=[dx, 0, 0], rotation=unreal.Rotator(yaw=90), scale=[1, 0.35, 0.8]) for dx in (0, 360)])
+    row.set_editor_property('lamps', [unreal.Transform(location=[dx, 0, 0], rotation=unreal.Rotator(yaw=90), scale=[1, 0.35, 0.8]) for dx in (0, 270)])
     m.put(row, interval=0.6, max_lights=1, light_intensity=5.0, light_radius=900.0)
-    s = m.spawn(unreal.StratumLightSphere, 'Sphere_Center', f'{m.tag}/Mechanisms', x, y + 45, 120, 90)
+    s = m.spawn(unreal.StratumLightSphere, 'Sphere_Center', f'{m.tag}/Mechanisms', x, y + 45, z + 120, 90)
     s.get_editor_property('sphere').set_material(0, unreal.EditorAssetLibrary.load_asset('/Game/Stratum/Greybox/M_Sphere'))
     m.put(s, respawn_offset=unreal.Vector(80, 0, -120), respawn_yaw=0.0, touch_distance=260.0, lights=[row])
     ending = m.spawn(unreal.StratumEnding, 'Ending', f'{m.tag}/Mechanisms', 130, 0, 100)
-    m.put(ending, extent=unreal.Vector(120, 690, 160), delay=18.0, long_delay=90.0, control=m.last_lever,
+    m.put(ending, extent=unreal.Vector(120, 690, 160), delay=36.0, long_delay=90.0, control=m.last_lever,
           note='This was a planet. What it was made of is all around you.')
 
 
@@ -175,11 +175,16 @@ def write_route():
         out.append(f'shot {name} {yaw} {pitch}')
 
     out += WORLD['weights_route']
+    go('walk', line, -180, -3100, 0)
+    go('walk', line, 60, -2800, 0)
+    shot('69e_PowerToTheTrain', 182, 0)
     go('walk', line, -600, -2800, 0)
+    shot('69f_Way', 90, 0)
     go('walk', line, -600, -2250, 0)
     out.append('wait Door_Line 1')
     go('part', line, -600, -700, 0)
-    out.append('power Maglev')      # does nothing if the player comes from the lever
+    shot('70a_StationWithoutPower', 40, 0)      # with power already if the player comes from the lever
+    out.append('power Maglev')
     shot('70_LowerStation', 40, 0)
     go('walk', line, 0, -500, 0)
     out.append('train Maglev 0')
@@ -225,6 +230,10 @@ def write_route():
     shot('80f_Beacons', 90, 0)
     out.append('sleep 14')
     shot('80g_AllBeacons', 80, 4)
+    out.append('sleep 5')
+    shot('80g_Freight', 100, 10)
+    out.append('sleep 3')
+    shot('80g_FreightPasses', 90, 10)
     go('walk', b, 1550, 27700, 0)
     shot('80h_BackAcross', 266, 0)
     out.append('arrive Ferry 1')
@@ -240,17 +249,17 @@ def write_route():
     shot('83_WayBack', 90, 0)
     go('walk', b, 1410, -4200, 0)
     out.append('wait Door_Center 1')
-    go('walk', b, 2320, -4200, 0)
+    go('walk', b, 2470, -4200, 0)
     out.append('expect Sphere_Center')
     center = shifted(b, GIANT)
     for text_line in shifted_route('giant_room_views.txt', center, skip=('place', 'shot 01', 'done')):
         out.append(text_line)
-        if text_line.startswith('shot 06d'):
-            out += ['sleep 2', 'card 88_Ending']
+        if text_line.startswith('shot 06e'):
+            out += ['sleep 6', 'card 88_Ending']
     # The whole way back
-    go('walk', center, -770, -560, 0)
-    go('walk', center, -770, -2100, 0)
-    go('walk', center, -1700, -2100, 0)
+    go('walk', center, -1890, -1000, 240)
+    go('walk', center, -1890, -2100, 240)
+    go('walk', center, -2400, -2100, 240)
     go('walk', b, 1410, -4200, 0)
     go('walk', b, 1410, -1500, 0)
     out.append('wait Door_Gate 1')
@@ -275,7 +284,7 @@ def write_route():
     out.append('wait Door_Deep 1')
     go('walk', line, 200, -2800, 0)
     go('walk', line, 370, -2540, 0)
-    out += ['use Button_Down_Bottom', 'wait Lift_Down 1']       # it is at the top if the test began at the station
+    out += ['power Lift_Down', 'use Button_Down_Bottom', 'wait Lift_Down 1']       # it is at the top if the test began at the station
     go('walk', line, 830, -2740, 0)
     out += ['use Button_Down_Inside', 'ride Lift_Down 0.5 86_UpAgain 0 20', 'wait Lift_Down 0', 'walk -9750 -1500 150', 'walk -9750 500 150', 'shot 87_LedgeAgain 0 12', 'done']
     with open(path, 'w', newline='\n') as f:

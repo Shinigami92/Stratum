@@ -77,7 +77,7 @@ use Lever_Power
 sleep 3
 wait Door_Exit 1
 walk 10500 4500 -1400
-walk 10640 4460 -1400
+walk 10830 4430 -1400
 use Lamp_Found
 lamp 0
 lamp 1

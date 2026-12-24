@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumProgress.h"
 #include "Dev/StratumPlaytest.h"
+#include "EngineUtils.h"
 #include "Player/StratumCharacterBase.h"
 #include "World/StratumSound.h"
 
@@ -46,13 +47,40 @@ void AStratumLampPickup::BeginPlay()
 	UpdateLook();
 }
 
+bool AStratumLampPickup::HasPlayerLamp(const UWorld* World)
+{
+	bool bAny = false;
+	for (TActorIterator<AStratumLampPickup> It(World); It; ++It)
+	{
+		if (It->bTaken)
+		{
+			return true;
+		}
+		bAny = true;
+	}
+	return !bAny;
+}
+
+bool AStratumLampPickup::IsThere() const
+{
+	return !bTaken && !(bSpare && HasPlayerLamp(GetWorld()));
+}
+
 void AStratumLampPickup::UpdateLook()
 {
-	Mesh->SetVisibility(!bTaken);
-	Glass->SetVisibility(!bTaken);
-	Mesh->SetCollisionEnabled(bTaken ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
+	const bool bThere = IsThere();
+	// Not the visible flag: that one belongs to AStratumLoadArea. This also hides glass and glow.
+	Mesh->SetHiddenInGame(!bThere, true);
+	Mesh->SetCollisionEnabled(bThere ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	Glass->SetCustomPrimitiveDataFloat(LightDataIndex, FocusCount > 0 ? 1.f : 0.45f);
-	Glow->SetVisibility(!bTaken);
+}
+
+void AStratumLampPickup::UpdateAll() const
+{
+	for (TActorIterator<AStratumLampPickup> It(GetWorld()); It; ++It)
+	{
+		It->UpdateLook();
+	}
 }
 
 void AStratumLampPickup::AddFocus()
@@ -69,19 +97,19 @@ void AStratumLampPickup::RemoveFocus()
 
 void AStratumLampPickup::BeginInteract(const FStratumInteraction& Interaction)
 {
-	if (bTaken)
+	if (!IsThere())
 	{
 		return;
 	}
 	bTaken = true;
-	UpdateLook();
+	UpdateAll();
 	Stratum::PlaySound(this, TEXT("Button"), GetActorLocation(), 0.8f, 1.f, 1500.f);
 	Stratum::PlaySound(this, TEXT("Cloth"), GetActorLocation(), 0.5f, 1.f, 1500.f, 2);
 	Stratum::Track(this, TEXT("LampFound"));
 	if (AStratumCharacterBase* Body = Cast<AStratumCharacterBase>(Interaction.Pawn))
 	{
 		// It burns when it is found, so it burns in the hand as well. That also shows what was gained.
-		Body->SetLampOn(true);
+		Body->TakeLamp(Interaction.Source);
 	}
 	UStratumProgress::RequestSave(this);
 }
@@ -94,5 +122,5 @@ void AStratumLampPickup::SaveState(FStratumActorState& Out) const
 void AStratumLampPickup::LoadState(const FStratumActorState& In)
 {
 	bTaken = In.bOn;
-	UpdateLook();
+	UpdateAll();
 }

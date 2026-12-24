@@ -15,7 +15,7 @@ public:
 
 	/** Size of the layout. Whoever shows the menu scales it. */
 	static constexpr float Width = 900.f;
-	static constexpr float Height = 1060.f;
+	static constexpr float Height = 1260.f;
 
 	void Construct(const FArguments& InArgs, const TSharedRef<FStratumMenuModel>& InModel);
 

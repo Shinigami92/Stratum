@@ -23,7 +23,8 @@ public:
 	/** False while the player needs the hands for something else. */
 	virtual bool CanOpen(const AStratumCharacterBase& Body) const { return true; }
 
-	virtual void Open(APlayerController& PC, const AStratumCharacterBase& Body, const TSharedRef<SStratumMenu>& Menu) = 0;
+	/** bFollow: comes along when the player looks elsewhere. For what appears by itself, or it is missed. */
+	virtual void Open(APlayerController& PC, const AStratumCharacterBase& Body, const TSharedRef<SStratumMenu>& Menu, bool bFollow) = 0;
 	virtual void Close(APlayerController& PC) = 0;
 
 	/** Returns false once the menu can't be used any more where it is. */

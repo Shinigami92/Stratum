@@ -43,6 +43,18 @@ public:
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
 	bool bBodyInVR = false;
 
+	/** VR: which hand holds the lamp. Whoever takes the lamp with a hand, or passes it from one to the other, changes this. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
+	bool bLampInLeftHand = false;
+
+	/** VR: tilts the light of the lamp up or down, because everybody holds a controller differently. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
+	float LampAngle = 0.f;
+
+	/** VR: lifts or lowers the player. For those who sit, or whose floor is not where the headset thinks it is. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
+	float HeightOffset = 0.f;
+
 	/** Everything that can be heard, 0 to 1. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Sound")
 	float MasterVolume = 0.8f;

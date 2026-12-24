@@ -69,11 +69,15 @@ for along, height in ((3350, -42), (4000, -52)):      # a bar across below the w
     add(P, 'SM_Rope', *on_jumps(along, -62 if along < 3800 else -222), GALLERY + height - 3.5, yaw=J_YAW)
 add(P, 'SM_Bucket', 1080, 1630, GALLERY, yaw=60)
 # The one who worked here sat facing the lever, not the view
-add(P, 'SM_Chair', 10750, 4350, GALLERY, yaw=70, collide=True)
-add(P, 'SM_Cup', 10800, 4430, GALLERY, yaw=10)
-# Their lamp still burns on the seat. It can be seen from the entrance, and the way out leads past it
+add(P, 'SM_Chair', 10790, 4270, GALLERY, yaw=64, collide=True)
+block(P, 10912, 10994, 4210, 4470, GALLERY + 84, GALLERY + 91)               # a bench at the wall
+for y in (4220, 4440):
+    block(P, 10920, 10994, y, y + 18, GALLERY, GALLERY + 84)
+block(P, 10978, 10994, 4238, 4440, GALLERY + 30, GALLERY + 84, collide=False)
+add(P, 'SM_Cup', 10960, 4290, GALLERY + 91, yaw=10)
+# Their lamp still burns on it, as high as a hand, also for someone who plays sitting. It can be seen from the entrance, and the way out leads past it
 if cls('StratumLampPickup'):
-    lamp_found = spawn(unreal.StratumLampPickup, 'Lamp_Found', 'Demo/Mechanisms', 10752, 4352, GALLERY + 54.2, 118)
+    lamp_found = spawn(unreal.StratumLampPickup, 'Lamp_Found', 'Demo/Mechanisms', 10944, 4392, GALLERY + 100.2, 128)
     lamp_found.get_editor_property('mesh').set_static_mesh(mesh('SM_Lamp'))
     lamp_found.get_editor_property('glass').set_static_mesh(mesh('SM_Lamp_Glass'))
 # And at the edge somebody sat down to look

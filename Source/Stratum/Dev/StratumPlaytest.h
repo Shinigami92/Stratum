@@ -71,6 +71,8 @@ private:
 	/** The last known state of the player. It stays when the pawn is already gone at the end. */
 	FVector Location = FVector::ZeroVector;
 	FRotator View = FRotator::ZeroRotator;
+	/** The last columns: eyes and hands. */
+	FString Pose = TEXT(",,,");
 	double Speed = 0.0;
 
 	double Time = 0.0;

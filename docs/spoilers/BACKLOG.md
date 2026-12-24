@@ -2,7 +2,7 @@
 
 What comes next, in the suggested order. Design and decisions are in `DESIGN.md`, rules in `CLAUDE.md`. Remove items when they are done.
 
-**State (2026-12-24, 08:00):** The game is one continuous map now, `L_World`: the demo, a lift 450 m down, a hall of moving counterweights, the maglev, a station in the mist with a giant platform, and the control center in front of the planet (12,100 km across). Route and build: `WORLD_ROUTE.md`, measurements: `WORLD_PROGRESS.md`. Nobody has played the part after the demo yet, neither on flat nor in the headset. `L_Demo` alone is unchanged in its route and looks much closer to "The world" in `DESIGN.md`. Before that: a first version of the 10-minute demo in its own map `L_Demo`, playable from start to end on flat and in VR. It has jump, ladder, light spheres with saving, lever and lift, a jumping part, a point of no return, the big reveal, the shortcut, generated sound, particles, reflections, playtest tracking, a player body and a settings menu. Played once from start to end on flat and once in the headset, both on 2026-12-23. The VR round felt good: jumping, sprinting, ladder, lamp, calm walls, and above all the light spheres. How it was built and tested: `DEMO_PROGRESS.md`. The route: `DEMO_ROUTE.md`. `L_Shaft` is unchanged and stays the map for comparisons.
+**State (2026-12-24, 08:00):** The game is one continuous map now, `L_World`: the demo, a lift 450 m down, a hall of moving counterweights, the maglev, a station in the mist with a giant platform, and the control center in front of the planet (12,100 km across). Route and build: `WORLD_ROUTE.md`, measurements: `WORLD_PROGRESS.md`. The whole way was played once in the headset on 2026-12-24 (18 to 19 minutes, one unwanted fall), and what was found there is worked in. `L_Demo` alone is unchanged in its route and looks much closer to "The world" in `DESIGN.md`. Before that: a first version of the 10-minute demo in its own map `L_Demo`, playable from start to end on flat and in VR. It has jump, ladder, light spheres with saving, lever and lift, a jumping part, a point of no return, the big reveal, the shortcut, generated sound, particles, reflections, playtest tracking, a player body and a settings menu. Played once from start to end on flat and once in the headset, both on 2026-12-23. The VR round felt good: jumping, sprinting, ladder, lamp, calm walls, and above all the light spheres. How it was built and tested: `DEMO_PROGRESS.md`. The route: `DEMO_ROUTE.md`. `L_Shaft` is unchanged and stays the map for comparisons.
 
 ## Milestones
 
@@ -10,15 +10,23 @@ What comes next, in the suggested order. Design and decisions are in `DESIGN.md`
 2. **10-minute demo (now).** `L_Demo`, also the first part of `L_World`. "The 10-minute demo" below serves it.
 3. **Full game (goal).** 1 hour or more, maybe up to 5 hours for a playthrough. Not planned in detail before the demo is fun. See "The full game" below.
 
-## Next: play `L_World`
+## Next: play `L_World` again
 
-Nobody has seen the part after the demo from inside yet. Everything was tested by the automatic player and judged on pictures. How to start it: "Trying it" in `WORLD_ROUTE.md`. What only a person can tell:
+First VR round on 2026-12-24, 25 minutes, 90 fps. Good: the sounds, the train ride, the jump between the weights that was missed, the lamps that go on one after another, the depth of the long lift. What was wrong and what was changed is in `WORLD_PROGRESS.md`, "After the first VR round". Everything changed since then was only tested by the automatic player. How to start it: "Trying it" in `WORLD_ROUTE.md`. To check in the headset:
 
-- **Comfort in the headset:** the lift (64 s, two openings into the shaft), stepping on and off the weights, the start and braking of the train, its lights in the tunnel, the giant platform (6 m/s in the open, without walls).
-- **Getting lost:** is it clear below that the train has no power and that the way leads over the weights? Does anybody see `Door_Down` open after the shortcut?
+- **Sitting:** "Height, for sitting" in the menu (up to 60 cm). Do levers, buttons, railings and the train's windows fit then?
+- **Lamp:** the right hand by default, in line with where the hand points. "Lamp in" and "Lamp angle" in the menu, or the other hand takes it over. Is the default angle right?
+- **Levers:** a straight pull down counts now, a bit more than half of the way is enough, and letting go after a third finishes it.
+- **End card:** follows the view, ignores all buttons for 3 s, closes only after a second press.
+- **Lift:** do the light on the plate and the slow openings answer "am I stuck"?
+- **Levers:** does each one now show what it did?
+
+Still open from before:
+
+- **Comfort in the headset:** the lift (up to 10 m/s now, softer start and stop, slower at the openings), stepping on and off the weights, the start and braking of the train, its lights in the tunnel, the giant platform (6 m/s in the open, without walls).
+- **Getting lost:** the station is dark now until the train has power. Is it clear that the way leads over the weights? Does anybody see `Door_Down` open after the shortcut?
 - **The weights:** too long to wait (4.5 s at both ends), or too hurried?
-- **The planet:** does it feel huge? Is the way the lamps climb the towers worth the walk?
-- **All sounds after the demo** were only measured, never heard.
+- **The planet:** does it feel huge? Is what the last lever does worth the walk?
 
 Then: more to do in the new places (only the weights ask something of the player so far), a longer way at the upper station, streaming when the map grows.
 
@@ -133,6 +141,7 @@ Editor closed, Git Bash, project root:
 | `Tools/run_scripts.sh build_streaming` | Rebuilds `L_Streaming`. Test: `MAP=L_Streaming PARTS=0 Tools/run_route.sh Streaming Tools/streaming_route.txt -StratumRouteShots=0`, then `python Tools/streaming_check.py <log>` |
 | `Tools/run_scripts.sh build_kit_maglev+build_maglev` | Rebuilds `L_Maglev`. Test: `LIMIT=600 MAP=L_Maglev PARTS=0 Tools/run_route.sh Maglev Tools/maglev_route.txt` |
 | `Tools/run_scripts.sh check_edges` | Lists edges of the route without a railing |
+| `Tools/run_scripts.sh check_leaks` | Looks for holes in the closed rooms of `L_World` |
 
 Playtest of `L_Shaft` in the editor: start it with `-ModelContextProtocolStartServer`, for VR also with `-StratumPawn=VR`. Then run this through `unreal-mcp`, toolset `editor_toolset.toolsets.python_scripting.PythonScriptingTools`, tool `execute_python`, with `'flat'` or `'vr'`:
 

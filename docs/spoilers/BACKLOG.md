@@ -2,7 +2,7 @@
 
 What comes next, in the suggested order. Design and decisions are in `DESIGN.md`, rules in `CLAUDE.md`. Remove items when they are done.
 
-**State (2026-12-24, 08:00):** The game is one continuous map now, `L_World`: the demo, a lift 450 m down, a hall of moving counterweights, the maglev, a station in the mist with a giant platform, and the control center in front of the planet (12,100 km across). Route and build: `WORLD_ROUTE.md`, measurements: `WORLD_PROGRESS.md`. The whole way was played once in the headset on 2026-12-24 (18 to 19 minutes, one unwanted fall), and what was found there is worked in. `L_Demo` alone is unchanged in its route and looks much closer to "The world" in `DESIGN.md`. Before that: a first version of the 10-minute demo in its own map `L_Demo`, playable from start to end on flat and in VR. It has jump, ladder, light spheres with saving, lever and lift, a jumping part, a point of no return, the big reveal, the shortcut, generated sound, particles, reflections, playtest tracking, a player body and a settings menu. Played once from start to end on flat and once in the headset, both on 2026-12-23. The VR round felt good: jumping, sprinting, ladder, lamp, calm walls, and above all the light spheres. How it was built and tested: `DEMO_PROGRESS.md`. The route: `DEMO_ROUTE.md`. `L_Shaft` is unchanged and stays the map for comparisons.
+**State (2026-12-24, 08:00):** The game is one continuous map now, `L_World`: the demo, a lift 450 m down, a hall of moving counterweights, the maglev, a station in the mist with a giant platform, and the control center in front of the planet (12,100 km across). Route and build: `WORLD_ROUTE.md`, measurements: `WORLD_PROGRESS.md`. The whole way was played twice in the headset on 2026-12-24. What the first round found was worked in, and the second one (17 minutes) felt much better. `L_Demo` alone is unchanged in its route and looks much closer to "The world" in `DESIGN.md`. Before that: a first version of the 10-minute demo in its own map `L_Demo`, playable from start to end on flat and in VR. It has jump, ladder, light spheres with saving, lever and lift, a jumping part, a point of no return, the big reveal, the shortcut, generated sound, particles, reflections, playtest tracking, a player body and a settings menu. Played once from start to end on flat and once in the headset, both on 2026-12-23. The VR round felt good: jumping, sprinting, ladder, lamp, calm walls, and above all the light spheres. How it was built and tested: `DEMO_PROGRESS.md`. The route: `DEMO_ROUTE.md`. `L_Shaft` is unchanged and stays the map for comparisons.
 
 ## Milestones
 
@@ -10,23 +10,22 @@ What comes next, in the suggested order. Design and decisions are in `DESIGN.md`
 2. **10-minute demo (now).** `L_Demo`, also the first part of `L_World`. "The 10-minute demo" below serves it.
 3. **Full game (goal).** 1 hour or more, maybe up to 5 hours for a playthrough. Not planned in detail before the demo is fun. See "The full game" below.
 
-## Next: play `L_World` again
+## Next: after the second VR round
 
-First VR round on 2026-12-24, 25 minutes, 90 fps. Good: the sounds, the train ride, the jump between the weights that was missed, the lamps that go on one after another, the depth of the long lift. What was wrong and what was changed is in `WORLD_PROGRESS.md`, "After the first VR round". Everything changed since then was only tested by the automatic player. How to start it: "Trying it" in `WORLD_ROUTE.md`. To check in the headset:
+Second round on 2026-12-24, 17 minutes. Good now: the long lift with its light on the plate and the slow openings, levers and lamp without any adjustment, the train. The lever in front of the planet gave goosebumps: that is the feeling the game wants to create now and then. Details in `WORLD_PROGRESS.md`, "After the second VR round". Ideas of the user from this round:
 
-- **Sitting:** "Height, for sitting" in the menu (up to 60 cm). Do levers, buttons, railings and the train's windows fit then?
-- **Lamp:** the right hand by default, in line with where the hand points. "Lamp in" and "Lamp angle" in the menu, or the other hand takes it over. Is the default angle right?
-- **Levers:** a straight pull down counts now, a bit more than half of the way is enough, and letting go after a third finishes it.
-- **End card:** follows the view, ignores all buttons for 3 s, closes only after a second press.
-- **Lift:** do the light on the plate and the slow openings answer "am I stuck"?
-- **Levers:** does each one now show what it did?
+1. **The far train leaves for good.** After `Lever_Beacons` the player watches `Freight` go and expects it to vanish in the mist, but it turns around and comes back. It should get faster and faster until the mist has swallowed it, and not return. It also needs a sound one notices: today's loop (`Maglev_Loop` at 0.5, 170 m away) apparently went unnoticed.
+   - Today it is a `StratumMover` in a cycle. It needs a run in one direction that speeds up, and has to stay gone after loading a save.
+2. **Blinds in front of the planet.** The window of the control center is closed by metal blinds at first. The player has to activate something in the room, then they open and reveal the view.
+   - The middle of the window is the open way onto the balcony, so the blinds have to close that too. `Lever_Towers` stays out there as the second step.
+   - The route test, the save test at the center and the bench views 301 to 305 need the new step.
+3. **Music, for the first time.** Try a short generated piece that fits the scene when `Lever_Towers` wakes the planet. The lights spread from 7.5 to 29.5 s after the lever, the platform rises past at about 25 s, the end card comes at 36 s.
+   - "No background track over everything" in `DESIGN.md` stays. Music is for rare moments like this one.
 
-Still open from before:
+Not answered by the second round:
 
-- **Comfort in the headset:** the lift (up to 10 m/s now, softer start and stop, slower at the openings), stepping on and off the weights, the start and braking of the train, its lights in the tunnel, the giant platform (6 m/s in the open, without walls).
-- **Getting lost:** the station is dark now until the train has power. Is it clear that the way leads over the weights? Does anybody see `Door_Down` open after the shortcut?
-- **The weights:** too long to wait (4.5 s at both ends), or too hurried?
-- **The planet:** does it feel huge? Is what the last lever does worth the walk?
+- **Getting lost:** the player went to the dark train first again, tried its lever three times and then went to the weights, which is what it is meant to teach. But this player knew the way. Let somebody play who has never seen it.
+- **Comfort for others:** the lift, the start and braking of the train, and the giant platform (6 m/s in the open, without walls) brought no complaints. Other people may be more sensitive.
 
 Then: more to do in the new places (only the weights ask something of the player so far), a longer way at the upper station, streaming when the map grows.
 
@@ -114,6 +113,8 @@ Things that decide whether 1 to 5 hours are possible. Keep them in mind while bu
 
 ## Needs a decision from the user
 
+- Make `L_World` the default map. The game still starts in `L_Shaft` (`GameDefaultMap` in `Config/DefaultEngine.ini`).
+- Limit the `ModelContextProtocol` plugin to the editor in `Stratum.uproject`. Today it is part of the packaged game.
 - Remove the untouched template content: `Content/FirstPerson`, `LevelPrototyping`, `Input` (keep `Characters` while the player body uses the mannequin), and the classes `StratumCharacter`, `StratumPlayerController`, `StratumCameraManager`. Check for references first.
 
 ## Working on the project

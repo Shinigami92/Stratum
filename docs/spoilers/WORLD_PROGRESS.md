@@ -137,6 +137,18 @@ The recording has new columns at the end: heights of eyes and hands above the fe
 
 Left as it is: smooth stains in the concrete still mirror warm light a bit, seen in the start corridor. Reflections in the control center don't change when its lights go on.
 
+## After the second VR round, 2026-12-24 at 12:58
+
+`Saved/Playtests/2026-12-24_12-58-48_VR.csv`: 17:05 minutes, 1,477 m, 14 jumps, 1 fall (from the giant platform on the way back). 11.3 ms per frame on average, 14.1 ms in the slowest 1%, the same as in the first round (11.3 and 14.3).
+
+- **Lift:** really good. The light on the plate tells where to look, and the slower openings leave time for the view.
+- **Levers and lamp:** right without any adjustment, all three menu settings still at their default. Levers work with the bumper or by pulling them down with the trigger, both are liked.
+- **Train:** feels better.
+- **Outpost:** the lever now clearly starts the far train. The player watched it for about two minutes and was surprised that it came back.
+- **Planet:** goosebumps at the lever.
+
+New ideas from this round are in `BACKLOG.md`, "Next".
+
 ## Baseline
 
 Backup: `Saved/DemoBackups/world0_baseline` (with `Content`). An older one from 23:12, before this run, is `before_growth`; its content is the same.

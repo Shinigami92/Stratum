@@ -1,0 +1,53 @@
+# The places after the demo in L_World: railings, falls and coming back. Positions fit build_weights.py and build_ferry.py. Commands: see StratumRouteTest.h
+#   MAP=L_World PARTS=1 Tools/run_route.sh WorldChecks Tools/world_checks.txt
+#   MAP=L_World PARTS=2 LIMIT=560 Tools/run_route.sh WorldChecks Tools/world_checks.txt -StratumStart=Sphere_Station
+part -11180 -1745 -45000
+sleep 1
+expect Sphere_Deep
+walk -11380 -1850 -45000
+walk -11380 -3500 -45000
+# Railing of the entrance
+walk -11050 -3700 -45000
+blocked -11050 -4400 jump
+# The lift has no power and hangs far up, so there is only the pit
+walk -11380 -3700 -45000
+fall -11380 -4300
+at -11180 -1745 -45000
+# Off the first weight, to the side of the pit
+walk -11380 -1850 -45000
+walk -11380 -3500 -45000
+walk -12240 -3600 -45000
+arrive Weight_1 0
+walk -12610 -3600 -45000
+arrive Weight_1 1
+walk -13630 -3600 -44200
+walk -13630 -4800 -44200
+fall -13630 -5700
+at -11180 -1745 -45000
+part 898800 800 -45000
+walk 899800 700 -45000
+sleep 1
+expect Sphere_Station
+# Railings of the balcony
+walk 900800 1600 -45000
+blocked 901300 1600 jump
+walk 900000 1900 -45000
+blocked 900000 2500 jump
+# The platform is on the other side, so its dock is an open edge
+arrive Ferry 1
+walk 900350 1900 -45000
+fall 900350 2700
+at 899800 625 -45000
+# Over to the outpost, whose railings hold, and a fall there leads back to the station
+walk 900350 1800 -45000
+arrive Ferry 0
+walk 900350 3300 -45000
+arrive Ferry 1
+walk 900350 29050 -45000
+blocked 901600 29050 jump
+walk 900350 29050 -45000
+walk 900350 28900 -45000
+arrive Ferry 0
+fall 900350 28000
+at 899800 625 -45000
+done

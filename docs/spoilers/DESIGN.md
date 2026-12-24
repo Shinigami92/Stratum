@@ -25,7 +25,9 @@ Decided on 2026-12-23. The structure kept building long after anybody told it wh
 - **Still growing.** Far away, parts move and something is being built. This belongs to the views after the shaft, not into the shaft.
 - **Strata.** The world is divided into strata by massive layers. They can be seen once the player is out of the shaft.
 
-**The giant room:** somewhere in the world there is a room so huge that its walls fade out into the mist. In its middle hangs a planet, about like Venus, that has mostly been harvested. It is the biggest wow moment of the game and can be seen from several places, for example from something like a control center. A planet taken apart also shows where the material for all this comes from. Not part of the demo. A first view of it is in `L_GiantRoom`.
+**The giant room:** somewhere in the world there is a room so huge that its walls fade out into the mist. In its middle hangs a planet, about like Venus (12,100 km across), that has mostly been harvested. What is left is still at least 8,000 km across, and that is its real size in the map, not a small model close by. It is the biggest wow moment of the game and can be seen from several places, for example from something like a control center. A planet taken apart also shows where the material for all this comes from. Not part of the demo. It is in `L_World` at the end of the maglev, and alone in `L_GiantRoom`.
+
+What makes it read as a planet (learned from two judges who had not seen it before): a round edge that the eye can complete, a large part of untouched natural surface, more mist in front of it than in front of the near towers, and no pattern of parallel lines, which looked like wood. The light on it needs a source that can be found: a field of lamps as large as a continent, up on the left.
 
 How this is built since the night of 2026-12-24 (`WORLD_PROGRESS.md` has the measurements):
 
@@ -56,7 +58,7 @@ See a distant landmark → find a route → get a mechanism working (door, lever
 | Falling | About 9 m of fall, then fade and return to the last light sphere. Drops up to 2.5 m are survived | Before the first sphere, the last safe ledge is used. If the ground is closer, the fade starts earlier |
 | Challenges | Jumping puzzles and other parkour parts instead of enemies, some with a point of no return | The limits must be learned without text. Every point of no return leads back into the loop |
 | Inhabitants | None | No AI, combat or damage |
-| World | One continuous World Partition map, no loading screens | Places nobody can see are unloaded while the player moves on. Looking back from afar shows a simple version of them (HLOD). Streaming must hold the VR frame budget. First test: `L_Streaming`. A place is loaded behind a closed door and that door opens only when it is ready (`AStratumLoadLock`, `AStratumLoadArea`) |
+| World | One continuous World Partition map for the whole game, no loading screens. Places are connected by routes, and lifts and the maglev are routes too (confirmed on 2026-12-24) | The map is `L_World`, its route and rules are in `WORLD_ROUTE.md`. Places nobody can see are only hidden so far, everything stays in memory. Later: places nobody can see are unloaded while the player moves on. Looking back from afar shows a simple version of them (HLOD). Streaming must hold the VR frame budget. First test: `L_Streaming`. A place is loaded behind a closed door and that door opens only when it is ready (`AStratumLoadLock`, `AStratumLoadArea`) |
 | Interaction | Mechanisms only. Every lever or button changes something the player can see or hear | No carrying, inventory or physics grabbing. Not every control is for a lift |
 | Light | Mostly fixed, plus a carried lamp and a few switched local lights. The lamp is found on the way, not there from the start | Places before it must work without it. Baked lighting is possible |
 | Body | The player sees their own hands, body, legs and feet | One rig for both pawns. In VR legs are estimated, so the body is optional there. On flat, arms swing with the steps and hold the rungs of ladders |
@@ -85,6 +87,7 @@ The player must be able to judge how far they can jump and how deep they can dro
 - **Practice first.** The first gap sits above a shallow drop where a miss costs nothing. The first drops grow step by step on the normal route.
 - **Feedback before the limit.** The deeper the drop, the harder the landing sounds and feels: body, sound, controller vibration. The camera is not shaken in VR.
 - **Open edges are welcome.** Not every edge has a railing. Standing beside a deep drop should feel a bit scary, and the light spheres make a fall cheap. `Tools/run_scripts.sh check_edges` lists every open edge of the route, as an overview and not as a list of mistakes.
+- **What moves by itself waits a moment.** Weights and the giant platform stand still at both ends (4.5 and 14 seconds), start and stop softly and never react to the player. The first one can be watched from a safe floor before stepping on.
 - **Points of no return look like one.** The place below is visible from the edge, with light on the way on. The first one is short and its shortcut is close.
 
 ## Sound
@@ -111,7 +114,7 @@ The player must be able to judge how far they can jump and how deep they can dro
 
 ## Scope
 
-`L_Shaft` is a test level, `L_Demo` is the first version of the 10-minute demo below, see `DEMO_ROUTE.md`. The goal for the full game is 1 hour or more, maybe up to 5 hours for a playthrough.
+`L_World` is the game, see `WORLD_ROUTE.md`. It begins with the 10-minute demo below, which is also alone in `L_Demo`, see `DEMO_ROUTE.md`. `L_Shaft` is a test level. The goal for the full game is 1 hour or more, maybe up to 5 hours for a playthrough.
 
 ## Demo: 10 minutes
 

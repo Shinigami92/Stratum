@@ -2,15 +2,27 @@
 
 What comes next, in the suggested order. Design and decisions are in `DESIGN.md`, rules in `CLAUDE.md`. Remove items when they are done.
 
-**State (2026-12-24, morning):** `L_Demo` now looks much closer to "The world" in `DESIGN.md`, the route is unchanged. There are test maps for the giant room, for streaming and for the maglev. Before that: a first version of the 10-minute demo in its own map `L_Demo`, playable from start to end on flat and in VR. It has jump, ladder, light spheres with saving, lever and lift, a jumping part, a point of no return, the big reveal, the shortcut, generated sound, particles, reflections, playtest tracking, a player body and a settings menu. Played once from start to end on flat and once in the headset, both on 2026-12-23. The VR round felt good: jumping, sprinting, ladder, lamp, calm walls, and above all the light spheres. How it was built and tested: `DEMO_PROGRESS.md`. The route: `DEMO_ROUTE.md`. `L_Shaft` is unchanged and stays the map for comparisons.
+**State (2026-12-24, 08:00):** The game is one continuous map now, `L_World`: the demo, a lift 450 m down, a hall of moving counterweights, the maglev, a station in the mist with a giant platform, and the control center in front of the planet (12,100 km across). Route and build: `WORLD_ROUTE.md`, measurements: `WORLD_PROGRESS.md`. Nobody has played the part after the demo yet, neither on flat nor in the headset. `L_Demo` alone is unchanged in its route and looks much closer to "The world" in `DESIGN.md`. Before that: a first version of the 10-minute demo in its own map `L_Demo`, playable from start to end on flat and in VR. It has jump, ladder, light spheres with saving, lever and lift, a jumping part, a point of no return, the big reveal, the shortcut, generated sound, particles, reflections, playtest tracking, a player body and a settings menu. Played once from start to end on flat and once in the headset, both on 2026-12-23. The VR round felt good: jumping, sprinting, ladder, lamp, calm walls, and above all the light spheres. How it was built and tested: `DEMO_PROGRESS.md`. The route: `DEMO_ROUTE.md`. `L_Shaft` is unchanged and stays the map for comparisons.
 
 ## Milestones
 
 1. **Test level (done).** `L_Shaft` shows that movement, look and performance work. It stays as the map for playtests and benchmarks.
-2. **10-minute demo (now).** `L_Demo`. Everything under "Next" serves it.
+2. **10-minute demo (now).** `L_Demo`, also the first part of `L_World`. "The 10-minute demo" below serves it.
 3. **Full game (goal).** 1 hour or more, maybe up to 5 hours for a playthrough. Not planned in detail before the demo is fun. See "The full game" below.
 
-## Next: the 10-minute demo
+## Next: play `L_World`
+
+Nobody has seen the part after the demo from inside yet. Everything was tested by the automatic player and judged on pictures. How to start it: "Trying it" in `WORLD_ROUTE.md`. What only a person can tell:
+
+- **Comfort in the headset:** the lift (64 s, two openings into the shaft), stepping on and off the weights, the start and braking of the train, its lights in the tunnel, the giant platform (6 m/s in the open, without walls).
+- **Getting lost:** is it clear below that the train has no power and that the way leads over the weights? Does anybody see `Door_Down` open after the shortcut?
+- **The weights:** too long to wait (4.5 s at both ends), or too hurried?
+- **The planet:** does it feel huge? Is the way the lamps climb the towers worth the walk?
+- **All sounds after the demo** were only measured, never heard.
+
+Then: more to do in the new places (only the weights ask something of the player so far), a longer way at the upper station, streaming when the map grows.
+
+## The 10-minute demo
 
 1. **Play it.** First rounds on flat and in VR are done, results in `DEMO_PROGRESS.md`. Every playthrough is recorded: `python Tools/summarize_playtest.py` compares the time per zone with the plan. Questions: where do players get lost, where is it boring, which jump is too hard, which view makes them stop?
    - **Steam Frame buttons.** Done: teleport and snap turning are only in the menu, the lamp is on Touch B, which is B, X and Y on the Steam Frame. Check it in the headset. Left: the menu on Menu ("Start") and separate X and Y need the controllers' own profile. SteamVR offers `XR_VALVE_frame_controller_interaction`, and the engine lets own code add one (`IOpenXRExtensionPlugin::GetInteractionProfiles`).
@@ -19,7 +31,7 @@ What comes next, in the suggested order. Design and decisions are in `DESIGN.md`
 3. **VR body.** Off by default (settings menu). It was on for the whole VR round without complaints, but nobody looked at it closely. Check hand rotation, elbows and the distance between chest and eyes in the headset. In the pictures, looking down steeper than about 80 degrees shows the inside of the chest.
    - The mannequin from the UE template is a stand-in. Replace it with an own design.
    - Flat: hands that reach for buttons and levers are missing.
-4. **Parkour, second round.** Moving platforms, lifts to jump from, and sliding down steep surfaces. Sliding is new movement, starts only when the player chooses to, and needs a comfort check in the headset.
+4. **Parkour, second round.** Moving platforms are in the hall of counterweights now, play them first. Open: lifts to jump from, and sliding down steep surfaces. Sliding is new movement, starts only when the player chooses to, and needs a comfort check in the headset.
    - The 2 m slabs can only serve as a ruler if a joint lines up with the edge. Today the material shifts them randomly (`SURFACE` in `kit_lib.py`), so walls below ledges need a fixed offset.
 5. **Look and feel.** What makes the game look and feel like a big production, most effect first. Reflections, bevels and the first particles are done.
    - Chosen from a long feature list on Reddit: <https://www.reddit.com/r/aigamedev/comments/1ym641u/ask_ai_to_consider_all_these_features_to_make/>. What does not fit is under "Decided against".
@@ -36,10 +48,9 @@ What comes next, in the suggested order. Design and decisions are in `DESIGN.md`
    - The far space has few cables compared to the shaft.
    - The four layer shapes repeat if one looks for it. More shapes are cheap (`build_kit_growth.py`).
    - Watch out for: keep new shapes away from the route and the views (`keep_out.py` checks it), use an own random generator for every new part, and compare benchmarks only with a run of the old version from the same hour (see "Drift of the PC" in `WORLD_PROGRESS.md`).
-7. **Packaged build.** `Tools/package.sh` works (first run 21 minutes, 1.2 GB). Pictures and the menu were checked in the packaged game, a whole playthrough was not. Open points:
-   - It starts with `L_Shaft`, because that is still `GameDefaultMap`. `L_Demo` has to be named at the start.
+7. **Packaged build.** `Tools/package.sh` works (first run 21 minutes, 1.2 GB). The automatic player walks `L_World` in it (`Tools/run_packaged.sh`). Open points:
+   - It starts with `L_Shaft`, because that is still `GameDefaultMap`. `L_World` has to be named at the start.
    - At start the engine logs 6 errors `Failed to create pipeline state` while it prepares its own shaders. Nothing is missing in the pictures. Look at it together with 5 f.
-   - Actor labels exist only in the editor. So the automatic player can't find lifts and controls here, and playtest files show internal names. Store the label as a tag.
    - The engine's `ModelContextProtocol` plugin is loaded in the packaged game as well. It opens no server, but it doesn't belong there. Limit it to the editor in `Stratum.uproject`.
 
 ## Splitting the demo between agents
@@ -59,11 +70,11 @@ Things that decide whether 1 to 5 hours are possible. Keep them in mind while bu
 - **Building levels faster.** One script per level does not scale to hours. The kit has to work for placing pieces by hand in the editor, with scripts for walls and repeated parts.
 - **Loading while playing.** No loading screens. World Partition unloads old places that cannot be seen anymore, within the VR frame time. Closed lift rides and tight corridors can hide it. Old places seen again from afar are shown as a simple version (HLOD). In `L_Demo` everything is always loaded (`is_spatially_loaded` is off in `build_demo.py`). `L_Streaming` is the first test: a hall and a room with a dark corridor between them. It works, results in `WORLD_PROGRESS.md`. Next: measure it in a packaged build, garbage collection takes about 30 ms in the editor build. Loading a save inside a place that is not loaded yet is not solved.
 - **The giant room.** Definitely wanted: walls that fade out into the mist, a mostly harvested planet in the middle, see "The world" in `DESIGN.md`. Seen from several places, for example a control center.
-   - It does not need its real size. At thousands of kilometers, neither walking nor the two eyes in VR show any difference, so a smaller model closer to the camera looks the same. That also keeps it cheap.
+   - Its center is 9,100 km away, at real size. That costs nothing: 5.5 to 6.1 ms in stereo.
    - For the same reason the planet looks identical from all places within walking distance. If it should show another side, the way between two places has to be a very long ride, or the planet turns slowly.
    - Machines that still take it apart would fit "Still growing".
-   - The first view is in `L_GiantRoom`, from a control center. Try it in the headset: does it feel huge, or like a picture on a wall?
-- **Maglev train** (idea of the user, 2026-12-23). For distances no lift or walk can cover, for example between two views of the giant room. The first ride works in `L_Maglev`, how it is built is in `WORLD_PROGRESS.md`. Next: ride it in the headset (start, braking, the moment the hall opens), give it own sounds, then connect it with streaming (`AStratumMaglev` can already wait in the tunnel until its destination is loaded).
+   - The first view is from a control center, in `L_World` and `L_GiantRoom`. Try it in the headset: does it feel huge, or like a picture on a wall?
+- **Maglev train** (idea of the user, 2026-12-23). For distances no lift or walk can cover, for example between two views of the giant room. The first ride works in `L_Maglev`, how it is built is in `WORLD_PROGRESS.md`. In `L_World` it connects two real places, 9.1 km apart, with its own sounds. Next: ride it in the headset (start, braking, the lights of the tunnel, the moment the hall opens), then connect it with streaming (`AStratumMaglev` can already wait in the tunnel until its destination is loaded).
    - Getting it to run is a task like the lift: power for the track, a lever in the cabin. The track can be seen long before, as a line that leads into the haze.
    - Dark tunnels between the stations hide unloading and loading. Nobody can tell in there how far the train goes, so a ride of minutes can stand for thousands of kilometers. Then the tunnel ends and the windows show a new place.
    - The train can stand still while tunnel and track move past it. That avoids trouble with standing and walking inside at high speed.
@@ -80,7 +91,7 @@ Things that decide whether 1 to 5 hours are possible. Keep them in mind while bu
 
 ## Later
 
-- **Giant moving platform.** It slowly crosses the shaft every few minutes, whether the player is there or not. First only something to watch, later the player finds out they can ride it. Lift comfort rules apply: constant speed, fixed frame around the player.
+- **Giant moving platform.** The first one crosses the mist at the upper station (`build_ferry.py`), nobody has to ride it. Another one in the shaft, first only to watch, is still open.
 - **Grappling hook** (maybe). Something the player finds and unlocks, which opens new routes and shortcuts. Being pulled is hard on VR comfort, so try a prototype in the headset before designing around it.
 - **Performance reserve.** In the headset the GPU needs 10.2 ms per frame on average (SteamVR's own count), 11.1 is the limit. The benchmark shows 5 to 9 ms, because it leaves out the video stream and SteamVR. The slowest 1% of frames stay under 11.1 ms only while the PC is quiet. Next idea: HLOD for distant walls (benchmark views 04 and 08).
 
@@ -107,6 +118,8 @@ Editor closed, Git Bash, project root:
 | `Tools/run_scripts.sh build_demo` | Rebuilds `L_Demo` from `Tools/Editor/build_demo.py` and `demo_details.py`. Existing actors are updated, not recreated |
 | `Tools/run_scripts.sh build_kit+build_kit_demo+build_demo` | The same after changes to meshes. `build_sounds`, `build_effects` and `build_textures` work the same way |
 | `Tools/run_scripts.sh rebuild_scene` | Rebuilds `L_Shaft` |
+| `Tools/world.sh all` | Rebuilds `L_World`, everything about it is in `WORLD_ROUTE.md` |
+| `-StratumStart=Sphere_Deep` as an argument of the game | A test start at a light sphere, with the lamp. Never saves. In `L_World`: `Sphere_1` to `Sphere_4` in the shaft, `Sphere_Deep`, `Sphere_Station`, `Sphere_Center` |
 | `Tools/run_route.sh Full` | An automatic player walks the whole demo with both pawns, in about 90 seconds. Reports and pictures in `Saved/RouteTests` |
 | `Tools/run_route.sh Check Tools/demo_checks.txt` | What must not be possible, falls, respawn, VR teleport |
 | `Tools/package.sh` | Packages the game into `Saved/StagedBuilds/Windows` |

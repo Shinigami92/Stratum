@@ -49,7 +49,7 @@ public:
 	void Toggle() { bToggle = true; }
 
 	/** Opens the card at the end of the demo. Returns false if that is not possible right now. */
-	bool ShowEnding();
+	bool ShowEnding(const FText& Note);
 
 private:
 	enum class EState : uint8
@@ -114,6 +114,8 @@ private:
 	EAfter After = EAfter::Nothing;
 	bool bToggle = false;
 	bool bChanged = false;
+	/** First line of the card at the end. */
+	FText EndingNote;
 	/** The menu is closed, but the body still waits for its input. */
 	bool bGiveBack = false;
 	/** Opened or closed at this time. */

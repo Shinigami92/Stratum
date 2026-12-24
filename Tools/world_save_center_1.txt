@@ -1,0 +1,20 @@
+# Saving in front of the control center, first run: MAP=L_World Tools/run_save_check.sh world_save_center
+part -11800 600 -45000
+walk -11200 800 -45000
+walk -11200 1300 -45000
+walk -10910 1340 -45000
+power Maglev
+use Lever_Maglev
+walk -11160 1355 -45000
+train Maglev 1
+walk 898800 1300 -45000
+walk 898800 800 -45000
+walk 899900 800 -45000
+walk 900210 700 -45000
+wait Door_Gate 1
+walk 900210 -2900 -45000
+wait Door_Center 1
+walk 901120 -2900 -45000
+expect Sphere_Center
+sleep 2
+done

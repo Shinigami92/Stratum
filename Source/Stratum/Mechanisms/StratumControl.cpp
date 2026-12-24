@@ -96,7 +96,7 @@ bool AStratumControl::Trigger()
 		{
 			Stratum::PlaySound(this, *WorkedSound.ToString(), Location, 1.f, 1.f, 1500.f);
 		}
-		Stratum::Track(this, TEXT("Control"), GetActorNameOrLabel());
+		Stratum::Track(this, TEXT("Control"), Stratum::GetLabel(this));
 		if (bOnce)
 		{
 			UStratumProgress::RequestSave(this);
@@ -105,7 +105,7 @@ bool AStratumControl::Trigger()
 	else
 	{
 		Stratum::PlaySound(this, TEXT("Button_Denied"), Location, 1.f, 1.f, 1500.f);
-		Stratum::Track(this, TEXT("ControlDenied"), GetActorNameOrLabel());
+		Stratum::Track(this, TEXT("ControlDenied"), Stratum::GetLabel(this));
 		Flicker();
 	}
 	return bWorked;
@@ -165,8 +165,8 @@ void AStratumControl::Flicker()
 	SetHighlight(0.2f);
 	GetWorldTimerManager().SetTimer(FlickerTimer, FTimerDelegate::CreateWeakLambda(this, [this]
 	{
-		// The timer still counts as active in here.
-		GetWorldTimerManager().ClearTimer(FlickerTimer);
+		// The timer still counts as active in here. Not ClearTimer: that deletes this lambda while it runs, which crashed the packaged game.
+		FlickerTimer.Invalidate();
 		UpdateHighlight();
 	}), 0.08f, false);
 }

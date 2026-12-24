@@ -13,12 +13,21 @@ walk -230 0 0
 shot 05_Window 0 5
 walk 170 0 0
 shot 06_Balcony 0 6
+walk 150 -330 0
+use Lever_Towers
+sleep 12
+shot 06b_Towers -45 8
+shot 06c_Towers 0 8
+shot 06d_Towers 52 8
 walk 190 -500 0
 shot 07_Left -72 -4
 shot 08_Down -25 -55
+walk 150 -330 0
 walk 190 500 0
 shot 09_Right 68 0
 shot 10_Up 15 48
+shot 10b_Lamp -50 34
+shot 10c_RightEdge 38 6
 walk 190 0 0
 blocked 420 0 jump
 walk 190 0 0

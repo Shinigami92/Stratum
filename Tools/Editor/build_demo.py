@@ -3,6 +3,9 @@ so their names and files stay the same. The route is described in docs/DEMO_ROUT
 
 Also writes Tools/demo_route.txt, the waypoints for the automatic test (Source/Stratum/Dev/StratumRouteTest.h).
 With -DemoSimple on the command line, planks and ramps replace gaps and ladder.
+
+With -World it builds the same place as the beginning of L_World, the one map of the game: with a way on (world_down.py) and
+Tools/world_route.txt instead. Tools/world.sh runs it together with build_world.py, which adds everything after the lift.
 """
 import importlib
 import math
@@ -15,11 +18,14 @@ sys.path.insert(0, unreal.Paths.convert_relative_path_to_full(unreal.Paths.proje
 import coplanar
 import growth_shapes
 import keep_out
+import map_lib
 importlib.reload(coplanar)
 importlib.reload(growth_shapes)
 importlib.reload(keep_out)
+importlib.reload(map_lib)
 
-MAP = '/Game/Stratum/Maps/L_Demo'
+WORLD = '-World' in unreal.SystemLibrary.get_command_line().split()
+MAP = '/Game/Stratum/Maps/' + ('L_World' if WORLD else 'L_Demo')
 KIT = '/Game/Stratum/Greybox'
 TAG = 'Demo'
 HALF = 10000        # half the shaft width
@@ -55,7 +61,7 @@ else:
     levels.new_level(MAP, True)
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 world.get_world_settings().set_editor_property('default_game_mode', unreal.StratumGameMode)
-existing = {a.get_actor_label(): a for a in actors.get_all_level_actors() if a.actor_has_tag(TAG) or a.actor_has_tag('Bench')}
+existing = {a.get_actor_label(): a for a in actors.get_all_level_actors() if a.actor_has_tag(TAG) or (a.actor_has_tag('Bench') and not WORLD)}
 used = set()
 
 
@@ -100,8 +106,10 @@ def spawn(kind, label, folder, x=0.0, y=0.0, z=0.0, yaw=0.0, pitch=0.0, scale=No
         a = actors.spawn_actor_from_class(kind, location, rotation)
         a.set_actor_label(label)
         a.set_folder_path(folder)
-        a.tags = [TAG]
         a.set_editor_property('is_spatially_loaded', False)
+    # In L_World, whatever is only looked at is hidden while the player is far away, see StratumLoadArea
+    far = WORLD and map_lib.is_scenery(kind) and not label.startswith('World_')
+    a.tags = [TAG, *map_lib.label_tag(kind, label), *(['Far_Shaft_Fog' if kind == unreal.ExponentialHeightFog else 'Far_Shaft'] if far else [])]
     if scale:
         a.set_actor_scale3d(unreal.Vector(*scale))
     return a
@@ -240,6 +248,7 @@ def flush():
         c = a.get_editor_property('instances')
         c.clear_instances()
         c.set_static_mesh(mesh(name))
+        c.set_editor_property('instance_lod_distance_scale', map_lib.lod_distance(name))
         c.set_collision_profile_name('BlockAll' if collide else 'NoCollision')
         c.set_visibility(group != 'Route/Clip')
         c.add_instances(transforms, False, True)
@@ -258,9 +267,15 @@ def go(command, *values):
 COLUMNS = {'door': 500, 'shortcut': 4500, 'dock': 6500, 'exit': 4500, 'power': 5500}
 
 
+DOWN_U = -1500                                      # L_World: here the lift down runs behind the wall
+DOWN_VIEWS = ((-11000, -8000), (-26000, -20000))    # and here it passes openings
+
+
 def wall_missing(side, u, z):
     """Cells of 10 x 10 m that are built by hand or left open."""
     if side == 'South':
+        if WORLD and u == DOWN_U and (z == 0 or any(low <= z < high for low, high in DOWN_VIEWS)):     # the lift down, see world_down.py
+            return True
         return z == 0 and u in (COLUMNS['door'], COLUMNS['shortcut'], COLUMNS['dock'])
     if side == 'North':
         if z == -2000 and u in (COLUMNS['exit'], COLUMNS['power']):
@@ -306,6 +321,8 @@ for side, (at, yaw) in SIDES.items():
             continue
         if side in ('East', 'West') and near:
             u, s = u * 0.55, min(s, 0.9)
+        if WORLD and side == 'South' and abs(u - DOWN_U) < 2500 * s + 560 and any(z < high and z + 5000 * s > low for low, high in DOWN_VIEWS):
+            continue
         x, y = at(u)
         add(f'Mega/{side}', kind, x, y, z, yaw=yaw, scale=(s, s, s))
 
@@ -333,6 +350,16 @@ for n in range(30):
         x, y, yaw = (u, offset, 0) if along_x else (offset, u, 90)
         add(f'Bridges/{int(z - Z_MIN) // 20000}', 'SM_Walkway', x, y, z, yaw=yaw)
         add(f'Bridges/{int(z - Z_MIN) // 20000}', 'SM_Truss', x, y, z - 220, yaw=yaw)
+# From the lift down three of them are seen at once, in parallel. So one is broken, and one has sunk at one end
+for name, dz in (('SM_Walkway', 0), ('SM_Truss', -220)):
+    rows = batches[('Bridges/0', name, False)]
+    rows[:] = [r for r in rows if not (abs(r[2] - dz + 18994) < 2 and r[1] in (-3000, -2000))]
+    for r in rows:
+        if abs(r[2] - dz + 23351) < 2:
+            r[2], r[4] = r[2] + 0.08 * r[1], math.degrees(math.atan(0.08))
+for y, yaw, bend in ((-3000, 90, -24), (-1000, -90, -9)):
+    add('Bridges/0', 'SM_Deck_Broken', -5931, y, -18994, yaw=yaw)
+    add('Bridges/0', 'SM_Truss', -5931, y, -19214, yaw=yaw, pitch=bend, scale=(0.4, 1, 1))
 for z, y in ((5200, -8700), (8600, 8800)):      # two that frame the ride up
     for i in range(20):
         add('Bridges/Near', 'SM_Walkway', -HALF + i * 1000, y, z)
@@ -844,7 +871,7 @@ block(R, -10100, -9950, 6000, 7000, DOCK - 100, DOCK)
 door_wall(R, -10100, -10000, COLUMNS['shortcut'], 0, START)
 shortcut = mover('Door_Shortcut', 'SM_Door', -10050, COLUMNS['shortcut'], START + 6, (0, 0, 339), 110, sounds=DOOR_SOUNDS)
 add('Light', 'SM_LightStrip_Warm', -10043, COLUMNS['shortcut'], START + 2.5, scale=(0.3, 0.72, 0.14))      # light under the gap
-button('Button_Shortcut', shortcut, ACT.MOVE_TO_END, -10350, 4000, START + 125, 90, once=True)
+shortcut_button = button('Button_Shortcut', shortcut, ACT.MOVE_TO_END, -10350, 4000, START + 125, 90, once=True)
 button('Button_Gondola_Bottom', gondola, ACT.MOVE_TO_END, -10250, 7000, DOCK + 125, -90)
 
 go('walk', -10300, 6500, DOCK)
@@ -857,14 +884,15 @@ go('wait', 'Door_Shortcut', 1)
 go('walk', -10300, 4500, START)
 go('shot', '42_ShortcutOpen', 0, 5)
 go('walk', -9700, 4500, START)
-if cls('StratumEnding'):    # outside the door, over the whole ledge
+if cls('StratumEnding') and not WORLD:    # outside the door, over the whole ledge
     ending = spawn(unreal.StratumEnding, 'Ending', 'Demo/Mechanisms', -9500, 3300, START + 150)
     put(ending, door=shortcut, extent=unreal.Vector(500, 2400, 220))
     go('card', '42_Ending')
 go('jump', -9700, 2650, -9700, 2240, START)
 go('walk', -9750, 1250, START)
 go('shot', '43_BackAtStart', 0, 10)
-go('done')
+if not WORLD:       # there, world_down.py goes on
+    go('done')
 
 # --- Power: one lever, many effects ------------------------------------------
 
@@ -1110,6 +1138,8 @@ if cls('StratumZone'):
 # --- Parts in their own files, which use the helpers and names from here -------
 
 RIDES = [((LIFT_X, LIFT_Y, LOBBY), (LIFT_X, LIFT_Y, TOP)), ((8700, 4200, TOP), (-9700, 6500, DOCK))]
+if WORLD:
+    RIDES.append(((-10370, DOWN_U, START), (-9900, DOWN_U, Z_MIN)))
 SIGHTS = [      # nothing may stand in these views: name, from, to, radius
     ('gate from the start', (-9700, 500, START + 165), (9400, GATE, TOP + 1200), 1500),
     ('start from the gate', (9040, 3010, TOP + 165), (-9900, 500, START + 200), 500),
@@ -1132,6 +1162,8 @@ def part(name):
 part('demo_details')        # sound, particles, traces of people, reflections
 part('demo_growth')         # everything in the shaft that grew without a plan
 part('demo_far')            # the big space behind the gate
+if WORLD:
+    part('world_down')      # the lift from the ledge down to the maglev line
 
 if '-DemoRay=' in unreal.SystemLibrary.get_command_line():
     part('debug_ray')
@@ -1161,7 +1193,7 @@ for name, x, y, z, yaw, pitch in [
     ('12_Gondola', 0, 5300, 5900, 173, -10),
 ]:
     cam = spawn(unreal.CameraActor, f'Bench_{name}', 'Demo/Benchmark', x, y, z, yaw, pitch)
-    cam.tags = ['Bench', name]
+    cam.tags = ['Bench', name, *([TAG] if WORLD else [])]
     cam.camera_component.set_editor_property('field_of_view', 90.0)
     cam.camera_component.set_editor_property('constrain_aspect_ratio', False)
 
@@ -1171,13 +1203,13 @@ if stale:
     actors.destroy_actors(stale)
 
 # Reflections show what the finished map looks like, so they come last
-if '-DemoNoReflections' not in unreal.SystemLibrary.get_command_line() and hasattr(unreal, 'StratumEditorTools'):
+if not WORLD and '-DemoNoReflections' not in unreal.SystemLibrary.get_command_line() and hasattr(unreal, 'StratumEditorTools'):
     levels.save_current_level()
     if not unreal.StratumEditorTools.build_reflections():
         problems.append('reflections could not be built')
 levels.save_current_level()
 lib.save_directory('/Game/Stratum/Maps', only_if_is_dirty=True)
-with open(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()) + 'Tools/demo_route.txt', 'w', newline='\n') as f:
+with open(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()) + ('Tools/world_route.txt' if WORLD else 'Tools/demo_route.txt'), 'w', newline='\n') as f:
     f.write('# Written by Tools/Editor/build_demo.py. Commands: see Source/Stratum/Dev/StratumRouteTest.h\n' + '\n'.join(ROUTE) + '\n')
 RESULT = {
     'problems': problems,

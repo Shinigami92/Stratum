@@ -9,7 +9,10 @@
 class UAudioComponent;
 class UStaticMeshComponent;
 
-/** Moves one mesh between two positions at constant speed. Doors and lifts are both movers. */
+/**
+ * Moves one mesh between two positions at constant speed. Doors and lifts are both movers.
+ * With CyclePause it goes there and back by itself, like a counterweight the player can ride on.
+ */
 UCLASS()
 class STRATUM_API AStratumMover : public AActor, public IStratumSwitchable, public IStratumSaveable
 {
@@ -28,6 +31,18 @@ public:
 	/** Without power the mover ignores its controls. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover")
 	bool bPowered = true;
+
+	/** Above 0 it goes there and back as long as it has power and waits this long at both ends. Then it follows no control except power. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cycle", meta = (ClampMin = "0", Units = "s"))
+	float CyclePause = 0.f;
+
+	/** Where in its cycle it begins, 0 to 1. Two movers with 0 and 0.5 always go against each other. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cycle", meta = (ClampMin = "0", ClampMax = "1"))
+	float CycleShift = 0.f;
+
+	/** Seconds to reach full speed and to stop again, only in a cycle. Soft, because the player may stand on it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cycle", meta = (ClampMin = "0", Units = "s"))
+	float CycleRamp = 1.5f;
 
 	/** Heard at the moving mesh while it moves. Names as in Stratum::PlaySound, none is silent. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
@@ -54,7 +69,13 @@ public:
 	bool Toggle() { return MoveTo(!bTargetEnd); }
 
 	UFUNCTION(BlueprintPure, Category = "Mover")
-	bool IsMoving() const { return IsActorTickEnabled(); }
+	bool IsMoving() const { return IsCycling() ? bUnderWay : IsActorTickEnabled(); }
+
+	UFUNCTION(BlueprintPure, Category = "Mover")
+	bool IsCycling() const { return CyclePause > 0.f; }
+
+	/** Seconds for the way there, the way back and both pauses. */
+	float GetCycleTime() const;
 
 	/** 0 at the start, 1 at the end. */
 	UFUNCTION(BlueprintPure, Category = "Mover")
@@ -71,6 +92,8 @@ public:
 	virtual void LoadState(const FStratumActorState& In) override;
 
 protected:
+	virtual void BeginPlay() override;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Mover")
 	TObjectPtr<USceneComponent> Root;
 
@@ -78,6 +101,12 @@ protected:
 	TObjectPtr<UStaticMeshComponent> MovingMesh;
 
 private:
+	/** Seconds from one end to the other in a cycle. */
+	float GetWayTime() const;
+	void TickCycle(float DeltaSeconds);
+	/** Puts the mesh where it belongs at the current time of the cycle. */
+	void PlaceInCycle();
+
 	void PlayOnce(FName Sound) const;
 	void StartLoop();
 	void StopLoop();
@@ -87,4 +116,8 @@ private:
 
 	float Progress = 0.f;
 	bool bTargetEnd = false;
+
+	/** Seconds of the cycle with power. */
+	double CycleClock = 0.0;
+	bool bUnderWay = false;
 };

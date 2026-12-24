@@ -7,6 +7,7 @@
 #include "Core/StratumProgress.h"
 #include "Core/StratumSettings.h"
 #include "Core/StratumUserSettings.h"
+#include "Dev/StratumPlaytest.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -20,6 +21,7 @@
 #include "Interaction/StratumInteractorComponent.h"
 #include "Mechanisms/StratumMaglev.h"
 #include "Mechanisms/StratumMover.h"
+#include "Mechanisms/StratumSwitchable.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -45,15 +47,6 @@ namespace
 	{
 		const APlayerController* PC = World->GetFirstPlayerController();
 		return PC ? Cast<AStratumCharacterBase>(PC->GetPawn()) : nullptr;
-	}
-
-	FString LabelOf(const AActor* Actor)
-	{
-#if WITH_EDITOR
-		return Actor ? Actor->GetActorLabel() : FString();
-#else
-		return GetNameSafe(Actor);
-#endif
 	}
 }
 
@@ -135,7 +128,7 @@ AActor* UStratumRouteTest::FindLabel(const FString& Name) const
 {
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
-		if (LabelOf(*It) == Name)
+		if (Stratum::GetLabel(*It) == Name)
 		{
 			return *It;
 		}
@@ -586,6 +579,39 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			}
 		}
 	}
+	else if (Command == TEXT("arrive"))
+	{
+		// Waits for the moment in which something that moves by itself gets to its start (0) or end (1), so there is the whole pause to step on it.
+		const AStratumMover* Mover = Cast<AStratumMover>(FindLabel(Args[1]));
+		const bool bThere = Mover && !Mover->IsMoving() && FMath::IsNearlyEqual(Mover->GetProgress(), float(Arg(2)), 0.01f);
+		if (!Mover || !Mover->IsCycling() || Elapsed > Mover->GetCycleTime() + 5.f)
+		{
+			Fail(TEXT("it does not come"));
+			Next();
+		}
+		else if (Phase == 0 && !bThere)
+		{
+			Phase = 1;
+		}
+		else if (Phase == 1 && bThere)
+		{
+			Next();
+		}
+	}
+	else if (Command == TEXT("power"))
+	{
+		// For parts that begin behind a mechanism of an earlier part
+		IStratumSwitchable* Switchable = Cast<IStratumSwitchable>(FindLabel(Args[1]));
+		if (!Switchable)
+		{
+			Fail(TEXT("nothing to switch on"));
+		}
+		else
+		{
+			Switchable->ApplyAction(EStratumControlAction::PowerOn);
+		}
+		Next();
+	}
 	else if (Command == TEXT("train"))
 	{
 		const AStratumMaglev* Train = Cast<AStratumMaglev>(FindLabel(Args[1]));
@@ -610,14 +636,14 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	else if (Command == TEXT("expect"))
 	{
 		const AActor* Last = GetWorld()->GetSubsystem<UStratumProgress>() ? GetWorld()->GetSubsystem<UStratumProgress>()->GetLastSphere() : nullptr;
-		if (LabelOf(Last) == Args[1])
+		if (Stratum::GetLabel(Last) == Args[1])
 		{
 			Note(FString::Printf(TEXT("%s is awake"), *Args[1]));
 			Next();
 		}
 		else if (Elapsed > 1.0)
 		{
-			Fail(FString::Printf(TEXT("last sphere is %s"), *LabelOf(Last)));
+			Fail(FString::Printf(TEXT("last sphere is %s"), *Stratum::GetLabel(Last)));
 			Next();
 		}
 	}
@@ -676,7 +702,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			else if (Progress && Progress->GetRespawn(Respawn))
 			{
 				Expected = Respawn.GetLocation();
-				Place = LabelOf(Progress->GetLastSphere());
+				Place = Stratum::GetLabel(Progress->GetLastSphere());
 			}
 			if (Args.IsValidIndex(3) && !Zone)
 			{

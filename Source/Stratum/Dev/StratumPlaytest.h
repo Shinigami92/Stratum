@@ -12,6 +12,15 @@ namespace Stratum
 {
 	/** Notes an event for the playtest file, with time and place of the player. Does nothing in shipping builds. */
 	STRATUM_API void Track(const UObject* World, const TCHAR* Event, const FString& Detail = FString());
+
+	/** The name an actor has in the editor. A packaged game doesn't know it, so the map scripts also store it as a tag, "Label=...". */
+	STRATUM_API FString GetLabel(const AActor* Actor);
+
+	/**
+	 * For tests that look through a camera of their own: a large map only shows the place where the player is. So for a camera that is
+	 * far from Start the player waits behind it, and at Start for all others. True if the player had to move.
+	 */
+	STRATUM_API bool TakePlayerAlong(const UWorld* World, const FVector& Start, const FVector& Camera, const FRotator& View);
 }
 
 /**

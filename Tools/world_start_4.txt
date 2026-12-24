@@ -1,0 +1,41 @@
+expect Sphere_4
+walk 9040 3010 10500
+shot 37_BackToStart 188 -28
+walk 9300 4200 10500
+shot 38_Gondola 180 0
+walk 8700 4280 10500
+use Button_Gondola_Inside
+ride Gondola 0.3 39_GondolaRide 173 -15
+ride Gondola 0.8 40_GondolaEnd 173 -20
+wait Gondola 1
+walk -10300 6500 650
+shot 41_Dock 0 10
+walk -10700 6300 650
+walk -10700 5050 150
+walk -10380 4180 150
+use Button_Shortcut
+wait Door_Shortcut 1
+walk -10300 4500 150
+shot 42_ShortcutOpen 0 5
+walk -9700 4500 150
+jump -9700 2650 -9700 2240 150
+walk -9750 1250 150
+shot 43_BackAtStart 0 10
+walk -9750 900 150
+shot 50_DoorDown -95 0
+wait Door_Down 1
+walk -9750 -1500 150
+shot 51_LiftBehindTheDoor 180 -5
+walk -10370 -1440 150
+use Button_Down_Inside
+ride Lift_Down 0.04 52_OldStop 180 0
+ride Lift_Down 0.11 53_OldStop 180 0
+ride Lift_Down 0.2 54_FirstOpening 0 0
+ride Lift_Down 0.23 55_FirstOpeningUp 0 25
+ride Lift_Down 0.3 56_OldStop 180 0
+ride Lift_Down 0.47 57_SecondOpening 0 0
+ride Lift_Down 0.52 58_SecondOpeningDown 25 -12
+ride Lift_Down 0.56 59_SecondOpeningUp -20 30
+ride Lift_Down 0.8 60_OldStop 180 0
+wait Lift_Down 1
+done

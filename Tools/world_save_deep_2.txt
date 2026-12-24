@@ -1,0 +1,16 @@
+# Second run: the player stands at the sphere, the lift comes and the door at the top opens
+at -11180 -1745 -45000
+expect Sphere_Deep
+shot loaded_deep 90 0
+walk -10830 -1500 -45000
+walk -10830 -1240 -45000
+use Button_Down_Bottom
+wait Lift_Down 1
+walk -10370 -1440 -45000
+use Button_Down_Inside
+ride Lift_Down 0.02 loaded_lift 0 0
+wait Lift_Down 0
+wait Door_Down 1
+walk -9750 -1500 150
+shot loaded_ledge 0 10
+done

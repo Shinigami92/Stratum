@@ -37,6 +37,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Falling")
 	FVector GetSafeLocation() const { return SafeLocation; }
 
+	/** Moves the player and what is remembered about places, while everything the player can see moves along. Nobody notices, not even in VR. */
+	void ShiftBy(const FVector& Offset);
+
 	UFUNCTION(BlueprintPure, Category = "Falling")
 	bool IsRecovering() const { return bRecovering; }
 

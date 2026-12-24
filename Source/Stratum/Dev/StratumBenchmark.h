@@ -47,6 +47,8 @@ private:
 	EPhase Phase = EPhase::WarmUp;
 	int32 ViewIndex = 0;
 	bool bBodyAdded = false;
+	/** Where the player stood when the first view was shown. */
+	TOptional<FVector> PlayerStart;
 	double PhaseStart = 0.0;
 	double LastTime = 0.0;
 };

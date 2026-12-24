@@ -51,6 +51,8 @@ public:
 
 private:
 	void TryStart();
+	/** -StratumStart=<label of a light sphere>: a test begins there, with the lamp and without touching the save. Not in shipping builds. */
+	bool StartAtSphere();
 	void ApplySave(const UStratumSaveGame& Save);
 	void PlacePlayer(APawn& Pawn) const;
 	void WriteSave();

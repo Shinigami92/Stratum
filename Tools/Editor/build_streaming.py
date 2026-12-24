@@ -56,7 +56,7 @@ class StreamingMap(map_lib.Map):
 
     def spawn(self, kind, label, folder, *args, **more):
         a = super().spawn(kind, label, folder, *args, **more)
-        a.tags = [self.tag, f'Place_{self.place}'] if self.place else [self.tag]
+        a.tags = [*a.tags, f'Place_{self.place}'] if self.place else a.tags
         a.set_editor_property('is_spatially_loaded', bool(self.place))
         return a
 

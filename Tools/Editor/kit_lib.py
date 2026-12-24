@@ -216,6 +216,8 @@ else
 {
     color *= 1.0 - 0.6 * m.b * wall;
     Rough -= 0.18 * m.b * wall;
+    // Smooth stains mirror the haze of the next room and then look like torn paint, so little of their difference is left
+    Rough = lerp(Rough, Dull, 0.7);
 }
 return color;
 '''

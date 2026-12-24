@@ -185,8 +185,9 @@ bool UStratumMenu::IsRepeating() const
 	return false;
 }
 
-bool UStratumMenu::ShowEnding()
+bool UStratumMenu::ShowEnding(const FText& Note)
 {
+	EndingNote = Note;
 	return Player.IsValid() && Controller.IsValid() && !IsOpen() && Open(EStratumMenuPage::Ending);
 }
 
@@ -220,6 +221,7 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 	{
 		Facts.PlayTime = Progress->GetPlayTime();
 		Facts.Falls = Progress->GetFalls();
+		Facts.Note = EndingNote;
 	}
 	Model = MakeShared<FStratumMenuModel>(MoveTemp(Actions), Page, Facts);
 	Model->SetLocked(Page == EStratumMenuPage::Ending);

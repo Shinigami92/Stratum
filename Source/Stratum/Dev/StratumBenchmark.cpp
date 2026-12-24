@@ -2,6 +2,7 @@
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Dev/StratumPlaytest.h"
 #include "DynamicRHI.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -82,7 +83,7 @@ void UStratumBenchmark::OnWorldBeginPlay(UWorld& InWorld)
 
 	for (TActorIterator<ACameraActor> It(&InWorld); It; ++It)
 	{
-		if (It->Tags.Num() == 2 && It->Tags[0] == BenchTag && 
+		if (It->Tags.Num() >= 2 && It->Tags[0] == BenchTag && 
 			(Wanted.IsEmpty() || Wanted.ContainsByPredicate([&It](const FString& Part) { return It->Tags[1].ToString().StartsWith(Part); })))
 		{
 			It->AddActorWorldRotation(FRotator(0.0f, ExtraYaw, 0.0f));
@@ -160,6 +161,11 @@ void UStratumBenchmark::ShowView(int32 Index)
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	if (PC && Views[Index].IsValid() && PC->GetViewTarget() != Views[Index].Get())
 	{
+		if (const APawn* Pawn = PC->GetPawn())
+		{
+			PlayerStart = PlayerStart.Get(Pawn->GetActorLocation());
+			Stratum::TakePlayerAlong(GetWorld(), *PlayerStart, Views[Index]->GetActorLocation(), Views[Index]->GetActorRotation());
+		}
 		PC->SetViewTarget(Views[Index].Get());
 #if WITH_EDITOR
 		if (!Hidden.IsEmpty())

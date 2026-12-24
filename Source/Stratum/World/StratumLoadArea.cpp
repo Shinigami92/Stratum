@@ -1,9 +1,14 @@
 #include "World/StratumLoadArea.h"
 
 #include "Components/SceneComponent.h"
+#include "Dev/StratumPlaytest.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "Stratum.h"
+#include "TimerManager.h"
+#include "World/StratumZone.h"
 #include "WorldPartition/WorldPartition.h"
 #include "WorldPartition/WorldPartitionRuntimeCell.h"
 #include "WorldPartition/WorldPartitionRuntimeHash.h"
@@ -17,6 +22,9 @@ namespace
 		UWorldPartitionSubsystem* Subsystem = UWorld::GetSubsystem<UWorldPartitionSubsystem>(World);
 		return Subsystem && Subsystem->IsStreamingEnabled() ? Subsystem : nullptr;
 	}
+
+	/** Spread over some frames, so that no single one gets long. */
+	constexpr int32 FarPerFrame = 8;
 }
 
 AStratumLoadArea::AStratumLoadArea()
@@ -33,8 +41,73 @@ AStratumLoadArea::AStratumLoadArea()
 #endif
 }
 
-void AStratumLoadArea::Request(bool bOn)
+void AStratumLoadArea::BeginPlay()
 {
+	Super::BeginPlay();
+	if (Zone)
+	{
+		GetWorldTimerManager().SetTimer(ZoneTimer, this, &AStratumLoadArea::WatchZone, 0.1f, true, 0.f);
+	}
+	if (FarTag.IsNone())
+	{
+		return;
+	}
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (It->ActorHasTag(FarTag))
+		{
+			It->ForEachComponent<USceneComponent>(false, [this](USceneComponent* Component)
+			{
+				// Not GetVisibleFlag of the parents: only what has something to show itself
+				if (Component->GetVisibleFlag())
+				{
+					Far.Add(Component);
+				}
+			});
+		}
+	}
+	NumFarShown = Far.Num();
+	if (!bRequested)
+	{
+		StepFar(Far.Num());
+	}
+}
+
+void AStratumLoadArea::WatchZone()
+{
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (Pawn && Zone)
+	{
+		Request(Zone, Zone->Contains(Pawn->GetActorLocation()));
+	}
+}
+
+bool AStratumLoadArea::StepFar(int32 MaxComponents)
+{
+	const int32 Goal = bRequested ? Far.Num() : 0;
+	for (int32 Left = MaxComponents; Left > 0 && NumFarShown != Goal; --Left)
+	{
+		const int32 Index = bRequested ? NumFarShown++ : --NumFarShown;
+		if (USceneComponent* Component = Far[Index].Get())
+		{
+			Component->SetVisibility(bRequested);
+		}
+	}
+	return NumFarShown == Goal;
+}
+
+void AStratumLoadArea::Request(const UObject* By, bool bOn)
+{
+	if (bOn)
+	{
+		RequestedBy.Add(By);
+	}
+	else
+	{
+		RequestedBy.Remove(By);
+	}
+	bOn = !RequestedBy.IsEmpty();
 	if (bRequested == bOn)
 	{
 		return;
@@ -42,21 +115,16 @@ void AStratumLoadArea::Request(bool bOn)
 	bRequested = bOn;
 
 	UWorldPartitionSubsystem* Streaming = FindStreaming(GetWorld());
-	bReady = bOn && !Streaming;
-	if (!Streaming)
-	{
-		return;
-	}
-
-	if (bOn)
+	bReady = bOn && !Streaming && NumFarShown == Far.Num();
+	if (Streaming && bOn)
 	{
 		Streaming->RegisterStreamingSourceProvider(this);
 	}
-	else
+	else if (Streaming)
 	{
 		Streaming->UnregisterStreamingSourceProvider(this);
 	}
-	UE_LOG(LogStratum, Log, TEXT("Loading %s: %s"), *GetActorNameOrLabel(), bOn ? TEXT("requested") : TEXT("released"));
+	UE_LOG(LogStratum, Log, TEXT("Loading %s: %s"), *Stratum::GetLabel(this), bOn ? TEXT("requested") : TEXT("released"));
 
 	Phase = bOn ? EPhase::Loading : EPhase::Unloading;
 	Timing.Start();
@@ -68,9 +136,11 @@ void AStratumLoadArea::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
+	const bool bFarDone = StepFar(FarPerFrame);
 	const UWorldPartitionSubsystem* Streaming = FindStreaming(GetWorld());
-	if (!Streaming)
+	if (!Streaming && bFarDone)
 	{
+		bReady = bRequested;
 		Phase = EPhase::Idle;
 	}
 	Timing.Step();
@@ -89,7 +159,7 @@ void AStratumLoadArea::Tick(float DeltaSeconds)
 
 	case EPhase::Loading:
 		// Once it is there it stays, because the request holds it. So the query, which is not free, ends here.
-		bReady = Streaming->IsStreamingCompleted(EWorldPartitionRuntimeCellState::Activated, { GetQuery() }, false);
+		bReady = Streaming && bFarDone && Streaming->IsStreamingCompleted(EWorldPartitionRuntimeCellState::Activated, { GetQuery() }, false);
 		if (bReady)
 		{
 			Report(TEXT("ready ") + Took());
@@ -102,7 +172,7 @@ void AStratumLoadArea::Tick(float DeltaSeconds)
 		// Waits as long as the player is close, because the player loads the surroundings too.
 		int32 Loaded = 0, Total = 0;
 		CountCells(Loaded, Total);
-		if (Loaded == 0)
+		if (Loaded == 0 && bFarDone)
 		{
 			Report(TEXT("unloaded ") + Took());
 			Phase = EPhase::Idle;
@@ -127,6 +197,7 @@ void AStratumLoadArea::EndPlay(const EEndPlayReason::Type Reason)
 	{
 		Subsystem->UnregisterStreamingSourceProvider(this);
 	}
+	RequestedBy.Empty();
 	bRequested = false;
 	Super::EndPlay(Reason);
 }
@@ -209,5 +280,5 @@ void AStratumLoadArea::Report(const FString& What) const
 {
 	int32 Loaded = 0, Total = 0;
 	CountCells(Loaded, Total);
-	UE_LOG(LogStratum, Log, TEXT("Loading %s: %s. %d of %d cells loaded, actors: %s"), *GetActorNameOrLabel(), *What, Loaded, Total, *CountActors());
+	UE_LOG(LogStratum, Log, TEXT("Loading %s: %s. %d of %d cells loaded, actors: %s"), *Stratum::GetLabel(this), *What, Loaded, Total, *CountActors());
 }

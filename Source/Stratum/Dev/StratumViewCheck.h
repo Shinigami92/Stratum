@@ -65,6 +65,8 @@ private:
 	int32 Picture = -1;
 	int32 Frames = 0;
 	int32 Settle = 12;
+	/** Where the player stood at the first view. */
+	TOptional<FVector> PlayerStart;
 	bool bWaiting = false;
 	bool bSaveAll = false;
 	bool bDone = false;

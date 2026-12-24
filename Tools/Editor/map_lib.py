@@ -41,6 +41,15 @@ FLAT_PARTS = {
 }
 
 
+# Wall panels are most of the triangles in views across the shaft, and their small relief is flattened far away anyway. The default is 3.
+WALL_LOD_DISTANCE = 1.7
+
+
+def lod_distance(name):
+    """InstanceLODDistanceScale for a mesh: how far away it keeps its details."""
+    return WALL_LOD_DISTANCE if name.startswith('SM_Wall_') else 3.0
+
+
 def quiet(c):
     """For things that are only looked at: no collision, no shadow, not part of the distance map that darkens edges."""
     c.set_collision_profile_name('NoCollision')
@@ -48,9 +57,25 @@ def quiet(c):
         c.set_editor_property(key, False)
 
 
+def label_tag(kind, label):
+    """A packaged game doesn't know the labels of the editor, so whatever is found by its label also has it as a tag, see Stratum::GetLabel."""
+    name = kind.__name__
+    return [f'Label={label}'] if name.startswith('Stratum') and name not in ('StratumInstancedMesh', 'StratumDrifter') else []
+
+
+def is_scenery(kind):
+    """Only looked at, so it can be hidden while the player is somewhere else. Not the light from everywhere, there is one for the whole map."""
+    return kind in (unreal.StratumInstancedMesh, unreal.StaticMeshActor, unreal.StratumDrifter, unreal.PointLight, unreal.SpotLight,
+                    unreal.DirectionalLight, unreal.ExponentialHeightFog)
+
+
 class Map:
-    def __init__(self, name, tag=None, flat_parts=None):
-        """`flat_parts`: more entries like FLAT_PARTS, for meshes of this map."""
+    def __init__(self, name, tag=None, flat_parts=None, offset=(0.0, 0.0, 0.0), far_tag=None):
+        """`flat_parts`: more entries like FLAT_PARTS, for meshes of this map.
+        For one place of a larger map that several scripts build: `offset` is where it lies in the map, everything else stays in its own
+        coordinates. `far_tag`: a StratumLoadArea with this tag hides everything that is only looked at."""
+        self.offset, self.far_tag = offset, far_tag
+        self.shared = any(offset) or bool(far_tag)
         self.path = f'/Game/Stratum/Maps/{name}'
         self.tag = tag or name
         self.flat_parts = {**FLAT_PARTS, **(flat_parts or {})}
@@ -63,7 +88,7 @@ class Map:
             self.levels.new_level(self.path, True)
         world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
         world.get_world_settings().set_editor_property('default_game_mode', unreal.StratumGameMode)
-        self.existing = {a.get_actor_label(): a for a in self.actors.get_all_level_actors() if a.actor_has_tag(self.tag) or a.actor_has_tag('Bench')}
+        self.existing = {a.get_actor_label(): a for a in self.actors.get_all_level_actors() if a.actor_has_tag(self.tag) or (a.actor_has_tag('Bench') and not self.shared)}
 
     # --- Basics ---
 
@@ -90,7 +115,7 @@ class Map:
 
     def spawn(self, kind, label, folder, x=0.0, y=0.0, z=0.0, yaw=0.0, pitch=0.0, scale=None, rotation=None):
         """`rotation`: an unreal.Rotator instead of yaw and pitch"""
-        location = unreal.Vector(x, y, z)
+        location = unreal.Vector(x + self.offset[0], y + self.offset[1], z + self.offset[2])
         rotation = rotation or unreal.Rotator(roll=0, pitch=pitch, yaw=yaw)
         if label in self.used:
             raise RuntimeError(f'{label} is used twice')
@@ -105,8 +130,8 @@ class Map:
             a = self.actors.spawn_actor_from_class(kind, location, rotation)
             a.set_actor_label(label)
             a.set_folder_path(folder)
-            a.tags = [self.tag]
             a.set_editor_property('is_spatially_loaded', False)
+        a.tags = [self.tag, *label_tag(kind, label), *([self.far_tag] if self.far_tag and is_scenery(kind) else [])]
         if scale:
             a.set_actor_scale3d(unreal.Vector(*scale))
         return a
@@ -318,7 +343,7 @@ class Map:
     def bench(self, name, x, y, z, yaw=0.0, pitch=0.0):
         """A view for Tools/run_benchmark.ps1. Names start with a number, they are measured in this order."""
         cam = self.spawn(unreal.CameraActor, f'Bench_{name}', f'{self.tag}/Benchmark', x, y, z, yaw, pitch)
-        cam.tags = ['Bench', name]
+        cam.tags = ['Bench', name, *([self.tag] if self.shared else [])]
         cam.camera_component.set_editor_property('field_of_view', 90.0)
         cam.camera_component.set_editor_property('constrain_aspect_ratio', False)
         return cam
@@ -355,10 +380,11 @@ class Map:
             c = a.get_editor_property('instances')
             c.clear_instances()
             c.set_static_mesh(self.mesh(name))
+            c.set_editor_property('instance_lod_distance_scale', lod_distance(name))
             c.set_collision_profile_name('BlockAll' if collide else 'NoCollision')
             c.set_visibility(group != CLIP)
             c.add_instances([unreal.Transform(location=[x, y, z], rotation=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw), scale=scale)
-                             for x, y, z, yaw, pitch, roll, scale in rows], False, True)
+                             for x, y, z, yaw, pitch, roll, scale in rows], False, False)       # seen from the actor, which stands at `offset`
             self.counts[name] = self.counts.get(name, 0) + len(rows)
 
     def finish(self, reflections=False):

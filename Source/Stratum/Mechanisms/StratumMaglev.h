@@ -58,7 +58,11 @@ struct FStratumMaglevStation
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Station")
 	TArray<TObjectPtr<AActor>> Backdrop;
 
-	/** Where the station was built, compared to where it is while the train stands there. Keeps two stations apart in the editor. */
+	/** Behind the closed doors of the station, so nobody sees it come and go: only visible while the train stands here. Does not move, and always solid. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Station")
+	TArray<TObjectPtr<AActor>> Behind;
+
+	/** Where the station was built, compared to the train of this actor. Keeps two stations apart. See bRealPlaces. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Station")
 	FVector Placed = FVector::ZeroVector;
 
@@ -113,11 +117,23 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Maglev")
 	bool bPowered = true;
 
+	/** Lamps in the cabins that stay dark without power. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Maglev")
+	TArray<TObjectPtr<AActor>> OnlyWithPower;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stations")
 	FStratumMaglevStation StationA;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stations")
 	FStratumMaglevStation StationB;
+
+	/**
+	 * Both stations are where they were built, and there is a cabin at each of them: `Placed` is the way from this actor to the one of station B.
+	 * In the middle of the tunnel, where nothing else can be seen, the player goes from the same point of one cabin to the same point of the other.
+	 * Off: everything of station B comes to the only cabin.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stations")
+	bool bRealPlaces = false;
 
 	/** Closer than this to its tunnel mouth, a station is really there. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stations", meta = (ClampMin = "0", Units = "cm"))
@@ -206,6 +222,9 @@ public:
 
 	virtual bool ApplyAction(EStratumControlAction Action) override;
 	virtual bool CanApply(EStratumControlAction Action) const override;
+	/** For a test that begins at a light sphere: stands at the upper station if that is closer. */
+	void StartNear(const FVector& Location);
+
 	virtual void SaveState(FStratumActorState& Out) const override;
 	virtual void LoadState(const FStratumActorState& In) override;
 
@@ -268,7 +287,11 @@ private:
 	void SetPlace(double NewPlace, bool bAtOnce);
 	void UpdateEnd(bool bB, double Dock, double ToMouth, bool bAtOnce);
 	void UpdateTunnel();
+	/** Takes this actor, everything that hangs on it and the passenger to the cabin of the other station. Only with bRealPlaces. */
+	void MoveOn(bool bB);
 	void SetSolid(bool bB, bool bSolid);
+	void ShowBehind(bool bB, bool bShow);
+	void ShowPower();
 	void Request(bool bB, bool bOn);
 
 	void PrepareStation(bool bB);
@@ -310,6 +333,8 @@ private:
 	/** The station where the train stands or stood last. */
 	bool bAtB = false;
 	bool bToB = false;
+	/** Which cabin this actor is around. Without bRealPlaces there is only the one at A. */
+	bool bCabinB = false;
 
 	int32 NumShownA = 0;
 	int32 NumShownB = 0;

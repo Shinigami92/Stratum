@@ -95,7 +95,10 @@ FText FStratumMenuModel::GetTitle() const
 
 void FStratumMenuModel::AddEnding()
 {
-	AddNote(LOCTEXT("EndingBack", "This is the ledge where you first saw the gate. You were up there."));
+	if (!Facts.Note.IsEmpty())
+	{
+		AddNote(Facts.Note);
+	}
 	AddNote(LOCTEXT("EndingMore", "The way on is not built yet. Thank you for playing."));
 	const int32 Seconds = FMath::RoundToInt32(Facts.PlayTime);
 	AddHeading(LOCTEXT("EndingFacts", "This time"));

@@ -1,6 +1,7 @@
 #include "World/StratumLoadLock.h"
 
 #include "Components/SceneComponent.h"
+#include "Dev/StratumPlaytest.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -38,7 +39,7 @@ void AStratumLoadLock::BeginPlay()
 
 	if (!IsComplete())
 	{
-		UE_LOG(LogStratum, Warning, TEXT("%s needs two ends with door, area and zone, and the zone of the corridor"), *GetActorNameOrLabel());
+		UE_LOG(LogStratum, Warning, TEXT("%s needs two ends with door, area and zone, and the zone of the corridor"), *Stratum::GetLabel(this));
 		SetActorTickEnabled(false);
 		return;
 	}
@@ -57,7 +58,7 @@ void AStratumLoadLock::Tick(float DeltaSeconds)
 		TimingLeft -= DeltaSeconds;
 		if (TimingLeft <= 0.f)
 		{
-			UE_LOG(LogStratum, Log, TEXT("Loading %s: since the door began to open: %s"), *GetActorNameOrLabel(), *Timing.ToString());
+			UE_LOG(LogStratum, Log, TEXT("Loading %s: since the door began to open: %s"), *Stratum::GetLabel(this), *Timing.ToString());
 		}
 	}
 }
@@ -74,10 +75,20 @@ void AStratumLoadLock::Update()
 	const bool bInside = Inside->Contains(Player);
 	const auto IsClosed = [](const AStratumMover* Door) { return !Door->IsMoving() && Door->GetProgress() <= 0.f; };
 
+	bool bNear = true;
 	if (!bInside)
 	{
 		const auto DistanceTo = [this, &Player](int32 End) { return FVector::DistSquared(Player, Ends[End].Door->GetActorLocation()); };
-		Current = DistanceTo(1) < DistanceTo(0) ? 1 : 0;
+		const auto IsHome = [this, &Player](int32 End) { return Ends[End].Home && Ends[End].Home->Contains(Player); };
+		if (IsHome(0) || IsHome(1))
+		{
+			Current = IsHome(0) ? 0 : 1;
+		}
+		else
+		{
+			Current = DistanceTo(1) < DistanceTo(0) ? 1 : 0;
+			bNear = Reach <= 0.f || DistanceTo(Current) < FMath::Square(double(Reach));
+		}
 	}
 
 	for (int32 i = 0; i < 2; ++i)
@@ -86,7 +97,7 @@ void AStratumLoadLock::Update()
 		const bool bAtDoor = End.Approach->Contains(Player);
 
 		// The place behind the player stays until its door hides it. The one ahead is needed from the moment he enters.
-		End.Area->Request(bAtDoor || !IsClosed(End.Door) || bInside != (i == Current));
+		End.Area->Request(this, bAtDoor || !IsClosed(End.Door) || (bNear && bInside != (i == Current)));
 
 		// Never both doors open, or one could look from place to place.
 		const bool bMayOpen = bAtDoor && IsClosed(Ends[1 - i].Door);
@@ -122,7 +133,7 @@ void AStratumLoadLock::NoteOpening(int32 End, bool bMayOpen, bool bOpen)
 	if (bOpen)
 	{
 		UE_LOG(LogStratum, Log, TEXT("Loading %s: %s opens, the player waited %.2f s for it, %.1f s of game time"),
-			*GetActorNameOrLabel(), *Ends[End].Door->GetActorNameOrLabel(), Now - Visit.Start, GameTime - Visit.GameTimeAtStart);
+			*Stratum::GetLabel(this), *Stratum::GetLabel(Ends[End].Door), Now - Visit.Start, GameTime - Visit.GameTimeAtStart);
 		Visit.bOpened = true;
 		Timing.Start();
 		TimingLeft = MeasuredSeconds;

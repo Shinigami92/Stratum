@@ -30,6 +30,18 @@ namespace StratumMaglev
 		TEXT("0 to 1 holds every maglev train at this part of its way, with the player inside, for pictures and frame times. -1 lets it go."));
 #endif
 
+	/** With everything attached to it: a moving platform of a station has lamps of its own. */
+	void Show(AActor& Actor, bool bShow)
+	{
+		Actor.SetActorHiddenInGame(!bShow);
+		TArray<AActor*> Attached;
+		Actor.GetAttachedActors(Attached, true, true);
+		for (AActor* Child : Attached)
+		{
+			Child->SetActorHiddenInGame(!bShow);
+		}
+	}
+
 	void MakeQuiet(UStaticMeshComponent* Mesh)
 	{
 		Mesh->SetMobility(EComponentMobility::Movable);
@@ -205,6 +217,18 @@ void AStratumMaglev::BeginPlay()
 		UE_LOG(LogStratum, Warning, TEXT("%s: the train needs %.0f m to brake and cannot wait in the tunnel for a station that is still loading"), *GetName(), Brake / 100.0);
 	}
 	StandAt(false);
+	ShowPower();
+}
+
+void AStratumMaglev::ShowPower()
+{
+	for (const TObjectPtr<AActor>& Lamp : OnlyWithPower)
+	{
+		if (Lamp)
+		{
+			Lamp->SetActorHiddenInGame(!bPowered);
+		}
+	}
 }
 
 void AStratumMaglev::PrepareStation(bool bB)
@@ -217,7 +241,7 @@ void AStratumMaglev::PrepareStation(bool bB)
 		{
 			return true;
 		}
-		UE_LOG(LogStratum, Warning, TEXT("%s: %s belongs to a station and has to be Movable"), *GetName(), *Actor->GetActorNameOrLabel());
+		UE_LOG(LogStratum, Warning, TEXT("%s: %s belongs to a station and has to be Movable"), *GetName(), *Stratum::GetLabel(Actor));
 		return false;
 	};
 	for (const TObjectPtr<AActor>& Actor : End.Station.Scenery)
@@ -230,7 +254,7 @@ void AStratumMaglev::PrepareStation(bool bB)
 	}
 	for (const TObjectPtr<AActor>& Actor : End.Station.Backdrop)
 	{
-		if (Actor && !End.Station.Placed.IsNearlyZero() && IsMovable(Actor))
+		if (Actor && !bRealPlaces && !End.Station.Placed.IsNearlyZero() && IsMovable(Actor))
 		{
 			Actor->SetActorLocation(Actor->GetActorLocation() - End.Station.Placed, false, nullptr, ETeleportType::TeleportPhysics);
 		}
@@ -261,7 +285,8 @@ bool AStratumMaglev::ApplyAction(EStratumControlAction Action)
 			return false;
 		}
 		bPowered = bOn;
-		Stratum::Track(this, TEXT("Power"), FString::Printf(TEXT("%s %s"), *GetActorNameOrLabel(), bOn ? TEXT("on") : TEXT("off")));
+		ShowPower();
+		Stratum::Track(this, TEXT("Power"), FString::Printf(TEXT("%s %s"), *Stratum::GetLabel(this), bOn ? TEXT("on") : TEXT("off")));
 		UStratumProgress::RequestSave(this);
 		return true;
 	}
@@ -291,7 +316,20 @@ void AStratumMaglev::SaveState(FStratumActorState& Out) const
 void AStratumMaglev::LoadState(const FStratumActorState& In)
 {
 	bPowered = In.bPowered;
+	ShowPower();
 	StandAt(In.bOn);
+}
+
+void AStratumMaglev::StartNear(const FVector& Location)
+{
+	const FVector PlaceOfB = GetActorTransform().TransformPosition(StationB.Placed);
+	if (bRealPlaces && FVector::DistSquared(Location, PlaceOfB) < FVector::DistSquared(Location, GetActorLocation()))
+	{
+		// The player can only have come here by train
+		bPowered = true;
+		ShowPower();
+		StandAt(true);
+	}
 }
 
 void AStratumMaglev::StandAt(bool bB)
@@ -304,6 +342,8 @@ void AStratumMaglev::StandAt(bool bB)
 	SetSolid(!bB, false);
 	SetPlace(bB ? RideLength : 0.0, true);
 	SetSolid(bB, true);
+	ShowBehind(!bB, false);
+	ShowBehind(bB, true);
 	Request(!bB, false);
 	Request(bB, true);
 	bDoorsMove = false;
@@ -377,7 +417,7 @@ bool AStratumMaglev::Leave(bool bWantB)
 	}
 	bToB = bWantB;
 	Phase = EPhase::Closing;
-	Stratum::Track(this, TEXT("Maglev"), FString::Printf(TEXT("%s to %s"), *GetActorNameOrLabel(), bToB ? TEXT("B") : TEXT("A")));
+	Stratum::Track(this, TEXT("Maglev"), FString::Printf(TEXT("%s to %s"), *Stratum::GetLabel(this), bToB ? TEXT("B") : TEXT("A")));
 	return true;
 }
 
@@ -438,6 +478,7 @@ void AStratumMaglev::Depart()
 	RideTime = 0.0;
 	Phase = EPhase::Riding;
 	SetSolid(bAtB, false);
+	ShowBehind(bAtB, false);
 	Request(bToB, true);
 	PlayOnce(DepartSound, FVector::ZeroVector);
 	SetLoop(RideLoop, RideSound, Root, RideVolume, true);
@@ -462,6 +503,7 @@ void AStratumMaglev::TickRide(float DeltaSeconds)
 		RideLength = Length;
 		SetPlace(bAtB ? RideLength : 0.0, true);
 		SetSolid(bAtB, true);
+		ShowBehind(bAtB, true);
 		SetLoop(RideLoop, RideSound, Root, RideVolume, false);
 		PlayOnce(ArriveSound, FVector::ZeroVector);
 		PauseLeft = ArrivalPause;
@@ -482,9 +524,37 @@ void AStratumMaglev::TickRide(float DeltaSeconds)
 
 // --- What is outside -----------------------------------------------------------------
 
+void AStratumMaglev::MoveOn(bool bB)
+{
+	if (!bRealPlaces || bCabinB == bB)
+	{
+		return;
+	}
+	bCabinB = bB;
+	// Asked before anything moves
+	const bool bTakesPassenger = IsPassengerIn(Cabin);
+	const FVector Way = GetActorTransform().TransformVectorNoScale((StationB.Placed - StationA.Placed) * (bB ? 1.0 : -1.0));
+	SetActorLocation(GetActorLocation() + Way, false, nullptr, ETeleportType::TeleportPhysics);
+
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (AStratumCharacterBase* Body = PC && bTakesPassenger ? Cast<AStratumCharacterBase>(PC->GetPawn()) : nullptr)
+	{
+		Body->ShiftBy(Way);
+		PassengerWas = Body->GetActorLocation();
+		UE_LOG(LogStratum, Log, TEXT("%s goes on with the player from the cabin at station %s to the one at %s, %.1f km"),
+			*GetName(), bB ? TEXT("A") : TEXT("B"), bB ? TEXT("B") : TEXT("A"), Way.Size() / 100000.0);
+	}
+}
+
 void AStratumMaglev::SetPlace(double NewPlace, bool bAtOnce)
 {
 	Place = NewPlace;
+	// During a ride only towards its goal: the tunnel may get longer while the station is loading, and with it the middle moves
+	const bool bBeyondMiddle = Place - StationA.TunnelAt > 0.5 * (RideLength - StationA.TunnelAt - StationB.TunnelAt);
+	if (Phase != EPhase::Riding || bBeyondMiddle == bToB)
+	{
+		MoveOn(bBeyondMiddle);
+	}
 	UpdateEnd(false, -Place, Place - StationA.TunnelAt, bAtOnce);
 	UpdateEnd(true, RideLength - Place, RideLength - StationB.TunnelAt - Place, bAtOnce);
 	UpdateTunnel();
@@ -505,7 +575,7 @@ void AStratumMaglev::UpdateEnd(bool bB, double Dock, double ToMouth, bool bAtOnc
 		const int32 Index = bShow ? End.NumShown++ : --End.NumShown;
 		if (AActor* Actor = Index < Scenery.Num() ? Scenery[Index].Get() : Backdrop[Index - Scenery.Num()].Get())
 		{
-			Actor->SetActorHiddenInGame(!bShow);
+			StratumMaglev::Show(*Actor, bShow);
 		}
 	}
 	if (Before > 0 && End.NumShown == 0)
@@ -568,11 +638,22 @@ void AStratumMaglev::SetSolid(bool bB, bool bSolid)
 	}
 }
 
+void AStratumMaglev::ShowBehind(bool bB, bool bShow)
+{
+	for (const TObjectPtr<AActor>& Actor : (bB ? StationB : StationA).Behind)
+	{
+		if (Actor)
+		{
+			StratumMaglev::Show(*Actor, bShow);
+		}
+	}
+}
+
 void AStratumMaglev::Request(bool bB, bool bOn)
 {
 	if (AStratumLoadArea* Area = (bB ? StationB : StationA).LoadArea)
 	{
-		Area->Request(bOn);
+		Area->Request(this, bOn);
 	}
 }
 

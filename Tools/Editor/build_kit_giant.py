@@ -1,9 +1,10 @@
 """Builds the meshes and materials of the giant room (L_GiantRoom) in /Game/Stratum/Greybox. Units are cm. Safe to run again.
 Run build_kit.py and build_kit_demo.py first. build_giant_room.py imports this file for the numbers and places everything.
 
-Everything outside the window is a model. The planet is 8.8 km wide, its center 6.7 km away, so it doesn't fit into one look: from there, neither walking nor the two eyes in VR
-show that it is not a real one. The materials are unlit and work out light and mist by themselves, with the same mist in all of them
-(MIST). So everything fades exactly into the background, no fog actor is needed, and nothing depends on a movable sun.
+The planet has its real size: like Venus it was 12,100 km across, and its center is 9,100 km away. So nothing about it moves when the
+player walks, and its smallest details are as large as cities. Between it and the window stand towers whose distances grow from 2 km to
+2,000 km, down to threads, because a planet alone has nothing to compare it with. The materials are unlit and work out light and mist by
+themselves, with the same mist in all of them (MIST). So everything fades exactly into the background and no fog actor is needed.
 
 The planet: `level(...)` says how many layers are gone in every direction. The surface follows it in steps, each layer has its own radius.
 The steps are cut into the triangles, so every cliff is exactly vertical with a sharp edge, however coarse the grid is.
@@ -25,25 +26,25 @@ from kit_lib import Shape, append_buffers, cross, custom, dot, existing, lib, ma
 # --- Numbers to tune ---------------------------------------------------------
 
 KM = 100000.0
-RADIUS = 4.4 * KM
-PLANET = (6.6 * KM, 1.0 * KM, -0.4 * KM)    # center. The window looks along +X, its sill is at the origin. From the balcony only the left edge is in view
+RADIUS = 6050 * KM                      # of the old surface, as large as Venus
+PLANET = (1.5 * RADIUS, 0.227 * RADIUS, -0.091 * RADIUS)    # center. The window looks along +X, its sill is at the origin. From the balcony only the left edge is in view
 EYE = (-250.0, 0.0, 165.0)              # from where the picture is composed
 
 # Light on the planet comes from here: towards the camera (-X), left (-Y), up. Baked into the planet with its shadows.
-LIGHT = (-0.52, -0.62, 0.59)
-SUN = (0.44, 0.415, 0.36)               # its color and strength, before the mist
+LIGHT = (-0.27, -0.80, 0.54)
+SUN = (0.62, 0.575, 0.49)              # its color and strength, before the mist
 FILL = (0.033, 0.045, 0.061)            # what the mist itself gives back to dark places
 CORE_LIGHT = (0.20, 0.060, 0.018)      # the remainder of the core on the layers around it. Restrained
 
 # Mist. DARK is the background far from the planet, PALE is added around it.
 DARK = (0.0060, 0.0094, 0.0150)
 PALE = (0.062, 0.089, 0.122)
-PLANET_CLEAR = 0.46                     # how much of the planet gets through the mist, 0 to 1
+PLANET_CLEAR = 0.49                     # how much of the planet gets through the mist, 0 to 1
 FADE = 2.6 * KM                         # after this distance 37% of anything else is left
 
 # The cut. Radius of each layer, 1 is the old surface. Level 0 is that surface, the last one is the core.
 # Many thin terraces and a few large cuts, both uneven: steps of one size look like a stack of cardboard.
-COUNT = 42                              # layers below the crust
+COUNT = 78                              # layers below the crust
 
 
 def _uneven(first, last, large, seed):
@@ -59,16 +60,13 @@ def _uneven(first, last, large, seed):
 LAYERS = (1.0, 0.9955, 0.990, 0.982, *_uneven(0.972, 0.385, 4.0, 4))
 CUT_AXIS = (-0.62, 0.60, 0.51)          # the harvest works around this axis and goes down along it
 CRUST = 3                               # number of thin layers of the crust, with a broken edge. Below them the harvest is regular
-FRONTS = _uneven(75.0, 16.5, 2.6, 8)      # angle from the axis up to which each layer below is reached
+FRONTS = _uneven(66.0, 16.5, 2.6, 8)      # angle from the axis up to which each layer below is reached
 PARCEL = 1.25                           # width in degrees of one strip that is harvested in one go
 STEP = 0.65                             # grid in degrees
 
 NEIGHBOR = (980.0, -4240.0, 150.0)      # another balcony 42 m away: how far the wall sticks out there, its side, floor height
 
-# The turning harvester above the cut, degrees per second. One turn takes two and a half hours. Unreal ignores turns below
-# 0.0001 degrees per frame, so it would stand still above 400 frames per second.
-HARVEST_TURN = 0.04
-HARVEST_START = -6.9                   # so that its gap leaves the view of the core open at first
+HARVEST_START = -6.9                    # degrees around the axis of the cut, so that the gap of the ring leaves the view of the core open
 
 
 # --- Numbers from numbers ----------------------------------------------------
@@ -206,11 +204,33 @@ def angles(p):
 
 
 # Sectors work at different speed: (first parcel, how many degrees further out than FRONTS)
-SECTORS = tuple((2 * first, out) for first, out in ((0, 3), (14, -7), (31, 7), (52, -4), (66, 10), (80, 2), (97, -9), (112, 1), (127, 8), (138, -2)))
+SECTORS = tuple((2 * first, out) for first, out in ((0, -11), (14, -13), (31, 5), (52, -4), (66, 10), (80, 2), (97, -9), (112, 1), (127, -3), (138, -14)))
 # Long trenches ahead of the front: parcel -> how far they reach beyond it
 TRENCHES = {5: 26, 22: 14, 77: 22, 83: 30, 144: 26, 145: 21, 178: 33, 227: 27, 229: 24, 242: 11, 258: 44, 274: 19, 277: 17}
 # What is left of the old surface: (theta, phi, radius) of patches, in degrees
-OLD = ((106, 334, 29), (86, 12, 9), (92, 288, 10), (103, 34, 13), (120, 300, 12))
+# The large one fills the lower left of the view, with the round edge: without it nobody would see that this was a planet.
+OLD = ((116, 333, 47), (72, 2, 33), (86, 12, 9), (92, 288, 10), (103, 34, 13), (120, 300, 12))
+
+# Walls of old layers that still stand in the cut: (parcel, half its width in parcels, angle from the axis where it breaks off, first layer that is left)
+# Seen from the window the first two run along the old edge of the planet, so the eye completes the round shape, and show its layers like a cut.
+FINS = ((40, 1, 31, 0), (224, 1, 43, 0), (60, 1, 41, 20), (76, 0, 47, 38), (207, 0, 50, 24))
+
+
+def _add_fins(table):
+    for at, half, reach, first in FINS:
+        r = random.Random(at)
+        for m in range(-half - 4, half + 5):
+            beside = max(0, abs(m) - half)              # lower and lower to both sides, like a buttress
+            top = first + (beside * r.randint(9, 15) if beside else 0)
+            if top >= COUNT - 6:
+                continue
+            row = table[(at + m) % PARCELS]
+            start = min(reach + r.uniform(-2.5, 2.5) + 1.6 * beside, row[top] - 0.1)
+            steps = [r.uniform(0.3, 1.0) * (6.0 if i % 9 == 4 else 1.0) for i in range(COUNT - top)]
+            gone = 0.0
+            for i in range(top, COUNT):
+                row[i] = start - (start - 14.0) * gone / sum(steps)
+                gone += steps[i - top]
 
 
 def _fronts():
@@ -229,7 +249,8 @@ def _fronts():
             if parcel in TRENCHES and i < 3:
                 front = FRONTS[0] + TRENCHES[parcel] - 1.2 * i
             row = table[parcel]
-            row.append(min(front, row[-1] - (2.5 if core else 0.42)) if row else front)
+            row.append(min(front, row[-1] - (2.5 if core else 0.3)) if row else front)
+    _add_fins(table)
     return table
 
 
@@ -270,7 +291,7 @@ def planet_grid():
     theta = 1.0
     while theta < 179.0:
         rows.append(theta)
-        theta += 1.8 if theta < 12 else 0.5 if theta < 92 else 1.0
+        theta += 1.8 if theta < 12 else 0.38 if theta < 92 else 0.8
     return columns, rows
 
 
@@ -435,7 +456,7 @@ def planet():
 # --- Around the planet -------------------------------------------------------
 # All of it is dark and flat: shapes against the mist. The first UV channel holds brightness and how far it can be seen (`clear`).
 
-ALONG = 3.4         # `clear` of everything at the planet, so that it is as clear as the planet itself
+ALONG = 1.1 * PLANET[0] / FADE      # `clear` of everything at the planet, so that it can be seen from here
 
 
 class Lights:
@@ -468,94 +489,54 @@ def anchor(heights, theta, phi):
 
 
 def harvester(heights):
-    """The crane that turns above the cut. Its own Z axis is the axis of the cut, its origin the center of the planet."""
-    out, lights, r = Buffers(), Lights(), random.Random(8)
+    """A broken ring around the cut, 9,700 km across, on legs. Its own Z axis is the axis of the cut, its origin the center of the planet."""
+    out, r = Buffers(), random.Random(8)
     R, dark = RADIUS, 0.05
-    ALONG = 1.0                             # paler than the planet, a black one looks like a toy in front of it
 
     def at(radius, height, angle):
         a = math.radians(angle + HARVEST_START)
         return radius * R * math.cos(a), radius * R * math.sin(a), height * R
 
-    def ground(radius):
-        """The highest place of the cut at this distance from the axis, all the way around. The arms must clear it."""
-        top = 0.0
-        for angle in range(0, 360, 2):
-            z = 1.0
-            while z > 0.2:
-                p = plus(scaled(SIDE_U, radius * math.cos(math.radians(angle))), scaled(SIDE_V, radius * math.sin(math.radians(angle))), scaled(AXIS, z))
-                length = math.sqrt(dot(p, p))
-                if length <= heights.at(p, length):
-                    break
-                z -= 0.01
-            top = max(top, z)
-        return top
+    def ground(radius, angle):
+        z = 1.0
+        while z > 0.2:
+            p = plus(scaled(SIDE_U, radius * math.cos(math.radians(angle + HARVEST_START))), scaled(SIDE_V, radius * math.sin(math.radians(angle + HARVEST_START))), scaled(AXIS, z))
+            length = math.sqrt(dot(p, p))
+            if length <= heights.at(p, length):
+                break
+            z -= 0.005
+        return z
 
-    height, hub = 0.80, 1.36
+    height = 0.74
     for start, end in ((8, 98), (112, 204), (222, 330)):            # three pieces, the fourth was never finished
-        n = round((end - start) / 0.62)
+        n = round((end - start) / 1.5)
         steps = [start + (end - start) * i / n for i in range(n + 1)]
-        for radius, z, more in ((0.7995, height, 1.9), (0.8105, height, 0.5), (0.805, height + 0.0085, 3.4)):         # broken off, so no end is clean
-            out.tube([at(radius, z, a) for a in (start - more, *steps, end + 0.6 * more)], 0.0005 * R, dark, 4, ALONG)
-        for a in steps:
-            for p, q in ((at(0.7995, height, a), at(0.8105, height, a)), (at(0.7995, height, a), at(0.805, height + 0.0085, a)), (at(0.8105, height, a), at(0.805, height + 0.0085, a))):
-                out.tube([p, q], 0.0003 * R, dark, 3, ALONG)
-        for a in steps[1::9]:
-            lights.add(at(0.812, height + 0.002, a), 600, 0.8)
-    for a in (14, 52, 92, 118, 160, 198, 224, 262, 299, 328):
-        out.tube([at(0.805, height + 0.0085, a), at(0.006, hub, a)], 0.0008 * R, dark, 4, ALONG)
-    for radius, z0, z1 in ((0.009, hub - 0.012, hub + 0.007), (0.005, hub - 0.03, hub - 0.010), (0.013, hub + 0.003, hub + 0.008)):
-        out.tube([(0, 0, z0 * R), (0, 0, z1 * R)], radius * R, dark, 10, ALONG)
-        out.box((0, 0, z1 * R), (radius * 1.5 * R, radius * 1.5 * R, 0.002 * R), dark, clear=ALONG)
-    for a, reach in ((30, 0.52), (78, 0.36), (140, 0.62), (190, 0.47), (240, 0.30), (285, 0.56), (318, 0.42)):     # arms with a cutting head
-        foot = at(reach, ground(reach) + 0.02, a)
-        out.tube([at(0.797, height, a - 0.8), foot], 0.0009 * R, dark, 5, ALONG)
-        out.tube([at(0.797, height, a + 0.8), foot], 0.0009 * R, dark, 5, ALONG)
-        turn = math.radians(a + HARVEST_START)
-        frame = ((math.cos(turn), math.sin(turn), 0.0), (-math.sin(turn), math.cos(turn), 0.0), (0.0, 0.0, 1.0))
-        out.box(foot, (0.007 * R, 0.017 * R, 0.005 * R), dark, frame, ALONG)
-        out.box(plus(foot, (0.0, 0.0, -0.0045 * R)), (0.0035 * R, 0.012 * R, 0.005 * R), dark, frame, ALONG)
-        lights.add(plus(foot, (0.0, 0.0, -0.009 * R)), 1500, 1.6, warm=True)
-        lights.add(plus(foot, (0.0, 0.0, 0.004 * R)), 600, 1.2)
-        lights.add(at(0.79, height + 0.01, a), 1000, 1.4)
-    lights.add((0, 0, (hub + 0.02) * R), 1100, 1.8)
-    return out, lights
+        for radius, more, thick in ((0.800, 0.0, 0.0013), (0.8075, 2.2, 0.0007)):
+            out.tube([at(radius, height, a) for a in (start - more, *steps, end + 0.6 * more)], thick * R, dark, 5, ALONG)
+        for a in steps[1::5]:
+            low = ground(0.80, a)
+            if low < height - 0.02:
+                out.tube([at(0.80, height, a), at(0.80, low - 0.01, a)], 0.0006 * R, dark, 4, ALONG)
+            if r.random() < 0.6:
+                out.box(at(0.80, height + 0.002, a), (0.0022 * R,) * 3, 1.0 + r.uniform(0.2, 0.5), clear=ALONG)
+    return out
 
 
 def tethers(heights):
-    """Lines from the planet to the walls. Everything it was made of leaves along them: (from, to, radius, `clear` at the far end, anchor or None)"""
+    """Threads from the planet into the room, 10 km thick. Everything it was made of leaves along them: (from, to)"""
     found = []
-
-    def ground(theta, phi):
-        return plus(anchor(heights, theta, phi), PLANET), direction(theta, phi)
-
-    for theta, phi, lean in ((78, 40, -900), (84, 58, 300), (92, 47, 1500)):            # up
-        a, up = ground(theta, phi)
-        found.append((a, (a[0] + 0.3 * KM, a[1] + lean * 100, a[2] + 9 * KM), 300, 1.0, up))
-    for theta, phi, lean in ((128, 318, 700), (112, 296, -600), (138, 280, 0)):         # down
-        a, up = ground(theta, phi)
-        found.append((a, (a[0] + 0.2 * KM, a[1] + lean * 100, a[2] - 9 * KM), 300, 1.0, up))
-    for theta, phi, to, radius in ((97, 2, (4.3, -5.2, 1.7), 330), (118, 352, (4.6, -5.2, -0.9), 300),     # to the left
-                                   (96, 322, (0.0, -2.9, -2.3), 260)):                                     # to our own wall, far below
-        a, up = ground(theta, phi)
-        found.append((a, scaled(to, KM), radius, 2.0, up))
-    hub = plus(PLANET, scaled(AXIS, 1.375 * RADIUS))
-    for to, radius, far in (((0.0, 4.4, 4.9), 260, 1.6), ((6.2, 6.0, 4.6), 300, 1.2), ((4.4, 3.4, 11.0), 300, 0.7)):     # they hold the harvester
-        found.append((hub, scaled(to, KM), radius, far, None))
+    for theta, phi, to in ((78, 40, (0.1, -0.3, 3.0)), (84, 58, (0.2, 0.1, 3.0)), (92, 47, (0.0, 0.5, 3.0)),        # up
+                           (128, 318, (0.1, 0.2, -3.0)), (112, 296, (0.0, -0.2, -3.0)),                             # down
+                           (97, 2, (-0.3, -3.0, 0.9)), (118, 352, (-0.2, -3.0, -0.5))):                             # to the left
+        a = plus(anchor(heights, theta, phi), PLANET)
+        found.append((a, plus(a, scaled(to, RADIUS))))
     return found
 
 
-def lines(heights, lights):
-    out, n = Buffers(), 24
-    for a, b, radius, far, up in tethers(heights):
-        out.tube(between(a, b, n), radius, 0.045, 6, [ALONG + (far - ALONG) * (i / n) ** 0.8 for i in range(n + 1)])
-        length = math.dist(a, b)
-        for i in range(1, 9):                   # tiny lights, closer together near the planet
-            t = (i / 9) ** 1.5
-            if t * length < 5.5 * KM:
-                lights.add(mixed(a, b, t), 700, 0.8 * (1 - 0.6 * t))
-        if up:
-            lights.add(plus(a, scaled(up, 900)), 700, 1.0)          # no block where it ends: at this size it would be a city
+def lines(heights):
+    out, n = Buffers(), 16
+    for a, b in tethers(heights):
+        out.tube(between(a, b, n), 0.0009 * RADIUS, 0.045, 5, [ALONG * (1 - 0.5 * i / n) for i in range(n + 1)])
     return out
 
 
@@ -564,18 +545,7 @@ def _sides(d):
     return u, cross(d, u)
 
 
-def planet_lights(heights, lights):
-    """Tiny lights along the edges of the cut, in groups. They give the size away."""
-    r = random.Random(21)
-    for _ in range(420):
-        parcel, i = r.randrange(PARCELS), r.randrange(0, COUNT - 4)
-        for step in range(r.choice((1, 2, 3, 5, 8, 13))):
-            phi = (parcel + step * 0.38) * PARCEL + 0.6
-            theta = FRONT_TABLE[int(phi / PARCEL) % PARCELS][i] + 0.2
-            d = direction(theta, phi % 360)
-            p = scaled(d, heights.at(d, 1.0) + 0.002)
-            if dot(d, scaled(CAMERA, 1 / RADIUS)) > 0.9 and heights.free(p, d, unit(sub(scaled(CAMERA, 1 / RADIUS), p))):
-                lights.add(plus(PLANET, scaled(p, RADIUS)), 480, r.uniform(0.2, 0.8), warm=r.random() < 0.35)
+TOWER_BLOCKS = {}        # (x, y) of a column -> (center, size) of its blocks and what grew on them, for the lamps in build_giant_room.py
 
 
 def columns(lights):
@@ -585,22 +555,18 @@ def columns(lights):
     def grown(x, y, width, z0, z1, clear, shade=0.03):
         """A column of blocks that were built onto each other. Ends inside z0 to z1 are ragged."""
         clear *= 0.84           # paler than the planet, so they read as farther away
+        blocks = TOWER_BLOCKS.setdefault((round(x / KM, 2), round(y / KM, 2)), [])
         z = z0
         while z < z1:
             h = r.uniform(0.45, 1.3) * width
             w, d = width * r.uniform(0.82, 1.12), width * r.uniform(0.82, 1.12)
             ox, oy = r.uniform(-0.08, 0.08) * width, r.uniform(-0.08, 0.08) * width
-            if clear > 1.7 and extra.random() < 0.34:       # the near ones: a gap one can see through, never at the very edge
-                gap, left = extra.uniform(0.10, 0.2) * w, extra.uniform(0.28, 0.5) * w
-                out.box((x + ox, y + oy - w / 2 + left / 2, z + h / 2), (d, left, h * 1.02), shade, clear=clear)
-                out.box((x + ox, y + oy + (left + gap) / 2, z + h / 2), (d, w - left - gap, h * 1.02), shade, clear=clear)
-                out.box((x + ox, y + oy, z + 0.03 * h), (d, w, h * 0.1), shade, clear=clear)
-            else:
-                out.box((x + ox, y + oy, z + h / 2), (d, w, h * 1.02), shade, clear=clear)
+            out.box((x + ox, y + oy, z + h / 2), (d, w, h * 1.02), shade, clear=clear)
+            blocks.append(((x + ox, y + oy, z + h / 2), (d, w, h * 1.02), True))
             if clear > 1.7:                                 # and dark recesses
                 for _ in range(extra.randint(1, 3)):
                     bw, bh = extra.uniform(0.08, 0.3) * w, extra.uniform(0.1, 0.5) * h
-                    out.box((x + ox - d / 2, y + oy + extra.uniform(-0.3, 0.3) * w, z + extra.uniform(0.3, 0.7) * h), (0.012 * width, bw, bh), shade * 0.12, clear=clear * 1.25)
+                    out.box((x + ox - d / 2, y + oy + extra.uniform(-0.3, 0.3) * w, z + extra.uniform(0.3, 0.7) * h), (0.012 * width, bw, bh), shade * 0.45, clear=clear)
             for _ in range(r.randint(2, 4)):            # growths on the sides that can be seen
                 side, bw, bh, bd = r.choice((0, 1, 1)), r.uniform(0.12, 0.42) * width, r.uniform(0.15, 0.75) * width, r.uniform(0.06, 0.2) * width
                 bz = z + r.uniform(0, h)
@@ -608,7 +574,9 @@ def columns(lights):
                     s = -1 if y > 0 else 1              # towards the middle of the room
                     out.box((x + r.uniform(-0.4, 0.4) * d, y + oy + s * (w + bd) / 2, bz), (bw, bd, bh), shade * r.uniform(0.7, 1.2), clear=clear)
                 else:
-                    out.box((x + ox - (d + bd) / 2, y + r.uniform(-0.4, 0.4) * w, bz), (bd, bw, bh), shade * r.uniform(0.7, 1.2), clear=clear)
+                    middle = x + ox - (d + bd) / 2, y + r.uniform(-0.4, 0.4) * w, bz
+                    out.box(middle, (bd, bw, bh), shade * r.uniform(0.7, 1.2), clear=clear)
+                    blocks.append((middle, (bd, bw, bh), False))
             if r.random() < 0.75 and abs(z) < 5 * KM:
                 row, warm = z + r.uniform(0.1, 0.9) * h, r.random() < 0.3
                 gap = r.uniform(0.012, 0.05) * width
@@ -620,18 +588,48 @@ def columns(lights):
             z += h
 
     for x, y, width, z0, z1, clear in (
-            (2.1, -3.7, 0.95, -9, 9, 2.2), (4.4, -5.3, 1.25, -9, 9, 1.7), (7.6, -5.4, 1.5, -10, 10, 1.45), (10.5, -4.2, 1.6, -10, 1.6, 1.4),
-            (2.9, 5.0, 1.15, -9, 9, 2.2), (6.4, 7.3, 1.5, -10, 10, 1.6), (9.8, 7.0, 1.4, -10, 10, 1.4), (13.5, 1.6, 2.6, -10, 10, 1.25),
-            (3.6, -2.5, 0.55, 3.1, 9, 1.4), (4.9, 3.2, 0.8, 5.5, 9, 1.4), (6.8, -0.9, 1.3, 5.8, 10, 1.4), (2.4, 1.5, 0.6, 2.9, 9, 1.4), (8.5, 2.6, 1.2, 5.6, 10, 1.4),     # from above
+            (2.65, -3.2, 0.95, -9, 9, 3.4), (4.4, -5.3, 1.25, -9, 9, 2.1), (7.6, -5.9, 1.5, -10, 10, 1.45), (10.5, -7.0, 1.6, -10, 1.6, 1.4),
+            (2.9, 5.0, 1.15, -9, 9, 3.4), (6.4, 7.3, 1.5, -10, 10, 1.6), (9.8, 13.6, 1.4, -10, 10, 1.4),      # none in front of the planet: what the mist has swallowed would still hide it
+            (3.6, -2.5, 0.55, 3.1, 9, 1.4), (4.9, 3.2, 0.8, 5.5, 9, 1.4), (6.8, -0.9, 1.3, 6.9, 11, 1.4), (2.4, 1.5, 0.6, 2.9, 9, 1.4), (8.5, 2.6, 1.2, 8.4, 12, 1.4),     # from above
             (3.1, -1.6, 0.8, -9, -3.3, 1.2), (4.2, 1.7, 1.0, -9, -4.9, 1.2), (6.4, -2.9, 1.2, -10, -4.2, 1.3), (7.7, 3.1, 1.3, -10, -5.0, 1.3), (2.0, 2.6, 0.5, -9, -2.6, 1.2)):    # below
         if z0 > 0:      # ragged lower end
             for _ in range(5):
                 w, h = r.uniform(0.15, 0.45) * width * KM, r.uniform(0.3, 1.3) * width * KM
                 out.box((x * KM + r.uniform(-0.3, 0.3) * width * KM, y * KM + r.uniform(-0.3, 0.3) * width * KM, z0 * KM - h / 2 + 100), (w, w * r.uniform(0.6, 1.5), h), 0.05, clear=clear)
         grown(x * KM, y * KM, width * KM, z0 * KM, z1 * KM, clear)
+    # The same towers again and again, each row further away, until they are threads in front of the planet
+    far = random.Random(35)
+    for first, last, start in ((-41.0, -22.0, 0), (63.0, 40.0, 0), (24.0, 29.0, 14)):      # left, right, and two threads in the middle
+        for i in range(start, 16):
+            away = 16.0 * 1.38 ** i
+            turn = math.radians(first + (last - first) * (i - start) / (15 - start) + far.uniform(-1.6, 1.6))
+            x, y, width = away * math.cos(turn), away * math.sin(turn), 1.5 * (away / 16.0) ** 0.37 * far.uniform(0.75, 1.2)
+            seen = 0.72 * (0.34 / 0.72) ** (i / 15)                  # how much of it gets through the mist
+            clear = away * KM / (FADE * -math.log(seen))
+            z, top = -1.7 * away, 1.7 * away
+            if far.random() < 0.25 and i < 7:                        # some hang from above, but no thread ends in the air
+                z = far.uniform(0.1, 0.4) * away
+            while z < top:
+                h = far.uniform(0.12, 0.5) * away
+                w, d = width * far.uniform(0.8, 1.15), width * far.uniform(0.8, 1.15)
+                ox, oy = far.uniform(-0.1, 0.1) * width, far.uniform(-0.1, 0.1) * width
+                out.box(((x + ox) * KM, (y + oy) * KM, (z + h / 2) * KM), (d * KM, w * KM, h * 1.01 * KM), 0.03, clear=clear)
+                if i < 7:
+                    side = far.choice((-1, 1))
+                    out.box(((x + ox) * KM, (y + oy + side * 0.55 * w) * KM, (z + far.uniform(0.2, 0.8) * h) * KM), (0.6 * d * KM, 0.3 * w * KM, 0.3 * h * KM), 0.025, clear=clear)
+                z += h
+    # Where the light on the planet comes from: slits as long as continents, in a frame of their own
+    lamp = random.Random(36)
+    middle, (u, v) = plus(PLANET, scaled(SUNWARDS, 2.4 * RADIUS)), _sides(SUNWARDS)
+    clear = 1.6 * 2.25 * RADIUS / FADE
+    for i in range(-4, 5):
+        length, shift = lamp.uniform(0.25, 0.62), lamp.uniform(-0.1, 0.1)
+        if i != 2:                                              # one is dead
+            out.box(plus(middle, scaled(u, 0.075 * i * RADIUS), scaled(v, shift * RADIUS)), (0.01 * RADIUS, 0.016 * RADIUS, length * RADIUS), 1.0 + lamp.uniform(0.5, 0.9), (SUNWARDS, u, v), clear)
+        out.box(plus(middle, scaled(u, (0.075 * i + 0.037) * RADIUS), scaled(SUNWARDS, -0.02 * RADIUS)), (0.02 * RADIUS, 0.012 * RADIUS, lamp.uniform(0.7, 1.0) * RADIUS), 0.02, (SUNWARDS, u, v), clear)
     # Bridges from column to column, one of them broken off
-    for a, b, size, clear in (((2.3, -3.6, -1.05), (4.4, -5.1, -1.05), 0.11, 1.35), ((3.0, 4.8, 1.55), (6.3, 7.0, 1.55), 0.15, 1.35), ((7.6, -5.2, 2.3), (10.4, -4.2, 2.3), 0.2, 1.4),
-                              ((2.9, 4.6, -1.3), (2.7, 3.9, -1.3), 0.13, 1.35)):
+    for a, b, size, clear in (((2.8, -3.2, -1.05), (4.4, -5.1, -1.05), 0.11, 1.35), ((3.0, 4.8, 1.55), (6.3, 7.0, 1.55), 0.15, 1.35), ((7.6, -5.2, 2.3), (10.4, -4.2, 2.3), 0.2, 1.4),
+                              ((2.9, 4.6, -1.3), (2.7, 3.9, -1.3), 0.13, 2.86)):       # as dark as the tower it is part of
         a, b = scaled(a, KM), scaled(b, KM)
         along = unit(sub(b, a))
         out.box(mixed(a, b, 0.5), (math.dist(a, b), size * KM, size * 0.6 * KM), 0.05, (along, *_sides(along)), clear)
@@ -730,25 +728,17 @@ def wall_hoses():
 def scenery(put, heights):
     """Everything outside. `put(name, material, buffers, offset, frame)` receives each mesh, frame: the directions of its own axes."""
     lights = Lights()
-    planet_lights(heights, lights)
-    machine, machine_lights = harvester(heights)
-    put('Harvester', 'giant', machine, PLANET, (SIDE_U, SIDE_V, AXIS))
-    put('Harvester_Lights', 'lights', machine_lights, PLANET, (SIDE_U, SIDE_V, AXIS))
-    put('Lines', 'giant', lines(heights, lights))
+    put('Harvester', 'giant', harvester(heights), PLANET, (SIDE_U, SIDE_V, AXIS))
+    put('Lines', 'giant', lines(heights))
     put('Columns', 'giant', columns(lights))
     put('Wall', 'giant', own_wall(lights))
     put('Hoses', 'giant', wall_hoses())
     put('Lights', 'lights', lights)
-
-
-def pod():
-    """What moves along the tethers: 45 m long along X, with a light at both ends."""
-    out = Buffers()
-    out.box((0, 0, -1500), (4500, 1700, 1500), 0.05, clear=ALONG)
-    out.box((0, 0, -500), (1500, 900, 1400), 0.05, clear=ALONG)
-    for x in (-2300, 2300):
-        out.box((x, 0, -1500), (500, 1000, 700), 3.0, clear=ALONG)
-    return out
+    # Lamps that the player switches on, see build_giant_room.py. The far ones shine through more mist.
+    for name, size, strength in (('Beacon', 2600, 1.5), ('Beacon_Far', 5200, 8.0)):
+        one = Lights()
+        one.add((0.0, 0.0, 0.0), size, strength, warm=True)
+        put(name, 'lights', one)
 
 
 # --- Materials ---------------------------------------------------------------
@@ -797,9 +787,10 @@ float3 GiantMist(float3 d)
     float glow = (0.50 * exp(-away / 0.17) + 0.50 * exp(-away / 0.42)) * lerp(0.45, 1.0, exp(-h * h / 0.32));
     float3 q = d * float3(5.0, 5.0, 9.0);
     glow *= 1.0 + 0.10 * GiantNoise(q) + 0.07 * GiantNoise(q * 2.3 + float3(5.0, 0.0, 0.0));
+    glow += 0.75 * exp(-(1.0 - dot(d, LAMP_DIRECTION)) / 0.035);
     return MIST_DARK + MIST_PALE * glow;
 }
-'''.replace('PLANET_DIRECTION', number(unit(PLANET))).replace('MIST_DARK', number(DARK)).replace('MIST_PALE', number(PALE))
+'''.replace('PLANET_DIRECTION', number(unit(PLANET))).replace('LAMP_DIRECTION', number(unit(plus(PLANET, scaled(unit(LIGHT), 2.4 * RADIUS))))).replace('MIST_DARK', number(DARK)).replace('MIST_PALE', number(PALE))
 
 VIEW = '''
 const float3 Away = Parameters.WorldPosition_CamRelative;
@@ -808,9 +799,24 @@ const float3 Dir = Away / Dist;
 const float Pixel = 2.0 * Dist * ResolvedView.ViewSizeAndInvSize.z / ResolvedView.ViewToClip[0][0];     // size of a pixel over there, in cm
 '''
 
+# What is left of the air: a thin bright line along the edge of the old surface, 60 km high. It ends where the surface was taken away.
+AIR = '''
+float3 GiantAir(float3 d)
+{
+    float along = dot(d, PLANET_CENTER);
+    float3 beside = d * along - PLANET_CENTER;
+    float b = length(beside);
+    beside /= b;
+    float there = step(0.0, along) * (1.0 - smoothstep(0.10, 0.42, dot(beside, CUT_AXIS))) * (0.08 + smoothstep(-0.25, 0.65, dot(beside, SUNWARDS)));
+    float h = max(b - 1.0, 0.0);
+    return float3(0.17, 0.27, 0.40) * there * (0.75 * exp(-h / 0.006) + 0.25 * exp(-h / 0.022));
+}
+'''.replace('PLANET_CENTER', number(scaled(PLANET, 1 / RADIUS))).replace('CUT_AXIS', number(AXIS)).replace('SUNWARDS', number(SUNWARDS))
+MIST += AIR
+
 BACKGROUND = VIEW + '''
-return GiantMist(Dir);
-'''
+return GiantMist(Dir) + GiantAir(Dir) * PLANET_VISIBLE;
+'''.replace('PLANET_VISIBLE', number(PLANET_CLEAR))
 
 # `Data`: brightness and how far it can be seen. From 1 on it is a light.
 STRUCTURE = VIEW + '''
@@ -853,12 +859,12 @@ float deep = 1.0 - r;
 float isStep = abs(dot(normalize(Normal), n));     // 1 on steps, 0 on cliffs
 
 // Layers, seen in the cliffs
-float3 color = lerp(float3(0.34, 0.29, 0.225), float3(0.235, 0.165, 0.125), smoothstep(0.03, 0.10, deep));
+float3 color = lerp(float3(0.31, 0.28, 0.24), float3(0.225, 0.168, 0.135), smoothstep(0.03, 0.10, deep));
 color = lerp(color, float3(0.15, 0.115, 0.105), smoothstep(0.12, 0.24, deep));
 color = lerp(color, float3(0.115, 0.108, 0.118), smoothstep(0.27, 0.38, deep));
 color = lerp(color, float3(0.10, 0.075, 0.066), smoothstep(0.42, 0.52, deep));
 float wide = 0.75 + 0.5 * GiantCells(deep * 95.0, px * 95.0, 7);
-float thin = lerp(0.85 + 0.3 * GiantCells(deep * 260.0, px * 260.0, 9), 1.0, saturate(px * 260.0));
+float thin = lerp(0.80 + 0.4 * GiantCells(deep * 420.0, px * 420.0, 9), 1.0, smoothstep(0.3, 0.9, px * 420.0));
 color *= lerp(wide * thin, 1.0, isStep);
 
 // Strips and plots on the steps: what was harvested in one go
@@ -871,21 +877,35 @@ float strip = GiantCells(phi / 6.25, wPhi / 6.25, 11 + layer);
 float section = GiantCells(phi / 1.25 + 3.0 * strip, wPhi / 1.25, 13 + layer);
 float track = GiantCells(theta / 0.2, wTheta / 0.2, 17);
 float plot = GiantCells(phi / 0.36 + 5.0 * GiantCells(theta / 0.4, wTheta / 0.4, 5), wPhi / 0.36, 19 + int(floor(theta / 0.4)));
-color *= lerp(1.0, (0.80 + 0.24 * strip + 0.16 * section) * (0.9 + 0.2 * track) * (0.88 + 0.24 * plot), isStep);
-color *= 1.0 + 0.10 * GiantNoise(p * 9.0);
-float line1 = lerp(0.80 + 0.40 * GiantCells(theta / 0.09, wTheta / 0.09, 23), 1.0, smoothstep(0.35, 0.9, wTheta / 0.09));
-float line2 = lerp(0.93 + 0.14 * GiantCells(phi / 0.11 + 7.0 * plot, wPhi / 0.11, 29), 1.0, smoothstep(0.35, 0.9, wPhi / 0.11));
+color *= lerp(1.0, (0.90 + 0.13 * strip + 0.07 * section) * (0.97 + 0.06 * track) * (0.94 + 0.12 * plot), isStep);
+// Bare rock on the steps, stained at every size down to a few pixels
+float3 rq = p * 11.0;
+float stain = GiantNoise(rq);
+float rock = 0.45 * stain + 0.30 * GiantNoise(rq * 2.7 + stain) + 0.22 * GiantNoise(rq * 7.3 + 1.7 * stain) + 0.16 * saturate(1.6 - px * 230.0) * GiantNoise(rq * 19.0) + 0.12 * saturate(1.6 - px * 600.0) * GiantNoise(rq * 47.0);
+color *= 1.0 + lerp(0.25, 0.85, isStep) * rock;
+color = lerp(color, dot(color, float3(0.3, 0.6, 0.1)) * float3(0.98, 1.0, 1.04), saturate(0.35 + 0.8 * GiantNoise(rq * 0.6 + 4.0)));
+float line1 = lerp(0.94 + 0.12 * GiantCells(theta / 0.09, wTheta / 0.09, 23), 1.0, smoothstep(0.35, 0.9, wTheta / 0.09));
+float line2 = lerp(0.97 + 0.06 * GiantCells(phi / 0.11 + 7.0 * plot, wPhi / 0.11, 29), 1.0, smoothstep(0.35, 0.9, wPhi / 0.11));
 color *= lerp(1.0, line1 * line2, isStep);
 
 // The old surface: what fell out of its clouds long ago
 BRANCH if (Inner.y > 0.001)
 {
-    float3 q = n * float3(1.0, 1.0, 2.6);
+    float3 q = n * float3(1.0, 1.0, 2.4);
     float a = GiantNoise(q * 2.3), b = GiantNoise(q * 2.9 + float3(5.1, 1.7, 3.3));
     q = q * 3.1 + float3(0.9 * a, 0.9 * b, 0.55 * (a - b));
-    float streaks = 0.5 + 0.55 * GiantNoise(q) + 0.28 * GiantNoise(q * 2.6) + 0.12 * GiantNoise(q * 6.1);
-    float3 crust = lerp(float3(0.30, 0.25, 0.175), float3(0.52, 0.48, 0.385), smoothstep(0.15, 0.85, streaks));
-    color = lerp(color, crust * (1.0 + 0.10 * GiantNoise(p * 60.0)), saturate(Inner.y));
+    float c = GiantNoise(q * 2.6), e = GiantNoise(q * 6.1 + 0.6 * c);
+    float streaks = 0.5 + 0.45 * GiantNoise(q) + 0.26 * c + 0.16 * e;
+    float3 crust = lerp(float3(0.27, 0.215, 0.15), float3(0.50, 0.44, 0.345), smoothstep(0.15, 0.85, streaks));
+    // Clouds, down to the size of a few pixels
+    float3 w = q * 4.0 + 1.3 * float3(c, e, c - e);
+    float cloud = 0.5 * GiantNoise(w) + 0.27 * GiantNoise(w * 2.7 + e) + 0.16 * GiantNoise(w * 7.1) + 0.10 * GiantNoise(w * 18.0) + 0.07 * saturate(1.5 - px * 260.0) * GiantNoise(w * 41.0);
+    crust = lerp(crust, float3(0.60, 0.59, 0.57), 0.80 * smoothstep(0.02, 0.42, cloud + 0.22 * a));
+    // Old mountain chains and broken ground under it, so that it is stone and not milk
+    float chain = saturate(1.0 - 5.0 * abs(GiantNoise(q * 3.3 + 2.0 * e + 7.0))) * smoothstep(-0.1, 0.5, GiantNoise(n * 5.0 + 3.0));
+    float broken = GiantNoise(p * 70.0) * 0.6 + saturate(1.6 - px * 330.0) * GiantNoise(p * 190.0) * 0.5 + saturate(1.6 - px * 800.0) * GiantNoise(p * 460.0) * 0.4;
+    crust *= (0.92 + 0.24 * broken) * (1.0 - 0.42 * chain * (0.7 + 0.6 * broken)) * (0.86 + 0.30 * smoothstep(-0.6, 0.6, GiantNoise(n * 1.7 + 9.0)));
+    color = lerp(color, crust, saturate(Inner.y));
 }
 color *= SUN_COLOR * Light.x + FILL_COLOR * Light.y * Light.y + CORE_COLOR * 7.0 * Inner.x;
 
@@ -896,13 +916,29 @@ BRANCH if (r < CORE_RADIUS + 0.012)
     color += float3(0.30, 0.066, 0.013) * (0.06 + 0.8 * gap) * isStep;
 }
 
+// Lights in the dark, like cities seen from space: nets of lines and points, in clusters. The smallest are 12 km apart.
+float night = (1.0 - smoothstep(0.01, 0.20, Light.x)) * (1.0 - saturate(Inner.y)) * step(CORE_RADIUS + 0.012, r);
+BRANCH if (night > 0.01)
+{
+    float where = GiantNoise(p * 9.0 + 2.0) + 0.55 * GiantNoise(p * 31.0);
+    float cluster = smoothstep(0.0, 0.85, where + 0.10);
+    float lines1 = saturate(1.0 - 4.5 * abs(GiantNoise(p * 85.0))), lines2 = saturate(1.0 - 3.6 * abs(GiantNoise(p * 190.0 + 5.0)));
+    float3 q = p * 480.0;
+    float3 f = frac(q) - 0.5;
+    float h = GiantHash(int3(floor(q)));
+    float point1 = step(0.80, h) * pow(saturate(1.0 - 3.4 * dot(f, f)), 3.0) * saturate(1.7 - px * 480.0);
+    float shine = cluster * (0.16 * lines1 * lines1 * lines1 + 0.11 * lines2 * lines2 * lines2 + 0.9 * point1) + 0.10 * point1 * step(0.95, h);
+    color += lerp(float3(1.0, 0.56, 0.22), float3(0.62, 0.80, 1.0), smoothstep(0.30, 0.60, GiantNoise(p * 6.0 + 9.0))) * shine * night * 0.62;
+}
+
 // Mist in front of it: more towards the bottom, in slow thin banks. The outline of the old surface is soft, it still has some air.
 float edge = 1.0 - saturate(-dot(n, Dir));
-float3 drift = Dir + float3(0.0, 0.004 * ResolvedView.GameTime, 0.0);
-float banks = GiantNoise(drift * float3(3.0, 7.0, 26.0)) + 0.5 * GiantNoise(drift * float3(9.0, 17.0, 60.0));
-float clear = PLANET_VISIBLE * (1.0 - 0.9 * edge * edge * edge) * lerp(0.10, 1.0, smoothstep(-0.92, 0.12, p.z))
-    * (1.0 - 0.55 * smoothstep(0.0, 1.0, banks + 0.25) * smoothstep(0.0, 1.0, (0.22 - Dir.z) / 0.40));
-return lerp(GiantMist(Dir), color, clear);
+float3 drift = Dir + float3(0.0, 0.0015 * ResolvedView.GameTime, 0.0);
+float banks = GiantNoise(drift * float3(3.0, 7.0, 40.0)) + 0.5 * GiantNoise(drift * float3(9.0, 17.0, 95.0));
+float edge5 = edge * edge * edge * edge * edge;
+float clear = PLANET_VISIBLE * (1.0 - 0.35 * edge5) * lerp(0.06, 1.0, smoothstep(-0.62, -0.02, Dir.z + 0.10))
+    * (1.0 - 0.35 * smoothstep(0.0, 1.0, banks + 0.25) * smoothstep(0.0, 1.0, (0.05 - Dir.z) / 0.40));
+return lerp(GiantMist(Dir), color, clear) + GiantAir(Dir) * edge5 * edge * edge * saturate(Inner.y * 2.0) * clear;
 '''
 for _key, _value in (('PLANET_RADIUS', RADIUS), ('CUT_AXIS', AXIS), ('CUT_U', SIDE_U), ('CUT_V', SIDE_V), ('SUN_COLOR', SUN), ('FILL_COLOR', FILL),
                      ('CORE_COLOR', CORE_LIGHT), ('CORE_RADIUS', LAYERS[CORE]), ('PLANET_VISIBLE', PLANET_CLEAR)):
@@ -995,7 +1031,7 @@ def light_material(name):
     mat, node = new_material(
         name, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, two_sided=True,
         # The only translucency pass that is drawn with MSAA
-        translucency_pass=unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF, use_translucency_vertex_fog=False)
+        translucency_pass=unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF, use_translucency_vertex_fog=False, used_with_instanced_static_meshes=True)
     kinds = unreal.CustomMaterialOutputType
 
     def uv(index, y):
@@ -1114,7 +1150,6 @@ def build():
     ground, heights = planet()
     put('Planet', 'planet', ground)
     scenery(put, heights)
-    put('Pod', 'giant', pod())
 
     metal, cable = existing('M_Metal'), existing('M_Cable')
     for name, (shape, hull) in (('SM_Giant_Console', console()), ('SM_Giant_Cabinet', cabinet())):

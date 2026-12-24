@@ -1,0 +1,17 @@
+# Second run: the player stands in front of the control center, sees the planet, and the train still waits at the upper station
+at 901160 -2945 -45000
+expect Sphere_Center
+walk 901790 -2900 -45000
+walk 901790 -1360 -45000
+shot loaded_planet 0 0
+walk 901790 -2900 -45000
+walk 900860 -2900 -45000
+walk 900210 -2900 -45000
+walk 900210 -200 -45000
+wait Door_Gate 1
+walk 900210 700 -45000
+walk 898800 800 -45000
+walk 898800 1300 -45000
+train Maglev 1
+shot loaded_train 90 0
+done

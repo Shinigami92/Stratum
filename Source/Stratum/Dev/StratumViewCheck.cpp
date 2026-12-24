@@ -6,11 +6,13 @@
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumSaveable.h"
 #include "Core/StratumSaveGame.h"
+#include "Dev/StratumPlaytest.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/WorldSettings.h"
 #include "HAL/IConsoleManager.h"
@@ -148,7 +150,7 @@ void UStratumViewCheck::ApplyEvents(const FView& View) const
 		}
 		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 		{
-			if (It->GetActorNameOrLabel() != Name)
+			if (Stratum::GetLabel(*It) != Name)
 			{
 				continue;
 			}
@@ -207,6 +209,14 @@ void UStratumViewCheck::Tick(float DeltaTime)
 			GetWorld()->GetWorldSettings()->SetTimeDilation(1.f);
 			ApplyEvents(Views[ViewIndex]);
 			Aim(0);
+			if (const APawn* Pawn = Views[ViewIndex].bMeasured ? PC->GetPawn() : nullptr)
+			{
+				PlayerStart = PlayerStart.Get(Pawn->GetActorLocation());
+				if (Stratum::TakePlayerAlong(GetWorld(), *PlayerStart, Views[ViewIndex].Eyes, Views[ViewIndex].Rotation))
+				{
+					Settle = FMath::Max(Settle, 60);	// another place may have to be shown
+				}
+			}
 			if (!Views[ViewIndex].bMeasured)
 			{
 				++ViewIndex;
@@ -437,7 +447,7 @@ void UStratumViewCheck::NameFighters(const TArray<uint8>& Fighting, const FIntPo
 		FHitResult Hit;
 		const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, View.Eyes, View.Eyes + Direction * 200000.0, ECC_Visibility, Params);
 		const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Hit.GetComponent());
-		FFound& Entry = Found.FindOrAdd(bHit ? FString::Printf(TEXT("%s,%s,%d"), *Hit.GetActor()->GetActorNameOrLabel(),
+		FFound& Entry = Found.FindOrAdd(bHit ? FString::Printf(TEXT("%s,%s,%d"), *Stratum::GetLabel(Hit.GetActor()),
 			Mesh && Mesh->GetStaticMesh() ? *Mesh->GetStaticMesh()->GetName() : TEXT("-"), Hit.Item) : TEXT("nothing,-,-1"));
 		if (Entry.Count++ == 0)
 		{

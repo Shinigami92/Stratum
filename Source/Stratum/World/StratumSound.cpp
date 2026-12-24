@@ -24,7 +24,9 @@ namespace
 		TEXT("Jump"), TEXT("Land_Soft"), TEXT("Land_Hard"), TEXT("Door_Loop"), TEXT("Door_Stop"),
 		TEXT("Lift_Loop"), TEXT("Lift_Start"), TEXT("Lift_Stop"), TEXT("Button"), TEXT("Button_Denied"), TEXT("Lever"),
 		TEXT("Light_Thud"), TEXT("Sphere_Wake"), TEXT("Sphere_Loop"), TEXT("Drip"),
-		TEXT("Creak_1"), TEXT("Creak_2"), TEXT("Creak_3")
+		TEXT("Creak_1"), TEXT("Creak_2"), TEXT("Creak_3"),
+		TEXT("Maglev_Loop"), TEXT("Maglev_Start"), TEXT("Maglev_Stop"), TEXT("Power_Up"),
+		TEXT("Weight_Loop"), TEXT("Weight_Start"), TEXT("Weight_Stop"), TEXT("Cavern_Loop")
 	};
 
 	/** Null if the asset does not exist. Loaded sounds stay in memory. */

@@ -27,8 +27,66 @@ AStratumMover::AStratumMover()
 #endif
 }
 
+void AStratumMover::BeginPlay()
+{
+	Super::BeginPlay();
+	if (IsCycling())
+	{
+		PlaceInCycle();
+		SetActorTickEnabled(bPowered);
+	}
+}
+
+float AStratumMover::GetWayTime() const
+{
+	// With a ramp at both ends the way takes one ramp longer than at full speed.
+	return FMath::Max(EndOffset.Size(), 1.f) / Speed + CycleRamp;
+}
+
+float AStratumMover::GetCycleTime() const
+{
+	return 2.f * (CyclePause + GetWayTime());
+}
+
+void AStratumMover::PlaceInCycle()
+{
+	const double Half = 0.5 * GetCycleTime();
+	const double Now = FMath::Fmod(CycleClock + CycleShift * GetCycleTime(), 2.0 * Half);
+	const bool bBack = Now >= Half;
+	const double WayTime = GetWayTime();
+	const double Time = FMath::Clamp((bBack ? Now - Half : Now) - CyclePause, 0.0, WayTime);
+
+	// Distance after Time: speeds up evenly, constant, slows down evenly.
+	const double Ramp = FMath::Clamp(double(CycleRamp), 0.001, 0.5 * WayTime);
+	const auto SpeedingUp = [Ramp](double T) { return 0.5 * T * T / Ramp; };
+	const double Total = WayTime - Ramp;
+	const double Done = Time < Ramp ? SpeedingUp(Time) : Time > WayTime - Ramp ? Total - SpeedingUp(WayTime - Time) : Time - 0.5 * Ramp;
+
+	const double Part = FMath::Clamp(Done / Total, 0.0, 1.0);
+	Progress = bBack ? 1.0 - Part : Part;
+	bUnderWay = Time > 0.0 && Time < WayTime;
+	bTargetEnd = !bBack;
+	MovingMesh->SetRelativeLocation(EndOffset * Progress);
+}
+
+void AStratumMover::TickCycle(float DeltaSeconds)
+{
+	CycleClock += DeltaSeconds;
+	const bool bWasUnderWay = bUnderWay;
+	PlaceInCycle();
+	if (bUnderWay != bWasUnderWay)
+	{
+		PlayOnce(bUnderWay ? StartSound : StopSound);
+		bUnderWay ? StartLoop() : StopLoop();
+	}
+}
+
 bool AStratumMover::MoveTo(bool bEnd)
 {
+	if (IsCycling())
+	{
+		return false;
+	}
 	if (!bPowered)
 	{
 		UE_LOG(LogStratum, Log, TEXT("%s has no power"), *GetName());
@@ -47,7 +105,7 @@ bool AStratumMover::MoveTo(bool bEnd)
 		StartLoop();
 	}
 	SetActorTickEnabled(true);
-	Stratum::Track(this, TEXT("Mover"), FString::Printf(TEXT("%s %s"), *GetActorNameOrLabel(), bEnd ? TEXT("to end") : TEXT("to start")));
+	Stratum::Track(this, TEXT("Mover"), FString::Printf(TEXT("%s %s"), *Stratum::GetLabel(this), bEnd ? TEXT("to end") : TEXT("to start")));
 	UStratumProgress::RequestSave(this);
 	return true;
 }
@@ -69,7 +127,12 @@ bool AStratumMover::ApplyAction(EStratumControlAction Action)
 		}
 		// Losing power does not stop a running lift, so nobody gets stuck between two floors.
 		bPowered = bOn;
-		Stratum::Track(this, TEXT("Power"), FString::Printf(TEXT("%s %s"), *GetActorNameOrLabel(), bOn ? TEXT("on") : TEXT("off")));
+		if (IsCycling())
+		{
+			SetActorTickEnabled(bOn);
+			bOn && bUnderWay ? StartLoop() : StopLoop();
+		}
+		Stratum::Track(this, TEXT("Power"), FString::Printf(TEXT("%s %s"), *Stratum::GetLabel(this), bOn ? TEXT("on") : TEXT("off")));
 		UStratumProgress::RequestSave(this);
 		return true;
 	}
@@ -79,7 +142,12 @@ bool AStratumMover::ApplyAction(EStratumControlAction Action)
 
 bool AStratumMover::CanApply(EStratumControlAction Action) const
 {
-	return Action == EStratumControlAction::PowerOn ? !bPowered : bPowered;
+	switch (Action)
+	{
+	case EStratumControlAction::PowerOn:	return !bPowered;
+	case EStratumControlAction::PowerOff:	return bPowered;
+	default:								return bPowered && !IsCycling();
+	}
 }
 
 void AStratumMover::SaveState(FStratumActorState& Out) const
@@ -91,6 +159,12 @@ void AStratumMover::SaveState(FStratumActorState& Out) const
 void AStratumMover::LoadState(const FStratumActorState& In)
 {
 	bPowered = In.bPowered;
+	if (IsCycling())
+	{
+		// Where it was doesn't matter, it goes on anyway.
+		SetActorTickEnabled(bPowered);
+		return;
+	}
 	bTargetEnd = In.bOn;
 	Progress = bTargetEnd ? 1.f : 0.f;
 	MovingMesh->SetRelativeLocation(EndOffset * Progress, false, nullptr, ETeleportType::TeleportPhysics);
@@ -101,6 +175,11 @@ void AStratumMover::LoadState(const FStratumActorState& In)
 void AStratumMover::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (IsCycling())
+	{
+		TickCycle(DeltaSeconds);
+		return;
+	}
 
 	const float Target = bTargetEnd ? 1.f : 0.f;
 	const float Distance = FMath::Max(EndOffset.Size(), 1.f);

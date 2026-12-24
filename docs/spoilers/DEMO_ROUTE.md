@@ -1,6 +1,6 @@
 # Demo: route
 
-Built by `Tools/Editor/build_demo.py` as `L_Demo`. Units here are meters, in the scripts cm. +X is north, +Y is east. The shaft is 200 x 200 m wide, its center is 0/0.
+Built by `Tools/Editor/build_demo.py` as `L_Demo`, and as the first part of the one map of the game, `L_World`: there, taking the shortcut back to the first ledge also opens a door to a lift that goes on down, see `WORLD_ROUTE.md`. Units here are meters, in the scripts cm. +X is north, +Y is east. The shaft is 200 x 200 m wide, its center is 0/0.
 
 ## Fixed limits
 

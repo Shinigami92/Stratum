@@ -9,11 +9,13 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Mechanisms/StratumMaglev.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Player/StratumCharacterBase.h"
 #include "Stratum.h"
 #include "TimerManager.h"
+#include "World/StratumLampPickup.h"
 #include "World/StratumLightSphere.h"
 
 bool UStratumProgress::ShouldCreateSubsystem(UObject* Outer) const
@@ -55,7 +57,7 @@ void UStratumProgress::TryStart()
 		}
 		bLoaded = true;
 		const bool bNewGame = FParse::Param(FCommandLine::Get(), TEXT("StratumNewGame"));
-		if (!bNoSave && !bNewGame && UGameplayStatics::DoesSaveGameExist(GetSlot(), 0))
+		if (!StartAtSphere() && !bNoSave && !bNewGame && UGameplayStatics::DoesSaveGameExist(GetSlot(), 0))
 		{
 			const UStratumSaveGame* Save = Cast<UStratumSaveGame>(UGameplayStatics::LoadGameFromSlot(GetSlot(), 0));
 			if (Save && Save->Version == UStratumSaveGame::CurrentVersion)
@@ -79,9 +81,44 @@ void UStratumProgress::TryStart()
 			return;
 		}
 		PlacePlayer(*Pawn);
-		Stratum::Track(this, TEXT("Load"), LastSphere->GetActorNameOrLabel());
+		Stratum::Track(this, TEXT("Load"), Stratum::GetLabel(LastSphere.Get()));
 	}
 	bReady = true;
+}
+
+bool UStratumProgress::StartAtSphere()
+{
+#if !UE_BUILD_SHIPPING
+	FString Label;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("StratumStart="), Label))
+	{
+		return false;
+	}
+	for (TActorIterator<AStratumLightSphere> It(GetWorld()); It; ++It)
+	{
+		if (Stratum::GetLabel(*It) != Label)
+		{
+			continue;
+		}
+		bNoSave = true;
+		LastSphere = *It;
+		FStratumActorState On;
+		On.bOn = true;
+		It->LoadState(On);
+		for (TActorIterator<AStratumLampPickup> Lamp(GetWorld()); Lamp; ++Lamp)
+		{
+			Lamp->LoadState(On);
+		}
+		for (TActorIterator<AStratumMaglev> Train(GetWorld()); Train; ++Train)
+		{
+			Train->StartNear(It->GetActorLocation());
+		}
+		UE_LOG(LogStratum, Log, TEXT("Test start at %s, nothing is saved"), *Label);
+		return true;
+	}
+	UE_LOG(LogStratum, Warning, TEXT("-StratumStart: there is no light sphere %s in this map"), *Label);
+#endif
+	return false;
 }
 
 void UStratumProgress::ApplySave(const UStratumSaveGame& Save)

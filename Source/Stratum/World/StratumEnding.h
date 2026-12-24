@@ -5,11 +5,12 @@
 #include "GameFramework/Actor.h"
 #include "StratumEnding.generated.h"
 
+class AStratumControl;
 class AStratumMover;
 class UBoxComponent;
 
 /**
- * The end of the demo: the player stands in this box while the door is open.
+ * The end of the demo: the player stands in this box while the door is open, if there is one.
  * A moment later a card says so. It is shown once, and the game can go on afterwards.
  */
 UCLASS()
@@ -20,7 +21,7 @@ class STRATUM_API AStratumEnding : public AActor, public IStratumSaveable
 public:
 	AStratumEnding();
 
-	/** Has to be at its end position. The player passes this place early on, when the door is still closed. */
+	/** Has to be at its end position. For a place that the player passes early on, when the door is still closed. Without a door it doesn't matter when. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ending")
 	TObjectPtr<AStratumMover> Door;
 
@@ -31,6 +32,18 @@ public:
 	/** Time to look around before the card appears. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ending", meta = (ClampMin = "0", Units = "s"))
 	float Delay = 3.f;
+
+	/** Something worth using before the end. Then Delay counts from its use, and whoever leaves it alone gets the card after LongDelay. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ending")
+	TObjectPtr<AStratumControl> Control;
+
+	/** Only with Control. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ending", meta = (ClampMin = "0", Units = "s"))
+	float LongDelay = 90.f;
+
+	/** What the card says first. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ending")
+	FText Note = NSLOCTEXT("StratumMenu", "EndingBack", "This is the ledge where you first saw the gate. You were up there.");
 
 	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void SaveState(FStratumActorState& Out) const override;
@@ -49,5 +62,7 @@ private:
 	FTimerHandle CheckTimer;
 	/** When the player got here. Negative before. */
 	double ArrivedAt = -1.0;
+	/** When Control was seen used, but not before the player got here. Negative before. */
+	double UsedAt = -1.0;
 	bool bShown = false;
 };

@@ -10,6 +10,7 @@ import math
 import os
 import random
 import sys
+import types
 
 import unreal
 
@@ -29,17 +30,18 @@ STEP = -480                     # where it gets higher
 SILL = 95                       # height of the wall below the window. The window above it is closed by an invisible pane
 BALCONY = 262                   # how far it sticks out
 CORNER = -2000                  # y of the corner in the corridor
-POD_SPEED = 600.0               # of the lifts on the tethers, 6 m/s. From here it takes them many minutes
 
-m = map_lib.Map('L_GiantRoom', 'Giant')
+WORLD = globals().get('WORLD')   # from build_world.py: this place is one part of L_World then
+m = map_lib.Map('L_World', 'Giant', offset=WORLD['giant'], far_tag='Far_Giant') if WORLD else map_lib.Map('L_GiantRoom', 'Giant')
 rng = random.Random(61)
 
 # --- Corridor ----------------------------------------------------------------
 
 C = 'Corridor'
-m.room(C, -1900, -670, CORNER - 200, CORNER, 0, 240, [('+y', -870, -670, 0)])
+m.room(C, -1900, -670, CORNER - 200, CORNER, 0, 240, [('+y', -870, -670, 0)] + ([('-x', CORNER - 200, CORNER, 0)] if WORLD else []))
 m.room(C, -870, -670, CORNER, -800, 0, 240, sides='-x+x')
-m.player_start(-1780, CORNER - 100, 0)
+if not WORLD:
+    m.player_start(-1780, CORNER - 100, 0)
 for x in (-1600, -1000):                                    # frames
     m.block(C, x - 12, x + 12, CORNER - 200, CORNER - 188, 0, 240)
     m.block(C, x - 12, x + 12, CORNER - 12, CORNER, 0, 240)
@@ -124,6 +126,56 @@ for y in (-696, 696):
 m.add('Light', 'SM_LightStrip_Warm', 6, 655, 262, scale=(1, 0.16, 0.6))
 m.lamp('Light_Balcony', 40, 655, 245, 9, 900, strip=0)
 
+# The last lever, in front of the planet. Its lamps climb the towers left and right, first the near ones, then those behind them.
+LEVER_Y = -330
+m.block(B, 216, 250, LEVER_Y - 36, LEVER_Y + 36, 0, 128, collide=True)
+m.block(B, 208, 216, LEVER_Y - 30, LEVER_Y + 30, 0, 14, collide=False)
+m.block(map_lib.CLIP, 216, 262, LEVER_Y - 40, LEVER_Y + 40, 128, 460)               # nobody climbs over the railing here
+dead = random.Random(62)         # after all this time some lamps are gone, and nobody hung them up with a ruler
+kit.TOWER_BLOCKS.clear()
+kit.columns(types.SimpleNamespace(add=lambda *_: None))      # only for the places of the blocks
+
+
+def on_the_tower(x, y, inwards, z, width):
+    """A place on the front of the tower, near the edge of the block that is at this height, or None between two blocks."""
+    blocks = [b for b in kit.TOWER_BLOCKS[(x, y)] if abs(b[0][2] - z) < b[1][2] / 2]
+    trunk = [b for b in blocks if b[2]]
+    if not trunk:
+        return None
+    (cx, cy, _), (d, w, _), _ = min(trunk, key=lambda b: b[1][1])           # the narrower one where two overlap
+    py = cy + inwards * (w / 2 - 0.07 * width * kit.KM)
+    front = min(bx - bd / 2 for (bx, by, _), (bd, bw, _), _ in blocks if abs(by - py) < bw / 2)
+    return [front, py, z]
+
+
+effects = []
+for name, mesh, delay, interval, towers in (
+        ('Row_Towers_Near', 'SM_Giant_Beacon', 0.8, 0.16, ((2.65, -3.2, 0.95, 1), (2.9, 5.0, 1.15, -1))),
+        ('Row_Towers_Far', 'SM_Giant_Beacon_Far', 5.5, 0.12, ((7.6, -5.9, 1.5, 1), (6.4, 7.3, 1.5, -1)))):
+    row = m.spawn(unreal.StratumLightRow, name, f'{m.tag}/Light', 200, LEVER_Y, 100)
+    row.set_editor_property('lamp_mesh', m.mesh(mesh))
+    step = 0.045 * math.hypot(*towers[0][:2])                                       # the same distance for the eye on all towers
+    lamps = []
+    for k in range(-14, 34):
+        x, y, width, inwards = towers[k % 2]
+        if dead.random() < 0.3:
+            continue
+        place, size = on_the_tower(x, y, inwards, step * (k + dead.uniform(-0.45, 0.45)) * kit.KM, width), dead.uniform(0.85, 1.45)
+        if place:
+            place[0] -= (900 if mesh == 'SM_Giant_Beacon' else 1800) * size          # most of it in front of the wall
+            lamps.append(unreal.Transform(location=place, scale=[size, size, size]))
+    row.set_editor_property('lamps', lamps)
+    m.put(row, interval=interval, thud=False, max_lights=0, power_sound='Power_Up' if delay < 1 else '')
+    e = unreal.StratumControlEffect()
+    for key, value in (('target', row), ('action', unreal.StratumControlAction.POWER_ON), ('delay', delay)):
+        e.set_editor_property(key, value)
+    effects.append(e)
+last_lever = m.spawn(unreal.StratumLever, 'Lever_Towers', f'{m.tag}/Mechanisms', 216, LEVER_Y, 104, 180)
+last_lever.get_editor_property('mesh').set_static_mesh(m.mesh('SM_Lever_Base'))
+last_lever.get_editor_property('handle').set_static_mesh(m.mesh('SM_Lever_Handle'))
+m.put(last_lever, effects=effects)
+m.last_lever = last_lever        # the end card in build_world.py waits for it
+
 F = 'Front'
 for side in (-1, 1):
     m.block(F, -100, 0, *sorted((side * 800, side * 1000)), -200, 800)
@@ -163,15 +215,9 @@ m.single('Planet', 'SM_Giant_Planet', px, py, pz, folder='Far')
 for name in ('Lines', 'Columns', 'Wall', 'Hoses', 'Lights'):
     m.single(name, f'SM_Giant_{name}', folder='Far')
 turned = unreal.MathLibrary.make_rot_from_zx(unreal.Vector(*kit.AXIS), unreal.Vector(*kit.SIDE_U))
-for name in ('Harvester', 'Harvester_Lights'):
-    m.drifter(name, f'SM_Giant_{name}', px, py, pz, turn=kit.HARVEST_TURN, rotation=turned)
-tethers = kit.tethers(kit.Heights())
-for i, (line, phase) in enumerate(((6, 0.32), (7, 1.55), (8, 0.24), (8, 1.2), (9, 0.18), (9, 1.7), (0, 0.12), (3, 1.85))):
-    a, b = tethers[line][:2]
-    m.drifter(f'Pod_{i}', 'SM_Giant_Pod', *a, travel=(math.dist(a, b), 0, 0), speed=POD_SPEED, phase=phase,
-              rotation=unreal.MathLibrary.find_look_at_rotation(unreal.Vector(*a), unreal.Vector(*b)))
+m.drifter('Harvester', 'SM_Giant_Harvester', px, py, pz, rotation=turned)             # stands still, one turn would take years
 
-m.backdrop(20 * kit.KM, 'M_Giant_Mist')
+m.backdrop(20000 * kit.KM, 'M_Giant_Mist')        # behind the planet
 # Mist that drifts below. Everything else is in the materials.
 m.haze('Below', 3.0 * kit.KM, -0.6 * kit.KM, -2.3 * kit.KM, 2.4 * kit.KM, 3.6 * kit.KM, 0.55 * kit.KM, (0.017, 0.025, 0.035), noise=0.8, size=4.0)
 
@@ -179,8 +225,9 @@ m.haze('Below', 3.0 * kit.KM, -0.6 * kit.KM, -2.3 * kit.KM, 2.4 * kit.KM, 3.6 * 
 
 m.spot('Light_Planet', 2300, -150, 900, (-450, 0, 130), PLANET_LIGHT, 5200, 33, 24, color=(210, 222, 240))
 m.lamp('Light_Corner', -770, -1080, 215, 1.6, 900, color=map_lib.COLD, strip=0)       # what falls into the corridor from the window
-m.ambient(AMBIENT)
-m.exposure()
+if not WORLD:
+    m.ambient(AMBIENT)
+    m.exposure()
 m.reflection('Room', -420, 0, 190, 1100)
 m.reflection('Corridor', -1200, CORNER - 100, 130, 900)
 m.reflection('Balcony', 160, 0, 190, 1500)
@@ -190,13 +237,13 @@ m.sound('Desk', 'Hum_Loop', -400, -330, 100, 0.22, 500, 1.22)
 m.sound('Window', 'Wind_Open_Loop', 60, 0, 250, 0.45, 1500, 0.86)
 m.sound('Cabinets', 'Rumble_Loop', -860, 380, 60, 0.35, 700, 1.1)
 
-m.zone('Corridor', -1950, -670, CORNER - 250, -750, -50, 260)
+m.zone('Way to the control center' if WORLD else 'Corridor', -1950, -670, CORNER - 250, -750, -50, 260)
 m.zone('Control center', -920, 0, -750, 750, -50, HIGH)
 m.zone('Balcony', 0, BALCONY + 50, -720, 720, -50, 400)
 
-m.bench('01_Room', -770, -480, 165, 32, 2)
-m.bench('02_Window', -230, 0, 165, 0, 5)
-m.bench('03_BalconyLeft', 200, -300, 165, -58, -4)
-m.bench('04_BalconyDown', 215, 250, 165, 22, -38)
+for _name, *_view in (('01_Room', -770, -480, 165, 32, 2), ('02_Window', -230, 0, 165, 0, 5), ('03_BalconyLeft', 200, -300, 165, -58, -4), ('04_BalconyDown', 215, 250, 165, 22, -38)):
+    m.bench(('3' if WORLD else '') + _name, *_view)
 
-RESULT = m.finish(reflections='-NoReflections' not in unreal.SystemLibrary.get_command_line())
+if WORLD:
+    WORLD['in_giant'](m)
+RESULT = m.finish(reflections=not WORLD and '-NoReflections' not in unreal.SystemLibrary.get_command_line())

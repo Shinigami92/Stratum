@@ -109,8 +109,8 @@ void AStratumLightSphere::Touch()
 	Pulse = 1.f;
 	SetActorTickEnabled(true);
 	Progress->SetLastSphere(this);
-	UE_LOG(LogStratum, Log, TEXT("%s %s"), *GetActorNameOrLabel(), bFirst ? TEXT("woke up") : TEXT("is the current sphere again"));
-	Stratum::Track(this, TEXT("Sphere"), GetActorNameOrLabel());
+	UE_LOG(LogStratum, Log, TEXT("%s %s"), *Stratum::GetLabel(this), bFirst ? TEXT("woke up") : TEXT("is the current sphere again"));
+	Stratum::Track(this, TEXT("Sphere"), Stratum::GetLabel(this));
 }
 
 void AStratumLightSphere::StartHum()

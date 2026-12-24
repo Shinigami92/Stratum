@@ -23,6 +23,8 @@ class USceneComponent;
  *   wait <label> <0|1>               until a mover arrived at its start or end
  *   still <label>                    a mover must not move
  *   ride <label> progress shot yaw pitch
+ *   arrive <label> <0|1>             until something that moves by itself (CyclePause) gets to its start or end
+ *   power <label>                    gives power to a mechanism, for parts that begin behind the lever that does it
  *   train <label> <part>             until a maglev train has passed this part of its way, in either direction. 0 and 1: stands at that station, doors open
  *   expect <label>                   a light sphere must be awake and be the place to return to
  *   blocked x y [jump]               walk there, but something has to be in the way, also when jumping

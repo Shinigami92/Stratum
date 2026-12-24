@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Mechanisms/StratumControl.h"
 #include "Mechanisms/StratumMover.h"
 #include "Stratum.h"
 #include "TimerManager.h"
@@ -41,7 +42,7 @@ void AStratumEnding::Check()
 	const UStratumProgress* Progress = World->GetSubsystem<UStratumProgress>();
 	const APlayerController* PC = World->GetFirstPlayerController();
 	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
-	if (bShown || !Pawn || !Progress || !Progress->IsReady() || !Door || Door->GetProgress() < 1.f)
+	if (bShown || !Pawn || !Progress || !Progress->IsReady() || (Door && Door->GetProgress() < 1.f))
 	{
 		return;
 	}
@@ -58,9 +59,16 @@ void AStratumEnding::Check()
 		return;
 	}
 
+	const double Now = World->GetTimeSeconds();
+	if (UsedAt < 0.0 && Control && Control->IsUsed())
+	{
+		UsedAt = Now;
+	}
+	const bool bWaited = Control && UsedAt < 0.0 ? Now - ArrivedAt >= LongDelay : Now - FMath::Max(ArrivedAt, UsedAt) >= Delay;
+
 	// From here on it does not matter where the player goes. If the menu can't open right now, it is tried again.
 	UStratumMenu* Menu = World->GetSubsystem<UStratumMenu>();
-	if (World->GetTimeSeconds() - ArrivedAt >= Delay && Menu && Menu->ShowEnding())
+	if (bWaited && Menu && Menu->ShowEnding(Note))
 	{
 		bShown = true;
 		GetWorldTimerManager().ClearTimer(CheckTimer);

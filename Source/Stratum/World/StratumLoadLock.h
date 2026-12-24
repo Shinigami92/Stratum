@@ -24,6 +24,10 @@ struct FStratumLoadLockEnd
 	/** The door is open while the player is in here. Covers both sides of the door. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Loading")
 	TObjectPtr<AStratumZone> Approach;
+
+	/** Optional: whoever is in here is in the place behind this door. Without it, the closer door decides, which goes wrong if the place is large. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Loading")
+	TObjectPtr<AStratumZone> Home;
 };
 
 /**
@@ -49,6 +53,10 @@ public:
 	/** The corridor between the doors. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Loading")
 	TObjectPtr<AStratumZone> Inside;
+
+	/** Outside of the homes and further away than this from both doors, the player needs neither of the two places. 0 is no limit. For maps with more than two places. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Loading", meta = (ClampMin = "0", Units = "cm"))
+	float Reach = 0.f;
 
 	virtual void Tick(float DeltaSeconds) override;
 

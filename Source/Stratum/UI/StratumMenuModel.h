@@ -60,6 +60,8 @@ struct FStratumMenuFacts
 	bool bHands = false;
 	double PlayTime = 0.0;
 	int32 Falls = 0;
+	/** Only for the ending: what this place is. */
+	FText Note;
 };
 
 /** All entries of the menu and which one is selected. Knows nothing about screens, headsets or keys. */

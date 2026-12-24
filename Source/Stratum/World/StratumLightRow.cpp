@@ -66,7 +66,11 @@ bool AStratumLightRow::ApplyAction(EStratumControlAction Action)
 		return false;
 	}
 	bOn = true;
-	Stratum::Track(this, TEXT("Lights"), GetActorNameOrLabel());
+	if (!PowerSound.IsNone())
+	{
+		Stratum::PlaySound(this, *PowerSound.ToString(), GetActorLocation(), 1.f, 1.f, 8000.f);
+	}
+	Stratum::Track(this, TEXT("Lights"), Stratum::GetLabel(this));
 	UStratumProgress::RequestSave(this);
 
 	LightNext();

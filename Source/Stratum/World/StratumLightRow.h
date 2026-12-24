@@ -36,6 +36,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights")
 	bool bThud = true;
 
+	/** Played once at the actor when the row gets power. Names as in Stratum::PlaySound, none is silent. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights")
+	FName PowerSound;
+
 	/** Real lights spread evenly over the row. Each one costs frame time. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights", meta = (ClampMin = "0"))
 	int32 MaxLights = 0;

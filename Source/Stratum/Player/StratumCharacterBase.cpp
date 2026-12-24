@@ -532,6 +532,12 @@ void AStratumCharacterBase::MoveBodyTo(const FVector& Location)
 	OnRecovered();
 }
 
+void AStratumCharacterBase::ShiftBy(const FVector& Offset)
+{
+	SetActorLocation(GetActorLocation() + Offset, false, nullptr, ETeleportType::TeleportPhysics);
+	SafeLocation += Offset;
+}
+
 void AStratumCharacterBase::PlaceBody(const FVector& Location, float ViewYaw)
 {
 	MoveBodyTo(Location);

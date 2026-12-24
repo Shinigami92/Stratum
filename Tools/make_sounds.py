@@ -497,6 +497,148 @@ def creak(r, number):
     return space(filtered(x, 'low', 950), 3.4, 1.6, 0.55, 0.55), 0.34
 
 
+# --- Maglev, power and counterweight ------------------------------------------------
+
+def smooth(x):
+    """From 0 to 1 with a soft start and a soft end."""
+    x = min(max(x, 0.0), 1.0)
+    return x * x * (3.0 - 2.0 * x)
+
+
+def glide(seconds, frequency, partials):
+    """A hum that changes its pitch. `frequency` is a function of time, partials are (multiple of it, loudness)."""
+    out, phase = [0.0] * samples(seconds), 0.0
+    for start in range(0, len(out), STEP):
+        step = math.tau * frequency(start / RATE) / RATE
+        for i in range(start, min(start + STEP, len(out))):
+            phase += step
+            out[i] = sum(amount * math.sin(n * phase) for n, amount in partials)
+    return out
+
+
+def around(seconds, hits):
+    """Places single sounds (signal, start, level) in a loop. What still rings at the end goes on at the beginning."""
+    out = [0.0] * samples(seconds)
+    for x, at, level in hits:
+        start = samples(at)
+        for i, v in enumerate(x):
+            out[(start + i) % len(out)] += v * level
+    return out
+
+
+# Pairs that lie close together get slowly louder and quieter
+MAGNETS = [(61, 1.0), (61.3, 0.35), (122.1, 0.5), (122.6, 0.22), (184.7, 0.24), (185.1, 0.13), (247.9, 0.12), (311.8, 0.06), (437.3, 0.025)]
+MAGNET_HUM = [(f / 61, amount) for f, amount in MAGNETS]
+CABIN = [(54, 1.0, 0.45), (91, 0.75, 0.4), (157, 0.45, 0.32), (263, 0.22, 0.24), (431, 0.1, 0.16)]
+
+
+def maglev_loop(r):
+    """Inside the cabin at speed: magnets, air in the tunnel and a bit of loose metal. No wheels, no engine."""
+    s = 10.0
+    long = s + FADE
+    air = scaled(filtered(filtered(noise(long, r), 'low', drift(long, r, 0.8, 360, 700), 0.8), 'high', 90), drift(long, r, 0.9, 0.65, 1.0))
+    rush = scaled(filtered(filtered(noise(long, r), 'band', drift(long, r, 1.1, 850, 1400), 1.0), 'low', 2400), drift(long, r, 0.7, 0.3, 1.0))
+    loose = drift(long, r, 1.3, -0.8, 1.0)      # below zero nothing rattles
+    rattle = scaled(grinding(long, r, 17, [(1130, 0.4, 0.05), (1710, 0.3, 0.04), (2570, 0.14, 0.03)]), lambda t: max(loose(t), 0.0) ** 2)
+    return mix((tones(s, MAGNETS), 0.5), (looped(mix((air, 1.0), (rush, 0.3), (rattle, 0.07))), 1.0)), 0.11
+
+
+def maglev_start(r):
+    """The magnets switch on, the cabin lifts. Ends with the hum of Maglev_Loop at pitch 0.7."""
+    s, up = 2.6, 1.35
+    hum = scaled(glide(s, lambda t: 17 + 25.7 * smooth(t / 1.8), MAGNET_HUM), lambda t: smooth(t / 1.4) * smooth((s - t) / 0.7))
+    switch = mix((strike(s, shifted(CABIN, r), r, 0.0016, 0.02), 0.5), (burst(s, r, 'low', 1300, 0.7, 0.04, 0.02), 30.0))
+    lifted = mix((strike(s, CABIN, r, 0.005, up), 0.8), (thump(s, 82, 42, 0.2, up), 6.0))
+    strain = stick_slip(s, r, up + 0.06, 0.7, 52, 18, [(147, 0.4, 0.22), (239, 0.35, 0.22), (383, 0.2, 0.16), (617, 0.07, 0.1)])
+    return mix((hum, 6.0), (switch, 0.5), (lifted, 0.45), (filtered(strain, 'low', 1100), 0.8)), 0.42
+
+
+def maglev_stop(r):
+    """The hum falls, the cabin sits down on its supports."""
+    s, down = 2.6, 1.05
+    hum = scaled(glide(s, lambda t: 42.7 - 27 * smooth(t / 1.3), MAGNET_HUM), lambda t: min(t * 12, 1.0) * smooth((1.5 - t) / 1.3))
+    seat = mix((strike(s, [(f, amount, decay * 1.8) for f, amount, decay in CABIN], r, 0.006, down), 0.8), (thump(s, 74, 33, 0.75, down), 26.0),
+               (burst(s, r, 'low', 420, 0.7, 0.16, down, 0.006), 60.0))
+    settle = stick_slip(s, r, down + 0.16, 0.9, 37, 15, [(118, 0.45, 0.3), (193, 0.4, 0.28), (314, 0.25, 0.2), (509, 0.09, 0.13)])
+    return mix((hum, 6.0), (seat, 0.42), (filtered(settle, 'low', 950), 0.7)), 0.46
+
+
+def power_up(r):
+    """A switchyard wakes up after a very long time: one huge relay, then the hum gets higher and fuller in three steps."""
+    s = 4.6
+    relay = [(41, 1.0, 1.0), (67, 0.85, 0.9), (109, 0.6, 0.7), (178, 0.42, 0.5), (293, 0.3, 0.36), (482, 0.2, 0.25), (811, 0.1, 0.15)]
+    steps = ((0.6, [(1, 0.5), (2, 1.0), (2.008, 0.3)]), (1.35, [(3, 0.3), (4, 0.55), (4.01, 0.2), (6, 0.3)]),
+             (2.1, [(8, 0.2), (10, 0.18), (12, 0.08), (14, 0.07), (18, 0.03)]))
+    parts = [(strike(s, relay, r, 0.0025, 0.02), 0.7), (thump(s, 95, 34, 0.55, 0.02), 26.0), (burst(s, r, 'low', 900, 0.7, 0.1, 0.02), 45.0)]
+
+    def pitch(t):
+        return 41 + sum(3 * smooth((t - at) / 0.45) for at, _ in steps)
+
+    def sparks(t):
+        return 0.12 + max(math.exp(-(t - at) * 5.0) if t > at else 0.0 for at, _ in steps) if 0.5 < t < 3.4 else 0.0
+
+    for at, partials in steps:
+        parts.append((scaled(glide(s, pitch, partials), lambda t: smooth((t - at) / 0.5) * smooth((4.1 - t) / 1.5)), 9.0))
+        parts.append((strike(s, shifted(relay, r), r, 0.0022, at), 0.25))
+    crackle = scaled(grinding(s, r, 26, [(1870, 0.4, 0.014), (2830, 0.3, 0.011), (4210, 0.14, 0.008)]), sparks)
+    x = space(mix(*parts, (crackle, 4.0)), 3.4, 1.6, 0.6, 0.28)
+    return scaled(x, lambda t: smooth((s - t) / 1.0)), 0.5
+
+
+RAIL = [(37, 0.6, 0.4), (59, 0.6, 0.35), (96, 0.45, 0.3), (153, 0.28, 0.24), (247, 0.14, 0.18), (409, 0.05, 0.12)]
+ROPES = [(54, 1.0), (54.25, 0.4), (81.5, 0.5), (81.75, 0.25), (109.75, 0.25), (164.25, 0.12), (220.5, 0.05)]
+ROPE_HUM = [(f / 54, amount) for f, amount in ROPES]
+
+
+def weight_loop(r):
+    """Hundreds of tons slide along steel rails. The knocks are evenly spaced, also across the seam, because the speed stays the same."""
+    s = 12.0
+    long = s + FADE
+    slide = scaled(grinding(long, r, 90, RAIL), drift(long, r, 1.1, 0.55, 1.0))
+    drag = scaled(filtered(noise(long, r), 'band', drift(long, r, 0.9, 65, 130), 1.1), drift(long, r, 1.7, 0.5, 1.0))
+    # Ropes: a steady hum, and one that the load keeps pushing
+    pushed = modes(filtered(noise(long, r), 'low', 400), [(f, amount, 1.6) for f, amount in ROPES[::2]])
+    knock = [(43, 0.9, 0.7), (71, 0.7, 0.6), (117, 0.42, 0.45), (194, 0.2, 0.32), (322, 0.07, 0.2)]
+    knocks = [(space(mix((strike(3.5, shifted(knock, r), r, 0.007), 1.0), (thump(3.5, 66, 36, 0.3), 5.0)), 2.2, 1.7, 0.6, 0.3), 1.4 + 4.0 * k, level)
+              for k, level in enumerate((1.0, 0.6, 0.8))]
+    noises = looped(filtered(filtered(mix((slide, 0.2), (drag, 3.5), (pushed, 0.004)), 'high', 28), 'low', 650))
+    return mix((noises, 1.0), (tones(s, ROPES), 0.11), (around(s, knocks), 0.055)), 0.12
+
+
+def weight_start(r):
+    """The ropes tighten and get higher, the weight groans and begins to slide."""
+    s = 1.7
+    ropes = scaled(glide(s, lambda t: 31 + 23 * smooth(t / 0.8), ROPE_HUM), lambda t: smooth(t / 0.5) * smooth((s - t) / 0.6))
+    strands = stick_slip(s, r, 0.03, 0.55, 74, 26, [(203, 0.35, 0.14), (337, 0.3, 0.12), (541, 0.15, 0.09), (853, 0.05, 0.06)])
+    groan = stick_slip(s, r, 0.3, 1.05, 31, 9, [(58, 0.6, 0.45), (93, 0.55, 0.4), (149, 0.4, 0.32), (241, 0.2, 0.22), (397, 0.07, 0.15)])
+    slide = scaled(grinding(s, r, 90, RAIL), lambda t: smooth((t - 0.65) / 0.6) * smooth((s - t) / 0.35))
+    return mix((ropes, 3.0), (strands, 0.7), (groan, 1.6), (slide, 3.0), (thump(s, 70, 36, 0.35, 0.72), 5.0)), 0.44
+
+
+def weight_stop(r):
+    """The weight comes to rest: a heavy soft hit, a long low ring, and the ropes creak while they swing out."""
+    s, hit = 2.5, 0.28
+    slide = scaled(grinding(s, r, 90, RAIL), lambda t: min(t * 15, 1.0) * smooth((hit + 0.12 - t) / 0.35))
+    ring = strike(s, [(35, 1.0, 1.9), (53, 0.9, 2.1), (86, 0.75, 1.8), (139, 0.5, 1.4), (223, 0.3, 0.9), (361, 0.12, 0.5)], r, 0.006, hit)
+    ropes = stick_slip(s, r, hit + 0.45, 1.0, 33, 14, [(107, 0.4, 0.3), (176, 0.4, 0.28), (283, 0.25, 0.2), (467, 0.09, 0.13)])
+    x = mix((slide, 5.0), (ring, 0.6), (thump(s, 66, 29, 0.7, hit), 28.0), (burst(s, r, 'low', 320, 0.7, 0.25, hit, 0.008), 70.0), (filtered(ropes, 'low', 900), 0.9))
+    return scaled(space(x, 2.6, 1.7, 0.6, 0.24), lambda t: smooth((s - t) / 0.8)), 0.5
+
+
+def cavern_loop(r):
+    """Quiet air of a very large deep hall. Twice in the loop something of metal booms, extremely far away."""
+    s = 20.0
+    long = s + FADE
+    deep = scaled(filtered(filtered(noise(long, r), 'low', drift(long, r, 0.35, 48, 78), 0.8), 'low', 130), drift(long, r, 0.4, 0.7, 1.0))
+    air = scaled(filtered(filtered(noise(long, r), 'low', drift(long, r, 0.3, 170, 380), 0.8), 'high', 80), drift(long, r, 0.35, 0.35, 1.0))
+    booms = []
+    for at, level in ((3.7, 1.0), (12.9, 0.65)):       # not evenly spaced, so nobody waits for the next one
+        body = strike(9.0, shifted([(49, 1.0, 2.6), (78, 0.8, 2.4), (127, 0.5, 1.9), (206, 0.2, 1.3)], r), r, 0.009)
+        far = filtered(space(filtered(body, 'low', 220), 6.0, 2.4, 0.7, 0.9), 'low', 260)
+        booms.append((scaled(far, lambda t: smooth(t / 0.12) * smooth((9.0 - t) / 3.0)), at, level))
+    return mix((looped(filtered(mix((deep, 1.0), (air, 0.45)), 'high', 25)), 1.0), (around(s, booms), 0.0011)), 0.08
+
+
 # --- Writing ----------------------------------------------------------------------
 
 SOUNDS = {
@@ -504,6 +646,8 @@ SOUNDS = {
     'Jump': jump, 'Land_Soft': land_soft, 'Land_Hard': land_hard, 'Door_Loop': door_loop, 'Door_Stop': door_stop,
     'Lift_Loop': lift_loop, 'Lift_Start': lift_start, 'Lift_Stop': lift_stop, 'Button': button, 'Button_Denied': button_denied,
     'Lever': lever, 'Light_Thud': light_thud, 'Sphere_Wake': sphere_wake, 'Sphere_Loop': sphere_loop, 'Drip': drip,
+    'Maglev_Loop': maglev_loop, 'Maglev_Start': maglev_start, 'Maglev_Stop': maglev_stop, 'Power_Up': power_up,
+    'Weight_Loop': weight_loop, 'Weight_Start': weight_start, 'Weight_Stop': weight_stop, 'Cavern_Loop': cavern_loop,
 }
 for family, make, count in (('Step_Concrete', step_concrete, 4), ('Step_Metal', step_metal, 4), ('Step_Bridge', step_bridge, 4), ('Ladder', ladder, 4), ('Cloth', cloth, 2)):
     for variant in range(1, count + 1):

@@ -25,6 +25,91 @@ No view more than 0.5 ms slower than the baseline. Route, jumps, light spheres a
 | 7b Maglev | **done 02:32**, backup `world7_maglev`. `L_Maglev`: platform, cabin, 87 s of ride, a second hall, and back. 0 failures with both pawns, stereo 4.2 to 5.0 ms in the cabin. The cabin was too bright and its paint looked like camouflage, both are darker now. Comfort can only be judged in the headset. No z-fighting check: `check_views.sh` needs a recording and this map has no zones |
 | End | 02:36: editor and game target compile. `Final1` (full round on `L_Demo`) and `Final2` (all tests with the final code, also saving and `L_Shaft`): 0 failures |
 
+## Second run, 2026-12-24 from 03:15
+
+The first run is committed as `e7a3f02`. **Finish between 08:00 and 09:00**, nothing new after 08:00. Same rules as before. The user on 03:30: the game is one continuous map, places are connected by routes, lifts and the maglev are such routes. The user on 03:2x: be creative and add more to the game, and the planet has to be at least 8,000 km across (it was 8.8 km).
+
+Not decided by the user, so untouched: `GameDefaultMap` (still `L_Shaft`) and limiting the `ModelContextProtocol` plugin to the editor in `Stratum.uproject`.
+
+| Step | State |
+|---|---|
+| A Packaged build | labels as tags (`Stratum::GetLabel`, `label_tag` in `map_lib.py`), four more maps to cook. `Tools/package.sh` takes 2 min. 04:56: lift, hall and train pass in the packaged game with 0 failures. **It crashed in part 1**: a button without power deleted its own timer lambda while it ran (`AStratumControl::Flicker`). Fixed at 05:03, also a danger in `e7a3f02`. 06:49: with the fix, parts 1 to 4 pass in the packaged game (part 2 only flat). 07:13: part 5 too, with both pawns. 07:52: the final state, all five parts with both pawns, 0 failures |
+| B Planet at true size | 12,100 km across, far away at its real distance. Reworked at 04:50 after a fresh judge saw wood and a hill instead of a planet, see "What the second judge found" |
+| C Cheaper distant walls | done 04:20: `SM_Wall_*` keep their detail less far (`WALL_LOD_DISTANCE = 1.7` in `map_lib.py`, 3.0 for the rest). 0.56 to 0.76 ms faster, hardly visible |
+| D **One map for the game, `L_World` (main goal)**: demo shaft, new lift down, maglev, second hall, giant room. `L_Demo` and the test maps stay for comparison | 03:50: builds, the whole way there and back can be walked (flat), see "L_World" below. 04:36: new hall of counterweights (E), all parts and both save tests pass with both pawns |
+| E Own ideas | hall of counterweights as a new place on the way (04:36), own sounds for maglev, weights and power, more variety on the long lift ride (05:05), tunnel, train and station reworked (05:18), giant platform and outpost at the upper station (`build_ferry.py`, 05:18, both pawns ride it), a last lever at the planet that the end card waits for (`Lever_Towers`, 05:32), a giant freight train that crosses the mist behind the outpost (`Freight`, 06:57) |
+| F Test start | `-StratumStart=Sphere_Station` starts at any light sphere, with the lamp and the train at the nearer station, and never saves. Used by `Tools/world_checks.txt` with both pawns at 05:21. 06:58: `Sphere_4` to the bottom of the lift with both pawns (`Tools/world_start_4.txt`), 0 failures |
+
+### L_World
+
+Build: `Tools/world.sh all` (`far` = only what comes after the lift, `-NoReflections` = faster). Route: `MAP=L_World PARTS=".." Tools/run_route.sh <label> Tools/world_route.txt`. Parts 1 and 2 = demo, 3 = lift down, 4 = hall of counterweights, 5 = train, control center and the whole way back. Saves: `MAP=L_World PAWNS=Flat Tools/run_save_check.sh world_save_deep` and `world_save_center`.
+
+1. The shaft at the origin is the demo. After the way back to the first ledge (`Button_Shortcut`), `Door_Down` opens there.
+2. `Lift_Down` goes 450 m down behind the shaft wall, past old stops and two openings into the shaft, to a small hall with `Sphere_Deep`.
+3. Hall of counterweights behind the -y wall of the small hall (`build_weights.py`). The maglev line has no power. Four weights go up and down by themselves and never stop for long (`CyclePause` of `AStratumMover`), three of them are the way up to `Lever_Line`, which powers the train, a row of lamps and `Weight_Lift`, the short way back. The pit is deeper than the 40 m of a deadly fall, a fall ends at `Sphere_Deep`.
+4. Lower station at (-11200, 1300, -45000), upper station 9.1 km further along x. In the middle of the tunnel the train and the player change over to an identical cabin near the upper station, in the same frame.
+5. Upper station, gate, corridor, control center with the planet, `Sphere_Center`, end card on its balcony.
+
+Decisions: every place stands at its real position and is always loaded. `AStratumLoadArea.FarTag` hides what is not needed, `AStratumLoadLock` keeps one of two doors closed until the next place is there. The fog of the shaft is only on above z -28200 (`LoadArea_Shaft_Fog`), or it would fill the closed rooms far below. The benchmark and `check_views.sh` take the player along to cameras that are farther than 400 m away, or they would measure places that are hidden.
+
+Stereo, `L_World` with everything (mean of `World10a` and `World10b`, 06:20) against the old version (`BaseNow_1+BaseNow_2`), frame in ms. The limit was +0.5, 90 fps are 11.1 ms:
+
+| View | Old | L_World | |
+|---|---|---|---|
+| 01_Corridor | 5.97 | 5.98 | +0.01 |
+| 02_FirstView | 8.79 | 8.21 | -0.57 |
+| 03_LedgeDown | 8.75 | 8.22 | -0.53 |
+| 04_FirstBridge | 8.64 | 8.06 | -0.58 |
+| 05_Lobby | 7.86 | 7.55 | -0.31 |
+| 06_JumpPart | 7.22 | 7.24 | +0.02 |
+| 07_NorthLedge | 8.22 | 7.94 | -0.28 |
+| 08_LiftOpen | 8.44 | 7.93 | -0.51 |
+| 09_Reveal | 5.38 | 5.22 | -0.16 |
+| 10_Pier | 5.69 | 5.79 | +0.11 |
+| 11_GateBack | 7.26 | 6.83 | -0.42 |
+| 12_Gondola | 7.20 | 6.61 | -0.58 |
+| Body | 5.51 | 5.44 | -0.07 |
+
+New places (`World10a`, `World10Station`): weights 6.12 to 7.06, planet 5.65 to 6.03, station and outpost 4.46 to 4.91. In the train (`L_Maglev`, `Ride_*`) 4.6 to 5.1.
+
+Measured again at 07:08 with the far train (`World11`) and at 07:38 after the fourth judge (`World12`): the same within 0.04 ms, station and outpost 4.46 to 4.90.
+
+Flicker and noise (`check_views.sh`): lift `V9_3` noise 0.205, weights `V9_4` 0.254, train to planet and back `V9_5` 0.103. The window frames of the train lay in the plane of the wall and flickered, fixed. What is still marked are thin edges, moving weights, and views where the test camera stands in a place that is hidden for the player.
+
+### What the third judge found (05:25), and what was done
+
+A fresh agent without my opinion: lift 7 of 10, weights 6, train and station 7.
+
+- **Torn pale patches on concrete everywhere:** smooth stains in the material that mirrored the haze. `SURFACE` in `kit_lib.py` now keeps only 30 % of their difference in roughness. This also changes `L_Demo`: route and checks `Demo9` and `Demo9b`, 0 failures.
+- **Weights: landing edges and goal hard to read:** thin lines of light along the open edges of each deck and wherever the way goes over an edge, pale haze behind the bridge and the goal, the lever between two upright lamps instead of below a cross. Beams no longer end in mid-air, the column beside the lift is a lattice.
+- **Regular rows of lamps:** some are dead now, and the distances differ.
+- **Tunnel, cliff and station too plain, loose pipe ends:** joints, stains, darker plates and failing lamps in the tunnel, pipes that end in flanges, balconies, doors, stairs and small lamps on the cliff, blocks over the edges of the station wall, a brighter lamp at the gate.
+- **Lift: competing lights, blunt hose, same bridges:** the way to the weights is the brightest one, collars on hose and pipes, huts and railings on the blank slabs, one bridge broken and one sunk at one end (`build_demo.py`, so also in `L_Demo`). Found on the way: a gap of 1 m in the lower hall led out of the map. It has a wall now.
+- Left as it is: weights fill the view when one stands right in front of them.
+
+### Final state (07:52)
+
+Backup `Saved/DemoBackups/world7_judged`. All five parts of `L_World` with both pawns, in the editor build (`W17`, `W18`) and in the packaged game (`Pack4`, `Pack5`): 0 failures. The same for the demo's checks and the checks of the new places (`DC`, `WC2`, both pawns), the menu test (both pawns) and the three save tests after the demo (flat). `check_views.sh` on the last part (`V17`): 75 views, noise 0.086, marks in 3 views, all of them single specks or thin edges.
+
+### What the fourth judge found (07:17)
+
+Lift 8 of 10 (7 before), weights 7 (6), train and tunnel 7, upper station with platform and outpost 8.5, planet 8. Done after it:
+
+- **Lamps beside the towers at the planet:** they hung in the haze. Now each one sits on the front of the block at its height (`on_the_tower` in `build_giant_room.py`), with more gaps and different sizes.
+- **Lamps along the girders without support:** each has an arm, a post and two caps (`BEACONS` in `build_kit_ferry.py`).
+- **Lever of the line hard to see:** a dark steel plate behind it, half the light.
+- **Pale flake in front of a tower at the planet:** the stub of the broken bridge was in thinner mist than its tower.
+- **Ride back on the weight too dark:** a lamp on the lift that comes on with the power (`Row_Lift`).
+
+Still open: the blank layer below in the second opening of the lift (`58`), the dark hall that the train passes (`71`), the lamp field at the planet that looks like loose sticks (`10b`).
+
+### What the second judge found (04:41), and what was done
+
+- Planet read as a wooden sculpture or a hill, not as a planet. Now: a third of the lit side is untouched natural crust, no plank pattern, stained rock instead, more mist in front of it. Walls of old layers still stand in the cut (`FINS`) and run along the old edge, so the eye completes the disc.
+- Vertical threads looked like cage bars: only two are left in the middle, none ends in mid-air.
+- Light without a source: a lamp field with slits as long as continents, up on the left (`10b_Lamp`).
+- Lift ride too even, door and hall lights lead to the wrong place; train like a container, no feeling of speed, station like a yard. Now: side openings, pipes and gaps in the line of light pass by, the way out glows from afar, the train has a hull of its own, the station wall grows up into the mist.
+
 ## Baseline
 
 Backup: `Saved/DemoBackups/world0_baseline` (with `Content`). An older one from 23:12, before this run, is `before_growth`; its content is the same.

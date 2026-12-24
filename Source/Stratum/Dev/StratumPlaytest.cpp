@@ -4,6 +4,8 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
@@ -14,6 +16,40 @@
 #include "Misc/Paths.h"
 #include "Stratum.h"
 #include "World/StratumZone.h"
+
+bool Stratum::TakePlayerAlong(const UWorld* World, const FVector& Start, const FVector& Camera, const FRotator& View)
+{
+	const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	ACharacter* Player = PC ? PC->GetPawn<ACharacter>() : nullptr;
+	const bool bFar = FVector::DistSquared(Start, Camera) > FMath::Square(40000.0);
+	const FVector Goal = bFar ? Camera - 100.0 * FRotator(0.0, View.Yaw, 0.0).Vector() : Start;
+	if (!Player || FVector::DistSquared(Player->GetActorLocation(), Goal) < FMath::Square(100.0))
+	{
+		return false;
+	}
+	bFar ? Player->GetCharacterMovement()->DisableMovement() : Player->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	Player->SetActorLocation(Goal, false, nullptr, ETeleportType::TeleportPhysics);
+	return true;
+}
+
+FString Stratum::GetLabel(const AActor* Actor)
+{
+	if (!Actor)
+	{
+		return FString();
+	}
+#if !WITH_EDITOR
+	for (const FName& Tag : Actor->Tags)
+	{
+		FString Label = Tag.ToString();
+		if (Label.RemoveFromStart(TEXT("Label=")))
+		{
+			return Label;
+		}
+	}
+#endif
+	return Actor->GetActorNameOrLabel();
+}
 
 void Stratum::Track(const UObject* World, const TCHAR* Event, const FString& Detail)
 {

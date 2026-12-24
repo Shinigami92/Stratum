@@ -1,0 +1,6 @@
+# Saving in the hall below the shaft, first run: MAP=L_World Tools/run_save_check.sh world_save_deep
+part -11000 -1500 -45000
+walk -11180 -1820 -45000
+expect Sphere_Deep
+sleep 2
+done

@@ -12,7 +12,7 @@ Needs build_kit_fans.py, and build_kit_deep.py for what one sees through the win
      400   x 20400  the louvers, through them the exit
 
 The way back opens with the wind: it presses a grate open, long stairs from the platform into the trough, and the flaps at the feet of the bulkheads 1 and 2 stand open.
-A row of lamps shows it. Loop L5 of docs/WORLD_LOOPS.md: on through the lake and the drain to the train.
+A row of lamps shows it. Loop L5 of docs/spoilers/WORLD_LOOPS.md: on through the lake and the drain to the train.
 
 View V5: in the left wall behind fan 3 the wind turns six shutters. Behind them is no rock but the space in which everything stands, and a wall that machines still build.
 

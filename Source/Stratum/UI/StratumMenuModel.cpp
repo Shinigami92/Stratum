@@ -28,6 +28,7 @@ FStratumMenuModel::FStratumMenuModel(FStratumMenuActions InActions, EStratumMenu
 		{
 			Tabs.Add(EStratumMenuPage::Comfort);
 		}
+		Tabs.Add(EStratumMenuPage::About);
 	}
 	ShowPage(InPage);
 }
@@ -68,6 +69,7 @@ FText FStratumMenuModel::GetPageName(EStratumMenuPage Which)
 	case EStratumMenuPage::Controls:	return LOCTEXT("Controls", "Controls");
 	case EStratumMenuPage::Sound:		return LOCTEXT("Sound", "Sound");
 	case EStratumMenuPage::Comfort:		return LOCTEXT("Comfort", "Comfort");
+	case EStratumMenuPage::About:		return LOCTEXT("About", "About");
 	case EStratumMenuPage::Ending:		return LOCTEXT("EndingTitle", "Back at the first door");
 	default:							return LOCTEXT("General", "General");
 	}

@@ -1,6 +1,6 @@
 # Stratum
 
-UE 5.9 game, playable on a flat screen and in PC VR. Read `docs/DESIGN.md` for design, scope and decisions. `docs/BACKLOG.md` has the current state and what comes next.
+UE 5.9 game, playable on a flat screen and in PC VR. Read `docs/DESIGN.md` for design, scope and decisions. `docs/spoilers/BACKLOG.md` has the current state and what comes next.
 
 - Engine: `E:\Epic Games\UE_5.9`
 - Headset: Steam Frame through SteamVR (OpenXR). Standalone Android is out of scope.

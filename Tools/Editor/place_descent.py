@@ -348,7 +348,7 @@ p.rows('Hall/Things', rp.thing('SM_Chair_Wood_Tipped', HX1 - 110, -330, DEEP, 14
 p.ending('Ending_1', HX0 + 40, HX1, -HY, HY, DEEP, CEIL, 'The works below still stand still.')
 
 # --- The foot of the shaft: the short way back to the beginning -----------------------------------------------------------------------
-# L4 and V3 of docs/WORLD_LOOPS.md. After the last lever of `board` a tunnel leads from Door_Loop to the corner of the shaft, 485 m below the first door. A ledge goes along the wall
+# L4 and V3 of docs/spoilers/WORLD_LOOPS.md. After the last lever of `board` a tunnel leads from Door_Loop to the corner of the shaft, 485 m below the first door. A ledge goes along the wall
 # of that door, past the end of the fishing line, down to the hall of this lift. The lamps that climb from here end where those of `power` begin.
 # All numbers of this part are cm of the MAP, as in place_shaft.py: -X is the wall with the first door, +X the one with the ring
 

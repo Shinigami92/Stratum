@@ -16,7 +16,7 @@ Everything that leans is written in the coordinates of the tank and goes through
      862    a level seat in the steepest part, with a toolbox
      951    two gaps with a last piece between them
     1035    the exit at (5600, 0, 3600)
-Nobody has to go on from here, it is the loop L3 of docs/WORLD_LOOPS.md:
+Nobody has to go on from here, it is the loop L3 of docs/spoilers/WORLD_LOOPS.md:
     1110    one more gap
     1262    a gate out of the tank. A stair, and a button for the door that was shut when one stood at the lake for the first time
 """

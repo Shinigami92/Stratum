@@ -16,6 +16,8 @@ enum class EStratumMenuPage : uint8
 	Sound,
 	/** Only with hands. */
 	Comfort,
+	/** Version, address of the game and credits. */
+	About,
 	/** The card at the end of the demo. */
 	Ending
 };

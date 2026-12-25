@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stops a push that would make the repository too large, then hands over to Git LFS.
+# Install it once per clone, after `git lfs install`: cp Tools/hooks/pre-push .git/hooks/pre-push
+python "$(git rev-parse --show-toplevel)/Tools/repo_size.py" < /dev/null >&2 || exit 1
+command -v git-lfs > /dev/null 2>&1 || { echo "git-lfs is missing, see README.md" >&2; exit 2; }
+git lfs pre-push "$@"

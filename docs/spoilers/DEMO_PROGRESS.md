@@ -1,12 +1,15 @@
 # Demo: progress of the unattended run
 
+> [!CAUTION]
+> **Spoilers.** This file gives away places, solutions and the big moments of the game. Play it first.
+
 - **Start:** 2026-12-23 17:40
 - **Nothing new after:** 20:10
 - **Hard end:** 20:40
 
 ## Finished steps
 
-1. **Route sketch and limits** (17:50): `docs/DEMO_ROUTE.md`, `Source/Stratum/Player/StratumLimits.h`.
+1. **Route sketch and limits** (17:50): `DEMO_ROUTE.md`, `Source/Stratum/Player/StratumLimits.h`.
 2. **Map `L_Demo`** (18:15): `Tools/Editor/build_demo.py`. The first walk with simple shapes ran to the end with 14 findings. They were fixed and checked with the real jumps and the ladder instead of the simple shapes.
 3. **Jump, ladder, spheres, saving, controls, shortcut** (18:15): the whole route runs with both pawns without failures. `Tools/demo_checks.txt` tests what must not be possible (closed doors, railings, teleporting over gaps, no way back), falls and respawn. `Tools/run_save_check.sh` tests saving and loading. `Tools/shaft_checks.txt` tests that `L_Shaft` still works.
 4. **Jumping part, point of no return, reveal** (18:20): pictures of all 43 places looked at. Stereo, 12 views: 5.4 to 9.0 ms on average.

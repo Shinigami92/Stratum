@@ -378,7 +378,7 @@ p.add('Drums/Board', 'SM_Power_Board_B', DX0 + 44, 4560, F, scale=(1, 1, 0.9), c
 p.add('Drums/Board', 'SM_Wheel_Gearbox', 900, 5700, F, yaw=-90, collide=True)
 
 # --- 4b. The window over stage 5 ----------------------------------------------------------------------------------------------------------------
-# Loop L2 and far view V7 of docs/WORLD_LOOPS.md. The hall of the drums ends at a gate of 17 x 11 m, 400 m above everything the player came through: the mountain of `stacks` with the own
+# Loop L2 and far view V7 of docs/spoilers/WORLD_LOOPS.md. The hall of the drums ends at a gate of 17 x 11 m, 400 m above everything the player came through: the mountain of `stacks` with the own
 # trail of lamps on it, the tower of `chain`, the roofs of `dawn`. The gold in the mist comes in through the blinds the player opened, 400 m below the window. And one sees what the
 # mist hid from down there: how far it goes on, and that behind the mountain machines still build. A gangway leads out to the front, beside the way: nobody has to go there.
 # What lies out there belongs to Area_past and is only shown from in here. It reuses the shapes of the horizon in their right places, but not the horizon itself: that one was made to be

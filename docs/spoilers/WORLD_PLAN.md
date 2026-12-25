@@ -1,5 +1,8 @@
 # World: plan for the 2-hour version
 
+> [!CAUTION]
+> **Spoilers.** This file gives away places, solutions and the big moments of the game. Play it first.
+
 Decided on 2026-12-24 in the unattended run, second version after a fresh agent judged the first one. The new map is `L_Strata`. Today's `L_World` stays until the new one is better in every way.
 
 **The idea in three sentences.** In the first minute the player sees a huge dark ring high up on the other side of the shaft, and no way to it. The way leads down, out, through and up again through six strata that share nothing but the structure itself. At the end the player steps out of that ring, looks down at the door of the beginning, and switches on everything in between.

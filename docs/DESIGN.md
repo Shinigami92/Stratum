@@ -1,56 +1,15 @@
 # Stratum: design
 
-A walking simulator / immersive sim about crossing a megastructure nobody explains. Fully playable on a flat screen and in PC VR.
+A walking simulator / immersive sim about crossing an endless megastructure. What it is and what it was built for is left to the player to find out. Fully playable on a flat screen and in PC VR.
 
-The game is heavily inspired by the manga BLAME!, its main reference. It may feel like being in that world, but the game itself never mentions it. Names, characters and designs are our own and must not be taken from it. What we take is under "The world".
+The game is heavily inspired by the manga BLAME!, its main reference. It may feel like being in that world, but the game itself never mentions it. Names, characters and designs are our own and must not be taken from it. What we take, and what the world is about, is in `spoilers/WORLD.md`.
 
 ## Pillars
 
-1. **Scale you can feel.** Up to a few kilometers, distances are real and reachable. The player should regularly see where they were, or where they are going, and find it absurdly far away. Behind that the world goes on and on, see "Size without an end".
+1. **Scale you can feel.** Up to a few kilometers, distances are real and reachable. The player should regularly see where they were, or where they are going, and find it absurdly far away. Behind that the world goes on and on.
 2. **Alone.** Nobody else is here, and nothing hunts you. Tension comes from height, darkness and distance.
 3. **The structure is the story.** No dialogue, logs or objective markers. Mechanisms, wear, layout and a few traces of people are the only explanation.
 4. **One world, two bodies.** Flat and VR share the same spaces, mechanisms and rules. Neither is a cut-down version.
-
-## The world
-
-Decided on 2026-12-23. The structure kept building long after anybody told it what for. It is not evil, it just goes on. Nobody explains this, it can only be seen:
-
-- **Size without an end.** The structure is as large as a solar system and filled, not hollow. There is no outside, no sky and no last wall. A single room can be larger than a planet. The player never learns how large it is and never sees an end:
-  - No visible floor, last ceiling or last wall. Layers fade into haze.
-  - Behind the farthest thing there is always something else, such as a second space seen through a gap.
-  - Traveling takes long. Lifts pass many levels nobody ever enters.
-- **Built without a plan.** Doors to nowhere, stairs without a goal, balconies nobody can reach. The way the player takes still works, the pointless parts are around it. They must not look like a way on, see "Teaching the limits".
-- **Layers grown over older ones.** Newer walls cover older structure, which shows through gaps. Edges are ragged, masses hang down from above. Flat walls in an even grid are the exception.
-- **Cables and thick hoses.** They run along walls, sag between them and hang down in bundles. They are also a measure for size: the player stands next to one and then sees the same one far away.
-- **Still growing.** Far away, parts move and something is being built. This belongs to the views after the shaft, not into the shaft.
-- **Strata.** The world is divided into strata by massive layers. They can be seen once the player is out of the shaft.
-
-**The giant room:** somewhere in the world there is a room so huge that its walls fade out into the mist. In its middle hangs a planet, about like Venus (12,100 km across), that has mostly been harvested. What is left is still at least 8,000 km across, and that is its real size in the map, not a small model close by. It is the biggest wow moment of the game and can be seen from several places, for example from something like a control center. A planet taken apart also shows where the material for all this comes from. In `L_Strata` it is place `blinds`, at minute 105, behind blinds that the player opens. Its center is 500 km away there, so it is wider than one look, and it does not follow the head like something endlessly far away.
-
-What makes it read as a planet (learned from two judges who had not seen it before): a round edge that the eye can complete, a large part of untouched natural surface, more mist in front of it than in front of the near towers, and no pattern of parallel lines, which looked like wood. The light on it needs a source that can be found: a field of lamps as large as a continent, up on the left.
-
-How this is built in `L_Strata`:
-
-| Rule | How |
-|---|---|
-| Size without an end | Nine far views along the way, see `WORLD_LOOPS.md`. Behind the farthest thing there is always one more. Shafts and halls have no floor and no ceiling that can be seen. Faint shapes stand inside every glow, or it looks like a lamp on a last wall |
-| One country (user, 2026-12-25) | What stands far away has one true place, and every view takes it from there: `Tools/Editor/country.py`. So a player who knows two of the landmarks knows where they are. No view invents a tower of its own. `Tools/run_scripts.sh check_country` compares the views in the finished map |
-| Looking back | Places show parts of others the player has been in or will reach, as cheap stand-ins made for that view: the first train still drives over its bridge, machines stand over the crack of `builders`, a lit window in the great wall is the gate that `rise` looks out of |
-| Without a plan | Lost doors, stairs that end, balconies. None of them can be reached or seen as the way on |
-| Layers | Grown walls as closed skins over old panels, ragged edges, masses that hang down. Panels that are hidden completely are left out |
-| Every stratum has its own wall | One look at a wall says where one is: patched concrete in the shaft (rusty at the rim, cool with copper in the power station, ochre with red machines at the crane), riveted sheets with braces in the works, cast bays with drain holes and waterlines in the cisterns, grown ribs in the layer, panels in the mist, tall smooth slabs with deep joints at the planet. `wall_name()` in `round_place.py`, kits `build_kit_walls_*` and `shaft_look.py` |
-| Cables, hoses | Thick ones start beside the way and can be followed with the eye into the distance |
-| Still growing | Towers, walls and layers that machines build, 100 m to 9 km away. A block takes at least 40 seconds, or it looks like a toy (`AStratumBuilder`, `AStratumDrifter`, `AStratumCarrierLine`) |
-| Black against pale | Haze behind the masses, soft and with wisps. A single volume shows its outline, so two or more |
-| Traces of people | One or two per place, never explained, never the same group twice: a table for three, a rope with a bucket, a model of the tower out there |
-
-**What makes things look huge:** detail at every size down to the smallest that can just be seen, uneven steps, thin lines instead of girders, more haze towards the bottom, and an object that does not fit into one look. What makes them look like toys: one size of detail, thick cables, clean ends, regular rows of lights.
-
-**Style:** a bit more black shapes against pale haze. Dark blue is the base in the shaft. Every stratum has its own color, material and shapes, see `WORLD_PLAN.md`: rust and warm machines, turquoise water, pale fresh blocks, cold mist, sand-colored light in front of the planet.
-
-**Controls belong to the place they stand in** (wish of the user, 2026-12-24). Levers, wheels, buttons, cranks and chains come in six families, one per stratum, in materials such as enamel, cast iron, bronze, sheet metal and wood. Nothing glows orange to be found. What shows them is their shape, a lamp of the room, and a small amber pilot lamp that is on while there is power and goes out once the control is used.
-
-**Left out:** everything like the reference's Safeguard, Silicon Life, human settlements and weapons. The player stays alone.
 
 ## Core loop
 
@@ -64,9 +23,9 @@ See a distant landmark → find a route → get a mechanism working (door, lever
 | Falling | About 9 m of fall, then fade and return to the last light sphere. Drops up to 2.5 m are survived, and up to 4 m when letting go of a ladder above its foot (after the first playthrough) | Before the first sphere, the last safe ledge is used. If the ground is closer, the fade starts earlier |
 | Challenges | Jumping puzzles and other parkour parts instead of enemies, some with a point of no return | The limits must be learned without text. Every point of no return leads back into the loop |
 | Inhabitants | None | No AI, combat or damage |
-| World | One continuous World Partition map for the whole game, no loading screens. Places are connected by routes, and lifts and the maglev are routes too (confirmed on 2026-12-24) | The map is `L_Strata`, its route and rules are in `WORLD_ROUTE.md`. The scenery of every place has its own data layer. The place before and the one after are loaded, the rest is not (`AStratumLoadArea`, `strata.py`). Doors and lifts wait until the next place is ready. What can be seen from afar is made for that view and always loaded, instead of HLODs. Mechanisms are always loaded, so their state never depends on streaming |
+| World | One continuous World Partition map for the whole game, no loading screens. Places are connected by routes, and lifts and the maglev are routes too (confirmed on 2026-12-24) | The map is `L_Strata`, its route and rules are in `spoilers/WORLD_ROUTE.md`. The scenery of every place has its own data layer. The place before and the one after are loaded, the rest is not (`AStratumLoadArea`, `strata.py`). Doors and lifts wait until the next place is ready. What can be seen from afar is made for that view and always loaded, instead of HLODs. Mechanisms are always loaded, so their state never depends on streaming |
 | Trains | They drive in the direction in which the next place really lies, and may take turns (user, 2026-12-25). Nobody rides 10 km in real time, so in the middle of the ride the train is so fast that lamps become lines (`FastTunnelMesh` of `AStratumMaglev`) | Nothing outside may stand still beside a train: command `moving` of the route test |
-| Interaction | Mechanisms only. Every lever or button changes something the player can see or hear, right where they stand (after the first VR round, see "What the levers do" in `WORLD_ROUTE.md`) | No carrying, inventory or physics grabbing. Not every control is for a lift |
+| Interaction | Mechanisms only. Every lever or button changes something the player can see or hear, right where they stand (after the first VR round, see `spoilers/WORLD_ROUTE.md`) | No carrying, inventory or physics grabbing. Not every control is for a lift |
 | Light | Mostly fixed, plus a carried lamp and a few switched local lights. The lamp is found on the way, not there from the start | Places before it must work without it. Who misses it finds a spare one later, only then it is there. In VR it can be held in either hand. Its light falls off more flatly than a real one (`LampFalloff` in `StratumCharacterBase.cpp`), so that a wall right in front of the player does not burn out while the next room stays black. Baked lighting is possible |
 | Body | The player sees their own hands, body, legs and feet | One rig for both pawns, with own gloves and boots. In VR legs are estimated, so the body is optional there. Elbows are estimated too, from the turn of the hand; cuff and wrist are parts of their own, so the glove bends against the sleeve. VR arms are posed after the controllers and the pawn have moved, and the forearms hang on the gloves, or they trail behind. On flat, arms swing with the steps and hold the rungs of ladders |
 | Checkpoints | Light spheres built into the structure that save the game and light up their surroundings, and shortcuts that loop back to known places | The map must be laid out in loops. Own objects, nothing copied from other games |
@@ -102,8 +61,8 @@ The player must be able to judge how far they can jump and how deep they can dro
 ## Sound
 
 - **Every sound has a reason.** It comes from a place in the world: wind from openings to the shaft, hum from lamps, steps from the floor being walked on. No background track over everything.
-- **Music is for rare moments.** Two so far: when the lever of the planet is pulled, and at the end.
-- **Each stratum sounds different:** pounding machines, water, humming grown walls, wide wind, silence in front of the planet.
+- **Music is for rare moments.** Two so far.
+- **Each stratum sounds different.**
 - **Walls and doors count.** In a closed corridor there is no wind. Near an opening it can be heard from that direction, and an opening door lets it in.
 - **Quiet first.** Tight rooms are nearly silent, so stepping out into the shaft is also felt through sound. The start door is the first such moment.
 - **Sound guides.** Wind means there is a way out into the open. A hum means there is a lamp or a mechanism.
@@ -130,36 +89,7 @@ The player must be able to judge how far they can jump and how deep they can dro
 
 ## Scope
 
-`L_Strata` is the game since 2026-12-25: 22 places in six strata, about 2 hours, see `WORLD_ROUTE.md` and `WORLD_PLAN.md`. The first world `L_World` (17 minutes), the 10-minute demo below (`L_Demo`, see `DEMO_ROUTE.md`) and the test level `L_Shaft` stay for comparison. The full game takes maybe up to 5 hours for a playthrough.
-
-## Demo: 10 minutes
-
-One shaft, crossed from a small enclosed start to a far platform visible from the first minute, and a first look at how much bigger the world is.
-
-| Minutes | Beat |
-|---|---|
-| 0–1 | Dark, tight corridor. Learn to move. Open the first door |
-| 1–3 | The door opens onto the shaft. First sight of the distant structure |
-| 3–6 | Bridges and stairs along the wall. One ladder. One route blocked by an unpowered mechanism. A door that does not open from this side |
-| 6–8 | A jumping part leads to the power station. The lever wakes up the shaft, and somebody left a lamp there. A point of no return leads down to the lift. The starting door becomes a speck, then the lift enters a closed, dark shaft |
-| 8–10 | The closed shaft ends and a far bigger space opens: the big reveal. Reach the far platform at its edge. A gondola crosses the shaft and leads back through the door from before. There a card says that the demo is over, with time and falls |
-
-### Size
-
-Estimates, to be corrected with the playtest tracking. Walking speed is 4 m/s on flat and 3 m/s in VR, sprinting 5.6 and 4.3 m/s. A bit less than half of the 10 minutes is walking, the rest is looking around, climbing, lifts, jumping parts and retries.
-
-| | Test level | Demo |
-|---|---|---|
-| Walking route | about 300 m | 0.8 to 1.1 km |
-| Height between lowest and highest point | 70 m | 150 to 200 m |
-| Lift | 60 m, 20 s | about 150 m, 50 s, half of it in the closed shaft |
-| Space of the big reveal | none | looks 3 to 5 km wide, only its edge can be reached |
-
-The route is folded into about 200 x 200 x 200 m, so the shaft of the test level (200 x 200 x 800 m) is big enough. It feels bigger because the way loops through it, not because the paths are longer.
-
-At the same pace, 1 hour needs about 5 to 6 km of route and 5 hours about 25 to 30 km. Shortcuts and revisited places reduce how much of that has to be built.
-
-**In scope:** one map, door, lever, lift, ladder, lamp, fall recovery, both pawns, comfort settings, player body, jump, sound, light spheres with one shortcut, one jumping part, one point of no return, one big reveal, a few particle effects.
+`L_Strata` is the game since 2026-12-25: 22 places in six strata, about 2 hours. The first world `L_World` (17 minutes), the 10-minute demo `L_Demo` and the test level `L_Shaft` stay for comparison. The full game takes maybe up to 5 hours for a playthrough. Routes and plans are in `spoilers/`.
 
 **Out of scope:** AI, combat, carried items, inventory, dialogue, standalone Android.
 
@@ -267,7 +197,7 @@ The first playtest on a 4K screen showed noisy walls in the distance. Texture fi
 
 ### The 2-hour world (2026-12-25)
 
-`L_Strata`, stereo, 2 x 3040x3040, own limit 9 ms on average per view, because the headset needs more than the benchmark shows. Numbers per view are in `WORLD_PROGRESS.md`. What costs and what doesn't, from GPU profiles of the slowest views:
+`L_Strata`, stereo, 2 x 3040x3040, own limit 9 ms on average per view, because the headset needs more than the benchmark shows. Numbers per view are in `spoilers/WORLD_PROGRESS.md`. What costs and what doesn't, from GPU profiles of the slowest views:
 
 - **Pixels of large walls, not the number of parts.** All walls of the shaft cost 1.1 ms, all lamp housings, railings and small parts together less than can be measured. Cull distances for small parts are not worth it.
 - **Lights with shadows cost 0.4 to 0.75 ms each as soon as their cone is in view, also right through a wall.** Not more than two per view. `light_area` in `place_lib.py` switches such a light on only in the zones that can see it.

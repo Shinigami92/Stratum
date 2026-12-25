@@ -1,7 +1,7 @@
 """How long the way through L_Strata takes a player. Plain Python:  python Tools/strata_minutes.py
 
 Meters: what the automatic player really walked in its newest run of each place (Saved/RouteTests/*_Flat_<place>.txt), with everything it does on the way.
-Rides and the time to find out what to do come from the table in docs/WORLD_PLAN.md. The formula was calibrated with a real player, see there:
+Rides and the time to find out what to do come from the table in docs/spoilers/WORLD_PLAN.md. The formula was calibrated with a real player, see there:
     (meters / 3.3 + rides) / 0.75 + finding out
 """
 import pathlib
@@ -13,7 +13,7 @@ sys.path.append(str(ROOT / 'Tools' / 'Editor'))
 import strata
 
 plan = {}
-for line in (ROOT / 'docs' / 'WORLD_PLAN.md').read_text(encoding='utf-8').splitlines():
+for line in (ROOT / 'docs' / 'spoilers' / 'WORLD_PLAN.md').read_text(encoding='utf-8').splitlines():
     cells = [c.strip() for c in line.split('|')]
     for i in range(1, len(cells) - 3):
         if cells[i] in strata.PLACES and all(re.fullmatch(r'\d+', c) for c in cells[i + 1:i + 4]) and cells[i] not in plan:

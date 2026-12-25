@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.."
 root="$(cygpath -m "$PWD")"
 for pawn in Flat VR; do
-	MSYS_NO_PATHCONV=1 timeout 420 "/e/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" /Game/Stratum/Maps/L_Demo -game -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" -ResX=960 -ResY=540 -ForceRes \
+	MSYS_NO_PATHCONV=1 timeout 420 "${UE_ROOT:-/e/Epic Games/UE_5.9}/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" /Game/Stratum/Maps/L_Demo -game -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" -ResX=960 -ResY=540 -ForceRes \
 		-StratumPawn=$pawn -StratumNoSave -StratumMenuTest -StratumMenuTestQuit -UseFixedTimeStep -FPS=60 -nosound -unattended -nosplash "-log=Menu_$pawn.log" > /dev/null 2>&1 &
 done
 wait

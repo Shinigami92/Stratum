@@ -1,4 +1,4 @@
-"""`builders`, place 15 of L_Strata: a crack 40 m wide, without ends, that is being filled with blocks. See docs/WORLD_PLAN.md.
+"""`builders`, place 15 of L_Strata: a crack 40 m wide, without ends, that is being filled with blocks. See docs/spoilers/WORLD_PLAN.md.
 Needs build_kit_builders.py, build_kit_seam.py for the old mass (and the shared kits). Run it after place_seam.py, its slit at y = 17.5 m looks into this place.
 
 The way, all of it on or beside blocks that are being built in (cm, own coordinates, the crack runs along Y):

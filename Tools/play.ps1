@@ -1,7 +1,7 @@
 <#
 Plays the packaged game (Tools/package.sh) with the saves and recordings of the project. VR needs SteamVR to be running.
 
-    powershell -ExecutionPolicy Bypass -File "D:\shinigami\Documents\Unreal Projects\Stratum\Tools\play.ps1"
+    powershell -ExecutionPolicy Bypass -File Tools\play.ps1
     ... play.ps1 -Flat                      on the screen
     ... play.ps1 -New                       from the beginning
     ... play.ps1 -Start Sphere_Dawn         from this light sphere, saves nothing

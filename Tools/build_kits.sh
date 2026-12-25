@@ -21,7 +21,7 @@ if [ -n "$from" ] && ! printf '+%s+\n' "${runs[@]}" | grep -qF "+$from+"; then e
 if [ "$CHECK" != 0 ]; then
 	order="$(python Tools/kit_order.py)" || { echo "$order"; echo "STOPPED, nothing is built"; exit 1; }
 fi
-# One of each script that makes sounds, see docs/WORLD_ROUTE.md
+# One of each script that makes sounds, see docs/spoilers/WORLD_ROUTE.md
 for name in Drip Fan_Loop Music_Ring; do
 	[ -f "Saved/SoundSource/$name.wav" ] || { echo "STOPPED, Saved/SoundSource/$name.wav is missing. Run Tools/make_sounds.py, make_sounds_strata.py and make_music.py first"; exit 1; }
 done

@@ -1,4 +1,4 @@
-"""`dawn`, place 16 of L_Strata: up out of the layer, and for the first time there is no wall. See docs/WORLD_PLAN.md.
+"""`dawn`, place 16 of L_Strata: up out of the layer, and for the first time there is no wall. See docs/spoilers/WORLD_PLAN.md.
 Needs build_kit_dawn.py, build_kit_builders.py, build_kit_drain.py (rings on the water), build_kit_mist.py (puddles, channels and covers in the floor, steel plates, doors, cloth, glass), build_kit_deep.py (its row 'Horizon'), build_kit_pipes.py (and the shared kits). The door behind the player is `Builders_Door`, it stands in the wall of `builders`.
 
 The way (cm, own coordinates, +X leads in, -Y is where the horizon is):
@@ -73,7 +73,7 @@ SHAFT = (-7900.0, -260000.0)
 SHAFT_SCALE = 0.58
 TOWARDS_SHAFT = math.degrees(math.atan2(SHAFT[1] - GLASS[1], SHAFT[0] - GLASS[0]))
 
-# Mist and light of the first horizon. docs/WORLD_PLAN.md: clear layers, near things dark and sharp, far ones pale. The second fog is the sea of mist below the roofs.
+# Mist and light of the first horizon. docs/spoilers/WORLD_PLAN.md: clear layers, near things dark and sharp, far ones pale. The second fog is the sea of mist below the roofs.
 # The light stands low, a little to the right of the shaft, so the glow of the mist lies right above the horizon and everything in front of it is a silhouette
 # The mist gets thicker upwards, twice as thick every 290 m: the falloff is below 0. That takes the layer above out of sight without a single surface in front of it, and at the height of the
 # roofs all is as clear as before. The second layer is the sea of mist below, as ever
@@ -956,7 +956,7 @@ for name, kind, x, y, z, yaw, shade in (
 
 # --- What is larger than a town --------------------------------------------------------------------------
 
-# From 1.5 to 9 km (view V6 of docs/WORLD_LOOPS.md, meshes from build_kit_deep.py): towers that carry the next layer, a layer in between that is not closed yet, and two places where
+# From 1.5 to 9 km (view V6 of docs/spoilers/WORLD_LOOPS.md, meshes from build_kit_deep.py): towers that carry the next layer, a layer in between that is not closed yet, and two places where
 # machines work. One tower grows, one hangs and grows down. Behind the farthest thing there is always one more, and nothing of it can be reached.
 # All of it in meters, z from the roof one stands on. It has to look right from `dawn`, and from 130 to 1100 m further on, from `mist` to `chain`
 M = 100.0

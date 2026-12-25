@@ -1,5 +1,8 @@
 # World: progress of the unattended runs
 
+> [!CAUTION]
+> **Spoilers.** This file gives away places, solutions and the big moments of the game. Play it first.
+
 ## Third run, from 2026-12-24 16:45: the 2-hour version
 
 Task: `prompt.md`. No deadline, ends only when the user says so. Plan: `WORLD_PLAN.md`. New map: `L_Strata`, `L_World` stays as it is.
@@ -33,10 +36,10 @@ Task: `prompt.md`. No deadline, ends only when the user says so. Plan: `WORLD_PL
 | 21:46 | Judge of stratum 4 to 6: line 7, seam 6, builders 5, dawn 7, stacks 6, blinds 7, list in `Saved/Agents/judge_stage4.md`. Biggest points: from the balcony no edge of the planet is in view, a clean gear in the pit destroys its size, the flat block on the first horizon, `builders` all in one color |
 | 21:54 | Old world `L_World`: route, checks, menu and saving 0 failures with both pawns. View check along the whole new way so far (`Strata3`, 199 views at 4K): one real spot of z-fighting (yard wall in `line`), fixed |
 | 22:10 | **`mist`, `chain` and `ring` stand and are walked** (flat): `chain` 0 failures at the first walk, `mist` 1 (a waiting time of the test), `ring` 2 (sphere not awake, line for the card). From the end high above one looks down at the first door. Only `rise` (the way back up) is missing |
-| 22:12 | The user looked in, see below. New agents: look of all controls (`build_kit_controls.py`), design of loops and far views (`docs/WORLD_LOOPS.md`) |
+| 22:12 | The user looked in. New agents: look of all controls (`build_kit_controls.py`), design of loops and far views (`WORLD_LOOPS.md`) |
 | 22:22 | New versions of `line`, `dawn` (a layer overhead instead of a sky, hanging towers, no flat block any more), `mist`, `stacks`, `chain`: 0 failures (flat). `cistern` reworked after the judge (water runs out of the arches, whirl, drowned hall visible) 0 failures |
 | 22:42 | **All 22 places are built, `strata_finish` misses no label any more.** `rise` (a hanging town as a lift) and the end in `ring` are walked now. Floors of the grown layer are calmer (`FloorBump` in `build_surfaces.py`) |
-| 22:46 | `ring` and `cistern` 0 failures. `rise`: 63 failures with one cause, the test began before the lever of the planet; new test command `send <label>`. **`docs/WORLD_LOOPS.md`: 7 loops and 8 far views in 8 packages**, the first (P3: a space without end behind the long lift and `board`) is being built |
+| 22:46 | `ring` and `cistern` 0 failures. `rise`: 63 failures with one cause, the test began before the lever of the planet; new test command `send <label>`. **`WORLD_LOOPS.md`: 7 loops and 8 far views in 8 packages**, the first (P3: a space without end behind the long lift and `board`) is being built |
 | 22:58 | Round 3 of the planet built, `seam` and `builders` in their new look (pale fresh blocks, red steel, grown walls as closed skins). `seam`, `builders`, `dawn`, **`rise` 0 failures** (flat). `blinds`: the lid of the post hid its lever from close by, now a cover slides aside before it comes up |
 | 23:09 | **The way from the first door to the end stands: `blinds`, `rise`, `ring` and `rim` 0 failures with both pawns.** Planet benchmark `Blinds29`: 4.6 to 8.5 ms (`607_BlindsBack`, the hall from outside, is the slowest). Backup `strata4_stage6`. Next: `line` in its new look, then the packages with loops and far views |
 | 23:15 | `line` in its new look **0 failures with both pawns** (station with a beam of cold light, inhabited tower with a lift, minerals). **New controls are written** (wish 1 of the user): six families of levers, buttons, cranks and chain handles, one per region, in enamel, cast iron, bronze, sheet metal and wood. Nothing glows orange anymore, a small amber lamp shows that there is power, and goes out when it is used up. Compiling and building them now, together with `deep`, the endless space behind `descent` and `board` (P3) |
@@ -57,7 +60,7 @@ Task: `prompt.md`. No deadline, ends only when the user says so. Plan: `WORLD_PL
 | 02:33 | **The pale sky over the ride of `chain` was the dome of the planet.** `Area_blinds` kept the far tag it had before the planet got its own area (actors that exist keep what a script does not set), so it showed the whole planet as soon as `blinds` was loaded. What was built for that view was hidden behind it for hours. Tag is always set now, the log says how many far parts an area found, and parts that come with a place later are collected too. |
 | 02:41 | `S47`: `fans` (three shutters fly away, the wall behind grows, pale green instead of turquoise in the first half), `drain` (hall lit from the next one, a crack without a bottom), `board`: 0 failures with both pawns. **L5 and L6 0 with both pawns.** `L5_Drain` 5 and 10 failures, all from the test: it checked the height on every tread of 29 cm. Top and floor are checked from the next build on. |
 | 02:55 | `S48`: `dawn`, `mist`, `rim`, `blinds`, `chain` 0 failures with both pawns. **`chain` finally shows the endless structure all around**, no sky anymore. `mist` has one trace of people per dock and a side way up to a flat with a table for three (664 m, 599 before). |
-| 03:10 | `B49_New` (stereo, 35 views with everything opened): 4.8 to 9.3 ms. **Over the limit: the hall of the wheel** (`423` 9.24, `424` 9.04, `426` 9.29, `425` 10.2) and `403` 9.2 to 9.5. GPU profile: a lamp with shadows of the hall of the weights draws them right through the wall (0.7 ms). New `light_area` in `place_lib.py` binds such lamps to zones. Small parts cost nothing that can be measured, the pixels of the large walls do. `DESIGN.md` is up to date. Main way by the formula: **116 minutes** plus the loops beside it, so `dawn` gets a way over the roofs (3 min) and the lake a basin without end (V9). Being built one after another: `S50` cistern, spiral, line, drain, power; `S51` stacks, chain; `B52` cost of the lights; `S53` seam, builders. Agents: stage 2, dawn, basin, sounds, and a review of the C++ |
+| 03:10 | `B49_New` (stereo, 35 views with everything opened): 4.8 to 9.3 ms. **Over the limit: the hall of the wheel** (`423` 9.24, `424` 9.04, `426` 9.29, `425` 10.2) and `403` 9.2 to 9.5. GPU profile: a lamp with shadows of the hall of the weights draws them right through the wall (0.7 ms). New `light_area` in `place_lib.py` binds such lamps to zones. Small parts cost nothing that can be measured, the pixels of the large walls do. `../DESIGN.md` is up to date. Main way by the formula: **116 minutes** plus the loops beside it, so `dawn` gets a way over the roofs (3 min) and the lake a basin without end (V9). Being built one after another: `S50` cistern, spiral, line, drain, power; `S51` stacks, chain; `B52` cost of the lights; `S53` seam, builders. Agents: stage 2, dawn, basin, sounds, and a review of the C++ |
 | 03:24 | `S50`: `cistern`, `spiral`, `line`, `drain`, `power` 0 failures with both pawns. Wagons with ribs, doors and wheels in three paints, one off its rails above the depth outside. Falls in the lake are thin threads now, the mist at their feet was an egg from above (fixed, comes with the next build of the kit). **All six loops 0 failures with both pawns** (`L5_Drain` too). New tests waiting: two falls (moving cradle, crack without a bottom) and ten more places to save and load |
 | 03:36 | **All C++ of this run was reviewed by a fresh agent** (`Saved/Agents/review_cpp.md`), 14 findings fixed: quitting while the town of `rise` moves was a dead end (what still waits is saved now and runs after loading), the view jumped on a ladder when a lost controller came back, drifters ignored "power off", jumps from platforms went too far below 30 fps (`MaxPhysicsDeltaTime` in `DefaultEngine.ini`), "Particles: Low" was undone by the loading of places, and small ones. New save test `strata_save_ride` quits during that ride. Compiled for the game target, not run yet |
 | 03:37 | `B50` (stereo, 35 views): 5.8 to 9.9 ms. Over the limit: `403` 9.87, `467_LedgeGone` 9.18, `437_FootPiece` 9.06. Lamps with shadows are the first thing to go there. Written: old coats of paint for the houses of `rise` (`M_Sand_Red`, `_White`, `_Blue`, `_Grey`) |
@@ -109,7 +112,7 @@ Task: `prompt.md`. No deadline, ends only when the user says so. Plan: `WORLD_PL
 
 - 18:36: `Tools/run_strata.sh` keeps the end card closed (`-StratumNoEnding`), `ENDING=1` lets it open. While the long lift goes down, the upper shaft stays loaded, because its first opening looks up to the pillar.
 
-- 18:08: Movers can have a third stop. The automatic player walks over deep edges instead of jumping. The scenery of the ring belongs to `place_shaft.py`. All windows open on the second monitor: **the benchmark of stage 1 is still open**.
+- 18:08: Movers can have a third stop. The automatic player walks over deep edges instead of jumping. The scenery of the ring belongs to `place_shaft.py`. All windows open on the second monitor. **The benchmark of stage 1 is still open.**
 
 - **A place is a data layer.** Scenery of a place lies in its own runtime data layer and is really unloaded. Mechanisms are always loaded, because their state is the game. So saves work everywhere, and places may lie above each other (the grid of World Partition is flat).
 - **One actor for fog and light** (`AStratumAtmosphere`), blended between boxes (`AStratumMood`), because the engine draws only one height fog.
@@ -123,7 +126,7 @@ Task: `prompt.md`. No deadline, ends only when the user says so. Plan: `WORLD_PL
 - **Nothing new after:** 06:44
 - **Hard end:** 07:44
 
-Task: `L_Demo` closer to "The world" in `DESIGN.md`, order of steps as given by the user:
+Task: `L_Demo` closer to `WORLD.md`, order of steps as given by the user:
 1 baseline, 2 backlog item 1 (Steam Frame buttons, railings, end card, lift pit), 3 item 6 a to c in the shaft, 4 item 6 d to f after the shaft,
 5 black shapes against pale haze, 6 the giant room in its own test map, 7 only if time is left: streaming test map, then a maglev ride.
 
@@ -146,7 +149,7 @@ No view more than 0.5 ms slower than the baseline. Route, jumps, light spheres a
 
 ## Second run, 2026-12-24 from 03:15
 
-The first run is committed as `e7a3f02`. **Finish between 08:00 and 09:00**, nothing new after 08:00. Same rules as before. The user on 03:30: the game is one continuous map, places are connected by routes, lifts and the maglev are such routes. The user on 03:2x: be creative and add more to the game, and the planet has to be at least 8,000 km across (it was 8.8 km).
+**Finish between 08:00 and 09:00**, nothing new after 08:00. Same rules as before. The user on 03:30: the game is one continuous map, places are connected by routes, lifts and the maglev are such routes. The user on 03:2x: be creative and add more to the game, and the planet has to be at least 8,000 km across (it was 8.8 km).
 
 Not decided by the user, so untouched: `GameDefaultMap` (still `L_Shaft`) and limiting the `ModelContextProtocol` plugin to the editor in `Stratum.uproject`.
 

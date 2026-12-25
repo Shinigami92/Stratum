@@ -8,7 +8,7 @@ What it makes for every row of LOOKS below, here for 'Deep':
     SM_Deep_Far_Hanging, _Roots     hangs from a layer                      SM_Deep_Far_Bridge, _Hoses    1000 m along +X
     SM_Deep_Far_Frame, _Block       a gate of 220 m, a plain 1 m cube       SM_Deep_Far_Brick, _Climber, _Arm     block, machine and crane arm of AStratumBuilder
 
-For the other far views (packages P4 `fans`, `drain` and P5 `dawn` in docs/WORLD_LOOPS.md):
+For the other far views (packages P4 `fans`, `drain` and P5 `dawn` in docs/spoilers/WORLD_LOOPS.md):
 - The light belongs to fixed points in the map. Within about 1 km of `deep` SM_Deep_Far_* can be used as they are, further away they are black.
 - So add a row to LOOKS, for example 'Fans', and run this script again. It gives M_Fans_Far and SM_Fans_Far_*. `meshes` limits it to what is needed.
 - Keep the middle of the upper light BEHIND the things, as seen by the player. Then the sides turned to him stay dark, and everything stands as a shape in front of the mist.

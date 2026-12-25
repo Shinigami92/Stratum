@@ -12,7 +12,7 @@ from collections import defaultdict
 from html import escape
 from pathlib import Path
 
-# Planned minutes per zone, from docs/DEMO_ROUTE.md. Names as in Tools/Editor/build_demo.py.
+# Planned minutes per zone, from docs/spoilers/DEMO_ROUTE.md. Names as in Tools/Editor/build_demo.py.
 PLANNED = {
     'Corridor': 1.0,
     'Ledge': 1.0,

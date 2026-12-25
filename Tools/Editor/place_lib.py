@@ -15,7 +15,7 @@ What a place consists of:
 - Scenery (instances, meshes, lights, haze, sounds) goes into the data layer of the place and is only loaded while needed.
 - Mechanisms (movers, controls, spheres, rows of lights, zones) are always loaded. What is attached to a moving thing has to go through attach().
 - References between actors are written as L('label'), also to actors of other places. They are connected at the end, and again by strata_finish.py.
-- Labels are unique in the whole map. Those in docs/WORLD_PLAN.md are fixed, all others get the place in front: p.name_of('Door') -> 'Weights_Door'.
+- Labels are unique in the whole map. Those in docs/spoilers/WORLD_PLAN.md are fixed, all others get the place in front: p.name_of('Door') -> 'Weights_Door'.
 """
 import importlib
 import json

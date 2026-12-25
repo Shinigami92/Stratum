@@ -1,6 +1,7 @@
 #include "UI/StratumMenuPages.h"
 
 #include "Core/StratumUserSettings.h"
+#include "Dev/StratumPlaytest.h"
 #include "UI/StratumKeyBindings.h"
 #include "UI/StratumMenuModel.h"
 #include "UI/StratumVideoMode.h"
@@ -157,6 +158,7 @@ namespace StratumMenuPages
 		void Controls();
 		void Sound();
 		void Comfort();
+		void About();
 		void Ending();
 	};
 
@@ -395,6 +397,23 @@ namespace StratumMenuPages
 		Defaults();
 	}
 
+	void FPage::About()
+	{
+		// Names and addresses are the same in every language
+		Heading(LOCTEXT("AboutGame", "Stratum"));
+		Fact(LOCTEXT("AboutAddress", "Download, source code, bug reports"), FText::AsCultureInvariant(TEXT("github.com/Shinigami92/Stratum")));
+		TArray<FString> Version;
+		Stratum::GetVersion().ParseIntoArrayWS(Version);
+		// Name and the short form of the commit
+		Fact(LOCTEXT("AboutVersion", "Version"), FText::AsCultureInvariant(Version.Num() > 1 ? Version[0] + TEXT(" ") + Version[1].Left(8) : FString()));
+		Heading(LOCTEXT("Credits", "Credits"));
+		Fact(LOCTEXT("CreditsIdeas", "Ideas, creative direction, playtests"), FText::AsCultureInvariant(TEXT("Shinigami92 aka Christopher Quadflieg")));
+		Fact(LOCTEXT("CreditsBuilt", "Code, world, sounds, music"), FText::AsCultureInvariant(TEXT("Claude Opus 5.6")));
+		Fact(LOCTEXT("CreditsCat", "Random keys on the keyboard during VR playtests"), LOCTEXT("CreditsCatName", "Kami the cat"));
+		Heading(FText::GetEmpty());
+		Continue();
+	}
+
 	void FPage::Ending()
 	{
 		if (!Model.GetFacts().Note.IsEmpty())
@@ -420,6 +439,7 @@ namespace StratumMenuPages
 		case EStratumMenuPage::Controls:	Content.Controls(); break;
 		case EStratumMenuPage::Sound:		Content.Sound(); break;
 		case EStratumMenuPage::Comfort:		Content.Comfort(); break;
+		case EStratumMenuPage::About:		Content.About(); break;
 		case EStratumMenuPage::Ending:		Content.Ending(); break;
 		default:							Content.General(); break;
 		}

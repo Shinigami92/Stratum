@@ -8,7 +8,7 @@ Needs build_kit_pipes.py, build_kit_drain.py (the puddles) and build_kit_deep.py
    -1200  (5500, -900)   the well with Flap_Drain. On to the crack, where the pipe is torn apart, and into the hall with the black water that one saw from above
           x 16300   the last bends, a round room with a pool, the exit at (23000, 4000)
 
-The way back (loop L5 of docs/WORLD_LOOPS.md): well -1165, small pipe up to a silo (floor -565), ladder, small pipe up to 240 in the wall of the inlet. One drops 2.4 m there.
+The way back (loop L5 of docs/spoilers/WORLD_LOOPS.md): well -1165, small pipe up to a silo (floor -565), ladder, small pipe up to 240 in the wall of the inlet. One drops 2.4 m there.
 Row_Drain_Back shows it once the wind has opened the flap. A button at its end pushes iron steps out of the wall of the inlet, from then on it works in both directions.
 
 View V4: below the pipes the crack gets wider and wider, and 9 m further down this layer ends. Under it bridges, a tower that machines still build and light from 500 m deeper.

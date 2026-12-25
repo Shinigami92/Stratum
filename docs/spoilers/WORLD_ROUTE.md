@@ -1,5 +1,8 @@
 # World: route
 
+> [!CAUTION]
+> **Spoilers.** This file gives away places, solutions and the big moments of the game. Play it first.
+
 `L_Strata` is the world of the game since 2026-12-25: one continuous map, about 2 hours, 22 places in six strata. The reasons are in `WORLD_PLAN.md`, the ways back and the far views in `WORLD_LOOPS.md`, how it was built in `WORLD_PROGRESS.md`. The first world, `L_World` (about 17 minutes), stays for comparison, see the end of this file.
 
 Units are meters in the map, +X is north, +Y is east. The middle of the shaft is 0/0, the first door is at -100/5/0.
@@ -81,10 +84,10 @@ They are in `WORLD_PLAN.md` ("Rules for every place") and `Saved/Agents/places.m
 
 ## Trying it
 
-PowerShell, editor closed. `-game -vr` with SteamVR running, or `-game -nohmd -windowed` for flat:
+PowerShell, project root, editor closed, `$UE` is the folder of the engine. `-game -vr` with SteamVR running, or `-game -nohmd -windowed` for flat:
 
 ```powershell
-& "E:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe" "D:\shinigami\Documents\Unreal Projects\Stratum\Stratum.uproject" /Game/Stratum/Maps/L_Strata -game -vr -StratumNewGame
+& "$UE\Engine\Binaries\Win64\UnrealEditor.exe" "$PWD\Stratum.uproject" /Game/Stratum/Maps/L_Strata -game -vr -StratumNewGame
 ```
 
 `-StratumNewGame` begins at the start, without it the last save goes on. Instead of it, `-StratumStart=<sphere>` starts right at a light sphere (`-StratumStart=Sphere_Ring`), as if everything that is needed before it had been used, and never saves.
@@ -112,6 +115,8 @@ Git Bash, project root, editor closed.
 | `python Tools/strata_minutes.py` | How long it takes, from the meters and rides of the last walks |
 | `Tools/check_views.sh` | Looks for flicker, holes and noise in fixed views |
 | `Tools/backup_step.sh <name>` | Copies scripts, code, docs and content to `Saved/DemoBackups/` |
+| `Tools/run_scripts.sh build_reflections` | Bakes the reflections again. Needed once after cloning, git does not keep `*_BuiltData` |
+| `python Tools/repo_size.py` | How large the repository is on GitHub and what the next commit adds. Runs before every push |
 
 ### Everything from nothing
 
@@ -183,10 +188,10 @@ After the first VR round nobody could tell what three of the four levers had don
 
 ### Trying it
 
-PowerShell, editor closed. `-game -vr` with SteamVR running, or `-game -nohmd -windowed` for flat:
+PowerShell, project root, editor closed, `$UE` is the folder of the engine. `-game -vr` with SteamVR running, or `-game -nohmd -windowed` for flat:
 
 ```powershell
-& "E:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe" "D:\shinigami\Documents\Unreal Projects\Stratum\Stratum.uproject" /Game/Stratum/Maps/L_World -game -vr -StratumNewGame
+& "$UE\Engine\Binaries\Win64\UnrealEditor.exe" "$PWD\Stratum.uproject" /Game/Stratum/Maps/L_World -game -vr -StratumNewGame
 ```
 
 `-StratumNewGame` begins at the start, without it the last save goes on. Instead of it, `-StratumStart=<sphere>` starts right at a light sphere, with the lamp, and never saves: `Sphere_4` (shortly before the end of the demo), `Sphere_Deep` (below the lift, then the weights), `Sphere_Station` (giant platform and gate), `Sphere_Center` (the planet).

@@ -9,7 +9,7 @@ label="${1:-Route}"; file="${2:-Tools/demo_route.txt}"; shift 2
 play() {
 	name="${label}_$1_$2"
 	started="$(date +%s)"
-	MSYS_NO_PATHCONV=1 timeout "${LIMIT:-280}" "/e/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" "/Game/Stratum/Maps/${MAP:-L_Demo}" -game -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" \
+	MSYS_NO_PATHCONV=1 timeout "${LIMIT:-280}" "${UE_ROOT:-/e/Epic Games/UE_5.9}/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" "/Game/Stratum/Maps/${MAP:-L_Demo}" -game -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" \
 		-ResX="${RESX:-960}" -ResY="${RESY:-540}" -ForceRes -StratumPawn="$1" -StratumRoute="$name" -StratumRoutePart="$2" -StratumRouteFile="$file" ${SAVE:--StratumNoSave} -UseFixedTimeStep -FPS="${FPS:-60}" \
 		-StratumPlaytestName="$name" -log="Route_$name.log" -nosound -unattended -nosplash "${@:3}" > /dev/null 2>&1
 	code=$?

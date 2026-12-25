@@ -1,4 +1,4 @@
-"""Where the places of L_Strata are and what belongs together, see docs/WORLD_PLAN.md. Plain data, also read outside the editor. Meters here, cm in the scripts.
+"""Where the places of L_Strata are and what belongs together, see docs/spoilers/WORLD_PLAN.md. Plain data, also read outside the editor. Meters here, cm in the scripts.
 
 `at`     origin of the place in the map, the middle of its entrance on the floor
 `yaw`    the place's own +X in the map. Its scripts only know their own coordinates

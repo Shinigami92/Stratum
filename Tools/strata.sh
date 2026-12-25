@@ -4,7 +4,7 @@
 #   Tools/strata.sh weights+wheel        only these places, then the connections between all places
 #   Tools/strata.sh finish               only the connections, spheres and the route
 #   MAP=L_Try Tools/strata.sh weights    into a map of its own, without connections. For trying out
-# The kits come first, see docs/WORLD_ROUTE.md. All results: Saved/Build_<script>.txt
+# The kits come first, see docs/spoilers/WORLD_ROUTE.md. All results: Saved/Build_<script>.txt
 cd "$(dirname "$0")/.."
 what="${1:-all}"; shift
 while [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; do what="$what+$1"; shift; done		# places with spaces between them work too

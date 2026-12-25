@@ -1,4 +1,4 @@
-"""`mist`, place 17 of L_Strata: a platform as large as a house hangs from a girder and glides through the mist. See docs/WORLD_PLAN.md.
+"""`mist`, place 17 of L_Strata: a platform as large as a house hangs from a girder and glides through the mist. See docs/spoilers/WORLD_PLAN.md.
 Needs build_kit_dawn.py, build_kit_mist.py and build_kit_builders.py (paint), and the shared kits. Comes out of the roofs of `dawn` without a door, both share one horizon (Area_horizon in place_dawn.py).
 
 The line (cm, own coordinates): along +X at y = 0, the platform stops at START (first dock), in the middle (third dock, y > 0) and at the outpost, 240 m away.

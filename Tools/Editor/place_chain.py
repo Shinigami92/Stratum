@@ -1,4 +1,4 @@
-"""`chain`, place 19 of L_Strata, the end of stratum 5: a cable car over the mist. See docs/WORLD_PLAN.md. Needs build_kit_chain.py, build_kit_stacks.py, build_kit_dawn.py (and the shared kits).
+"""`chain`, place 19 of L_Strata, the end of stratum 5: a cable car over the mist. See docs/spoilers/WORLD_PLAN.md. Needs build_kit_chain.py, build_kit_stacks.py, build_kit_dawn.py (and the shared kits).
 
 Two cables side by side, a car on each. While one goes there the other one comes back, so nobody ever waits longer than one ride. The cars are carriers of a
 StratumCarrierLine: that can follow the curve of the cable, a mover can only go straight. Body and floor of a car are two lines with the same timetable.

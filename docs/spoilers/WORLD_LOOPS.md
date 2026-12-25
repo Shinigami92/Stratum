@@ -1,5 +1,8 @@
 # World: loops and far views
 
+> [!CAUTION]
+> **Spoilers.** This file gives away places, solutions and the big moments of the game. Play it first.
+
 Ways that open back to known places, and views into the endless structure that builds itself. State of 2026-12-25, 02:40, for `L_Strata`. The plan of 2026-12-24 had seven loops and eight views. Now seven loops and nine views stand.
 
 Units are cm in the coordinates of the place, if nothing else is said. "Map" means meters in the map. Exact positions are in the scripts, only the reasons are here.

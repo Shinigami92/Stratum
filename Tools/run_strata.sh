@@ -15,7 +15,7 @@ play() {        # pawn, number of the part, place, sphere it begins at or -
 	name="${label}_$1_$3"
 	started="$(date +%s)"
 	start=(); [ "$4" != - ] && start=("-StratumStart=$4")
-	MSYS_NO_PATHCONV=1 timeout "${LIMIT:-420}" "/e/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" "/Game/Stratum/Maps/${MAP:-L_Strata}" -game -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" \
+	MSYS_NO_PATHCONV=1 timeout "${LIMIT:-420}" "${UE_ROOT:-/e/Epic Games/UE_5.9}/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" "/Game/Stratum/Maps/${MAP:-L_Strata}" -game -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" \
 		-ResX="${RESX:-960}" -ResY="${RESY:-540}" -ForceRes -StratumPawn="$1" -StratumRoute="$name" -StratumRoutePart="$2" -StratumRouteFile="${FILE:-Tools/strata_route.txt}" "${start[@]}" -StratumNoSave -UseFixedTimeStep -FPS="${FPS:-60}" \
 		-StratumRouteShots="${SHOTS:-1}" -StratumPlaytestName="$name" -log="Route_$name.log" -nosound -unattended -nosplash "${@:5}" > /dev/null 2>&1
 	code=$?

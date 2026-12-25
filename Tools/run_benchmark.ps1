@@ -36,7 +36,8 @@ param(
 )
 
 $Root = Split-Path $PSScriptRoot
-$Editor = "E:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
+$EngineRoot = if ($env:UE_ROOT) { $env:UE_ROOT } else { "E:\Epic Games\UE_5.9" }
+$Editor = "$EngineRoot\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 if (-not $Label) { $Label = "${Option}_$View" }
 if (-not $Width) { $Width = if ($View -eq "Stereo") { 6080 } else { 3840 } }
 if (-not $Height) { $Height = if ($View -eq "Stereo") { 3040 } else { 2160 } }

@@ -745,8 +745,10 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		{
 			const double Air = Time - PhaseStart;
 			StepTowards(Target(3));
-			// The body jumps where the last input pointed, so look there first
-			if (Air > 0.03 && Air < 0.12)
+			// The body jumps where the last input pointed, so look there first. The flat one turns a frame later,
+			// so that takes two frames. It matters in shipping builds, which ignore -FPS and test with 30
+			const double Frame = GetWorld()->GetDeltaSeconds();
+			if (Air > FMath::Max(0.03, 1.5 * Frame) && Air < FMath::Max(0.12, 3.5 * Frame))
 			{
 				Press(Set->Jump);
 			}
@@ -990,6 +992,15 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		const double Limit = bGone ? 180.0 : 60.0;
 		if (bGone ? !Drifter && !Mover : bOpen ? !Blinds : !Area)
 		{
+#if UE_BUILD_SHIPPING
+			// Drifters have no tag with their label, and shipping builds don't know the labels of the editor
+			if (bGone)
+			{
+				Note(FString::Printf(TEXT("%s can't be checked in a shipping build"), *Args[1]));
+				Next();
+				return;
+			}
+#endif
 			Fail(TEXT("no such actor"));
 			Next();
 		}

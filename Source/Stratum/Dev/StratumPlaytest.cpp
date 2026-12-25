@@ -2,6 +2,7 @@
 
 #include "Core/StratumSettings.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
@@ -52,26 +53,30 @@ FString Stratum::GetLabel(const AActor* Actor)
 	return Actor->GetActorNameOrLabel();
 }
 
+FString Stratum::GetVersion()
+{
+	FString Version;
+	if (!FFileHelper::LoadFileToString(Version, *(FPaths::ProjectDir() / TEXT("version.txt")), FFileHelper::EHashOptions::None, FILEREAD_Silent))
+	{
+		return TEXT("not packaged");
+	}
+	return Version.TrimStartAndEnd();
+}
+
 void Stratum::Track(const UObject* World, const TCHAR* Event, const FString& Detail)
 {
-#if !UE_BUILD_SHIPPING
 	const UWorld* Context = GEngine ? GEngine->GetWorldFromContextObject(World, EGetWorldErrorMode::ReturnNull) : nullptr;
 	if (UStratumPlaytest* Playtest = Context ? Context->GetSubsystem<UStratumPlaytest>() : nullptr)
 	{
 		Playtest->AddEvent(Event, Detail);
 	}
-#endif
 }
 
 bool UStratumPlaytest::ShouldCreateSubsystem(UObject* Outer) const
 {
-#if UE_BUILD_SHIPPING
-	return false;
-#else
 	FString Bench;
 	const UWorld* World = Cast<UWorld>(Outer);
 	return World && World->IsGameWorld() && !FParse::Value(FCommandLine::Get(), TEXT("StratumBench="), Bench) && !FParse::Value(FCommandLine::Get(), TEXT("StratumViews="), Bench) && Super::ShouldCreateSubsystem(Outer);
-#endif
 }
 
 void UStratumPlaytest::OnWorldBeginPlay(UWorld& InWorld)
@@ -156,6 +161,17 @@ void UStratumPlaytest::FindZones()
 	State = EState::Recording;
 	UE_LOG(LogStratum, Log, TEXT("Playtest: %d zones, writing to %s"), Zones.Num(), *File);
 	AddEvent(TEXT("Start"), UWorld::RemovePIEPrefix(GetWorld()->GetMapName()));
+
+	AddEvent(TEXT("Version"), Stratum::GetVersion());
+
+	// In VR the headset decides, and the window only shows a copy
+	const UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (Viewport && !Stratum::IsVRSession())
+	{
+		FVector2D Size;
+		Viewport->GetViewportSize(Size);
+		AddEvent(TEXT("Screen"), FString::Printf(TEXT("%.0fx%.0f %s"), Size.X, Size.Y, Viewport->IsFullScreenViewport() ? TEXT("fullscreen") : TEXT("window")));
+	}
 }
 
 void UStratumPlaytest::UpdatePlayer()

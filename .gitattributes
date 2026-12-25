@@ -12,6 +12,7 @@
 *.ush text
 *.bat text eol=crlf
 *.sh text eol=lf
+Tools/hooks/* text eol=lf
 
 # Unreal assets
 *.uasset filter=lfs diff=lfs merge=lfs -text
@@ -51,3 +52,6 @@
 # Fonts
 *.ttf filter=lfs diff=lfs merge=lfs -text
 *.otf filter=lfs diff=lfs merge=lfs -text
+
+# Small pictures for the documentation stay normal files, or every visitor would use up the download limit for large files
+docs/images/** -filter -diff -merge -text

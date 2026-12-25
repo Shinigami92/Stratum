@@ -41,3 +41,10 @@ __pycache__/
 
 # Git LFS writes its hooks here when a tool disables hooks through /dev/null
 /dev/
+
+# Baked reflections, up to 176 MB per build. Tools/run_scripts.sh build_reflections makes them again
+*_BuiltData.uasset
+
+# Things to delete, and notes for one task
+/trash/
+/prompt.md

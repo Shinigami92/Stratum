@@ -1,4 +1,4 @@
-"""`stacks`, place 18 of L_Strata: a mountain of thousands of equal empty cells, 3 m wide. See docs/WORLD_PLAN.md. Needs build_kit_stacks.py, build_kit_drain.py for the puddles (and the shared kits).
+"""`stacks`, place 18 of L_Strata: a mountain of thousands of equal empty cells, 3 m wide. See docs/spoilers/WORLD_PLAN.md. Needs build_kit_stacks.py, build_kit_drain.py for the puddles (and the shared kits).
 
 The mountain is a grid of cells, `solid`. What the way needs is taken out of it, then every face that is left gets the meshes of the kit, 18 cells in one.
 Cells one can walk through are built one by one, `near`. Where they lead is written down as ways() and flights(), everything between them is a closed wall.

@@ -1,6 +1,9 @@
 # Stratum: backlog
 
-What comes next, in the suggested order. Design and decisions are in `DESIGN.md`, rules in `CLAUDE.md`. Remove items when they are done.
+> [!CAUTION]
+> **Spoilers.** This file gives away places, solutions and the big moments of the game. Play it first.
+
+What comes next, in the suggested order. Design and decisions are in `../DESIGN.md`, rules in `CLAUDE.md`. Remove items when they are done.
 
 **State (2026-12-25):** `L_Strata` is the world now: one continuous map of 22 places in six strata, from the first door through machines, cisterns, a layer that is still growing and the mist to the planet, and back to the first door. About two hours, estimated from the meters and rides of the automatic player. Route and build: `WORLD_ROUTE.md`, reasons: `WORLD_PLAN.md`, ways back and far views: `WORLD_LOOPS.md`, measurements and decisions: `WORLD_PROGRESS.md`. `L_World`, `L_Demo` and the test maps stay for comparison.
 
@@ -12,7 +15,7 @@ What comes next, in the suggested order. Design and decisions are in `DESIGN.md`
 
 ## Next: play it
 
-The first round in the headset: `HEADSET_CHECK.md`, its first part gives nothing away.
+The first round in the headset: `../HEADSET_CHECK.md`, single spots: `HEADSET_SPOTS.md`.
 
 **Played once in VR on 2026-12-25, to the end:** 137 minutes in three sessions (123 without repeated parts), 15.4 km, 5 falls, 45 of 46 spheres. Fun 5 of 5, length right. The list below comes from the survey after it and from the recording.
 
@@ -100,7 +103,7 @@ Things that decide whether 5 hours are possible.
 
 - **Building by hand.** One script per place worked for 2 hours. For changes by a person the kit should also work for placing pieces in the editor. A rebuild deletes them today.
 - **Loading while playing** works in `L_Strata`: closed corridors and rides hide it, doors wait until the next place is there, saves load anywhere. Next: watch for stutter in the headset and in the packaged game. Old places seen again from afar as a simple version (HLOD) are not built.
-- **The giant room.** Definitely wanted: walls that fade out into the mist, a mostly harvested planet in the middle, see "The world" in `DESIGN.md`. Seen from several places, for example a control center.
+- **The giant room.** Definitely wanted: walls that fade out into the mist, a mostly harvested planet in the middle, see `WORLD.md`. Seen from several places, for example a control center.
    - Its center is 9,100 km away, at real size. That costs nothing: 5.5 to 6.1 ms in stereo.
    - For the same reason the planet looks identical from all places within walking distance. If it should show another side, the way between two places has to be a very long ride, or the planet turns slowly.
    - Machines that still take it apart would fit "Still growing".
@@ -112,12 +115,14 @@ Things that decide whether 5 hours are possible.
 - **Giant moving platform.** The first one crosses the mist at the upper station (`build_ferry.py`), nobody has to ride it. Another one in the shaft, first only to watch, is still open.
 - **Grappling hook** (maybe). Something the player finds and unlocks, which opens new routes and shortcuts. Being pulled is hard on VR comfort, so try a prototype in the headset before designing around it.
 - **Performance reserve.** In the headset the GPU needs 10.2 ms per frame on average (SteamVR's own count), 11.1 is the limit. The benchmark shows 5 to 9 ms, because it leaves out the video stream and SteamVR. The slowest 1% of frames stay under 11.1 ms only while the PC is quiet. Next idea: HLOD for distant walls (benchmark views 04 and 08).
+- **Better graphics on the flat screen** (idea of the user, 2026-12-25). The flat version may look better than VR one day. Targets there: low quality with a soft 120 fps, high quality with 60 fps, for example with ray tracing. VR keeps its 90 fps and its renderer. To solve first: today both share one renderer (Forward, MSAA), which is a setting of the whole project, so the flat version may need a build of its own. Places must stay readable and look like the same world in both. Option B of the comparison in `../DESIGN.md` (Lumen, Nanite, virtual shadow maps) took 14.3 ms on average at 3840x2160 in the test level, 60 fps allow 16.7. The large places were never measured with it.
+- **Mac version, flat only** (idea of the user, 2026-12-25). To find out first: which Macs are fast enough, a Mac with Xcode to build and test on, and what signing by Apple costs, because without it macOS warns players about the download.
 
 ## Decided against
 
 - **Dropping a light to judge depth.** It would lead towards an inventory, which the game does not have. Depth is taught by the layout and by sound instead.
 - **Features often listed for "AAA" graphics that do not fit this game:**
-  - Lumen, Nanite, virtual shadow maps, MegaLights, ray tracing: too slow for VR. Option B in `DESIGN.md` took 21 ms at full quality, the limit is 11.1.
+  - Lumen, Nanite, virtual shadow maps, MegaLights, ray tracing: too slow for VR. For the flat screen it is an idea again, see "Later". Option B in `../DESIGN.md` took 21 ms at full quality, the limit is 11.1.
   - TAA, TSR, DLSS, frame generation: they tend to blur or ghost in VR. MSAA stays.
   - Motion blur, depth of field, camera shake, film grain, lens distortion, chromatic aberration: uncomfortable or distracting in VR.
   - Ocean, foliage, weather, time of day, hair, faces, vehicles: not part of this world.
@@ -125,8 +130,6 @@ Things that decide whether 5 hours are possible.
 ## Needs a decision from the user
 
 - Which map the editor opens at the start. The game starts in `L_Strata` since 2026-12-25, the editor still opens `L_Shaft` (`EditorStartupMap` in `Config/DefaultEngine.ini`), because `L_Strata` takes longer to load.
-- Limit the `ModelContextProtocol` plugin to the editor in `Stratum.uproject`. Today it is part of the packaged game. It opens no server there, but it doesn't belong into it.
-- Remove the untouched template content: `Content/FirstPerson`, `LevelPrototyping`, `Input` (keep `Characters` while the player body uses its skeleton), and the classes `StratumCharacter`, `StratumPlayerController`, `StratumCameraManager`. Check for references first.
 - Remove `L_World` and what only it uses, once `L_Strata` has been played.
 
 ## Working on the project
@@ -144,6 +147,7 @@ Editor closed, Git Bash, project root. Everything about building and testing the
 | `Tools/run_sound_check.sh` | Records what can be heard at important places and measures it. Plays quietly through the speakers |
 | `Tools/check_views.sh <label> <recording> ""` | Replays a recording from `Saved/Playtests` and looks for z-fighting and noise at 3840x2160 |
 | `Tools/package.sh`, `Tools/run_packaged.sh` | Packages the game into `Saved/StagedBuilds/Windows`, and walks in it |
+| `Tools/release.sh <version>`, `Tools/check_redist.py` | Makes the zip file for players in `Saved/Release` (Shipping), and checks a package for engine plugins that must not be given away |
 
 Playtest of `L_Shaft` in the editor: start it with `-ModelContextProtocolStartServer`, for VR also with `-StratumPawn=VR`. Then run this through `unreal-mcp`, toolset `editor_toolset.toolsets.python_scripting.PythonScriptingTools`, tool `execute_python`, with `'flat'` or `'vr'`:
 

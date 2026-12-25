@@ -1,4 +1,4 @@
-"""Runs build_kit.py and build_shaft.py without opening the editor window, see docs/BACKLOG.md."""
+"""Runs build_kit.py and build_shaft.py without opening the editor window, see docs/spoilers/BACKLOG.md."""
 import runpy, traceback, unreal
 root = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()) + 'Tools/Editor/'
 for name in ('build_kit', 'build_shaft'):

@@ -10,11 +10,14 @@ class AStratumZone;
 
 namespace Stratum
 {
-	/** Notes an event for the playtest file, with time and place of the player. Does nothing in shipping builds. */
+	/** Notes an event for the playtest file, with time and place of the player. */
 	STRATUM_API void Track(const UObject* World, const TCHAR* Event, const FString& Detail = FString());
 
 	/** The name an actor has in the editor. A packaged game doesn't know it, so the map scripts also store it as a tag, "Label=...". */
 	STRATUM_API FString GetLabel(const AActor* Actor);
+
+	/** Version and commit of a packaged game, from the file that Tools/write_version.sh puts into it. */
+	STRATUM_API FString GetVersion();
 
 	/**
 	 * For tests that look through a camera of their own: a large map only shows the place where the player is. So for a camera that is
@@ -25,7 +28,8 @@ namespace Stratum
 
 /**
  * Writes down how a playthrough went, for Tools/summarize_playtest.py. One file per playthrough in Saved/Playtests,
- * nothing leaves this PC. Only on maps with zones, not in shipping builds and not during benchmarks.
+ * nothing leaves this PC. Players may put the file into a bug report, so it must never contain anything personal.
+ * Only on maps with zones and not during benchmarks.
  * -StratumPlaytestName=<Name> is added to the file name.
  */
 UCLASS()

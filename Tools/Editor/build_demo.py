@@ -1,5 +1,5 @@
 """Builds the 10-minute demo in /Game/Stratum/Maps/L_Demo. Units are cm. Safe to run again: actors are found by label and updated,
-so their names and files stay the same. The route is described in docs/DEMO_ROUTE.md.
+so their names and files stay the same. The route is described in docs/spoilers/DEMO_ROUTE.md.
 
 Also writes Tools/demo_route.txt, the waypoints for the automatic test (Source/Stratum/Dev/StratumRouteTest.h).
 With -DemoSimple on the command line, planks and ramps replace gaps and ladder.

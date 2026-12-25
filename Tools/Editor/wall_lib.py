@@ -300,7 +300,8 @@ class Wall:
         def build(out, error):
             half, holes = self.face.half, self.open(error)
             inner = Wall(self.face, 1)
-            for a, b, c, e in around((-half, half, 0.0, 1000.0), [h[:4] for h in holes]):
+            # It ends 2 cm behind the sides of a recess. In one plane with them both flicker
+            for a, b, c, e in around((-half, half, 0.0, 1000.0), [(max(h[0] - 2, -half), min(h[1] + 2, half), max(h[2] - 2, 0.0), min(h[3] + 2, 1000.0)) for h in holes]):
                 inner.block(a, b, c, e, -3.0, -thick, low=0.8, high=0.8, tone=0.135, stain=0.0, back=True, front=False, skip=(UP, DOWN) if light and error > 20 else ())
             for a, b, c, e, depth, _ in holes:
                 inner.block(a, b, c, e, -depth - 0.5, -thick, low=0.5, high=0.5, tone=0.135, stain=0.0, back=True, front=False)

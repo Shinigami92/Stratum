@@ -171,6 +171,9 @@ AStratumMaglev::AStratumMaglev()
 	Tunnel = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Tunnel"));
 	Tunnel->SetupAttachment(Root);
 	StratumMaglev::MakeQuiet(Tunnel);
+	FastTunnel = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("FastTunnel"));
+	FastTunnel->SetupAttachment(Root);
+	StratumMaglev::MakeQuiet(FastTunnel);
 
 #if WITH_EDITORONLY_DATA
 	// Where the train stands is game state, so it must not reset when the player walks away.
@@ -193,6 +196,9 @@ void AStratumMaglev::SetUpMeshes()
 {
 	Tunnel->ClearInstances();
 	Tunnel->SetStaticMesh(TunnelMesh);
+	FastTunnel->ClearInstances();
+	FastTunnel->SetStaticMesh(FastTunnelMesh);
+	ShownPieces = FIntVector(-1);
 	MouthA->SetStaticMesh(MouthMesh);
 	MouthB->SetStaticMesh(MouthMesh);
 	DoorBack->SetStaticMesh(DoorMesh);
@@ -532,8 +538,9 @@ void AStratumMaglev::TickRide(float DeltaSeconds)
 	if (RideLoop)
 	{
 		const float Share = FMath::Clamp(float(Ride.GetSpeed(RideTime) / Ride.Speed), 0.f, 1.f);
-		RideLoop->SetVolumeMultiplier(RideVolume * FMath::Lerp(0.15f, 1.f, Share));
-		RideLoop->SetPitchMultiplier(FMath::Lerp(0.7f, 1.1f, Share));
+		const float Fast = GetFastShare();
+		RideLoop->SetVolumeMultiplier(RideVolume * FMath::Lerp(0.15f, 1.f, Share) * FMath::Lerp(1.f, 1.3f, Fast));
+		RideLoop->SetPitchMultiplier(FMath::Lerp(0.7f, 1.1f, Share) * FMath::Lerp(1.f, 1.5f, Fast));
 	}
 }
 
@@ -600,7 +607,7 @@ void AStratumMaglev::UpdateEnd(bool bB, double Dock, double ToMouth, bool bAtOnc
 	// Also once when it is hidden: its sounds go on, and they must not lie around the station where the train stands
 	if (End.NumShown > 0 || bAtOnce)
 	{
-		End.Holder.SetRelativeLocation(FVector(Dock, 0.0, 0.0));
+		End.Holder.SetRelativeLocation(FVector(bToMinusX ? -Dock : Dock, 0.0, 0.0));
 	}
 
 	// From far away the way out of the tunnel is only a small glow that slowly gets brighter
@@ -609,9 +616,37 @@ void AStratumMaglev::UpdateEnd(bool bB, double Dock, double ToMouth, bool bAtOnc
 	if (bMouth)
 	{
 		const double Open = 1.0 - FMath::SmoothStep(double(RevealDistance), double(DrawDistance), ToMouth);
-		End.Mouth.SetRelativeLocation(FVector(Dock + (bB ? -End.Station.TunnelAt : End.Station.TunnelAt), 0.0, 0.0));
+		const double MouthAt = Dock + (bB ? -End.Station.TunnelAt : End.Station.TunnelAt);
+		End.Mouth.SetRelativeLocation(FVector(bToMinusX ? -MouthAt : MouthAt, 0.0, 0.0));
 		End.Mouth.SetCustomPrimitiveDataVector4(0, FVector4(End.Station.Glow.R, End.Station.Glow.G, End.Station.Glow.B, Open));
 	}
+}
+
+int32 AStratumMaglev::GetNumPieces(double WholeLength) const
+{
+	return FMath::Max(FMath::RoundToInt32((WholeLength - StationA.TunnelAt - StationB.TunnelAt) / TunnelPiece), 0);
+}
+
+int32 AStratumMaglev::GetFirstFastPiece() const
+{
+	const int32 Pieces = GetNumPieces(Length);
+	if (!FastTunnelMesh || FastPieces <= 0)
+	{
+		return MAX_int32;
+	}
+	// Pieces that were added while the goal was loading lie at the goal
+	return FMath::Max(Pieces - FastPieces, 0) / 2 + (bToB ? 0 : GetNumPieces(RideLength) - Pieces);
+}
+
+float AStratumMaglev::GetFastShare() const
+{
+	const int32 First = GetFirstFastPiece();
+	if (First == MAX_int32)
+	{
+		return 0.f;
+	}
+	const double In = (Place - StationA.TunnelAt) / TunnelPiece - First;
+	return FMath::SmoothStep(0.f, 1.f, static_cast<float>(FMath::Min(In, FastPieces - In)));
 }
 
 void AStratumMaglev::UpdateTunnel()
@@ -620,27 +655,35 @@ void AStratumMaglev::UpdateTunnel()
 	{
 		return;
 	}
-	// Seen from the train. Only the pieces around it exist, the component moves less than one piece and then starts again.
+	// Seen from the train. Only the pieces around it exist, and they only change when one comes or goes.
 	const double Start = StationA.TunnelAt - Place;
-	const int32 Pieces = FMath::Max(FMath::RoundToInt32((RideLength - StationA.TunnelAt - StationB.TunnelAt) / TunnelPiece), 0);
+	const int32 Pieces = GetNumPieces(RideLength);
 	const int32 First = FMath::Clamp(FMath::FloorToInt32((-DrawDistance - Start) / TunnelPiece), 0, Pieces);
 	const int32 End = FMath::Clamp(FMath::FloorToInt32((DrawDistance - Start) / TunnelPiece) + 1, First, Pieces);
-	Tunnel->SetRelativeLocation(FVector(Start + First * double(TunnelPiece), 0.0, 0.0));
+	for (UInstancedStaticMeshComponent* Part : { Tunnel.Get(), FastTunnel.Get() })
+	{
+		Part->SetRelativeLocation(FVector(bToMinusX ? -Start : Start, 0.0, 0.0));
+	}
 
-	const int32 Before = Tunnel->GetInstanceCount();
-	if (End - First > Before)
+	const int32 FirstFast = GetFirstFastPiece();
+	const FIntVector Wanted(First, End, FirstFast);
+	if (Wanted == ShownPieces)
 	{
-		TArray<FTransform> More;
-		for (int32 i = Before; i < End - First; ++i)
-		{
-			More.Emplace(FVector(i * double(TunnelPiece), 0.0, 0.0));
-		}
-		Tunnel->AddInstances(More, false);
+		return;
 	}
-	for (int32 i = Before - 1; i >= End - First; --i)
+	ShownPieces = Wanted;
+	TArray<FTransform> Slow;
+	TArray<FTransform> Fast;
+	for (int32 i = First; i < End; ++i)
 	{
-		Tunnel->RemoveInstance(i);
+		const bool bFast = i >= FirstFast && i - FirstFast < FastPieces;
+		// A piece begins at its origin and goes along +X, also when the way goes along -X
+		(bFast ? Fast : Slow).Emplace(FVector((bToMinusX ? -(i + 1.0) : double(i)) * TunnelPiece, 0.0, 0.0));
 	}
+	Tunnel->ClearInstances();
+	Tunnel->AddInstances(Slow, false);
+	FastTunnel->ClearInstances();
+	FastTunnel->AddInstances(Fast, false);
 }
 
 void AStratumMaglev::SetSolid(bool bB, bool bSolid)

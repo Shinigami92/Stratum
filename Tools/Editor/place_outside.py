@@ -165,7 +165,7 @@ p.block('Cradle/Rail', LAND1 - 90, OUT0 + 90, CRADLE_Y - 14, CRADLE_Y + 14, FLOO
 for x in (LAND1 - 60, 2620, 3230, 3840, 4450, OUT0 + 60):
     p.add('Cradle/Brackets', 'SM_Works_Bracket', x, FACE, FLOOR + RAIL + 57, yaw=90, roll=180, scale=(0.94, 1, 0.8))          # upside down: its strut must not be in the way
 cradle = p.mover('Outside_Cradle', 'SM_Outside_Cradle', CRADLE_X, CRADLE_Y, FLOOR, (CRADLE_WAY, 0, 0), 175, sounds='weight', acceleration=70.0, loop_volume=0.5, sound_radius=2500.0,
-                 powered=False)         # a crank needs no power, the two buttons do
+                 powered=False, finish_first=True)         # a crank needs no power, the two buttons do
 for name, x, side in (('Out', OUT0 + 10, 1), ('Back', LAND1 - 10, -1)):       # posts at both edges. Their buttons are dead until somebody has wound the cradle across
     p.block('Cradle/Posts', *sorted((x, x + side * 26)), CRADLE_Y + 104, RIM - 2, FLOOR, FLOOR + 160)
     p.button(f'Button_Cradle_{name}', x + side * 13, CRADLE_Y + 104, FLOOR + 125, -90, [(L('Outside_Cradle'), ACT.TOGGLE, 0)])
@@ -257,8 +257,7 @@ p.rows('Camp', rp.thing('SM_Stones', -800, 4560, FLOOR, 60))
 
 p.sphere('Sphere_Lookout', WIN1, 4010, FLOOR, 180, view=180, later=[(L('Lever_Outside'), 45)])
 p.lever('Lever_Outside', WIN0, 4000, FLOOR + 125, 0, [
-    (L('Row_Outside'), ACT.POWER_ON, 0.1), (L('Door_Outside'), ACT.MOVE_TO_END, 2.6),
-    (L('Weights_Hoist'), ACT.POWER_ON, 0.6), (L('Weights_Hoist_Gate'), ACT.MOVE_TO_END, 0.6)])
+    (L('Row_Outside'), ACT.POWER_ON, 0.1), (L('Door_Outside'), ACT.MOVE_TO_END, 2.6)])         # the hoist waits for Lever_Wheel_Gate, or one takes it for the way on
 for z in (FLOOR + 60, FLOOR + 74):          # its line along the edge of the floor to the door
     cable('Camp/Line', (WIN0 + 6, 4000, z), (WIN0 + 6, FACE + 12, z), 0.6)
     cable('Camp/Line', (WIN0 + 6, FACE + 12, z), (WIN0 + 6, FACE + 12, FLOOR + HIGH + 40), 0.6)

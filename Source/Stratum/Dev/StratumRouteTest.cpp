@@ -512,7 +512,37 @@ void UStratumRouteTest::TickClimb(float DeltaTime)
 	const FVector2D Foot = Target(1);
 	const double Bottom = Arg(3), Top = Arg(4);
 	const bool bGrounded = Player->GetCharacterMovement()->IsMovingOnGround();
+	constexpr int32 LetGo = 100;
 
+	if (Args.IsValidIndex(6))
+	{
+		// climb x y bottom top yaw height: lets go at this height over the bottom. One has to stand at the foot then, and nowhere else.
+		if (Phase != LetGo && Player->IsClimbing() && FeetZ() - Bottom > Arg(6))
+		{
+			Phase = LetGo;
+			PhaseStart = Time;
+			bWentDark = false;
+		}
+		if (Phase == LetGo)
+		{
+			if (Time - PhaseStart < 0.1 && !bVR)
+			{
+				Press(Set->Jump);
+			}
+			bWentDark |= Player->IsRecovering();
+			if (Time - PhaseStart > 1.0 && bGrounded && !Player->IsRecovering())
+			{
+				const double Missed = FVector::Dist(FVector(Foot, Bottom), FVector(FVector2D(Player->GetActorLocation()), FeetZ()));
+				Note(FString::Printf(TEXT("let go %.0f cm up, stands %.0f cm from the foot of the ladder, picture went dark: %d"), Arg(6), Missed, bWentDark));
+				if (Missed > 300.0)
+				{
+					Fail(TEXT("not at the foot of the ladder"));
+				}
+				Next();
+			}
+			return;
+		}
+	}
 	if (Time - StepStart > 40.0)
 	{
 		Fail(TEXT("did not get up"));
@@ -644,7 +674,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		TickStray();
 		return;
 	}
-	if (Player->IsRecovering() && Command != TEXT("fall"))
+	if (Player->IsRecovering() && Command != TEXT("fall") && !(Command == TEXT("climb") && Args.IsValidIndex(6)))
 	{
 		if (!bWasRecovering)
 		{
@@ -1425,6 +1455,40 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		else if (Elapsed > 1.0)
 		{
 			Note(FString::Printf(TEXT("window after: mode %d, %d x %d"), static_cast<int32>(GSystemResolution.WindowMode), GSystemResolution.ResX, GSystemResolution.ResY));
+			Next();
+		}
+	}
+	else if (Command == TEXT("moving"))
+	{
+		// For rides on which the world passes the player: whatever is drawn outside and stays where it is seems to float along. moving [seconds] [distance]
+		const APawn* Body = GetWorld()->GetFirstPlayerController()->GetPawn();
+		if (Phase == 0)
+		{
+			Phase = 1;
+			StillParts.Reset();
+			const double Near = Args.Num() > 2 ? Arg(2) : 700.0;
+			for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
+			{
+				if (It->GetWorld() == GetWorld() && It->IsRegistered() && It->IsVisible() && It->WasRecentlyRendered(0.1f)
+					&& FBox::BuildAABB(It->Bounds.Origin, It->Bounds.BoxExtent).ComputeSquaredDistanceToPoint(Body->GetActorLocation()) > FMath::Square(Near))
+				{
+					StillParts.Emplace(*It, It->Bounds.Origin - Body->GetActorLocation());
+				}
+			}
+		}
+		else if (Elapsed > (Args.Num() > 1 ? Arg(1) : 1.0))
+		{
+			int32 Still = 0;
+			for (const TPair<TWeakObjectPtr<UPrimitiveComponent>, FVector>& Part : StillParts)
+			{
+				const UPrimitiveComponent* Mesh = Part.Key.Get();
+				if (Mesh && Mesh->WasRecentlyRendered(0.1f) && FVector::Dist(Mesh->Bounds.Origin - Body->GetActorLocation(), Part.Value) < 5.0)
+				{
+					++Still;
+					Note(FString::Printf(TEXT("stays: %s %s, %.0f m away, %.0f m large"), *Stratum::GetLabel(Mesh->GetOwner()), *Mesh->GetName(), Part.Value.Size() / 100.0, Mesh->Bounds.SphereRadius / 50.0));
+				}
+			}
+			Note(FString::Printf(TEXT("%d of %d parts outside stay where they are"), Still, StillParts.Num()));
 			Next();
 		}
 	}

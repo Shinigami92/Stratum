@@ -407,7 +407,6 @@ def wall(seed, wide=(), high=(), warp=None, filled=True, cables=0):
     fill = random.Random(seed * 7 + 1)
     s = Cells().part(1000)
     s.warp = warp
-    s.box(-60, 0, -1.5 * M, 1.5 * M, 0, 6 * M, 0.10, '-x+x')        # sides, for where the next one stands back
     even = {c for q, _ in wide for c in (q, q + 1)}
     columns = []
     for c in range(3):
@@ -428,11 +427,13 @@ def wall(seed, wide=(), high=(), warp=None, filled=True, cables=0):
             if double:
                 columns[c + 1][i][2] = out
 
+            edge = min(-60, out - 60)                       # the sides of the whole wall, for where the next one stands back. Only here: a second strip in the same plane flickers
+
             def beside(k):
                 if not 0 <= k < 3:
-                    return -60
+                    return edge
                 return min((o for a, b, o in columns[k] if min(b, z1) - max(a, z0) > 5), default=0)
-            around = (beside(c - 1), beside(c + 2 if double else c + 1), column[i - 1][2] if i else -60, column[i + 1][2] if i + 1 < len(column) else -60)
+            around = (beside(c - 1), beside(c + 2 if double else c + 1), column[i - 1][2] if i else edge, column[i + 1][2] if i + 1 < len(column) else edge)
             kind = r.choices(('open', 'shut', 'half', 'low', 'slit'), (56, 13, 12, 10, 9))[0]
             if double or z1 - z0 > 400:
                 kind = 'open'
@@ -465,7 +466,6 @@ def wall(seed, wide=(), high=(), warp=None, filled=True, cables=0):
 def face(kind, seed, what='empty', wide=1, high=1):
     r = random.Random(seed)
     s = Cells().part(1000)
-    s.box(-60, 0, -M / 2, (wide - 0.5) * M, 0, high * M, 0.10, '-x+x')
     cell(s, r, -M / 2, (wide - 0.5) * M, 0, high * M, 0, kind, (-60,) * 4, depth=DEEP, what=what)          # room for SM_Stacks_Glow
     if wide > 1:                                            # what belongs into the other half
         filling(s, r, 'shelf', 0, M / 2, 1.5 * M - 16, 16, M - 16, -DEEP, FRONT, seed)

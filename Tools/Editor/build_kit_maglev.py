@@ -174,11 +174,12 @@ def finish_unlit(mat, color, name):
 
 
 def line_lit_material(name, lines, strength, soft, ambient, air, reach, lamp='float4(0.0, 0.0, 0.0, 0.0)', swell_low=1.0, gaps=None,
-                      segment=(1000.0, 12), row=(100000.0, 96.0), run='1.0', grime='1.0'):
+                      segment=(1000.0, 12), row=(100000.0, 96.0), run='1.0', grime='1.0', still=False):
     """For the inside of the tunnel and for hall A. `lines`: (y, z) of long lights along X. `soft`: their thickness, so that nothing next to them burns out.
     `lamp`: HLSL for place and strength of the closest warm lamp. `gaps`: (from, to, missing share) in the line at +Y and in the one at -Y, then `lines`
     is only the one at +Y. `segment`: length of a piece of lining and after how many of them the pattern starts again. `row`: distance and height of the
-    joints along X. `run` and `grime`: HLSL for how strong stains are and how much darker it is close to a floor."""
+    joints along X. `run` and `grime`: HLSL for how strong stains are and how much darker it is close to a floor. `still`: the same everywhere along X, so nothing
+    shows how fast it passes."""
     mat, node = new_material(name, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, used_with_instanced_static_meshes=True)
     code = ''.join(ONE_LINE.replace('LINE_Y', f'{y:.1f}').replace('LINE_Z', f'{z:.1f}') for y, z in lines)
     if gaps:
@@ -194,6 +195,8 @@ def line_lit_material(name, lines, strength, soft, ambient, air, reach, lamp='fl
         for key, value in (('LINE_Y', y), ('LINE_Z', z), ('WALL_Y', TUNNEL_Y + 36.0)):
             code = code.replace(key, f'{value:.1f}')
     code = LINE_LIT.replace('LINES\n', code)
+    if still:
+        code = f'Pos.x = {SWELL / 4:.1f};\n' + code
     for key, value in (('SWELL_LENGTH', f'{SWELL:.1f}'), ('SWELL_LOW', f'{swell_low:.3f}'), ('GLOW_WIDTH', '10.0'),
                        ('STRENGTH', f'{strength:.2f}'), ('SOFT', f'{soft * soft:.1f}'), ('LAMP', lamp), ('REACH', f'{reach:.1f}'),
                        ('SEGMENTS', f'{segment[1]:.1f}'), ('SEGMENT', f'{segment[0]:.1f}'), ('ROW_TALL', f'{row[0]:.1f}'), ('ROW_FROM', f'{row[1]:.1f}'),
@@ -669,6 +672,20 @@ def pipe(s, side, x0, x1, y, z, radius, shade, joints=()):
         s.brush(shade * 1.2).tube(x, side * (TUNNEL_Y - 4), z, radius * 2.1, 12, 8, roll=90)
     for x in joints:
         s.brush(shade * 1.12).tube(x, side * y, z, radius * 1.45, 9, 6, pitch=90)
+
+
+def tunnel_fast():
+    """The same tunnel where the train is too fast to see anything pass: nothing begins or ends, only the light lines go on. See FastTunnelMesh in StratumMaglev.h."""
+    s = Painted().brush(0.62)
+    L, w, low, high = PIECE, TUNNEL_Y, TUNNEL_LOW, TUNNEL_HIGH
+    for side in (-1, 1):
+        s.brush(0.62).span(0, L, side * w, side * (w + 40), low - 40, high + 40).box(L / 2, side * 334, 394, L, 262, 40, roll=side * 45)
+        s.brush(0.52).span(0, L, side * 300, side * w, low, SHELF).brush(0.50).span(0, L, side * 312, side * 368, SHELF - 6, SHELF + 7)
+        s.brush(0.36).span(0, L, side * 383, side * w, LINE_Z + 6, LINE_Z + 13).span(0, L, side * 383, side * w, LINE_Z - 13, LINE_Z - 6)
+        s.brush(*Painted.COLD_LIGHT).span(0, L, side * LINE_Y, side * (w - 1), LINE_Z - 5.5, LINE_Z + 5.5)
+    s.brush(0.62).span(0, L, -260, 260, high, high + 40).brush(0.40).span(0, L, -w - 40, w + 40, low - 40, low)
+    s.brush(0.50).beam(0, L)
+    return s
 
 
 def tunnel():
@@ -1501,6 +1518,8 @@ def build():
                                [[(*gap, 0.8) for gap in GAPS[i]] + [(*lamp, 0.5) for lamp in FAILING[i]] for i in (0, 1)], (PIECE / 12, 12), (100000.0, 98.0),
                                # Water runs down from the ceiling and dries up at different heights
                                'saturate((Pos.z - lerp(-90.0, 190.0, zones.g)) / 120.0)', f'lerp(0.62, 1.0, saturate((Pos.z - ({SHELF}.0)) / 75.0))')
+    fast = line_lit_material('M_Maglev_Tunnel_Fast', [(LINE_Y - 8, LINE_Z), (8 - LINE_Y, LINE_Z)], 15.0, 14.0, (0.0010, 0.0014, 0.0020), (0.0, 0.0, 0.0), 9000.0, still=True, run='0.0',
+                             grime=f'lerp(0.62, 1.0, saturate((Pos.z - ({SHELF}.0)) / 75.0))')
     x, step, y, z, strength = MOUTH_LAMPS
     hall = line_lit_material('M_Maglev_Hall', [(HALL_A[3] - 60, 650), (890, HALL_A[5] - 200)], 170.0, 320.0, (0.0050, 0.0074, 0.0105), (0.0042, 0.0068, 0.0104), 14000.0,
                              f'float4(clamp(round((Pos.x - {x}.0) / {step}.0), -1.0, 4.0) * {step}.0 + {x}.0, Pos.y > 0.0 ? {y}.0 : -{y}.0, {z}.0, {strength}.0)',
@@ -1526,6 +1545,7 @@ def build():
     add('SM_Maglev_Door', door_leaf(), paint, Boxes().span(-81, 0, -3, 3, 1.5, DOOR_HIGH + 1))
 
     add('SM_Maglev_Tunnel', tunnel(), inside)
+    add('SM_Maglev_Tunnel_Fast', tunnel_fast(), fast)
     add('SM_Maglev_Mouth', mouth_glow(), mouth)
 
     add('SM_Maglev_HallA', hall_a(), hall)

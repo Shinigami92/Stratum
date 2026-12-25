@@ -10,6 +10,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Stratum.h"
+#include "World/StratumLoadArea.h"
 #include "World/StratumSound.h"
 
 namespace
@@ -108,6 +109,7 @@ void AStratumBlockCrane::MakeBlocks()
 		Block->SetupAttachment(Root);
 		Block->RegisterComponent();
 		AddInstanceComponent(Block);
+		AStratumLoadArea::Include(*Block);
 		Blocks.Add(Block);
 	}
 }

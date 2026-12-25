@@ -66,6 +66,7 @@ TRAIN = (8180, 3700, F)                     # everything that doesn't move stays
 EXIT = 953000                               # end of this place, see strata.py
 TRAIN_B = (EXIT - kit.EXIT, -kit.VAULT_Y, -kit.VAULT_LOW)       # so that the vault lies around y = 0 with its floor at 0
 TUNNEL_PIECES = 9                           # of 120 m
+FAST = 5                                    # the ones in the middle, where nothing shows the speed. They stand for the 7.4 km that the 9.9 km between both stations have more than LENGTH
 SPEED, ACCELERATION, SOFT_TIME = 2500.0, 52.0, 4.0      # it brakes over 600 m, so it needs 35 s for the bridge: 24 until the tower, 11 after it
 CABIN_LIGHT = 2.6
 CANDLE = (236, 240, 255)
@@ -538,13 +539,16 @@ for i, x in enumerate(ROWS):
     pointer = g.get_editor_property('pointer')
     pointer.set_static_mesh(p.mesh(f'SM_Line_Deck_Row_{i + 1}'))
     pointer.set_material(0, PALE)
+    pointer.set_editor_property('forced_lod_model', 1)            # so small, the far models would come and go right in front of the player
     pointer.set_relative_scale3d(unreal.Vector(SMALL, SMALL, SMALL * LOW_ROOF))
     p.put(g, travel=unreal.Vector(0, -kit.PITCH * SMALL, 0))
     p.link(g, mover=L(f'Line_Row_{i + 1}'))
     for j in kit.OPEN[i]:
         a, b = small(x, slot(j))
         if kit.OPEN[i][j] == 'garden':
-            p.attach(p.single('Line_Model_Garden', 'SM_Line_Garden', a, small(x, FIRST)[1], MZ, scale=(SMALL, SMALL, SMALL * LOW_ROOF * 1.2), folder='Mechanisms'), g, 'pointer')
+            green = p.single('Line_Model_Garden', 'SM_Line_Garden', a, small(x, FIRST)[1], MZ, scale=(SMALL, SMALL, SMALL * LOW_ROOF * 1.2), folder='Mechanisms')
+            green.static_mesh_component.set_editor_property('forced_lod_model', 1)
+            p.attach(green, g, 'pointer')
             continue
         p.attach(p.single(f'Line_Model_{i + 1}_{j}', 'SM_LightStrip_Warm', a, b, MZ + kit.ROOF * SMALL * LOW_ROOF + 0.4, scale=(0.76, 0.0042, 0.03), folder='Light'), g, 'pointer')
 for y in (142, 348):                        # its lamp, on a frame over the table
@@ -844,7 +848,8 @@ moves('B', p.sound('Line_Tower', 'Works_Loop', o[0] + TOWER_X, o[1] + 6000, o[2]
 train = p.spawn(unreal.StratumMaglev, 'Line_Train', f'{p.tag}/Mechanisms', *TRAIN)
 p.put(train, length=float(LENGTH), speed=SPEED, acceleration=ACCELERATION, soft_time=SOFT_TIME, tunnel_piece=float(train_kit.PIECE), tunnel_mesh=p.mesh('SM_Maglev_Tunnel'),
       mouth_mesh=p.mesh('SM_Maglev_Mouth'), door_mesh=p.mesh('SM_Maglev_Door'), ride_sound='Maglev_Loop', ride_volume=0.8, depart_sound='Maglev_Start', arrive_sound='Maglev_Stop',
-      door_sound='Door_Loop', door_stop_sound='Door_Stop', real_places=True, powered=False, only_with_power=cabin_lamps)
+      door_sound='Door_Loop', door_stop_sound='Door_Stop', real_places=True, powered=False, only_with_power=cabin_lamps,
+      fast_tunnel_mesh=p.mesh('SM_Maglev_Tunnel_Fast'), fast_pieces=FAST)
 
 # --- 5. The end: a last small room out of sight of the train -----------------------------------------------------------------
 
@@ -1057,6 +1062,8 @@ p.go('use', 'Lever_Train')
 p.go('walk', TX, TY + 66, F)                # at the window in the middle: 45 to 135 degrees are free of posts
 p.go('train', 'Line_Train', round(HALL_AT + 0.45 * kit.WORKS / LENGTH, 4))
 p.go('shot', '10_Works', 90, 4)
+p.go('train', 'Line_Train', round((CHANGE - 1.2 * train_kit.PIECE) / LENGTH, 4))
+p.go('shot', '10b_OnlyALine', 50, 2)
 p.go('train', 'Line_Train', round(BRIDGE_AT + 9000 / LENGTH, 4))
 p.go('sleep', 0.5)
 p.go('walk', XB + 235, TRAIN_B[1] - 70, TRAIN_B[2])        # in the second cabin now, at the window beside the door

@@ -101,6 +101,10 @@ private:
 	FString Report;
 	int32 Line = -1;
 	int32 Phase = 0;
+	/** For letting go of a ladder: whether the player was brought back in the dark. */
+	bool bWentDark = false;
+	/** For the command `moving`: what was drawn outside, and where it was seen from the player. */
+	TArray<TPair<TWeakObjectPtr<UPrimitiveComponent>, FVector>> StillParts;
 	int32 Fails = 0;
 	bool bVR = false;
 	bool bShots = true;

@@ -4,13 +4,15 @@ Written on 2026-12-25, before anybody had played `L_Strata`. The first part give
 
 ## 1. The first playthrough, without spoilers
 
-PowerShell, SteamVR running, editor closed:
+PowerShell, SteamVR running:
 
 ```powershell
-& "E:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe" "D:\shinigami\Documents\Unreal Projects\Stratum\Stratum.uproject" -game -vr
+powershell -ExecutionPolicy Bypass -File "D:\shinigami\Documents\Unreal Projects\Stratum\Tools\play.ps1"
 ```
 
-The same command goes on where the last save was made. `-StratumNewGame` at the end starts from the beginning again. Every light sphere saves, take breaks whenever you like: about two hours are a lot in one go. The playthrough is recorded by itself, `python Tools/summarize_playtest.py` shows the time per place afterwards.
+It starts the packaged game (`Tools/package.sh`), which does not stutter while places load. `UnrealEditor.exe ... -game -vr` does. Saves and recordings are the same as before.
+
+The same command goes on where the last save was made. `-New` at the end starts from the beginning again. Every light sphere saves, take breaks whenever you like: about two hours are a lot in one go. The playthrough is recorded by itself, `python Tools/summarize_playtest.py` shows the time per place afterwards.
 
 Play it like a player and only remember:
 
@@ -28,7 +30,7 @@ Play it like a player and only remember:
 
 ## 2. Single spots, with spoilers
 
-Add `-StratumStart=<sphere>` to the command above. That never saves.
+Add `-Start <sphere>` to the command above. That never saves.
 
 | Start at | Try | Look for |
 |---|---|---|

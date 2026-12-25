@@ -25,7 +25,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drifter")
 	FRotator TurnRate = FRotator::ZeroRotator;
 
-	/** There and back between the start and this offset, in the actor's own directions. */
+	/** There and back between the start and this offset, in the actor's own directions. The scale of the actor doesn't stretch it. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drifter", meta = (MakeEditWidget))
 	FVector Travel = FVector::ZeroVector;
 

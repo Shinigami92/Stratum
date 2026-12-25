@@ -244,8 +244,8 @@ def port():
     s = Round()
     hoop(s, 324, 64, 70, -8, bolts=32)
     hoop(s, 288, 14, 20, 14)
-    for a in (0, 60, 120):                          # bars across it
-        s.box(8, 0, 0, 10, 16, 590, roll=a, size=30)
+    for i, a in enumerate((0, 60, 120)):            # bars across it
+        s.box(7 + i, 0, 0, 10, 16, 590, roll=a, size=30)
     s.tube(12, 0, 0, 34, 22, 16, pitch=90, size=40)
     s.box(-4, 0, -392, 60, 420, 40, size=60, bevel=2)
     return s

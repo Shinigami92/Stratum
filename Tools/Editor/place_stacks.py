@@ -538,11 +538,13 @@ def build_faces():
     for (side, plane), mask in sorted(planes.items()):
         dx, dy = SIDES[side]
         left = {q for q, plain in mask.items() if not plain}
-        reach = (plane + (dx > 0)) * M if dx else (plane + (0.5 if dy > 0 else -0.5)) * M
+        # 3 cm in front of the block: at a corner the side of a wall otherwise lies in one plane with the front of the wall around the corner, and all corners of the mountain flicker
+        reach = ((plane + (dx > 0)) * M if dx else (plane + (0.5 if dy > 0 else -0.5)) * M) + 3.0 * (dx + dy)
         bag = []
 
         def put(mesh, u, k, wide, out=0.0, group=None, mirror=1, scale=1.0):
             low = -1.0 - ((plane * 7 + u * 3 + k * 5) % 11) * 0.3                    # never in one plane with a ledge
+            out += ((plane + u * 5 + k * 3) % 7) * 0.7                               # nor with the wall above it and beside it, they overlap a little
             middle = (u + (wide - 1) / 2) * M + (0 if dx else M / 2)
             at = (reach + dx * out, middle) if dx else (middle, reach + dy * out)
             c = (plane, u + wide // 2, k) if dx else (u + wide // 2, plane, k)

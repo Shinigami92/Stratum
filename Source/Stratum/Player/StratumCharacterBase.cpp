@@ -19,6 +19,7 @@
 #include "Player/StratumBodyComponent.h"
 #include "Player/StratumHandComponent.h"
 #include "Player/StratumInputSet.h"
+#include "Player/StratumMovementComponent.h"
 #include "Stratum.h"
 #include "TimerManager.h"
 #include "World/StratumAtmosphere.h"
@@ -91,7 +92,8 @@ namespace
 	}
 }
 
-AStratumCharacterBase::AStratumCharacterBase()
+AStratumCharacterBase::AStratumCharacterBase(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer.SetDefaultSubobjectClass<UStratumMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = true;
 
@@ -339,6 +341,10 @@ void AStratumCharacterBase::OnMovementModeChanged(EMovementMode PrevMovementMode
 	else
 	{
 		bJumping = false;
+		if (!bRecovering)
+		{
+			LadderFoot.Reset();
+		}
 	}
 }
 
@@ -406,7 +412,7 @@ void AStratumCharacterBase::Landed(const FHitResult& Hit)
 	}
 
 	const float Drop = FMath::Max(0.f, static_cast<float>(FallStartZ - GetActorLocation().Z));
-	if (Drop > MaxDrop + DropTolerance)
+	if (Drop > GetAllowedDrop() + DropTolerance)
 	{
 		// In a long frame the body can be at the bottom before the tick has seen how deep it is.
 		StartRecovery();
@@ -438,7 +444,7 @@ void AStratumCharacterBase::Tick(float DeltaSeconds)
 		const float Drop = FallStartZ - GetActorLocation().Z;
 		// Whoever jumped off something that rises falls much longer until the depth is reached, so the speed of a fall from a ledge ends it as well.
 		const bool bFast = -GetCharacterMovement()->Velocity.Z > FMath::Sqrt(2.f * -GetCharacterMovement()->GetGravityZ() * FallDistance);
-		if (Drop > FallDistance || (Drop > MaxDrop + DropTolerance && (bFast || WouldLandDuringFade())))
+		if (Drop > FallDistance || (Drop > GetAllowedDrop() + DropTolerance && (bFast || WouldLandDuringFade())))
 		{
 			StartRecovery();
 		}
@@ -564,6 +570,18 @@ bool AStratumCharacterBase::WouldLandDuringFade() const
 		GetCapsuleComponent()->GetCollisionShape(), Params);
 }
 
+bool AStratumCharacterBase::IsAboveLadderFoot() const
+{
+	constexpr double Beside = 300.0;
+	constexpr double Below = 60.0;
+	return LadderFoot && FVector::DistSquaredXY(*LadderFoot, GetActorLocation()) < FMath::Square(Beside) && GetActorLocation().Z > LadderFoot->Z - Below;
+}
+
+float AStratumCharacterBase::GetAllowedDrop() const
+{
+	return IsAboveLadderFoot() ? FMath::Max(MaxDrop, MaxLadderDrop) : MaxDrop;
+}
+
 void AStratumCharacterBase::FellOutOfWorld(const UDamageType& DamageType)
 {
 	// Never destroy the player. The world has holes, and that is fine.
@@ -583,8 +601,9 @@ void AStratumCharacterBase::StartRecovery()
 		Progress->AddFall();
 	}
 	FallZone = AStratumFallZone::Find(GetWorld(), GetActorLocation());
-	EndClimb(MOVE_Falling);
+	bReturnToLadder = IsAboveLadderFoot();
 	bRecovering = true;
+	EndClimb(MOVE_Falling);
 	JumpWantedUntil = -1.0;
 	Fade(0.f, 1.f, FadeOutTime);
 	GetWorldTimerManager().SetTimer(RecoveryTimer, this, &AStratumCharacterBase::FinishRecovery, FadeOutTime, false);
@@ -601,6 +620,12 @@ void AStratumCharacterBase::StartRecovery()
 
 const TCHAR* AStratumCharacterBase::FindReturn(FTransform& Out, bool& bOutTurns) const
 {
+	if (bReturnToLadder && LadderFoot)
+	{
+		bOutTurns = false;
+		Out = FTransform(*LadderFoot);
+		return TEXT("ladder");
+	}
 	bOutTurns = true;
 	const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
 	if (const AStratumFallZone* Zone = FallZone.Get())
@@ -640,6 +665,8 @@ void AStratumCharacterBase::FinishRecovery()
 		MoveBodyTo(Return.GetLocation());
 	}
 	FallZone = nullptr;
+	bReturnToLadder = false;
+	LadderFoot.Reset();
 	UE_LOG(LogStratum, Log, TEXT("Returned to %s at %s"), Reason, *GetActorLocation().ToCompactString());
 	Stratum::Track(this, TEXT("Return"), Reason);
 	Unfreeze();
@@ -739,10 +766,16 @@ void AStratumCharacterBase::EndClimb(EMovementMode NextMode)
 		return;
 	}
 	const FString LadderName = Ladder->GetName();
+	FVector Foot;
+	const bool bHasFoot = NextMode == MOVE_Falling && !bRecovering && Ladder->FindStandingPlace(false, *this, Foot, StratumLimits::SafeDrop);
 	Ladder = nullptr;
 	// A new fall starts here, see OnMovementModeChanged.
 	GetCharacterMovement()->StopMovementImmediately();
 	GetCharacterMovement()->SetMovementMode(NextMode);
+	if (bHasFoot)
+	{
+		LadderFoot = Foot;
+	}
 	Stratum::Track(this, TEXT("LadderEnd"), LadderName);
 }
 

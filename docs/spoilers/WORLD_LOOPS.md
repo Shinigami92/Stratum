@@ -30,7 +30,7 @@ Smaller ways back inside one place are older: `Lift_Short` with `Door_Short`, th
 
 ### L2. Window over stage 5
 
-The hall of the drums ends at a gate of 17 x 11 m, 400 m above everything the player came through. A gangway leads out to the front. What lies out there belongs to `Area_past` and is only shown from in here, because the horizon of `dawn` was made for the height of its roofs. The trail of lamps on the mountain is a fixed copy that is always lit. Test `L2`, from `Sphere_Rise`.
+The hall of the drums ends at a gate of 17 x 11 m, 400 m above everything the player came through. A gangway leads out to the front. What lies out there belongs to `Area_past` and is only shown from in here, but it shows the same things in the same places as the horizon of `dawn`: both take them from `Tools/Editor/country.py`. The trail of lamps on the mountain is a fixed copy that is always lit. Test `L2`, from `Sphere_Rise`.
 
 ### L3. Top of the spiral to the lake
 
@@ -53,7 +53,7 @@ Why here: `weights` and `wheel` are 14 minutes long, had loops only inside their
 
 - **Before:** high in the wall of the hall of counterweights is a hole with pale cold light in it, 19 m above the last platform. Nobody gets there.
 - **On the way:** the second ledge of the wheel hall has broken off. A round door leads out through the wall, onto the outer face of the structure, in front of the space of V1. `Crank_Outside` winds a cradle 27 m across, with the player on it. On the other side somebody lived in that window. They counted what is built out there, and built a model of the tower that stands in line with the real one.
-- **`Lever_Outside`** opens `Door_Outside` back into the wheel hall, behind the break, and gives power to `Weights_Hoist`, a platform on a slanted rope down into the hall of counterweights. That is the loop: the pounding is over, the weights hang still, and one comes out of the hole one saw from below.
+- **`Lever_Outside`** opens `Door_Outside` back into the wheel hall, behind the break. `Lever_Wheel_Gate` at the top of that hall then gives power to `Weights_Hoist` (until 2026-12-25 it was `Lever_Outside`, and the first player took it for the way on), a platform on a slanted rope down into the hall of counterweights. That is the loop: the pounding is over, the weights hang still, and one comes out of the hole one saw from below.
 - **Nobody is locked out:** whoever falls off the cradle comes back to the balcony. `Trigger_Cradle_Back` gives the cradle power and brings it there too.
 - **Test:** `L6` from `Sphere_Lookout`, the way out is part of the route of `wheel` (shots `14_LedgeGone` to `21_SecondLedge`).
 
@@ -87,6 +87,22 @@ Why here: `weights` and `wheel` are 14 minutes long, had loops only inside their
 | 113 | the ring | `ring` | the whole shaft, lit | `Lever_Ring` |
 
 V1, V2 and V8 look into one place, `deep`. It is scenery: no zones of its own, it is loaded through `keep` in `strata.py`. `outside` works the same way and is only loaded with `weights`, `wheel` and `board`, never with the shaft.
+
+### Landmarks
+
+Since 2026-12-25 the far views of strata 3 to 6 show one country. Everything large has one place in the map (`Tools/Editor/country.py`), whoever sees two of these knows where they are:
+
+| Name | Where, meters of the map | What one recognizes | Seen from |
+|---|---|---|---|
+| `lamps` | 8365 / -86 | a line of cold lamps from top to bottom, one lamp goes up and down | train, `fans`, `dawn`, `mist`, `stacks`, `chain`, `rise` |
+| `lit` | 9085 / 252 | warm windows, two shafts, and between them the bridge on which the first train still drives | the same |
+| growing wall | 9114 / -58 | machines build it, course on course, beside `lit` | train, `fans` |
+| `grows`, `hangs` | 7444 / -1948, 7554 / -638 | machines build a tower upwards, another one downwards | `dawn` to `chain`, `rise` |
+| `gate` | 10430 / -230 | two thin towers, tied together four times | `dawn` to `chain`, `rise` |
+| `collar` | 10300 / -1120 | a thick one with two collars | `dawn` to `chain`, `rise` |
+| great wall | x = 10850 | no end to any side, a lit window high up: the gate of `rise` | `dawn` to `chain` |
+| crack | 9845 / -276 | white dust, three gantries, a block that goes down: `builders` from outside | `dawn`, `mist`, `stacks`, `rise` |
+| shaft | 0 / 0 | one cold light, 10 km away. Drawn closer and smaller, but in the true direction | `dawn` to `chain`, `rise` |
 
 Rules: behind the farthest thing there is always one more, faint shapes inside every glow, no rows, loads hang on ropes, few warm lamps and only where somebody could stand. A block that takes less than 40 s looks like a toy.
 

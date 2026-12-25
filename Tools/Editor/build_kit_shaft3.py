@@ -314,7 +314,7 @@ def shutter():
         for i, (z0, z1) in enumerate(zip(rows, rows[1:])):
             splits = [-236, r.uniform(-110, -40), r.uniform(50, 120), 236] if i % 2 else [-236, r.uniform(-30, 40), 236]
             for a, b in zip(splits, splits[1:]):
-                deep = 4.2 + 1.6 * (i % 2) + 0.7 * r.random()
+                deep = 4.2 + 2.6 * (i % 2) + 0.7 * r.random()
                 s.box((a + b) / 2, side * deep, (z0 + z1) / 2, b - a - 1.2, 3, z1 - z0 + 9, roll=side * r.uniform(-0.5, 0.1), size=400, bevel=0.8)
                 for u in range(int(a) + 14, int(b) - 6, 29):
                     for z in (z0 + 8, z1 - 6):

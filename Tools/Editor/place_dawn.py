@@ -28,11 +28,14 @@ import unreal
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.append(HERE)
+import country
 import place_lib
+import strata
 import round_place as rp
 import build_kit_builders as builders
 import build_kit_dawn as kit
 import build_kit_cable as ropeway
+importlib.reload(country)
 importlib.reload(place_lib)
 importlib.reload(rp)
 importlib.reload(builders)
@@ -876,7 +879,9 @@ p.link(area, zones=[L(f'Here_{name}') for name in ('dawn_0', 'mist_0', 'mist_1',
 # --- The horizon ----------------------------------------------------------------------------------------
 
 FAR = 'Far_Horizon'
+YAW = strata.PLACES['dawn']['yaw']
 SEEN = {}
+NEAR = []                                   # rows for the other places that see this, see country.py
 
 
 def far(name, mesh, x, y, z, yaw=0.0, shade=1.0, scale=1.0, pitch=0.0, lamps=False, material=None):
@@ -887,6 +892,8 @@ def far(name, mesh, x, y, z, yaw=0.0, shade=1.0, scale=1.0, pitch=0.0, lamps=Fal
         a.tags = [*a.tags, FAR]
         p.scenery.remove(a)                 # always loaded, it is shown and hidden by Area_horizon
     SEEN[name] = (mesh, x, y, z)
+    for part in ('', '_Lamps') if lamps else ('',):
+        NEAR.append((mesh + part, *(v / 100 for v in strata.to_map('dawn', x * 100, y * 100, z * 100 + TOP)), yaw + YAW, scale))
 
 
 def glow(name, x, y, z, size, color, radii=(1, 1, 1)):
@@ -902,9 +909,40 @@ for name, kind, x, y, z, yaw in (
         ('Near_1', 'A', 62, -98, -9, 0), ('Near_2', 'B', 168, -122, -15, 90), ('Near_3', 'B', 38, -196, -3, 0), ('Near_4', 'A', 138, -224, -12, 90), ('Near_5', 'A', 236, -214, 7, 180),
         ('Near_6', 'B', 224, -112, -26, 180), ('Near_7', 'A', 60, 92, -8, 180), ('Near_8', 'B', 38, 178, 5, 90), ('Near_9', 'A', 108, 214, -14, 90),
         # the last step of the layer, it stands around the outside of the crack
-        ('Step_1', 'A', -27, 78, 59, 90), ('Step_2', 'A', -26, -10, 57, 270), ('Step_3', 'A', -27, -99, 63, 90), ('Step_4', 'A', -26, -188, 57.5, 90),
+        ('Step_1', 'A', -27, 78, 59, 90), ('Step_2', 'A', -26, -10, 57, 270), ('Step_3', 'A', -27, -99, 50, 90), ('Step_4', 'A', -26, -188, 57.5, 90),
         ('Step_5', 'B', 12, -150, 24, 180), ('Step_6', 'B', 9, 44, 28, 0), ('Step_7', 'A', 3, -62, 19, 270)):
     far(name, f'SM_Dawn_Roof_{kind}', x, y, z, yaw, lamps=True)
+# One piece of that step is lower. There the crack of `builders` is open, where one was a few minutes ago: white dust rises out of it into the light, and black machines stand over it and let a
+# block down. All of it is above the lid of that place (54 m), which is still loaded when one stands on the roof
+CRACK = []                                  # for the window of `rise`
+
+
+def crack(name, x, y, z, sx, sy, sz):
+    CRACK.append(('Block', *(v / 100 for v in strata.to_map('dawn', x * 100, y * 100, z * 100 + TOP)), YAW, 0.0, 0.0, (sx, sy, sz)))
+    a = p.single(f'Horizon_Crack_{name}', 'SM_Horizon_Far_Block', 100 * x, 100 * y, 100 * z + TOP, scale=(sx, sy, sz), folder='Horizon')
+    a.tags = [*a.tags, FAR]
+    p.scenery.remove(a)
+
+
+for i, (y, z) in enumerate(((-126, 67), (-98, 76), (-72, 70))):                # gantries across it, each on four legs
+    crack(f'Beam_{i}', -22, y, z, 40, 1.8, 2.6)
+    crack(f'Beam_{i}_Low', -22, y, z - 4.4, 40, 0.8, 0.8)
+    for k in range(9):
+        crack(f'Beam_{i}_{k}', -40 + 4.5 * k, y, z - 2.6, 0.5, 0.6, 4.2)
+    for k, x in enumerate((-40, -4)):
+        for m in (-1, 1):
+            crack(f'Leg_{i}_{k}_{m}', x, y + 4 * m, (z + 50) / 2, 0.9, 0.9, z - 50)
+        crack(f'Foot_{i}_{k}', x, y, 55.6, 1.4, 11, 1.4)
+crack('Rope', -20, -98, 60, 0.3, 0.3, 32)
+a = p.haze('Horizon_Crack', -2600, -9900, 5600 + TOP, 1700, 4600, 2600, [0.340, 0.343, 0.348], noise=0.3)
+a.tags = [*a.tags, FAR]
+p.scenery.remove(a)
+for label, mesh, x, y, z, travel, speed, scale in (
+        ('Block', 'SM_Horizon_Far_Brick', -20, -98, 44, (0, 0, 2100), 130, (0.09, 0.075, 0.08)), ('Lamp', 'SM_LightStrip', -6, -72, 64.6, (-3000, 0, 0), 260, (4, 1.6, 3.4)),
+        ('Lamp_2', 'SM_LightStrip', -36, -126, 61.6, (3000, 0, 0), 210, (4, 1.6, 3.4))):
+    a = p.drifter(f'Horizon_Crack_{label}', mesh, 100 * x, 100 * y, 100 * z + TOP, travel=travel, speed=speed, scale=scale)
+    a.tags = [*a.tags, FAR]
+    p.scenery.remove(a)
 far('Below', 'SM_Dawn_Below', 120, -108, 0)         # between Near_1 and Near_2: what one sees down there from the bridge
 # The islands, 350 to 1500 m, and the towers between them
 for name, kind, x, y, z, yaw, shade in (
@@ -987,6 +1025,9 @@ def inside(shape, x, y):
     return found
 
 
+MACHINES = {}
+
+
 def machines(label, x, y, z, k, rotation, radius, angles, below, steps, timing, machine, clearance, reach):
     """AStratumBuilder. `steps`: blocks from bottom to top as (x, y, z, sizes) in the meters of the actor, before `k`. `below`: where the blocks come from, out of sight. Returns its posts."""
     posts = [(radius * k * math.cos(math.radians(a)), radius * k * math.sin(math.radians(a)), below) for a in angles]
@@ -997,6 +1038,8 @@ def machines(label, x, y, z, k, rotation, radius, angles, below, steps, timing, 
             q = posts[len(order) % len(posts)]
             order.append(min(rest, key=lambda b: math.dist(b[:2], q[:2])))
             rest.remove(order[-1])
+    MACHINES[label] = dict(at=[(*(v / M for v in strata.to_map('dawn', x * M, y * M, z * M + TOP)), rotation.yaw + YAW, rotation.roll)], blocks=[tuple(map(float, q)) for q in order], posts=posts,
+                           numbers=[(float(timing[0]), timing[1], clearance * k * M, reach * k * M, machine * k)])
     b = p.spawn(unreal.StratumBuilder, f'Horizon_{label}', f'{p.tag}/Horizon', x * M, y * M, z * M + TOP, rotation=rotation)
     b.tags = [*b.tags, FAR]
     p.scenery.remove(b)
@@ -1159,7 +1202,7 @@ for x, y, z, yaw, n, high, size, gap in COLD_ROWS:
             if dice.random() < 0.72:
                 rows.append(unreal.Transform(location=[(x + s * gap * i) * M, (y - c * gap * i) * M, (z + 3.4 * size * k) * M + TOP], rotation=unreal.Rotator(yaw=yaw),
                                              scale=(30, 0.25 * size * dice.choice((1.8, 2.2, 3.2)), size / 0.24)))
-many('Lamps', 'SM_LightStrip', rows)
+cold = rows
 # A few warm ones, only where somebody could stand: on the bridges
 rows = []
 for a, b, at in (((1650, -2500, 175), (1440, -3700, 195), (0.16, 0.43)), ((3050, -2050, 250), (4300, -500, 225), (0.12, 0.31, 0.72)), ((1440, -3700, 470), (2700, -3500, 540), (0.38,))):
@@ -1168,6 +1211,46 @@ for a, b, at in (((1650, -2500, 175), (1440, -3700, 195), (0.16, 0.43)), ((3050,
         size = math.dist((x, y), (300, 0)) / 560
         rows.append(unreal.Transform(location=[x * M, y * M, (z + 17 + size / 2) * M + TOP], rotation=unreal.Rotator(yaw=math.degrees(math.atan2(y, x - 300))), scale=(size / 0.12, size / 4, size / 0.24)))
 many('Lamps_Warm', 'SM_LightStrip_Warm', rows)
+# All of this for the other places that see it, in meters of the map. Then what belongs to nobody comes in: the towers one can recognize, and the great wall in front of the planet.
+# Behind the wall nothing can stand, that is the room of the planet
+back = strata.PLACES['dawn']
+
+
+def in_map(t):
+    x, y, z = (v / M for v in strata.to_map('dawn', t.translation.x, t.translation.y, t.translation.z))
+    turn = t.rotation.rotator()
+    return x, y, z, turn.yaw + YAW, turn.pitch, turn.roll, (t.scale3d.x, t.scale3d.y, t.scale3d.z)
+
+
+def here(x, y, z):
+    """From meters of the map into meters of this place, z from the roof one stands on, as big() wants it."""
+    return back['at'][1] - y, x - back['at'][0], z - back['at'][2] - TOP / M
+
+
+def behind_the_wall(t):
+    x, y = in_map(t)[:2]
+    return x > country.WALL_X - 40 and y > -5400
+
+
+for kind in PARTS:
+    PARTS[kind] = [t for t in PARTS[kind] if not behind_the_wall(t)]
+cold = [t for t in cold if not behind_the_wall(t)]
+country.save('dawn', dict(near=NEAR, crack=CRACK, far=[(kind, *in_map(t)) for kind, rows in PARTS.items() if not kind.startswith('Drop') for t in rows], cold=[in_map(t) for t in cold],
+                          **{f'{label}_{name}': rows for label, parts in MACHINES.items() for name, rows in parts.items()}))
+found, lights = country.shapes()
+for kind, x, y, z, yaw, pitch, roll, scale in found:
+    big(kind, *here(x, y, z), yaw - YAW, pitch, roll, scale)
+warm = []
+for x, y, z, yaw, wide, high, is_warm in lights:
+    at = here(x, y, z)
+    (warm if is_warm else cold).append(unreal.Transform(location=[at[0] * M, at[1] * M, at[2] * M + TOP], rotation=unreal.Rotator(yaw=yaw - YAW), scale=(20, wide / 4, high / 0.24)))
+for name, at, yaw, travel, speed, scale, is_warm in country.moving():
+    x, y, z = here(*at)
+    a = p.drifter(f'Horizon_{name}', 'SM_LightStrip_Warm' if is_warm else 'SM_LightStrip', x * M, y * M, z * M + TOP, yaw - YAW, travel=tuple(v * M for v in travel), speed=speed, scale=scale)
+    a.tags = [*a.tags, FAR]
+    p.scenery.remove(a)
+many('Lamps', 'SM_LightStrip', cold)
+many('Lamps_Land', 'SM_LightStrip_Warm', warm)
 for kind, rows in PARTS.items():
     many(f'Far_{kind}', f'SM_{"Dawn" if kind.startswith("Drop") else "Horizon_Far"}_{kind}', rows)
 

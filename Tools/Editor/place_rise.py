@@ -23,7 +23,9 @@ import unreal
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.append(HERE)
+import country
 import place_lib
+importlib.reload(country)
 importlib.reload(place_lib)
 import build_kit_rise as kit
 import round_place as rp
@@ -479,47 +481,39 @@ for kind, x, y, w in (('A', 60, -40, 0.8), ('B', 170, -30, 0.7), ('B', 70, 60, 0
 for k in range(24):
     for n in range(2):
         theirs('Old', f'SM_Chain_Shell_{"ABACABCA"[(3 * k + n) % 8]}', 'chain', 216, 0, -154.5 * n, yaw=15 * k + 7.5 * n)
-for kind, x, y, z, yaw in (('A', 76, 2, 0, 0), ('A', 62, -98, -9, 0), ('B', 168, -122, -15, 90), ('B', 38, -196, -3, 0), ('A', 138, -224, -12, 90), ('B', 224, -112, -26, 180), ('A', 60, 92, -8, 180)):
-    for part in ('', '_Lamps'):
-        theirs('Old', f'SM_Dawn_Roof_{kind}{part}', 'dawn', x, y, z + 35, yaw)
+for part in ('', '_Lamps'):
+    theirs('Old', f'SM_Dawn_Roof_A{part}', 'dawn', 76, 2, 35)
 theirs('Old', 'SM_Dawn_Roof_B', 'mist', 318, 0, -6)
-for kind, x, y, z, yaw in (('Isle', 330, -420, -30, 0), ('Isle', -60, -520, -34, 90), ('Isle', 190, -640, -42, 180), ('Isle', 700, -580, -24, 0), ('Isle', -420, -760, -20, 180), ('Isle', 420, -1050, -34, 90),
-                           ('Isle', 700, -210, -36, 90), ('Isle', 160, 420, -30, 0), ('Isle', 760, 160, -22, 180), ('Tower_A', -96, -400, -8, 0), ('Tower_B', 372, -560, -20, 0), ('Tower_C', 258, -760, -20, 0),
-                           ('Tower_A', 640, -690, -10, 90), ('Tower_B', -330, -1010, -10, 90), ('Tower_A', 860, -330, -20, 270), ('Tower_B', 560, 330, -20, 0), ('Tower_A', 60, 560, -10, 90)):
-    theirs('Old', f'SM_Dawn_{kind}', 'dawn', x, y, z + 35, yaw)
-theirs('Old', 'SM_Dawn_Shaft', 'dawn', -79, -2600, 35, scale=0.58)
+
+
+def land(group, mesh, x, y, z, yaw=0.0, pitch=0.0, roll=0.0, scale=1.0):
+    """The same in meters of the map, as country.py has it."""
+    o = strata.PLACES['rise']['at']
+    p.add(f'Past/{group}', mesh, (x - o[0]) * M, (y - o[1]) * M, (z - o[2]) * M, yaw=yaw, pitch=pitch, roll=roll, scale=tuple(scale) if isinstance(scale, (tuple, list)) else (scale,) * 3)
+
+
+# The neighbors of `dawn`, as one saw them from its roofs. The shaft where everything began is 10.8 km away: it stands closer and smaller here, but in the true direction
+WINDOW_AT = [EYE[0] / M + strata.PLACES['rise']['at'][0], EYE[1] / M + strata.PLACES['rise']['at'][1]]
+for mesh, x, y, z, yaw, scale in country.load('dawn', 'near'):
+    if mesh == 'SM_Dawn_Shaft':
+        far = math.dist(WINDOW_AT, (x, y))
+        turn = math.radians(country.bearing(WINDOW_AT, 'shaft')[0])
+        x, y = WINDOW_AT[0] + far * math.cos(turn), WINDOW_AT[1] + far * math.sin(turn)
+    if mesh not in ('SM_Dawn_Below', 'SM_Dawn_Under', 'SM_Dawn_Hanging'):
+        land('Old', mesh, x, y, z, yaw, scale=scale)
 
 # Then what is larger, and what is new
 NEXT = 1150                                                 # underside of the next layer
 KINDS, MASSES = ('Trunk_A', 'Trunk_B', 'Trunk_C'), ('Mass_A', 'Mass_B')
 
 
-def trunk(d, s, z0, z1, w, kinds=(0, 1, 2), masses=4):
-    """Segments on top of each other as in place_deep.py. `w` 1 is about 240 m wide."""
-    n = max(1, round((z1 - z0) / (400 * w)))
-    parts, z = [dice.uniform(0.85, 1.15) for _ in range(n)], z0
-    for part in parts:
-        tall, wide = (z1 - z0) * part / sum(parts), w * dice.uniform(0.86, 1.12)
-        past('Trunks', big(KINDS[dice.choice(kinds)]), d + 9 * w * dice.uniform(-1, 1), s + 9 * w * dice.uniform(-1, 1), z, yaw=90 * dice.randrange(4) + dice.uniform(-4, 4), scale=(wide, wide, tall / 400))
-        z += tall
-    for i in range(masses):
-        a, m = dice.uniform(0, math.tau), w * dice.uniform(0.55, 1.0)
-        past('Masses', big(dice.choice(MASSES)), d + 90 * w * math.cos(a), s + 90 * w * math.sin(a), z0 + (z1 - z0) * (i + dice.random()) / masses, yaw=dice.uniform(0, 360), scale=(m, m, m * dice.uniform(0.8, 1.6)))
-
-
-def line(group, mesh, a, b, wide, high):
-    """A mesh of 1000 m from one point to another."""
-    v = [b[k] - a[k] for k in range(3)]
-    past(group, big(mesh), *a, yaw=math.degrees(math.atan2(v[1], -v[0])), pitch=math.degrees(math.atan2(v[2], math.hypot(v[0], v[1]))), scale=(math.dist(a, b) / 1000, wide, high))
-
-
-TRUNKS = ((430, 420, 0.5), (560, -470, 0.55), (1450, -400, 0.6), (1450, 640, 0.75), (1750, -900, 0.9), (2300, 900, 1.0), (2500, -420, 0.95), (3300, 260, 1.1), (3300, -1500, 1.2), (1500, 1650, 0.9), (1150, -1500, 0.8), (3600, 1700, 1.2))
-for d, s, w in TRUNKS:
-    trunk(d, s, LEVEL - 250, NEXT + 20, w, masses=6 if d < 700 else 4)
-    past('Masses', big('Roots'), d, s, NEXT, yaw=dice.uniform(0, 360), scale=w)
-    for k in range(3):
-        a = math.tau * (k + dice.random()) / 3
-        past('Masses', big(dice.choice(MASSES)), d + 95 * w * math.cos(a), s + 95 * w * math.sin(a), LEVEL - 40, yaw=dice.uniform(0, 360), scale=w * dice.uniform(0.7, 1.1))
+# Up to 2026-12-25 twelve towers stood here that nobody had seen from anywhere else. These are the ones of the horizon, and those of country.py that one can recognize
+found, lights = country.shapes('gate', 'collar', 'lamps', 'lit')
+for kind, x, y, z, yaw, pitch, roll, scale in [*country.load('dawn', 'far'), *country.load('dawn', 'crack'), *found]:
+    if x < 10780:
+        land('Trunks' if kind.startswith('Trunk') else 'Masses', big(kind), x, y, z, yaw, pitch, roll, scale)
+for kind, x, y, z, yaw, pitch, roll, scale in country.load('chain', 'roof'):         # close beside the window, and right above it
+    land('Roof', big(kind), x, y, z, yaw, pitch, roll, scale)
 for i in range(4):
     for k in range(4):
         if (i, k) != (2, 2):                                # a hole in the next layer, where the light falls in
@@ -531,36 +525,21 @@ for i in range(5):                                          # what looks out of 
             continue
         w = dice.uniform(0.55, 0.75)
         past('Ground', big(dice.choice(('Ground_A', 'Ground_B'))), d, s, LEVEL - dice.choice((10, 35, 60)), yaw=90 * dice.randrange(4), roll=180, scale=(w, w, 0.5))
-for a, b, wide in (((560, -470, 60), (1450, -400, 20), 0.45), ((1450, -400, 190), (2500, -420, 160), 0.7), ((1450, 640, -60), (2300, 900, -40), 0.7), ((430, 420, 250), (1450, 640, 230), 0.5)):
-    line('Bridges', 'Bridge', a, b, wide, wide)
-for a, b, wide, sag in (((560, -470, 330), (1450, -400, 300), 0.6, 0.6), ((430, 420, 60), (1450, 640, 90), 0.7, 0.7)):
-    line('Hoses', 'Hoses', a, b, wide, sag)
 theirs('Old', 'SM_Dawn_Roof_A', 'blinds', 46, 0, 46, scale=1.5)                       # `blinds` is right below the window, only made to be seen from inside
 theirs('Old', 'SM_Dawn_Roof_A_Lamps', 'blinds', 46, 0, 46, scale=1.5)
 
-# And one that isn't finished: behind the mountain machines build a tower. It has just grown past the height of the window
-BD, BS, BZ = 1010, 40, -130                                 # its foot. Everything of it in meters
-u, floors = dice.uniform, []
-for i in range(11):                                         # columns, something between them, a plate on top, 50 m each
-    up, wide, deep = 50 * i, u(35, 58), u(35, 55)
-    columns = [(-wide, -deep), (wide, -deep), (wide, deep), (-wide, deep), (u(-15, 15), u(-15, 15))]
-    floors.append([(*q, up, u(11, 20), 13, 50.2) for q in columns if dice.random() < 0.85])
-    floors.append([(u(-28, 28), u(-28, 28), up + 0.3, *dice.choice(((46, 34, 38), (72, 11, 44), (12, 64, 46), (58, 44, 21))))])
-    floors.append([(u(-30, 30), u(-24, 24), up + 50, u(80, 150), u(80, 130), u(8, 16))])
-posts, order = [(140 * math.cos(math.radians(a)), 140 * math.sin(math.radians(a)), -330) for a in (42, 134, 226, 312)], []
-for rest in floors:                                         # on every floor each machine takes what is closest to it
-    while rest:
-        q = posts[len(order) % 4]
-        order.append(min(rest, key=lambda b: math.dist(b[:2], q[:2])))
-        rest.remove(order[-1])
-b = p.spawn(unreal.StratumBuilder, 'Rise_Builder', f'{p.tag}/Past', EYE[0] - BD * M, EYE[1] + BS * M, (BZ - strata.PLACES['rise']['at'][2]) * M, rotation=unreal.Rotator(yaw=180))
-p.put(b, block_mesh=p.mesh(big('Brick')), climber_mesh=p.mesh(big('Climber')), arm_mesh=p.mesh(big('Arm')), lamp_mesh=p.mesh('SM_LightStrip_Warm'),
-      lamp=unreal.Transform(location=[-6700, 300, 12700], rotation=unreal.Rotator(), scale=[40, 5, 40]),
-      blocks=[unreal.Transform(location=[v * M for v in q[:3]], rotation=unreal.Rotator(), scale=[q[3] / 80, q[4] / 80, q[5] / 50]) for q in order], posts=[unreal.Vector(*(v * M for v in q)) for q in posts],
-      cycle=52.0, placed_at_start=26, clearance=4500.0, rest_reach=11500.0, machine_scale=0.6)
-for x, y, _ in posts:
-    past('Posts', big('Block'), BD + x, BS - y, (LEVEL - 250 + NEXT) / 2, scale=(10, 10, NEXT - LEVEL + 250))
-trunk(BD, BS, LEVEL - 250, BZ - 1, 0.42, masses=2)
+# The two that machines still build, the same as in the horizon: they place the same blocks at the same time
+for label in ('Tower', 'Tower_Down'):
+    (x, y, z, yaw, roll), = country.load('dawn', f'{label}_at')
+    (cycle, placed, clearance, reach, size), = country.load('dawn', f'{label}_numbers')
+    o = strata.PLACES['rise']['at']
+    b = p.spawn(unreal.StratumBuilder, f'Rise_{label}', f'{p.tag}/Past', (x - o[0]) * M, (y - o[1]) * M, (z - o[2]) * M, rotation=unreal.Rotator(yaw=yaw, roll=roll))
+    b.tags = [*b.tags, PAST]
+    p.scenery.remove(b)
+    p.put(b, block_mesh=p.mesh(big('Brick')), climber_mesh=p.mesh(big('Climber')), arm_mesh=p.mesh(big('Arm')), lamp_mesh=p.mesh('SM_LightStrip_Warm'),
+          lamp=unreal.Transform(location=[-6700, 300, 12700], rotation=unreal.Rotator(), scale=[40, 5, 40]),
+          blocks=[unreal.Transform(location=[v * M for v in q[:3]], rotation=unreal.Rotator(), scale=[q[3] / 80, q[4] / 80, q[5] / 50]) for q in country.load('dawn', f'{label}_blocks')],
+          posts=[unreal.Vector(*(v * M for v in q)) for q in country.load('dawn', f'{label}_posts')], cycle=cycle, placed_at_start=int(placed), clearance=clearance, rest_reach=reach, machine_scale=size)
 
 # Lamps. The trail first, in the meters of `stacks`: over the last roof of `dawn` to the dock of `mist`, through the mountain, along the line and around in the tower of `chain`, until right below
 TRAIL = [(-157, 293, 37), (-142, 276, 36), (-130, 245, 14), (-130, 215, 14), (-130, 185, 14), (-129, 160, 14), (-128, 135, 14), (-104, 112, 5), (2, 0, 4), (16, -3, 4), (30, -5, 4), (36, -21, 10), (24, -17, 14),
@@ -571,21 +550,22 @@ for x, y, z in TRAIL:
     k = 0.45 + math.dist((x, y, z), (778, 36, 464)) / 2400          # the same size to the eye
     theirs('Trail', 'SM_LightStrip_Warm', 'stacks', x, y, z, scale=(30 * k, 1.3 * k, 12 * k))
 
-# Cold ones on the towers show how large they are. Set by hand on their walls, so they belong to TRUNKS and to `dice`
-WINDOWS = ((1378, 581, 168), (1379, 569, 168), (1378, 572, 146), (1377, 611, 123), (1377, 599, 123), (1378, 587, 123), (1376, 614, 101), (1377, 602, 101), (1377, 605, 78), (1378, 579, -79), (1379, 567, -79),
-           (1378, -373, 190), (1371, -382, 190), (1380, -375, 168), (1370, -363, 146), (1364, -365, 101), (1365, -377, 101), (1366, -389, 101), (1389, -374, 77), (1359, -357, -113), (1350, -380, -112), (1382, -378, -143),
-           (1632, -825, 165), (1621, -847, 164), (1628, -828, 138), (1652, -869, 138), (1644, -966, -271), (522, -386, 189), (532, -387, 183), (531, -389, 175), (531, -391, 168), (530, -394, 152), (550, -409, 66), (547, -409, 57),
-           (466, 369, 93), (472, 368, 85), (470, 368, 77), (468, 369, 70), (447, 360, 65), (2426, -332, 47), (2421, -355, 6), (2421, -357, -36), (2425, -339, -122), (2424, -341, -165))
-for i, (d, s, up) in enumerate(WINDOWS):
-    k = math.hypot(d, s) / 1250
-    past('Lamps', 'SM_LightStrip', d, s, up, scale=(60 * k, (1.4, 1.4, 2.4)[i % 3] * k, 5.5 * k))
-for d, s, up in ((789, 512, 236), (905, -429, 47), (753, -435, 53)):
-    past('Lamps', 'SM_LightStrip_Warm', d, s, up, scale=(18, 1.1, 8))
+# Cold ones on the towers show how large they are, the warm ones are where somebody lives
+for x, y, z, yaw, wide, high, warm in lights:
+    land('Lamps', 'SM_LightStrip_Warm' if warm else 'SM_LightStrip', x, y, z, yaw, scale=(20, wide / 4, high / 0.24))
+for x, y, z, yaw, pitch, roll, scale in country.load('dawn', 'cold'):
+    land('Lamps', 'SM_LightStrip', x, y, z, yaw, pitch, roll, scale)
+
+for name, at, yaw, travel, speed, scale, warm in country.moving():
+    o = strata.PLACES['rise']['at']
+    a = p.drifter(f'Past_{name}', 'SM_LightStrip_Warm' if warm else 'SM_LightStrip', *((at[k] - o[k]) * M for k in range(3)), yaw, travel=tuple(v * M for v in travel), speed=speed, scale=scale)
+    a.tags = [*a.tags, PAST]
+    p.scenery.remove(a)
 
 # What all of it stands in front of. Gold close to the mist, where the light of the planet comes in, and a cool one far up
 for name, d, s, up, radii, color, more in (
         ('Glow', 3000, 60, -80, (800, 2100, 430), (0.250, 0.165, 0.130), {}),
-        ('Above', 2550, 480, 860, (620, 800, 420), (0.180, 0.165, 0.215), {}),
+        ('Above', 3400, 600, 1000, (560, 1050, 500), (0.180, 0.165, 0.215), {}),
         ('Beam', 1750, 250, 260, (210, 230, 760), (0.110, 0.095, 0.105), dict(top=1.0, pitch=-16)),
         ('Pool', 330, 20, LEVEL + 25, (420, 560, 80), (0.180, 0.105, 0.040), {}),
         ('Mist', 1200, 0, LEVEL + 20, (900, 1300, 85), (0.075, 0.055, 0.058), dict(noise=0.45, size=3.0))):

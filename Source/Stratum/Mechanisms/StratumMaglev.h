@@ -85,6 +85,7 @@ struct FStratumMaglevStation
  *
  * The actor's origin is the middle of the cabin floor, X points from station A to station B. The cabin itself is ordinary static scenery.
  * This actor has the doors, the tunnel (one piece, repeated) and the way: the distance from A is all the state there is.
+ * With bToMinusX station B lies along -X instead, so that the train really goes where the map says.
  * A station shows only while its tunnel mouth is near. Both stations share the same place, so the one at which the train stands is always the
  * one the player finds, and nobody can be left behind.
  *
@@ -149,6 +150,20 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tunnel", meta = (ClampMin = "100", Units = "cm"))
 	float TunnelPiece = 12000.f;
+
+	/** Station B is along -X: everything outside passes the other way. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Maglev")
+	bool bToMinusX = false;
+
+	/**
+	 * The middle pieces of the tunnel, where the train goes so fast that lamps become a line. Nothing in this mesh may begin or end along X, so it doesn't
+	 * show any speed: these seconds stand for as many kilometers as lie between the stations, without anything that could make a player sick.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tunnel")
+	TObjectPtr<UStaticMesh> FastTunnelMesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tunnel", meta = (ClampMin = "0"))
+	int32 FastPieces = 0;
 
 	/** Closes the mouth of the tunnel in the distance. Custom primitive data: 0 to 2 are the glow, 3 is how much of it shows. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tunnel")
@@ -251,6 +266,9 @@ protected:
 	TObjectPtr<UInstancedStaticMeshComponent> Tunnel;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Maglev")
+	TObjectPtr<UInstancedStaticMeshComponent> FastTunnel;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Maglev")
 	TObjectPtr<UStaticMeshComponent> DoorBack;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Maglev")
@@ -287,6 +305,11 @@ private:
 	void SetPlace(double NewPlace, bool bAtOnce);
 	void UpdateEnd(bool bB, double Dock, double ToMouth, bool bAtOnce);
 	void UpdateTunnel();
+	/** All pieces of tunnel, and the first fast one. */
+	int32 GetNumPieces(double WholeLength) const;
+	int32 GetFirstFastPiece() const;
+	/** 0 at the usual speed, 1 in the fast part. It takes one piece of tunnel to get there. */
+	float GetFastShare() const;
 	/** Takes this actor, everything that hangs on it and the passenger to the cabin of the other station. Only with bRealPlaces. */
 	void MoveOn(bool bB);
 	void SetSolid(bool bB, bool bSolid);
@@ -335,6 +358,9 @@ private:
 	bool bToB = false;
 	/** Which cabin this actor is around. Without bRealPlaces there is only the one at A. */
 	bool bCabinB = false;
+
+	/** The pieces of tunnel that exist right now: from, to, first fast one. */
+	FIntVector ShownPieces = FIntVector(-1);
 
 	int32 NumShownA = 0;
 	int32 NumShownB = 0;

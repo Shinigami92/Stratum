@@ -1076,6 +1076,8 @@ use Lever_Train
 walk -3420 25766 -45800
 train Line_Train 0.1906
 shot 10_Works 90 4
+train Line_Train 0.4012
+shot 10b_OnlyALine 50 2
 train Line_Train 0.7023
 sleep 0.5
 walk 939205 24380 -44900
@@ -3216,10 +3218,14 @@ part 1087600 -61720 11000
 walk 1087600 -61720 11000
 walk 1087600 -61400 11000
 walk 1087600 -61120 11000
-walk 1087885 -60996 11000
+walk 1087315 -60996 11000
 use Lever_Dark
 sleep 14
-shot 01_Dark 172 0
+shot 01_Dark 8 0
+train Ring_Train 0.182
+shot 01b_Faster 150 2
+train Ring_Train 0.45
+shot 01c_OnlyALine 150 2
 train Ring_Train 1
 walk 12600 8180 11000
 walk 12600 7800 11000

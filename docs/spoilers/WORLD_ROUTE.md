@@ -97,7 +97,15 @@ Git Bash, project root, editor closed.
 |---|---|
 | `Tools/build_some.sh <label> <kit+kit or -> <place+place>` | Builds meshes, then places, then walks these places with both pawns. Results in `Saved/<label>.txt`, contact sheets in `Saved/Sheets/` |
 | `Tools/run_strata.sh <label> <place+place>` | Only walks. `whole`: all of it in one go. `loops L1+L3`: the ways back. `ending`: the end |
+| `Tools/run_scripts.sh check_overlap` | Which parts of one place lie inside the box of another, although streaming never shows both |
 | `Tools/run_starts.sh [Sphere+Sphere]` | Starts at every light sphere, as after loading: does the player stand or fall? About 6 minutes for all 46 |
+| `LOOPFILE=Tools/country_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops` | A picture towards every landmark from all places that see far. The list is written by `python Tools/Editor/country_views.py` |
+| `Tools/run_scripts.sh check_country` | Do all far views show the same things in the same places? |
+| `Tools/run_hitches.sh <label> <places>` | Which frames of the packaged game take too long, and why. The first seconds always have some |
+| `FPS=240 PAWNS=Flat Tools/run_strata.sh <label> <places>` | The same walk at a high frame rate, some things only go wrong there |
+| `Tools/run_scripts.sh check_coplanar -Fighters=<label>` | Which two surfaces flicker where `check_views.sh <label>` marked something |
+| `Tools/run_scripts.sh check_lods [-Meshes=SM_A+SM_B]` | The same within single meshes, with all their versions for the distance |
+| `python Tools/Editor/check_names.py` | Loop variables that overwrite a function or a constant in the scripts |
 | `Tools/run_stray.sh <label> <places or all>` | A player who does everything wrong: runs, jumps and uses at random |
 | `Tools/compare_whole.sh <whole label> <single label>` | Compares the pictures of a flat `whole` run with those of the single walks by brightness. **Do this after every whole run, no agent or test does it by itself:** walks only notice collision, and a single walk never has the places before it. The lamp in the hand makes `crane` to `board` brighter, that is right |
 | `MAP=L_Strata PAWNS=VR PARTS=0 Tools/run_route.sh Hands Tools/hands_poses.txt -StratumBodyInVR` | Nine pictures of gloves and arms with the wrist bent and rolled in every direction, in `Saved/RouteTests/Hands_VR_0` |

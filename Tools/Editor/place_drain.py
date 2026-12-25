@@ -722,7 +722,7 @@ for s in (420, 1500):
 # From the broken end above, water still runs over torn plates and drops into the part that fell down
 for side, long, dip in ((-62, 210, 19), (-14, 372, 14), (37, 330, 17), (84, 160, 24)):
     e, f = rp.direction(-dip)
-    p.turned('Hall/Tongue', BREAK - 40 + long / 2 * e, SILO[1] + side, -7 + long / 2 * f, long, 44, 3, 0, pitch=-dip, collide=False)
+    p.turned('Hall/Tongue', BREAK - 40 + long / 2 * e, SILO[1] + side, -7 + long / 2 * f, long, 44, 3, 0, pitch=-dip)         # solid: whoever dares may stand on them, see 'Fall_Drain_Break'
 TIP = BREAK - 40 + 372 * math.cos(math.radians(14)), SILO[1] - 14, -10 - 372 * math.sin(math.radians(14))
 p.add('Water/Drops', 'SM_Drops', *TIP, scale=(0.12, 0.12, 1))
 p.add('Water/Drops', 'SM_Drops', TIP[0] - 55, TIP[1] + 48, TIP[2] - 10, yaw=70, scale=(0.10, 0.10, 1))

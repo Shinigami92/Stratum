@@ -681,7 +681,9 @@ p.turned('Lever/Post', LX - 13 * c, LY - 13 * s, SECOND + 172, 26, 62, 172, LENS
 p.turned('Lever/Post', LX - 13 * c, LY - 13 * s, SECOND + 12, 50, 84, 12, LENS, collide=False)
 p.lever('Lever_Wheel_Gate', LX, LY, SECOND + 125, LENS, [
     (L('Wheel_Buckets_South'), ACT.POWER_ON, 0.6), (L('Wheel_Sheave_South_0'), ACT.POWER_ON, 0.6), (L('Wheel_Sheave_South_1'), ACT.POWER_ON, 0.6),
-    (L('Row_Wheel_Top'), ACT.POWER_ON, 2.2), (L('Wheel_Gate'), ACT.MOVE_TO_END, 3.6), (L('Wheel_Gate_Weight_0'), ACT.MOVE_TO_END, 3.6), (L('Wheel_Gate_Weight_1'), ACT.MOVE_TO_END, 3.6)])
+    (L('Row_Wheel_Top'), ACT.POWER_ON, 2.2), (L('Wheel_Gate'), ACT.MOVE_TO_END, 3.6), (L('Wheel_Gate_Weight_0'), ACT.MOVE_TO_END, 3.6), (L('Wheel_Gate_Weight_1'), ACT.MOVE_TO_END, 3.6),
+    # The way back down into the hall of counterweights. Not with Lever_Outside: in the first playthrough it was taken for the way on, and that meant five minutes through this hall again
+    (L('Weights_Hoist'), ACT.POWER_ON, 0.6), (L('Weights_Hoist_Gate'), ACT.MOVE_TO_END, 0.6)])
 for i, a in enumerate((-7.6, 7.6)):
     q = p.mover(f'Wheel_Gate_Weight_{i}', 'SM_Block', *d(a, 2898), HIGH + 540, (0, 0, -LIFTED), GATE_SPEED, a, sounds=None, scale=(0.48, 0.6, 0.9), acceleration=40.0)
     p.attach(p.single(f'Wheel_Gate_Mark_{i}', 'SM_LightStrip_Warm', *d(a, 2867), HIGH + 540, yaw=a + 180, scale=(1, 0.12, 1.8)), q)
@@ -1137,8 +1139,24 @@ p.go('walk', -966, 4175, SECOND)
 p.go('walk', -1400, 4150, SECOND)
 p.go('walk', -1790, 4030, SECOND)
 p.go('use', 'Lever_Outside')
-p.go('wait', 'Weights_Hoist_Gate', 1)
+p.go('wait', 'Door_Outside', 1)
 p.go('walk', -1400, 4150, SECOND)
+p.go('walk', -966, 4175, SECOND)
+p.go('walk', -330, 4320, SECOND)
+p.go('walk', EDGE, 4330, SECOND)
+p.go('walk', EDGE, 2300, SECOND)
+p.go('walk', *d(ways[1], 3300), SECOND)
+p.go('walk', *d(ways[1], WALK), SECOND)
+along(148, 190, SECOND)
+p.go('walk', *d(LENS, 2812), SECOND)
+p.go('use', 'Lever_Wheel_Gate')             # gives the hoist its power
+p.go('wait', 'Weights_Hoist_Gate', 1)
+along(190, 148, SECOND)
+p.go('walk', *d(ways[1], WALK), SECOND)
+p.go('walk', *d(ways[1], 3300), SECOND)
+p.go('walk', EDGE, 2300, SECOND)
+p.go('walk', EDGE, 4330, SECOND)
+p.go('walk', -330, 4320, SECOND)
 p.go('walk', -966, 4175, SECOND)
 p.go('walk', HX0, 4000, SECOND)
 p.go('walk', HX0, HY0, SECOND)

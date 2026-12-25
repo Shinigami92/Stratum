@@ -198,6 +198,7 @@ void AStratumDrifter::PlaceMesh()
 	if (Length > 1.0)
 	{
 		const double Along = Traveled <= Length ? Traveled : 2.0 * Length - Traveled;
-		Mesh->SetRelativeLocation(Travel * (Along / Length));
+		// The way is in cm of the world: a lamp that is stretched 20 times doesn't go 20 times as far.
+		Mesh->SetRelativeLocation(Travel * (Along / Length) * GetActorScale3D().Reciprocal());
 	}
 }

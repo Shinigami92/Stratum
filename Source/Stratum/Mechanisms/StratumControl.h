@@ -128,8 +128,12 @@ private:
 	bool RunEffect(AActor* Receiver, EStratumControlAction What);
 	void Flicker();
 	void UpdateLamp();
+	/** Without power the pilot lamp flares up and dies away again: the control works, only nothing feeds it. */
+	void StepDyingLamp();
 
 	FTimerHandle FlickerTimer;
 	FTimerHandle LampTimer;
+	FTimerHandle DyingLampTimer;
+	int32 DyingLampStep = 0;
 	bool bLampOn = false;
 };

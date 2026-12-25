@@ -167,10 +167,11 @@ def drum():
 
 def drum_rope():
     """The rope on it, turn beside turn."""
-    profile = []
+    profile = [(256, -456)]                         # between two turns it stays 3 cm above the drum, or both flicker there
     for i in range(16):
         z = -456 + 39.4 * i
-        profile += [(258, z), (270, z + 3), (278, z + 11), (281, z + 19.5), (278, z + 28), (270, z + 36), (258, z + 39)]
+        profile += [(261, z), (270, z + 3), (278, z + 11), (281, z + 19.5), (278, z + 28), (270, z + 36), (261, z + 39)]
+    profile.append((256, z + 39))
     return Shape().lathe(0, 0, 0, profile, 40, size=300, smooth=True)
 
 

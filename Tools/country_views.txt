@@ -1,0 +1,92 @@
+# Written by Tools/Editor/country_views.py
+# loop dawn
+# from Sphere_Roofs
+part 994300 -42220 -34700
+place 994300 -42220 -34700
+sleep 3
+shot hangs -174.8 6
+shot grows -148.6 6
+shot collar -62.9 6
+shot wall -15.7 6
+shot gate 21.5 6
+shot lit 141.9 6
+shot lamps_shaft 172.8 6
+shot crack 118 8
+done
+# loop mist
+# from Sphere_Roofs
+part 1005550 -67800 -34200
+place 1005550 -67800 -34200
+sleep 3
+shot grows -154.1 6
+shot collar -61.1 6
+shot wall 0.0 6
+shot gate 50.1 6
+shot lit 136.3 6
+shot lamps_shaft_hangs 172.0 6
+done
+# loop stacks
+# from Sphere_Outpost
+part 1025560 -69900 -29300
+place 1025560 -69900 -29300
+sleep 3
+shot grows -156.0 6
+shot collar -84.0 6
+shot wall 2.0 6
+shot gate 69.6 6
+shot lit_lamps 151.5 6
+shot shaft_hangs 177.4 6
+shot window 0 22
+done
+# loop house
+# from Sphere_Roof
+part 1037340 -67800 -30200
+place 1037340 -67800 -30200
+sleep 3
+shot grows -156.6 6
+shot collar -99.4 6
+shot wall 0.0 6
+shot gate 82.8 6
+shot lit_lamps 153.9 6
+shot shaft_hangs 177.7 6
+shot window 3 34
+done
+# loop tower
+# from Sphere_Hollow
+part 1057340 -67800 -28900
+place 1057340 -67800 -28900
+sleep 3
+shot grows -157.9 6
+shot collar -121.7 6
+shot wall 0.0 6
+shot gate 107.7 6
+shot lit_lamps 156.5 6
+shot shaft_hangs 177.8 6
+done
+# loop rise
+# from Sphere_Outside
+part 1085700 -65740 11500
+place 1085700 -65740 11500
+wait Rise_Door_Drums 1
+walk 1085700 -65300 11500
+walk 1085600 -64320 11500
+sleep 3
+shot grows_collar -149.2 6
+shot gate_lit 144.5 6
+shot lamps_shaft_hangs 174.6 6
+done
+# loop roofs
+# from Sphere_Roofs
+part 991910 -40040 -34700
+place 991910 -40040 -34700
+sleep 3
+shot hangs -174.3 6
+shot grows -148.0 6
+shot collar -62.1 6
+shot wall -16.6 6
+shot gate 18.4 6
+shot lit 142.0 6
+shot lamps_shaft 173.1 6
+shot crack 100 12
+shot crack_left 125 12
+done

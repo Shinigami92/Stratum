@@ -209,6 +209,8 @@ void AStratumLever::ApplyPull()
 {
 	if (bPullDown)
 	{
+		// The angle belongs to a lever. A chain hangs straight down.
+		Handle->SetRelativeRotation(FRotator(0.0, Handle->GetRelativeRotation().Yaw, 0.0));
 		// In the editor it only hangs there. Where, is known once the game runs.
 		if (HasActorBegunPlay())
 		{

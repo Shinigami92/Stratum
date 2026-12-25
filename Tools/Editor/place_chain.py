@@ -30,9 +30,12 @@ import unreal
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.append(HERE)
+import country
 import place_lib
+import strata
 import round_place as rp
 import build_kit_chain as kit
+importlib.reload(country)
 importlib.reload(place_lib)
 importlib.reload(rp)
 importlib.reload(kit)
@@ -728,10 +731,11 @@ M = 100.0
 AHEAD = 'Far_Ahead'
 OVER, FOOT = 440, -330                                  # underside of the layer, and how deep the towers go. Deeper nothing can be seen through the mist
 LIGHT = [(1170, -1010), (1290, -640), (1200, -400), (1500, -300), (1830, -390), (2060, -290), (2460, -520), (2380, -930), (2120, -1190), (1700, -1060), (1480, -1220)]
-GAPS = [LIGHT, [(470, 210), (640, 180), (720, 330), (690, 470), (520, 430)], [(1000, 700), (1180, 660), (1290, 900), (1080, 980)], [(760, -900), (900, -1010), (820, -1210), (640, -1130)]]
-BORDER = [(330, -1750), (2900, -1750), (2900, 2100), (-420, 2100), (-380, 1020), (60, 660), (300, 440), (430, 240), (350, 60), (390, -170), (300, -420), (420, -760), (250, -1050)]      # it is not closed on this side
-GROWS, GROWS_K = (1130, -545, -20), 0.5                 # the tower that is built, how high it was before, and its size
-HANGS, HANGS_K = (650, 640, OVER + 10), 0.42            # the one that grows downwards
+GAPS = [LIGHT, [(470, 210), (640, 180), (720, 330), (690, 470), (520, 430)], [(1000, 700), (1180, 660), (1290, 900), (1080, 980)], [(760, -900), (900, -1010), (820, -1210), (640, -1130)],
+        [(320, -240), (530, -240), (530, 320), (320, 320)]]             # in front of the lit window of `rise`, 418 m up at y = 39: from there one looks out over everything
+BORDER = [(330, -1750), (2900, -1750), (2900, 2100), (-420, 2100), (-380, 1020), (60, 660), (300, 440), (430, 240), (350, 60), (390, -170), (240, -400), (200, -760), (250, -1050)]      # it is not closed on this side
+GROWS, GROWS_K = (325, -560, -20), 0.5                 # the tower that is built, how high it was before, and its size
+HANGS, HANGS_K = (305, 660, OVER + 10), 0.42            # the one that grows downwards
 dice = random.Random('ahead')                           # an own one, so that nothing near moves when this changes
 
 
@@ -741,6 +745,14 @@ def ahead(mesh, x, y, z, yaw=0.0, pitch=0.0, roll=0.0, scale=1.0):
 
 def big(kind, *place, **more):
     ahead(f'SM_Chain_Far_{kind}', *place, **more)
+
+
+WALL = country.WALL_X - strata.PLACES['chain']['at'][0]  # the great wall of country.py, and behind it the room of the planet. Until 2026-12-25 towers stood there, up to 2 km further
+
+
+def front(x, y):
+    """What stood behind the wall leans on it now, in the same direction as before."""
+    return (x, y) if x < 430 else (430 + (x - 430) * 0.03, y)
 
 
 def trunk(x, y, z0, z1, w, kinds=('A', 'B', 'C'), masses=3):
@@ -829,26 +841,25 @@ for i in range(6):
     for k in range(7):
         layer(-480 + 600 * i, -1800 + 600 * k, 600)
 
-# Towers that carry it. The first row stands apart, so that one sees the ones behind. The large one in the middle is what the wall of the arrival grew on
-carrier(655, 5, 0.95, ('A', 'C'), 7)
+# Towers that carry it. The first row stands apart, so that one sees the wall behind them
 for x, y, w, kinds in ((530, -405, 0.42, 'AC'), (860, 330, 0.42, 'BA'), (1210, -215, 0.55, 'BC'), (1330, 560, 0.60, 'AC'), (1000, 1190, 0.62, 'CB'), (700, -1080, 0.60, 'BA'), (240, 860, 0.45, 'AB'),
                        (1850, -190, 0.85, 'CA'), (2060, 470, 0.90, 'BA'), (2330, -1130, 1.0, 'AB'), (1480, -1420, 0.8, 'CA'), (1640, 1240, 0.9, 'AC'), (-150, 1420, 0.8, 'BC'), (2560, -330, 1.1, 'AC')):
-    carrier(x, y, w, tuple(kinds), 4 if w < 0.8 else 3)
+    if x < 1400:
+        carrier(*front(x, y), min(w, 0.42), tuple(kinds), 4)
 for x, y, top, w in ((820, -260, -60, 0.24), (1010, 60, 60, 0.30), (940, -760, 40, 0.34), (1500, -700, 130, 0.40), (760, 900, -20, 0.3), (1500, 210, 150, 0.42)):      # never got that high
-    trunk(x, y, FOOT, top, w, masses=2)
-big('Frame', 940, -760, 34, yaw=20, scale=0.42)
-big('Frame', 1500, 210, 144, yaw=62, scale=0.5)
+    trunk(*front(x, y), FOOT, top, w, masses=2)
+big('Frame', *front(940, -760), 34, yaw=20, scale=0.42)
 for x, y, w, long in ((470, -190, 0.26, 230), (900, -60, 0.36, 270), (610, 290, 0.22, 170), (1120, 90, 0.45, 300), (760, -560, 0.3, 210), (1180, 280, 0.4, 330), (430, 700, 0.3, 240), (2030, -20, 0.6, 330),
                       (1100, 860, 0.4, 250), (1700, 760, 0.6, 340), (1010, -1230, 0.5, 280)):                    # what hangs from it
     big('Hanging', x, y, OVER + 12, yaw=dice.uniform(0, 360), scale=(w, w, long / 780))
 for i in range(22):
     x, y, w = dice.uniform(450, 2300), dice.uniform(-1500, 1700), dice.uniform(0.25, 0.6)
-    if inside(BORDER, x, y) and not any(inside(h, x, y) for h in GAPS) and min(math.dist((x, y), q[:2]) for q in (GROWS, HANGS)) > 230:
+    if x < WALL and inside(BORDER, x, y) and not any(inside(h, x, y) for h in GAPS) and min(math.dist((x, y), q[:2]) for q in (GROWS, HANGS)) > 230:
         big(f'Mass_{dice.choice("AB")}', x, y, OVER + 6, yaw=dice.uniform(0, 360), scale=(w, w, w * dice.uniform(0.6, 1.2)))
 for kind, a, b, wide, high in (('Bridge', (530, -405, 118), (1210, -215, 96), 0.45, 0.45), ('Bridge', (860, 330, -72), (1330, 560, -60), 0.5, 0.5), ('Bridge', (1210, -215, 215), (1330, 560, 205), 0.55, 0.55),
                                ('Bridge', (1850, -190, 60), (2330, -1130, 95), 0.8, 0.8), ('Bridge', (530, -405, -40), (700, -1080, -15), 0.42, 0.42),
                                ('Hoses', (530, -405, 330), (860, 330, 345), 0.5, 0.62), ('Hoses', (860, 330, 260), (1330, 560, 275), 0.55, 0.5), ('Hoses', (1210, -215, 330), (1850, -190, 350), 0.7, 0.5)):
-    between(kind, a, b, wide, high)
+    between(kind, (*front(*a[:2]), a[2]), (*front(*b[:2]), b[2]), wide, high)
 
 # The tower that grows: columns, something between them, a plate on top, 50 m each. It reaches the layer in the end
 u, steps = dice.uniform, []
@@ -874,7 +885,8 @@ for px, py, _ in machines('Ahead_Tower_Down', x, y, z, HANGS_K, unreal.Rotator(r
 
 # Lamps. Many small cold ones show how large the towers are, a few warm ones are where somebody could stand
 for x, y, w, z, rows, columns in ((530, -405, 0.42, 66, 6, 4), (530, -405, 0.42, 214, 3, 5), (860, 330, 0.42, 28, 5, 4), (860, 330, 0.42, 186, 4, 3), (1210, -215, 0.55, 122, 5, 4), (1330, 560, 0.60, 62, 6, 4),
-                                  (655, 5, 0.95, 176, 7, 5), (655, 5, 0.95, 292, 4, 6), (700, -1080, 0.6, 44, 5, 4), (240, 860, 0.45, 92, 5, 3), (1000, 1190, 0.62, 30, 5, 4)):
+                                  (700, -1080, 0.6, 44, 5, 4), (240, 860, 0.45, 92, 5, 3), (1000, 1190, 0.62, 30, 5, 4)):
+    (x, y), w = front(x, y), min(w, 0.42)
     far = math.hypot(x - 100, y)
     k = far / 1250                                      # the same size to the eye
     s, c = -y / far, (100 - x) / far                    # on the side that faces the first ride
@@ -884,6 +896,7 @@ for x, y, w, z, rows, columns in ((530, -405, 0.42, 66, 6, 4), (530, -405, 0.42,
                 q = (j - (columns - 1) / 2) * 13 * (0.5 + w)
                 ahead('SM_LightStrip', x + 118 * w * c - q * s, y + 118 * w * s + q * c, z + i * 17 * (0.5 + w), yaw=math.degrees(math.atan2(s, c)), scale=(60 * k, 1.4 * k * dice.choice((1, 1, 1.8)), 5.5 * k))
 for x, y, z in ((700, -357, 117), (930, -293, 106), (1010, 403, -62), (1240, 25, 219), (1270, 330, 212), (480, -372, 24), (806, 306, 118), (1160, -180, 40), (1950, -390, 74)):
+    x, y = front(x, y)
     k = max(0.5, math.hypot(x, y) / 1500)
     ahead('SM_LightStrip_Warm', x, y, z, scale=(30 * k, 1.8 * k, 14 * k))
 
@@ -943,7 +956,37 @@ for y, z, w, deep in ((-17.8, -90, 1.3, 190), (18.9, -70, 1.8, 150), (-38.6, -10
         ahead('SM_Block', WALL_X - 1.6 - w / 2, y, z + deep * (k + 0.5) / 5, yaw=45, scale=(w, w, deep / 5))
         ahead('SM_Block', WALL_X - 1.0 - w / 2, y, z + deep * (k + 0.5) / 5 + dice.uniform(-6, 6), scale=(w + 2.6, 1.9 * w, 1.1))
 
+def in_meters(q):
+    return (q.translation.x / M, q.translation.y / M, q.translation.z / M) if isinstance(q, unreal.Transform) else (q[0] / M, q[1] / M, q[2] / M)
+
+
+# Nothing stands behind the wall. What is left of the layer hangs out of it like a roof, and the window of `rise` looks out right below: that part is for place_rise.py
+AHEAD_ROWS = {mesh: [q for q in rows if in_meters(q)[0] < WALL - 10] for mesh, rows in AHEAD_ROWS.items()}
+WINDOW_Y, FREE = 39, 345                                # nothing that grew on the wall is higher than this below the window
+
+
+def below_the_window(mesh, q):
+    x, y, z = in_meters(q)
+    if x < 240 or abs(y - WINDOW_Y) > 190 or not isinstance(q, unreal.Transform):
+        return True
+    if 'Trunk' in mesh and z < FREE - 60:               # shorter, the top is 400 m times its scale above its origin
+        q.scale3d = unreal.Vector(q.scale3d.x, q.scale3d.y, min(q.scale3d.z, (FREE - z) / 400))
+        return True
+    return z < FREE - 30
+
+
+AHEAD_ROWS = {mesh: [q for q in rows if below_the_window(mesh, q)] for mesh, rows in AHEAD_ROWS.items()}
+o = strata.PLACES['chain']['at']
+roof = []
 for mesh, rows in AHEAD_ROWS.items():
+    for q in rows if mesh.startswith('SM_Chain_Far_') else ():
+        turn, (x, y, z) = q.rotation.rotator(), in_meters(q)
+        if abs(y) < 900 and (z > OVER - 60 or abs(y - 33) > 150):
+            roof.append((mesh.removeprefix('SM_Chain_Far_'), x + o[0], y + o[1], z + o[2], turn.yaw, turn.pitch, turn.roll, (q.scale3d.x, q.scale3d.y, q.scale3d.z)))
+country.save('chain', dict(roof=roof))
+for mesh, rows in AHEAD_ROWS.items():
+    if not rows:
+        continue
     a = p.spawn(unreal.StratumInstancedMesh, f'Ahead_{mesh.removeprefix("SM_")}', f'{p.tag}/Ahead')
     c = a.get_editor_property('instances')
     c.clear_instances()
@@ -956,9 +999,9 @@ for mesh, rows in AHEAD_ROWS.items():
     p.counts[mesh] = p.counts.get(mesh, 0) + len(rows)
 
 for name, x, y, z, radii, color, more in (
-        ('Light', 1980, -750, 790, (640, 700, 270), (0.500, 0.522, 0.545), {}),                                  # above the hole
+        ('Light', 250, -900, 700, (240, 700, 200), (0.300, 0.313, 0.327), {}),                                  # above the hole
         ('Wall', 486, 10, 285, (84, 250, 230), (0.105, 0.116, 0.127), {}),                                      # what is behind the wall gets paler the higher it goes
-        ('Beam', 1700, -720, 210, (260, 330, 430), (0.200, 0.210, 0.220), dict(top=1.0, pitch=-12))):               # and what falls through it
+        ('Beam', 300, -820, 210, (110, 240, 430), (0.200, 0.210, 0.220), dict(top=1.0, pitch=-12))):               # and what falls through it
     a = p.haze(f'Ahead_{name}', x * M, y * M, z * M, *(v * M for v in radii), color, **more)
     a.tags = [*a.tags, AHEAD]
     p.scenery.remove(a)

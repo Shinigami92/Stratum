@@ -31,9 +31,12 @@ import unreal
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.append(HERE)
+import country
 import place_lib
 import round_place as rp
+import strata
 import build_kit_fans as kit
+importlib.reload(country)
 importlib.reload(place_lib)
 importlib.reload(rp)
 importlib.reload(kit)
@@ -769,34 +772,22 @@ def far(group, name, x, y, z, yaw=0.0, pitch=0.0, roll=0.0, scale=(1, 1, 1)):
     p.add(f'Far/{group}', f'SM_Fans_Far_{name}', x * M, y * M, z * M, yaw=yaw, pitch=pitch, roll=roll, scale=scale)
 
 
-def far_tower(x, y, z0, z1, size, kinds='ABC', masses=2):
-    """Segments of 400 m times `size` on top of each other, never quite in line, with masses that grew on them."""
-    z = z0
-    while z < z1:
-        wide, tall = size * r_own.uniform(0.88, 1.12), size * r_own.uniform(0.85, 1.15)
-        far('Towers', f'Trunk_{r_own.choice(kinds)}', x + 9 * size * r_own.uniform(-1, 1), y + 9 * size * r_own.uniform(-1, 1), z, yaw=90 * r_own.randrange(4) + r_own.uniform(-4, 4), scale=(wide, wide, tall))
-        z += 400 * tall
-    for i in range(masses):
-        a, m = r_own.uniform(0, math.tau), size * r_own.uniform(0.55, 0.95)
-        far('Masses', f'Mass_{r_own.choice("AB")}', x + 90 * size * math.cos(a), y + 90 * size * math.sin(a), z0 + (z1 - z0) * (i + r_own.random()) / masses, yaw=r_own.uniform(0, 360), scale=(m, m, m * r_own.uniform(0.8, 1.5)))
+def from_map(x, y, z):
+    """From meters of the map to those of this place."""
+    o = strata.PLACES['fans']['at']
+    return o[1] - y, x - o[0], z - o[2]
 
 
 # The wall that grows, 600 m away: courses of blocks, 40 m long each. What is there at the start ends a little below the eyes, so that one sees past it into the depth
-BRICK = 40.0, 20.0, 25.0
-WALL_AT, COURSES, PLACED, CYCLE = (170, -600, -160), 9, 32, 33.0
+WALL_AT, PLACED, CYCLE = from_map(*country.GROWING), 32, 33.0
 
 
 def brick(x, y, z, sx, sy, sz):
     return x * M, y * M, z * M, sx / 80, sy / 80, sz / 50                        # SM_*_Far_Brick is 80 x 80 x 50 m
 
 
-courses = []
-for row in range(COURSES):
-    half = 3.5 - max(0, row - 4) * 0.35                     # it ends in steps, not in a straight line
-    line = [((i - 3) * BRICK[0] + (BRICK[0] / 2 if row % 2 else 0) + r_own.uniform(-1.5, 1.5)) for i in range(7)]
-    line = [x for x in line if abs(x) < half * BRICK[0] + 12]
-    r_own.shuffle(line)
-    courses += [brick(x, r_own.uniform(-3, 3), row * BRICK[2], BRICK[0] - r_own.uniform(0.4, 1.4), BRICK[1] + r_own.choice((0, 0, 4, 11)), BRICK[2] - 0.2) for x in line]
+fresh, old = country.courses()
+courses = [brick(-u, v, *rest) for u, v, *rest in fresh]          # the plan runs along +Y of the map, this place looks the other way
 wall = p.spawn(unreal.StratumBuilder, 'Fans_Far_Wall', f'{p.tag}/Far', *(v * M for v in WALL_AT))
 POSTS = ((-152, 92), (6, 104), (150, 88))
 p.put(wall, block_mesh=p.mesh('SM_Fans_Far_Brick'), climber_mesh=p.mesh('SM_Fans_Far_Climber'), arm_mesh=p.mesh('SM_Fans_Far_Arm'), lamp_mesh=p.mesh('SM_LightStrip'),
@@ -805,48 +796,49 @@ p.put(wall, block_mesh=p.mesh('SM_Fans_Far_Brick'), climber_mesh=p.mesh('SM_Fans
       cycle=CYCLE, placed_at_start=PLACED, clearance=3600.0, rest_reach=9500.0, machine_scale=0.45)
 for x, y in POSTS:
     far('Posts', 'Block', WALL_AT[0] + x, WALL_AT[1] + y, 0, scale=(8, 8, 1300))
-for row in range(13):                       # the older courses below. Some blocks are gone, some stand out
-    for i in range(9):
-        if r_own.random() > 0.07:
-            x, y, z, sx, sy, sz = brick(WALL_AT[0] + (i - 4) * 40 + (20 if row % 2 else 0) + r_own.uniform(-2, 2), WALL_AT[1] + r_own.uniform(-5, 4), WALL_AT[2] - 25 * (row + 1) - 0.4, 39.4, 20 + r_own.choice((0, 3, 9, 16)), 24.8)
-            p.add('Far/Wall', 'SM_Fans_Far_Brick', x, y, z, scale=(sx, sy, sz))
+for u, v, z, *size in old:
+    x, y, z, sx, sy, sz = brick(WALL_AT[0] - u, WALL_AT[1] + v, WALL_AT[2] + z, *size)
+    p.add('Far/Wall', 'SM_Fans_Far_Brick', x, y, z, scale=(sx, sy, sz))
 
-# What stands behind it: towers, and above and below them layers with gaps. Nothing has an end that one could see
-for x, y, size, kinds, masses in ((-60, -930, 0.5, 'AC', 4), (425, -1120, 0.55, 'BA', 4), (-420, -760, 0.42, 'CB', 3), (820, -860, 0.45, 'AB', 3), (150, -1560, 0.6, 'B', 2), (640, -1700, 0.7, 'AC', 2), (-330, -1500, 0.65, 'C', 2)):
-    far_tower(x, y, FAR_FOOT, 520, size, kinds, masses)
-for i, (x, y, z, size) in enumerate(((-420, -1150, 400, 0.62), (240, -980, 470, 0.44), (690, -1180, 390, 0.66), (110, -1620, 440, 0.72), (-640, -640, 330, 0.42), (880, -520, 371, 0.36))):
-    far('Layers', f'Ceiling_{"AB"[i % 2]}', x, y, z, yaw=90 * i + r_own.uniform(-5, 5), scale=(size, size, 0.42))
-for i, (x, y, z, size) in enumerate(((-380, -1080, -470, 0.6), (330, -1010, -505, 0.42), (820, -1240, -455, 0.62), (160, -1680, -480, 0.7), (640, -560, -520, 0.4), (-330, -520, -540, 0.38))):
-    far('Layers', f'Ground_{"BA"[i % 2]}', x, y, z, yaw=90 * i + r_own.uniform(-5, 5), roll=180, scale=(size, size, 0.4))
-for x, y, size, long in ((30, -820, 0.42, 0.34), (520, -900, 0.5, 0.46), (-230, -1000, 0.55, 0.4)):
-    far('Hanging', 'Hanging', x, y, 415, yaw=r_own.uniform(0, 360), scale=(size, size, long))
+# What stands behind it is what is truly there: the horizon of `dawn` from below, and the two towers the first train passed. Straight ahead, over the wall, the one with the line of lamps.
+# Until 2026-12-25 towers stood here that nobody saw from anywhere else
+EYE = (V0 + V1) / 2 / M, 0.0
+SEEN = 50, 3300                                             # degrees to both sides, and how far
 
 
-def far_line(name, a, b, wide, high):
-    """A mesh of 1000 m, stretched from one point to another."""
-    e = [b[k] - a[k] for k in range(3)]
-    far('Lines', name, *a, yaw=math.degrees(math.atan2(e[1], e[0])), pitch=math.degrees(math.atan2(e[2], math.hypot(e[0], e[1]))), scale=(math.dist(a, b) / 1000, wide, high))
+def seen(x, y):
+    return y < -330 and abs(math.degrees(math.atan2(x - EYE[0], -(y - EYE[1])))) < SEEN[0] and math.dist((x, y), EYE) < SEEN[1]
 
 
-BRIDGE = (-60, -920, 128), (425, -1110, 118)
-far_line('Bridge', *BRIDGE, 0.42, 0.42)
-far_line('Hoses', (-420, -760, 262), (820, -860, 236), 0.5, 0.62)
-far_line('Hoses', (-60, -930, -70), (150, -1560, -40), 0.45, 0.5)
-for x, y, z, rows, columns, gap in ((-34, -868, 60, 6, 3, 11), (-88, -870, -150, 5, 3, 11), (398, -1050, 48, 6, 4, 13), (452, -1052, -96, 4, 3, 13), (150, -1482, 90, 4, 3, 17)):     # small cold lamps show how large it is
-    for i in range(rows):
-        for k in range(columns):
-            if r_own.random() < 0.5:
-                p.add('Far/Lights', 'SM_LightStrip', (x + k * gap) * M, y * M, (z + i * gap * 1.4) * M, yaw=90, scale=(60, 1.0 * -y / 900, 4.2 * -y / 900))
-for t, up in ((0.2, 14), (0.71, 13)):                         # and two warm ones, where somebody could stand
-    p.add('Far/Lights', 'SM_LightStrip_Warm', *((BRIDGE[0][k] + (BRIDGE[1][k] - BRIDGE[0][k]) * t + (0, 24, up)[k]) * M for k in range(3)), yaw=90, scale=(20, 1.3, 9))
-# What moves out there, all of it in front of the bright gap above the wall: a block of 30 m on its way up, a lamp on the bridge and one at a tower
-HOIST = 118, -742
+found, lights = country.shapes('lamps', 'lit')
+for kind, *at, yaw, nod, roll, scale in [*country.load('dawn', 'far'), *found]:
+    x, y, z = from_map(*at)
+    if seen(x, y):
+        far('Towers' if kind.startswith('Trunk') else 'Masses', kind, x, y, z, yaw + 90, nod, roll, scale)
+for mesh, *at, yaw, scale in country.load('dawn', 'near'):         # the blocks whose roofs one walks past later, from their foot on
+    x, y, z = from_map(*at)
+    if seen(x, y) and mesh.startswith('SM_Dawn_Tower'):
+        p.add('Far/Old', mesh, x * M, y * M, z * M, yaw=yaw + 90, scale=(scale,) * 3)
+    elif seen(x, y) and mesh.startswith('SM_Dawn_Isle'):
+        box = p.mesh(mesh).get_bounding_box()
+        wide, deep, top = ((box.max.x - box.min.x) / M * scale, (box.max.y - box.min.y) / M * scale, box.max.z / M * scale)
+        n = max(1, round((z + top - FAR_FOOT) / 44))
+        for k in range(n):                                  # floor on floor, each a little further in or out
+            in_, up = r_own.choice((0, 0, 3, 7)), (z + top - FAR_FOOT) / n
+            far('Blocks', 'Brick', x, y, FAR_FOOT + up * k, yaw + 90, scale=((wide - in_) / 80, (deep - in_) / 80, up / 50))
+for *at, yaw, wide, high, warm in lights:
+    x, y, z = from_map(*at)
+    if seen(x, y):
+        p.add('Far/Lights', 'SM_LightStrip_Warm' if warm else 'SM_LightStrip', x * M, y * M, z * M, yaw=yaw + 90, scale=(20, wide / 4, high / 0.24))
+a, b = (from_map(*q) for q in country.BRIDGE)                   # the first train went over it
+for k in range(8):
+    far('Lines', 'Block', a[0], a[1] + (b[1] - a[1]) * (k + 0.5) / 8, a[2] - 5, scale=(9, abs(b[1] - a[1]) / 8, 7))
+# What moves out there, all of it in front of the bright gap above the wall: a block of 30 m on its way up, right behind the wall, and a lamp on the tower with the line of lamps
+HOIST = WALL_AT[0] - 52, WALL_AT[1] - 44
 far('Lines', 'Block', *HOIST, 120, scale=(1.3, 1.3, 760))
 p.drifter('Fans_Far_Load', 'SM_Fans_Far_Brick', HOIST[0] * M, HOIST[1] * M, -20 * M, yaw=12, travel=(0, 0, 190 * M), speed=750.0, phase=0.15, scale=(0.36, 0.36, 0.34))
-(x, y, z), b = BRIDGE
-p.drifter('Fans_Far_Tram', 'SM_LightStrip_Warm', x * M, y * M, (z + 21) * M, math.degrees(math.atan2(b[1] - y, b[0] - x)) - 90, travel=(0, math.dist(BRIDGE[0][:2], b[:2]) * M, (b[2] - z) * M), speed=3200.0, phase=0.2, scale=(20, 3.4, 13))
-p.drifter('Fans_Far_Lift', 'SM_LightStrip', 330 * M, -840 * M, -40 * M, 90, travel=(0, 0, 230 * M), speed=1900.0, phase=0.4, scale=(20, 2.4, 16))
-far('Lines', 'Block', 330, -843, 80, scale=(1.6, 1.6, 700))
+x, y, z = from_map(*country.LANDMARKS['lamps']['at'], -500)
+p.drifter('Fans_Far_Lift', 'SM_LightStrip', (x - 60) * M, (y + 150) * M, z * M, 90, travel=(0, 0, 420 * M), speed=1900.0, phase=0.4, scale=(20, 2.4, 16))
 for label, at, size, color, more in (
         ('Glow', (210, -2050, 40), (1200, 420, 560), (0.080, 0.182, 0.178), {}),
         ('Above', (330, -1300, 560), (520, 420, 190), (0.070, 0.165, 0.160), {}),

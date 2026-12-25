@@ -34,8 +34,10 @@ import unreal
 
 if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import country
 import kit_lib
 import build_kit_maglev as kit
+importlib.reload(country)
 importlib.reload(kit)
 from build_kit_maglev import Boxes, Painted, existing, report, static_mesh
 
@@ -1273,6 +1275,18 @@ def space_dark():
     s = Space(4102)
     s.layer(-1000, 2000, -1650, -150, 215)
     s.tower(-170, -330, ABYSS, 240, 0.95, ('trunk_grown', 'trunk_split'), masses=5).tower(880, -400, ABYSS, 240, 1.0, ('trunk_split', 'trunk_grown'), masses=5)
+    # The left one is the landmark `lamps` of country.py. One sees it again from `dawn` on, from the other side
+    c, k = math.cos(math.radians(62)), math.sin(math.radians(62))
+    for z in (h + 449 for h in country.LAMP_LINE):
+        if ABYSS < z < 205:
+            s.light(-170 + country.LAMP_OUT * c, -330 + country.LAMP_OUT * k, z, 5.5, 11.0)
+    s.brush(0.30).solid_box(-170 + (country.LAMP_OUT - 4) * c, -330 + (country.LAMP_OUT - 4) * k, -210, 6, 6, 840)
+    # The wall that grows, as one sees it again from the window of `fans`
+    x, y, z = country.GROWING[0] - country.BRIDGE[0][0], country.GROWING[1] - country.BRIDGE[0][1], country.GROWING[2] - country.BRIDGE[0][2]
+    fresh, old = country.courses()
+    for u, v, up, wide, deep, high in [*fresh[:38], *old]:
+        if z + up > ABYSS:
+            s.brush(s.r.uniform(0.36, 0.46)).solid_box(x + v, y + u, z + up + high / 2, deep, wide, high)
     for x, y, wide in ((130, -1020, 0.7), (620, -1250, 0.8), (-420, -1350, 0.9), (1350, -1500, 1.0), (330, -1900, 1.1), (900, -2100, 1.2)):
         s.tower(x, y, ABYSS, 240 if y > -1600 else 500, wide, masses=2)
     s.tower(400, -640, ABYSS, -118, 0.40, ('trunk_grown',), masses=2)                       # did not get as high as the others

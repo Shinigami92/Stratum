@@ -188,7 +188,7 @@ bool AStratumMover::ApplyAction(EStratumControlAction Action)
 {
 	switch (Action)
 	{
-	case EStratumControlAction::Toggle:			return Toggle();
+	case EStratumControlAction::Toggle:			return (bFinishFirst && IsMoving()) || Toggle();
 	case EStratumControlAction::MoveToStart:	return MoveTo(false);
 	case EStratumControlAction::MoveToEnd:		return MoveTo(true);
 	case EStratumControlAction::MoveToRest:		return MoveToRest();

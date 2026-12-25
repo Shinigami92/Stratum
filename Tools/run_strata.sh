@@ -2,12 +2,12 @@
 # Walks the way through L_Strata automatically (Git Bash): every place on its own, several at the same time. The editor has to be closed.
 #   Tools/run_strata.sh <label> [place+place|all|whole]      whole: all in one go, as a player would, without starting at spheres
 #   Tools/run_strata.sh <label> ending                   the end card of the last finished stage, Tools/strata_ending.txt
-#   Tools/run_strata.sh <label> loops [L1+L3]            loops beside the way, Tools/strata_loops.txt: `# loop L3`, `# from Sphere_X`, `part x y z`, ...
+#   Tools/run_strata.sh <label> loops [L1+L3]            loops beside the way, Tools/strata_loops.txt: `# loop L3`, `# from Sphere_X`, `part x y z`, ... LOOPFILE: another file like it, such as Tools/country_views.txt
 # PAWNS ("Flat VR"), JOBS (2) games at the same time, SHOTS=0 without pictures. Pictures and reports: Saved/RouteTests/<label>_<pawn>_<part>*
 cd "$(dirname "$0")/.."
 root="$(cygpath -m "$PWD")"
 label="${1:-Strata}"; what="${2:-all}"; shift 2
-[ "$what" = loops ] && { LOOPS="${1:-all}"; FILE=Tools/strata_loops.txt; [ $# -gt 0 ] && shift; }
+[ "$what" = loops ] && { LOOPS="${1:-all}"; FILE="${LOOPFILE:=Tools/strata_loops.txt}"; [ $# -gt 0 ] && shift; }
 [ "$what" = ending ] && { ENDING=1; FILE=Tools/strata_ending.txt; }
 while [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; do what="$what+$1"; shift; done		# places with spaces between them work too
 jobs="${JOBS:-2}"          # 4 if nobody uses the PC
@@ -30,11 +30,11 @@ play() {        # pawn, number of the part, place, sphere it begins at or -
 	echo "$out"
 }
 extra=(); [ "$ENDING" = 1 ] || extra=(-StratumNoEnding)        # the card of the last finished stage would stop tests of what lies behind it
-list="$(python - "$what" "$LOOPS" <<'P'
+list="$(python - "$what" "$LOOPS" "$LOOPFILE" <<'P'
 import sys
 what, loops, part, name, sphere = sys.argv[1], sys.argv[2], 0, 'loop', '-'
 if what == 'loops':
-    for line in open('Tools/strata_loops.txt', encoding='utf-8'):
+    for line in open(sys.argv[3], encoding='utf-8'):
         w = line.split()
         if line.startswith('# loop'):
             name = w[2]

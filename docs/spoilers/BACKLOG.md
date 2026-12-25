@@ -14,13 +14,52 @@ What comes next, in the suggested order. Design and decisions are in `DESIGN.md`
 
 The first round in the headset: `HEADSET_CHECK.md`, its first part gives nothing away.
 
-**Played once in VR on 2026-12-25, to the end:** 137 minutes in three sessions (123 without repeated parts), 15.4 km, 5 falls, 45 of 46 spheres. Feedback comes from a survey, see there before changing a place. From the recording:
+**Played once in VR on 2026-12-25, to the end:** 137 minutes in three sessions (123 without repeated parts), 15.4 km, 5 falls, 45 of 46 spheres. Fun 5 of 5, length right. The list below comes from the survey after it and from the recording.
 
-- Fixed: loading at `Sphere_Hollow` dropped the player 9 m (`Tools/run_starts.sh` now looks at all 46). F9 and F11 together crashed the game (keys off in VR).
-- Open: `wheel` took 14 minutes instead of 9. The hoist of L6 leads down into `weights`, and the way back goes through the whole wheel again.
-- Open: `Button_Cradle_Out` triggered 17 times in 5 seconds. On purpose, or does a hand that stays on a button trigger it again?
-- Open: single stutters of 30 to 75 ms where parts load (`board`, `drain`, `fans`, `seam`, `dawn`, `ring`), 126 ms once in `builders`. Otherwise 90 fps, median 11.1 ms.
-- Not used: ways back L3, L4, L5 and the ride of L7.
+### From the first playthrough
+
+**1. Broken**
+
+- [x] All six chains to pull hang at 45 degrees: `AStratumLever` turns the handle like that of a lever also with `bPullDown`.
+- [x] A drop of more than 2.5 m sends the player back even after landing on solid ground (`Landed`, `Tick` in `StratumCharacterBase.cpp`). Wanted after letting go of a ladder: drop to the ground and try again. The same rule sent the player back from the stairs in `rim`.
+- [x] The broken tongue in the hall of `drain` (`Hall/Tongue`) can be seen but not stood on.
+- [x] `Button_Cradle_*` turns the cradle around with every press, so with quick presses it never leaves. Better: it calls the cradle and ignores presses while it moves.
+- [x] The last train drives towards the planet, although the shaft lies the other way. Its ride shows 1.1 km for 10.8 km, that of the first train 2.6 km for 9.9 km. Trains may take turns, they need not go straight.
+- [x] Locked lift buttons in `rim` look broken instead of "not yet".
+- [x] `wheel`: the hoist of L6 was taken for the way on, the only place where the player was lost.
+- [x] Things in the distance move along with the train (`line`). The table at the start of the train puzzle pops in. Z-fighting in several places.
+- [x] Single stutters of 30 to 75 ms where parts load (`board`, `drain`, `fans`, `seam`, `dawn`, `ring`), 126 ms once in `builders`. They come from playing with `UnrealEditor -game`, which loads uncooked files. The packaged game has none of them (`Tools/run_hitches.sh`), so play that one.
+
+**2. One world, seen from everywhere**
+
+- [x] Everything far away has one true place. Large landmarks stand where they are in the map and can be recognized from every open place, so the player can tell from two or three of them where they are.
+- [x] Far more views back onto parts of places the player has been to, or will reach. Cheap stand-ins of the real places (as `Past_*` in `rise` and `Ahead_*` in `chain` do already), made from the real parts, instead of loading them. Done for strata 3 to 6, list in `WORLD_LOOPS.md` (Landmarks). Strata 1 and 2 already look into one real space (`deep`).
+- [x] A check that compares every stand-in with the position of its original, and every backdrop with the map: `Tools/run_scripts.sh check_country`.
+
+**3. Hands and controls**
+
+- [ ] Levers, cranks and chains are held: the hand closes around the handle and stays on it. Hands are drawn to ladder rungs while the trigger is pressed.
+- [ ] Walking direction: by the head (as now), by the hand, or kept while the stick is held. An option in the menu.
+- [ ] Dead zone of the stick as an option, and small sideways movement ignored while walking forward.
+- [ ] Crane in `builders`: a panel with arrow buttons instead of a lever and two chains.
+
+**4. Sound**
+
+- [ ] More and better feedback when a lever is pulled.
+- [ ] Large things far away are silent, above all what a lever sets in motion.
+
+**5. Looks**
+
+- [ ] Far views of `line` and `dawn`, the water and the draining in `cistern`, trees and plants (`line`), dust in the air everywhere, jets of wind or steam. The controls still look ordinary (3 of 5), the player body is low priority.
+
+**6. Content**
+
+- [ ] More physical puzzles like the crane, the first one in the tower of `chain`, which is too short.
+- [ ] A reason for the journey, without words: the power went out, and the player brings it back. Explains the way home, why the giant train in `mist` is sent off, and makes the ending less sudden.
+- [ ] `rise`: looking straight up to see where the lift goes is uncomfortable. Show the goal further ahead.
+- [ ] `descent`: the lines of the lift gauge should always point to the side with the window.
+
+**Keep:** the planet with music and lights (6 of 5), the big wheel, the window that opens onto a far view (probably the shutter in `board`), the stamping machine in `weights`, paint that only the own lamp shows, small views as a reward on wrong ways, `fans`, the first hour as a tutorial. No need was seen for the ways back, though all four unused ones were noticed.
 
 What only a person can tell, most important first. In the headset, if nothing else is said.
 

@@ -22,7 +22,7 @@ class STRATUM_API AStratumCharacterBase : public ACharacter
 	GENERATED_BODY()
 
 public:
-	AStratumCharacterBase();
+	AStratumCharacterBase(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void FellOutOfWorld(const UDamageType& DamageType) override;
@@ -120,6 +120,10 @@ protected:
 
 	/** True if a falling body would land before a fade that starts now is over. */
 	bool WouldLandDuringFade() const;
+	/** Still above the foot of the ladder that was let go, so the fall ends there. */
+	bool IsAboveLadderFoot() const;
+	/** How deep a fall may be that is shown to its end. */
+	float GetAllowedDrop() const;
 
 	/** True while in the air because of a jump, and not because the ground ended. */
 	bool IsJumping() const { return bJumping; }
@@ -165,6 +169,10 @@ protected:
 	/** Deeper falls last this long before they fade out, or less if the ground comes first. */
 	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "cm"))
 	float FallDistance = 900.f;
+
+	/** The same as MaxDrop for whoever lets go of a ladder: one lands at its foot and can climb again. From higher up the picture goes dark, and one stands there. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Fall", meta = (ClampMin = "0", Units = "cm"))
+	float MaxLadderDrop = 400.f;
 
 	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "s"))
 	float FadeOutTime = 0.4f;
@@ -222,6 +230,9 @@ private:
 
 	FVector SafeLocation = FVector::ZeroVector;
 	double FallStartZ = 0.0;
+	/** Where one stands below the ladder that was just let go. Only while falling from it. */
+	TOptional<FVector> LadderFoot;
+	bool bReturnToLadder = false;
 	double AirStartTime = 0.0;
 	double JumpWantedUntil = -1.0;
 	double CoyoteUntil = -1.0;

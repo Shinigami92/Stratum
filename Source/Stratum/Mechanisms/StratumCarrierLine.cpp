@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Stratum.h"
+#include "World/StratumLoadArea.h"
 #include "World/StratumSound.h"
 
 namespace
@@ -555,6 +556,8 @@ void AStratumCarrierLine::MakeCarriers()
 		Carrier->SetRelativeTransform(GetPlace(ShownDistance + Index * GetSpacing()));
 		Carrier->RegisterComponent();
 		AddInstanceComponent(Carrier);
+		// Areas that hide this place may have looked for its parts already. Without this they hung in the air beside the first train
+		AStratumLoadArea::Include(*Carrier);
 		Carriers.Add(Carrier);
 		if (LampMesh)
 		{
@@ -564,6 +567,7 @@ void AStratumCarrierLine::MakeCarriers()
 			Lamp->SetRelativeLocation(LampOffset);
 			Lamp->RegisterComponent();
 			AddInstanceComponent(Lamp);
+			AStratumLoadArea::Include(*Lamp);
 			Lamps.Add(Lamp);
 		}
 	}

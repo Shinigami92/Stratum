@@ -63,6 +63,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover")
 	bool bPowered = true;
 
+	/** Toggle does nothing while it moves. For what is called from far away: whoever presses again because nothing seems to happen would only turn it around. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover")
+	bool bFinishFirst = false;
+
 	/** Hidden and without collision once it arrived at the end, together with everything attached to it. For what leaves for good. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover")
 	bool bHideAtEnd = false;

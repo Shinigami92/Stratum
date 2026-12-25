@@ -698,6 +698,7 @@ class Place(map_lib.Map):
         a = self.control(unreal.StratumLever, label, x, y, z, yaw, rows, once=True, pull_down=True, travel=float(travel))
         a.get_editor_property('mesh').set_static_mesh(None)
         a.get_editor_property('handle').set_static_mesh(self.mesh(self.styled('SM_Chain_Handle')))
+        a.get_editor_property('handle').set_relative_rotation(unreal.Rotator(0, 0, 0), False, False)       # the constructor turns it like the handle of a lever
         self.add('Mechanisms', self.styled('SM_Chain_Sleeve'), x, y, z + 45, yaw=yaw)
         n = max(1, round((up - 65) / 100))
         for i in range(n):

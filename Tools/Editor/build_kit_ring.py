@@ -3,6 +3,7 @@ Needs build_textures.py, build_kit.py, build_kit_demo.py (cloth), build_kit_magl
 
   In the coordinates of a standing train (middle of its cabin floor, +X is the way to station B, doors at -Y), see build_kit_maglev.py:
   SM_Ring_Tunnel      120 m of tunnel without openings, nearly dark. Unlit, a small warm lamp every 23 to 38 m
+  SM_Ring_Tunnel_Fast the same where the train is so fast that the lamps are one line
   SM_Ring_Stub        the 52 m of it around a standing train, with the opening at its door
   SM_Ring_Station     the short passage from that opening to the door of the place. Solid, lit by lamps
   SM_Ring_Caps        two black plates that stand still in front of and behind the cabin: the tunnel is gone before it gets there
@@ -160,6 +161,21 @@ def tunnel():
     for k, z in enumerate((176, 200, 224)):
         s.brush(0.36 + 0.05 * k)
         s.path(kit.rounded([(5900 + 30 * k, -WIDE - 6, z), (5900 + 30 * k, -WIDE + 18, z), (7300 - 24 * k, -WIDE + 18, z), (7300 - 24 * k, -WIDE - 6, z)], 16), 8, 8)
+    return s
+
+
+def tunnel_fast():
+    """Nothing begins or ends along X, so nothing shows the speed. The lamps are a thin line, as dark as all of them together."""
+    s = Painted()
+    for side in (-1, 1):
+        s.brush(0.60).span(0, PIECE, side * WIDE, side * (WIDE + SKIN), LOW - SKIN, HIGH + SKIN)
+        s.brush(0.52).box(PIECE / 2, side * (WIDE - 34), HIGH - 34, PIECE, 124, 16, roll=side * 45)
+        s.brush(0.42).span(0, PIECE, side * 196, side * (WIDE + 1), LOW - 1, LOW + 118)
+        s.brush(0.0, 1.0).span(0, PIECE, side * (LAMP_Y + 2), side * (WIDE - 3), LAMP_Z - 1, LAMP_Z + 1)
+    s.brush(0.52).span(0, PIECE, -WIDE - 1, WIDE + 1, HIGH, HIGH + SKIN + 2)
+    s.brush(0.36).span(0, PIECE, -WIDE - 1, WIDE + 1, LOW - SKIN - 2, LOW)
+    s.brush(0.46).beam(0, PIECE)
+    lines_through(s, 0, PIECE)
     return s
 
 
@@ -640,6 +656,10 @@ def build():
     # No air at all: a lamp comes out of the black, passes, and is gone again
     dark = line_lit_material('M_Ring_Tunnel', [], 0.0, 1.0, (0.0016, 0.0021, 0.0030), (0.0, 0.0, 0.0), 640.0, nearest_lamp(), segment=(PIECE / 12, 12), row=(100000.0, 96.0),
                              run='saturate((Pos.z - lerp(-60.0, 200.0, zones.g)) / 120.0)', grime=f'lerp(0.55, 1.0, saturate((Pos.z - ({LOW + 118}.0)) / 90.0))')
+    # As bright as the lamps are on average: one of them every 30 m, seen from the wall below it
+    fast = line_lit_material('M_Ring_Tunnel_Fast', [], 0.0, 1.0, (0.0016, 0.0021, 0.0030), (0.0, 0.0, 0.0), 640.0,
+                             f'float4(Pos.x, Pos.y > 0.0 ? {LAMP_Y - 12}.0 : {12 - LAMP_Y}.0, {LAMP_Z}.0, {LAMP_LIGHT * 0.13:.0f}.0)', run='0.0',
+                             grime=f'lerp(0.55, 1.0, saturate((Pos.z - ({LOW + 118}.0)) / 90.0))', still=True)
     wool = material('M_Ring_Scarf', (0.20, 0.030, 0.022), 0.95)
     teal = material('M_Ring_Lamp_Teal', (0.0, 0.0, 0.0), 1.0, emissive=(1.6, 8.4, 8.0))
     pale = material('M_Ring_Lamp_Pale', (0.0, 0.0, 0.0), 1.0, emissive=(12.0, 11.2, 9.6))
@@ -649,6 +669,7 @@ def build():
         meshes[name] = static_mesh(name, shape, mat, collision=collision, **more)
 
     add('SM_Ring_Tunnel', tunnel(), dark, lods=False)
+    add('SM_Ring_Tunnel_Fast', tunnel_fast(), fast, lods=False)
     add('SM_Ring_Stub', stub(), dark, lods=False)
     add('SM_Ring_Caps', caps(), dark, lods=False)
     shape, hull = station()

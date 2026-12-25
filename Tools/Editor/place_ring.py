@@ -39,9 +39,11 @@ PIPE = 2200                                 # the pipe behind the ring, from x 8
 MOVABLE = unreal.ComponentMobility.MOVABLE
 CANDLE = (236, 240, 255)                    # the lamps in the cabin, as in the train of `line`
 
-# The train. In the frame of each cabin its way is +X, whatever the map says: the player changes from one cabin into the other in the middle of the tunnel
+# The train. Home lies 10.8 km along -X, away from the planet, and that is where the lamps outside show it going. Its cabins are the ones of `line` in a mirror (AHEAD), so the lever is
+# in front again. The player changes from one cabin into the other in the middle of the tunnel, where nothing shows any speed: these pieces (FAST) stand for the kilometers
+AHEAD = -1
 TRAIN = {'A': (1087600.0, -61100.0, float(RZ)), 'B': (12600.0, 8200.0, float(RZ))}        # A: 700 behind the exit of `rise`
-PIECES = 9
+PIECES, FAST = 9, 7
 LENGTH = 2 * kit.STUB + PIECES * kit.PIECE
 SPEED, ACCELERATION, SOFT_TIME = 2500.0, 48.0, 4.0                                         # 101 s
 
@@ -120,19 +122,19 @@ def moves(end, a):
 for end, (x, y, z) in TRAIN.items():
     # A cabin that stands still, exactly like the other one
     for name in ('Deck', 'Cabin', 'Trim', 'Seats', 'Lights', 'Hull', 'Lights_Front'):
-        a = stay(p.single(f'Ring_Cabin_{end}_{name}', f'SM_Maglev_{name}', x, y, z, folder='Train', only_seen=name in ('Trim', 'Lights', 'Hull', 'Lights_Front')))
+        a = stay(p.single(f'Ring_Cabin_{end}_{name}', f'SM_Maglev_{name}', x, y, z, folder='Train', scale=(AHEAD, 1, 1), only_seen=name in ('Trim', 'Lights', 'Hull', 'Lights_Front')))
         a.static_mesh_component.set_editor_property('cast_shadow', False)
     a = stay(p.single(f'Ring_Cabin_{end}_Caps', 'SM_Ring_Caps', x, y, z, folder='Train'))
     a.static_mesh_component.set_editor_property('cast_shadow', False)
     for i, dx in enumerate((-190, 190)):
         stay(p.lamp(f'Ring_Cabin_{end}_{i}', x + dx, y, z + 205, 2.6, 620, strip=0, color=CANDLE))
     # Six small lamps above the door: one more comes on every 14 s, so one sees that this ride goes somewhere
-    p.light_row(f'Ring_Ride_{end}', [(x - 200 + 80 * k, y - 149, z + 226, 90) for k in range(6)], fix=None, length=46, high=0.3, interval=14.0, thud=False, max_lights=0)
+    p.light_row(f'Ring_Ride_{end}', [(x + AHEAD * (80 * k - 200), y - 149, z + 226, 90) for k in range(6)], fix=None, length=46, high=0.3, interval=14.0, thud=False, max_lights=0)
     # A small relay clicks for each of them, once like the lamp. It has no mesh, only what it does is heard
     for k in range(6):
-        relay = p.mover(f'Ring_Ride_Relay_{end}_{k}', 'SM_Block', x - 200 + 80 * k, y - 149, z + 226, (0, 0, 1), 1.0e6, sounds=None, loop_sound='None', start_sound='Button', stop_sound='None', sound_radius=700.0)
+        relay = p.mover(f'Ring_Ride_Relay_{end}_{k}', 'SM_Block', x + AHEAD * (80 * k - 200), y - 149, z + 226, (0, 0, 1), 1.0e6, sounds=None, loop_sound='None', start_sound='Button', stop_sound='None', sound_radius=700.0)
         relay.get_editor_property('moving_mesh').set_static_mesh(None)
-    p.lever('Lever_Dark' if end == 'A' else 'Lever_Dark_B', x + train_kit.CABIN_X, y + 104, z + 115, 180,
+    p.lever('Lever_Dark' if end == 'A' else 'Lever_Dark_B', x + AHEAD * train_kit.CABIN_X, y + 104, z + 115, 180 if AHEAD > 0 else 0,
             [(L('Ring_Train'), ACT.TOGGLE, 0), (L('Ring_Ride_A'), ACT.POWER_ON, 9.0), (L('Ring_Ride_B'), ACT.POWER_ON, 9.0),
              *((L(f'Ring_Ride_Relay_{e}_{k}'), ACT.MOVE_TO_END, 9.0 + 14.0 * k) for k in range(6) for e in TRAIN)], once=False)
     p.reflection(f'Ring_Cabin_{end}', x, y, z + 150, 420)
@@ -148,7 +150,7 @@ moves('B', p.door('Ring_Door', TRAIN['B'][0], TRAIN['B'][1] - 750, RZ, 90, areas
 train = p.spawn(unreal.StratumMaglev, 'Ring_Train', f'{p.tag}/Mechanisms', *TRAIN['A'])
 p.put(train, length=float(LENGTH), speed=SPEED, acceleration=ACCELERATION, soft_time=SOFT_TIME, tunnel_piece=float(kit.PIECE), draw_distance=2500.0, reveal_distance=9000.0,
       tunnel_mesh=p.mesh('SM_Ring_Tunnel'), door_mesh=p.mesh('SM_Maglev_Door'), ride_sound='Maglev_Loop', ride_volume=0.7, depart_sound='Maglev_Start', arrive_sound='Maglev_Stop',
-      door_sound='Door_Loop', door_stop_sound='Door_Stop', real_places=True)
+      door_sound='Door_Loop', door_stop_sound='Door_Stop', real_places=True, to_minus_x=AHEAD < 0, fast_tunnel_mesh=p.mesh('SM_Ring_Tunnel_Fast'), fast_pieces=FAST)
 for end in TRAIN:
     station = unreal.StratumMaglevStation()
     away = [b - a for a, b in zip(TRAIN['A'], TRAIN[end])]
@@ -748,10 +750,14 @@ go = p.go
 go('walk', ax, ay - 620, az)
 go('walk', ax, ay - 300, az)
 go('walk', ax, ay - 20, az)
-go('walk', ax + 285, ay + 104, az)
+go('walk', ax + AHEAD * 285, ay + 104, az)
 go('use', 'Lever_Dark')
 go('sleep', 14)
-go('shot', '01_Dark', 172, 0)
+go('shot', '01_Dark', 90 + AHEAD * 82, 0)
+go('train', 'Ring_Train', round((kit.STUB + 1.5 * kit.PIECE) / LENGTH, 4))
+go('shot', '01b_Faster', 90 - AHEAD * 60, 2)
+go('train', 'Ring_Train', 0.45)
+go('shot', '01c_OnlyALine', 90 - AHEAD * 60, 2)
 go('train', 'Ring_Train', 1)
 go('walk', bx, by - 20, bz)
 go('walk', bx, by - 400, bz)

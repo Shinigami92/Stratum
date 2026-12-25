@@ -240,8 +240,26 @@ void AStratumControl::SetLamp(float Value)
 	Mesh->SetCustomPrimitiveDataFloat(LampDataIndex, Value);
 }
 
+void AStratumControl::StepDyingLamp()
+{
+	constexpr float Values[] = { 0.8f, 0.1f, 0.6f, 0.f, 0.f, 0.45f, 0.3f, 0.2f, 0.12f, 0.06f };
+	if (bLampOn || DyingLampStep >= static_cast<int32>(UE_ARRAY_COUNT(Values)))
+	{
+		GetWorldTimerManager().ClearTimer(DyingLampTimer);
+		SetLamp(bLampOn ? 1.f : 0.f);
+		return;
+	}
+	SetLamp(Values[DyingLampStep++]);
+}
+
 void AStratumControl::Flicker()
 {
+	if (!HasPower())
+	{
+		constexpr float Interval = 0.09f;
+		DyingLampStep = 0;
+		GetWorldTimerManager().SetTimer(DyingLampTimer, this, &AStratumControl::StepDyingLamp, Interval, true, 0.f);
+	}
 	SetHighlight(0.2f);
 	GetWorldTimerManager().SetTimer(FlickerTimer, FTimerDelegate::CreateWeakLambda(this, [this]
 	{

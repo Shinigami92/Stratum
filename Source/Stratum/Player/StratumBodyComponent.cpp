@@ -1,23 +1,43 @@
 #include "Player/StratumBodyComponent.h"
 
 #include "CollisionQueryParams.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/HitResult.h"
-#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "HAL/IConsoleManager.h"
-#include "Materials/MaterialInstanceDynamic.h"
-#include "ReferenceSkeleton.h"
+#include "Player/StratumHandComponent.h"
 #include "Stratum.h"
-#include "UObject/ConstructorHelpers.h"
 #include "World/StratumLadder.h"
 
 namespace StratumBody
 {
 	TAutoConsoleVariable<int32> CVarBody(TEXT("Stratum.Body"), 1, TEXT("0 hides the body of the player, to compare pictures and frame times."));
 
-	/** From the head bone to the eyes. */
-	constexpr double EyesAboveHead = 8.0;
+	/** In the order of EPart. */
+	const TCHAR* const MeshNames[] = { TEXT("Hips"), TEXT("Waist"), TEXT("Chest"), TEXT("UpperArm"), TEXT("Forearm"), TEXT("Thigh"), TEXT("Shin"), TEXT("Boot"), TEXT("Toe") };
+
+	/** The body the meshes were made for, see build_kit_player.py. All heights are above the ground. */
+	constexpr double EyeHeight = 167.0;
+	constexpr double NeckHeight = 148.0;
+	constexpr double PelvisHeight = 98.0;
+	constexpr double WaistAbovePelvis = 10.0;
+	constexpr double RibsAboveWaist = 14.0;
+	const FVector NeckInRibs(-1.0, 0.0, 26.0);
+	/** Where the shoulder blade turns, and the joint of the arm. Mirrored for the left side. */
+	const FVector CollarInRibs(-1.0, 3.0, 21.0);
+	const FVector ShoulderInRibs(-1.0, 17.5, 19.0);
+	const FVector HipInPelvis(0.0, 9.2, -5.0);
+	constexpr double UpperArmLength = 29.0;
+	constexpr double ForearmLength = 26.0;
+	constexpr double ThighLength = 43.0;
+	constexpr double ShinLength = 41.0;
+	constexpr double AnkleHeight = 9.0;
+	/** From the ankle to where the toes bend. */
+	const FVector BallInFoot(12.0, 0.0, -7.5);
+	constexpr double HipWidth = 9.2;
+
 	/** Slightly bigger than the player, so the knees never lock. */
 	constexpr double SlackScale = 1.02;
 
@@ -36,15 +56,15 @@ namespace StratumBody
 		return FQuat(FVector::UpVector, FMath::DegreesToRadians(Degrees));
 	}
 
-	/** Mesh space: X is left, Y is forward. */
-	FVector ToMesh(double Forward, double Right, double Up)
+	FQuat Frame(const FVector& X, const FVector& Z)
 	{
-		return FVector(-Right, Forward, Up);
+		return FQuat(FRotationMatrix::MakeFromXZ(X, Z));
 	}
 
-	FQuat Frame(const FVector& X, const FVector& Y)
+	/** Side is 0 for left and 1 for right. */
+	FVector Mirror(const FVector& Right, int32 Side)
 	{
-		return FQuat(FRotationMatrix::MakeFromXY(X, Y));
+		return FVector(Right.X, Side == 0 ? -Right.Y : Right.Y, Right.Z);
 	}
 
 	/** Smooth, and the same at every frame rate. */
@@ -64,25 +84,20 @@ UStratumBodyComponent::UStratumBodyComponent()
 	// The pawn poses the body after it has moved, so the component doesn't need a tick of its own.
 	PrimaryComponentTick.bCanEverTick = false;
 	PrimaryComponentTick.bStartWithTickEnabled = false;
-	// Without a tick the engine doesn't notice that the mesh was rendered, and would not send new poses.
-	VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 
-	SetCollisionProfileName(TEXT("NoCollision"));
-	SetGenerateOverlapEvents(false);
-	SetCanEverAffectNavigation(false);
-	// The lamp sits right in front of the body, so its shadow would cover half the view.
-	SetCastShadow(false);
-	bReceivesDecals = false;
-	SetOnlyOwnerSee(true);
-	SetVisibility(false);
-	// The bounds come from the rest pose. Bent legs and stretched arms reach out of it.
-	BoundsScale = 2.f;
-	bComponentUseFixedSkelBounds = true;
+	// Every pose puts all parts into the world. If they also moved along with the capsule, each of them would move twice.
+	SetUsingAbsoluteLocation(true);
+	SetUsingAbsoluteRotation(true);
+	SetUsingAbsoluteScale(true);
 
-	// Quiet, because the game works without the body. Prepare() logs it once.
-	static ConstructorHelpers::FObjectFinderOptional<USkeletalMesh> Mannequin(
-		TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"), LOAD_Quiet | LOAD_NoWarn);
-	BodyMesh = Mannequin.Get();
+	constexpr int32 MeshCount = UE_ARRAY_COUNT(StratumBody::MeshNames);
+	static_assert(MeshCount == UE_ARRAY_COUNT(Meshes) && MeshCount == UpperArm + (PartCount - UpperArm) / 2);
+	for (int32 Index = 0; Index < MeshCount; ++Index)
+	{
+		// Quiet, because the game works without the body. Prepare() logs it once.
+		const FString Path = FString::Printf(TEXT("/Game/Stratum/Greybox/SM_Player_%s.SM_Player_%s"), StratumBody::MeshNames[Index], StratumBody::MeshNames[Index]);
+		Meshes[Index] = StratumFindPlayerMesh(*Path);
+	}
 }
 
 void UStratumBodyComponent::BeginPlay()
@@ -95,9 +110,12 @@ void UStratumBodyComponent::BeginPlay()
 bool UStratumBodyComponent::SetShown(bool bShow)
 {
 	bShow = bShow && StratumBody::CVarBody.GetValueOnGameThread() != 0 && Prepare();
-	if (bShow != GetVisibleFlag())
+	if (!Parts.IsEmpty() && bShow != Parts[0]->GetVisibleFlag())
 	{
-		SetVisibility(bShow);
+		for (UStaticMeshComponent* Part : Parts)
+		{
+			Part->SetVisibility(bShow);
+		}
 		bFresh = true;
 	}
 	return bShow;
@@ -105,109 +123,78 @@ bool UStratumBodyComponent::SetShown(bool bShow)
 
 bool UStratumBodyComponent::Prepare()
 {
-	if (bReady || bFailed)
+	if (!Parts.IsEmpty() || bFailed)
 	{
-		return bReady;
+		return !bFailed;
 	}
-	if (BodyMesh)
+	for (const UStaticMesh* Mesh : Meshes)
 	{
-		SetSkinnedAssetAndUpdate(BodyMesh);
-	}
-	if (!BodyMesh || !FindBones())
-	{
-		UE_LOG(LogStratum, Warning, TEXT("The mannequin mesh is missing or has other bones, so the player has no body"));
-		bFailed = true;
-		return false;
-	}
-
-	// A hidden bone shrinks into its parent, which closes the hole as well.
-	HideBoneByName(TEXT("neck_01"), PBO_None);
-	for (int32 Index = 0; Index < GetNumMaterials(); ++Index)
-	{
-		if (UMaterialInstanceDynamic* Paint = CreateDynamicMaterialInstance(Index))
+		if (!Mesh)
 		{
-			Paint->SetVectorParameterValue(TEXT("Paint Tint"), Tint);
-			Paint->SetVectorParameterValue(TEXT("LogoTint"), Tint);
-			// The material cuts out everything this close to the camera, also hands in front of the face. Less than the near plane turns it off.
-			Paint->SetScalarParameterValue(TEXT("Head Cutout"), 1.f);
+			UE_LOG(LogStratum, Warning, TEXT("The meshes of the body are missing, so the player has none. Run build_kit_player.py"));
+			bFailed = true;
+			return false;
 		}
 	}
-	bReady = true;
+
+	for (int32 Index = 0; Index < PartCount; ++Index)
+	{
+		UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(GetOwner(), NAME_None, RF_Transient);
+		Part->SetupAttachment(this);
+		Part->SetStaticMesh(Meshes[Index < UpperArm ? Index : UpperArm + (Index - UpperArm) / 2]);
+		Part->SetCollisionProfileName(TEXT("NoCollision"));
+		Part->SetGenerateOverlapEvents(false);
+		Part->SetCanEverAffectNavigation(false);
+		// The lamp sits right in front of the body, so its shadow would cover half the view.
+		Part->SetCastShadow(false);
+		Part->bReceivesDecals = false;
+		// Whatever moves in there is drawn into the distance map of the scene again, every frame.
+		Part->bAffectDistanceFieldLighting = false;
+		Part->SetOnlyOwnerSee(true);
+		Part->SetVisibility(false);
+		Part->RegisterComponent();
+		Parts.Add(Part);
+	}
 	return true;
 }
 
-bool UStratumBodyComponent::FindBones()
+void UStratumBodyComponent::SetOnlyOwnerSee(bool bOnly)
 {
-	const FReferenceSkeleton& Skeleton = BodyMesh->GetRefSkeleton();
-	bool bFound = true;
-	auto Find = [&Skeleton, &bFound](const FString& Name)
+	for (UStaticMeshComponent* Part : Parts)
 	{
-		const int32 Bone = Skeleton.FindBoneIndex(FName(*Name));
-		bFound &= Bone != INDEX_NONE;
-		return Bone;
-	};
+		Part->SetOnlyOwnerSee(bOnly);
+	}
+	if (const AActor* Owner = GetOwner())
+	{
+		Owner->ForEachComponent<UStratumHandComponent>(false, [bOnly](UStratumHandComponent* Glove) { Glove->SetOnlyOwnerSee(bOnly); });
+	}
+}
 
-	Bones.Pelvis = Find(TEXT("pelvis"));
-	Bones.Neck = Find(TEXT("neck_01"));
-	Bones.Head = Find(TEXT("head"));
-	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Bones.Spine); ++Index)
+void UStratumBodyComponent::HangForearms(USceneComponent* LeftGlove, USceneComponent* RightGlove)
+{
+	if (!Parts.IsEmpty())
 	{
-		Bones.Spine[Index] = Find(FString::Printf(TEXT("spine_%02d"), Index + 1));
+		Parts[EPart::Forearm]->AttachToComponent(LeftGlove, FAttachmentTransformRules::KeepWorldTransform);
+		Parts[EPart::Forearm + 1]->AttachToComponent(RightGlove, FAttachmentTransformRules::KeepWorldTransform);
 	}
-	for (int32 Side = 0; Side < 2; ++Side)
-	{
-		const TCHAR* Suffix = Side == 0 ? TEXT("_l") : TEXT("_r");
-		auto FindSide = [&Find, Suffix](const TCHAR* Name) { return Find(FString(Name) + Suffix); };
-		Bones.Clavicle[Side] = FindSide(TEXT("clavicle"));
-		Bones.UpperArm[Side] = FindSide(TEXT("upperarm"));
-		Bones.LowerArm[Side] = FindSide(TEXT("lowerarm"));
-		Bones.ForearmTwist[Side][0] = FindSide(TEXT("lowerarm_twist_01"));
-		Bones.ForearmTwist[Side][1] = FindSide(TEXT("lowerarm_twist_02"));
-		Bones.Hand[Side] = FindSide(TEXT("hand"));
-		Bones.Middle[Side] = FindSide(TEXT("middle_01"));
-		Bones.Index[Side] = FindSide(TEXT("index_01"));
-		Bones.Pinky[Side] = FindSide(TEXT("pinky_01"));
-		const TCHAR* FingerNames[] = { TEXT("index"), TEXT("middle"), TEXT("ring"), TEXT("pinky") };
-		for (int32 Finger = 0; Finger < UE_ARRAY_COUNT(FingerNames); ++Finger)
-		{
-			for (int32 Joint = 0; Joint < 3; ++Joint)
-			{
-				Bones.Fingers[Side][Finger][Joint] = FindSide(*FString::Printf(TEXT("%s_%02d"), FingerNames[Finger], Joint + 1));
-			}
-		}
-		Bones.Thigh[Side] = FindSide(TEXT("thigh"));
-		Bones.Calf[Side] = FindSide(TEXT("calf"));
-		Bones.Foot[Side] = FindSide(TEXT("foot"));
-		Bones.Ball[Side] = FindSide(TEXT("ball"));
-	}
-	if (!bFound || BoneSpaceTransforms.Num() != Skeleton.GetNum())
-	{
-		return false;
-	}
+}
 
-	RestLocal = Skeleton.GetRefBonePose();
-	RestMesh = RestLocal;
-	for (int32 Bone = 0; Bone < RestMesh.Num(); ++Bone)
-	{
-		const int32 Parent = Skeleton.GetParentIndex(Bone);
-		if (Parent != INDEX_NONE)
-		{
-			RestMesh[Bone] = RestLocal[Bone] * RestMesh[Parent];
-		}
-	}
-
-	const FVector Foot = RestMesh[Bones.Foot[0]].GetLocation();
-	AnkleHeight = Foot.Z;
-	BallDistance = RestMesh[Bones.Ball[0]].GetLocation().Y - Foot.Y;
-	HipWidth = FMath::Abs(RestMesh[Bones.Thigh[0]].GetLocation().X);
-	EyeHeight = RestMesh[Bones.Head].GetLocation().Z + StratumBody::EyesAboveHead;
-	return true;
+void UStratumBodyComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	OnLateTick.ExecuteIfBound(DeltaTime);
 }
 
 void UStratumBodyComponent::AddYaw(float Degrees)
 {
 	ChestYaw = FMath::UnwindDegrees(ChestYaw + Degrees);
 	FeetYaw = FMath::UnwindDegrees(FeetYaw + Degrees);
+}
+
+void UStratumBodyComponent::ShiftBy(const FVector& Offset)
+{
+	// Nothing here moves with the pawn. The next pose takes this back.
+	AddWorldOffset(Offset);
 }
 
 void UStratumBodyComponent::Land(float Strength)
@@ -217,12 +204,16 @@ void UStratumBodyComponent::Land(float Strength)
 
 void UStratumBodyComponent::Pose(const FStratumBodyState& State, float DeltaSeconds)
 {
-	if (!bReady)
+	if (Parts.IsEmpty())
 	{
 		return;
 	}
+	if (!GetRelativeLocation().IsZero())
+	{
+		SetRelativeLocation(FVector::ZeroVector);
+	}
 
-	// How big the player is. The mannequin is scaled to it, so its feet reach the ground from below the eyes.
+	// How big the player is. The body is scaled to it, so its feet reach the ground from below the eyes.
 	float Eyes = State.Eyes.Z - State.Floor.Z;
 	if (State.bTracked)
 	{
@@ -230,7 +221,7 @@ void UStratumBodyComponent::Pose(const FStratumBodyState& State, float DeltaSeco
 		StandingEyes = bFresh ? FMath::Max(Eyes, 150.f) : FMath::Max(StandingEyes, FMath::Min(Eyes, 200.f));
 		Eyes = StandingEyes;
 	}
-	const float Scale = FMath::Clamp(Eyes / EyeHeight, 0.85, 1.15) * StratumBody::SlackScale;
+	const double Scale = FMath::Clamp(Eyes / StratumBody::EyeHeight, 0.85, 1.15) * StratumBody::SlackScale;
 
 	const bool bOnRungs = State.Stance == EStratumStance::Ladder && State.Ladder
 		&& State.Ladder->ToLocal(State.Floor).Z < State.Ladder->Height - 5.f;
@@ -248,14 +239,15 @@ void UStratumBodyComponent::Pose(const FStratumBodyState& State, float DeltaSeco
 	Dip = StratumBody::Approach(Dip, DipTarget, DeltaSeconds, 25.f);
 
 	UpdateFacing(State, DeltaSeconds);
-	SetWorldTransform(FTransform(FRotator(0.f, ChestYaw - 90.f, 0.f), State.Floor, FVector(Scale)));
+	Space = FTransform(FRotator(0.f, ChestYaw, 0.f), State.Floor, FVector(Scale));
 	UpdateGait(State, DeltaSeconds);
 
-	BoneSpaceTransforms = RestLocal;
-	PoseTorso(State);
+	// Both feet first: how low they are decides how far the hips sink on stairs.
+	FFootPose Feet[2];
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
-		FFootPose Foot = GetGroundFoot(State, Side, DeltaSeconds);
+		FFootPose& Foot = Feet[Side];
+		Foot = GetGroundFoot(State, Side, DeltaSeconds);
 		auto Blend = [&Foot](const FFootPose& Other, float Weight)
 		{
 			Foot.Location = FMath::Lerp(Foot.Location, Other.Location, Weight);
@@ -274,19 +266,13 @@ void UStratumBodyComponent::Pose(const FStratumBodyState& State, float DeltaSeco
 		{
 			Blend(LastLadderFoot[Side], FMath::SmoothStep(0.f, 1.f, LadderWeight));
 		}
-		PoseLeg(Side, Foot);
-		if (State.bTracked)
-		{
-			// Long arms look better than a hand that is not where the player feels it.
-			PoseArm(Side, State.Hands[Side], 1.3);
-		}
-		else
-		{
-			PoseArm(Side, GetFreeHand(State, Side), 1.0);
-			CurlFingers(Side, FMath::Lerp(0.3f, 0.75f, LadderWeight));
-		}
 	}
-	RefreshBoneTransforms();
+	PoseTorso(State);
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		PoseLeg(Side, Feet[Side]);
+		PoseArm(Side, State.bTracked ? State.Hands[Side] : GetFreeHand(State, Side), State.bTracked, DeltaSeconds);
+	}
 	bFresh = false;
 }
 
@@ -318,7 +304,7 @@ void UStratumBodyComponent::UpdateFacing(const FStratumBodyState& State, float D
 
 void UStratumBodyComponent::UpdateGait(const FStratumBodyState& State, float DeltaSeconds)
 {
-	const FVector Wanted = GetComponentTransform().InverseTransformVectorNoScale(State.Velocity * FVector(1.0, 1.0, 0.0));
+	const FVector Wanted = Space.InverseTransformVectorNoScale(State.Velocity * FVector(1.0, 1.0, 0.0));
 	Walk = bFresh ? Wanted : FMath::Lerp(Wanted, Walk, FMath::Exp(-12.f * DeltaSeconds));
 	const float Speed = Walk.Size();
 	const float WantedWalk = State.Stance == EStratumStance::Ground ? FMath::GetMappedRangeValueClamped(FVector2f(15.f, 80.f), FVector2f(0.f, 1.f), Speed) : 0.f;
@@ -328,7 +314,7 @@ void UStratumBodyComponent::UpdateGait(const FStratumBodyState& State, float Del
 	const float Behind = FMath::UnwindDegrees(FeetYaw - ChestYaw);
 	if (WalkWeight > 0.05f && Speed > 15.f)
 	{
-		const float Angle = FMath::RadiansToDegrees(FMath::Atan2(-Walk.X, Walk.Y));
+		const float Angle = FMath::RadiansToDegrees(FMath::Atan2(Walk.Y, Walk.X));
 		bBackward = FMath::Abs(Angle) > (bBackward ? 80.f : 105.f);
 		const float Turn = FMath::Clamp((bBackward ? FMath::UnwindDegrees(Angle + 180.f) : Angle) * 0.6f, -55.f, 55.f);
 		FeetYaw = StratumBody::ApproachYaw(FeetYaw, ChestYaw + Turn * WalkWeight, DeltaSeconds, 12.f);
@@ -369,9 +355,9 @@ UStratumBodyComponent::FFootPose UStratumBodyComponent::GetGroundFoot(const FStr
 	FFootPose Foot;
 	Foot.Yaw = LegYaw + Outward * StratumBody::ToeOut * (1.f - WalkWeight);
 	// The left foot stands a little ahead. Feet exactly side by side look like a statue.
-	Foot.Location = StratumBody::Yaw(LegYaw).RotateVector(StratumBody::ToMesh(-0.35 * BallDistance - 3.0 * Outward, Outward * HipWidth * 1.05, 0.0));
+	Foot.Location = StratumBody::Yaw(LegYaw).RotateVector(FVector(-0.35 * StratumBody::BallInFoot.X - 3.0 * Outward, Outward * StratumBody::HipWidth * 1.05, 0.0));
 
-	const float Scale = GetComponentScale().X;
+	const float Scale = Space.GetScale3D().X;
 	const float Speed = Walk.Size();
 	const float FootPhase = FMath::Frac(Phase + 0.5f * Side);
 	if (WalkWeight > 0.f)
@@ -399,7 +385,7 @@ UStratumBodyComponent::FFootPose UStratumBodyComponent::GetGroundFoot(const FStr
 
 		const FVector Direction = Walk.GetSafeNormal();
 		// Sideways the feet would run through each other at full length.
-		const FVector LegForward = StratumBody::Yaw(LegYaw).RotateVector(FVector(0.0, 1.0, 0.0));
+		const FVector LegForward = StratumBody::Yaw(LegYaw).RotateVector(FVector::ForwardVector);
 		const double Forward = FVector::DotProduct(Direction, LegForward);
 		const FVector Path = LegForward * Forward + (Direction - LegForward * Forward) * 0.5;
 		Foot.Location += (Path * Along + FVector(0.0, 0.0, Lift)) * WalkWeight;
@@ -411,7 +397,7 @@ UStratumBodyComponent::FFootPose UStratumBodyComponent::GetGroundFoot(const FStr
 	float Ground = 0.f;
 	if (State.Stance == EStratumStance::Ground)
 	{
-		const FVector Sole = GetComponentTransform().TransformPosition(Foot.Location);
+		const FVector Sole = Space.TransformPosition(Foot.Location);
 		const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumBodyFoot), false, GetOwner());
 		FHitResult Hit;
 		if (GetWorld()->LineTraceSingleByChannel(Hit, FVector(Sole.X, Sole.Y, State.Floor.Z + 40.0), FVector(Sole.X, Sole.Y, State.Floor.Z - 40.0), ECC_Pawn, Params)
@@ -435,7 +421,7 @@ UStratumBodyComponent::FFootPose UStratumBodyComponent::GetAirFoot(const FStratu
 	const float Up = bLeft ? FMath::Lerp(8.f, 32.f, Rise) : FMath::Lerp(14.f, 18.f, Rise);
 
 	FFootPose Foot;
-	Foot.Location = StratumBody::ToMesh(Forward + Sway, (bLeft ? -1.f : 1.f) * HipWidth * 1.15, Up);
+	Foot.Location = FVector(Forward + Sway, (bLeft ? -1.f : 1.f) * StratumBody::HipWidth * 1.15, Up);
 	Foot.Yaw = bLeft ? -StratumBody::ToeOut : StratumBody::ToeOut;
 	Foot.HeelUp = bLeft ? FMath::Lerp(12.f, 20.f, Rise) : FMath::Lerp(20.f, 40.f, Rise);
 	return Foot;
@@ -450,13 +436,13 @@ UStratumBodyComponent::FFootPose UStratumBodyComponent::GetLadderFoot(const FStr
 	const double Rung = FMath::FloorToDouble(Rungs);
 	const double Move = FMath::SmoothStep(0.65, 1.0, Rungs - Rung);
 
-	const float Scale = GetComponentScale().X;
+	const double Scale = Space.GetScale3D().X;
 	// The climber looks along -X of the ladder, so its right side is -Y.
-	const FVector Sole(BallDistance * Scale + 7.0 * FMath::Sin(UE_PI * Move), (Side == 0 ? 1.0 : -1.0) * HipWidth * Scale,
+	const FVector Sole(StratumBody::BallInFoot.X * Scale + 7.0 * FMath::Sin(UE_PI * Move), (Side == 0 ? 1.0 : -1.0) * StratumBody::HipWidth * Scale,
 		FMath::Max(Offset + (Rung + Move) * 2.0 * StratumBody::RungDistance, 0.0) + 2.0);
 
 	FFootPose Foot;
-	Foot.Location = GetComponentTransform().InverseTransformPosition(State.Ladder->ToWorld(Sole));
+	Foot.Location = Space.InverseTransformPosition(State.Ladder->ToWorld(Sole));
 	Foot.Yaw = FMath::UnwindDegrees(State.Ladder->GetActorRotation().Yaw + 180.f - ChestYaw);
 	Foot.HeelUp = -5.f;
 	return Foot;
@@ -464,23 +450,23 @@ UStratumBodyComponent::FFootPose UStratumBodyComponent::GetLadderFoot(const FStr
 
 void UStratumBodyComponent::PoseTorso(const FStratumBodyState& State)
 {
-	const FTransform& ToWorld = GetComponentTransform();
-	const double Scale = GetComponentScale().X;
-	const double NeckDrop = (EyeHeight - RestMesh[Bones.Neck].GetLocation().Z) * Scale;
-	const double TorsoLength = RestMesh[Bones.Neck].GetLocation().Z - RestMesh[Bones.Pelvis].GetLocation().Z;
+	using namespace StratumBody;
+	const double Scale = Space.GetScale3D().X;
+	const double NeckDrop = (EyeHeight - NeckHeight) * Scale;
+	const double TorsoLength = NeckHeight - PelvisHeight;
 
 	// Where the neck has to be, and which way the spine tilts from the hips to it.
 	FVector Neck;
 	FVector Tilt;
 	if (State.bTracked)
 	{
-		// The eyes turn around the top of the neck, and the neck itself bends half as far. So looking down moves them forward over the chest.
+		// The eyes turn a little around the top of the neck, but most of it is the neck that bends. So looking down moves them forward over the chest.
 		const FQuat Head = State.View.Quaternion();
-		const FQuat Bent = FQuat::Slerp(FRotator(0.0, State.Yaw, 0.0).Quaternion(), Head, 0.5);
-		Neck = State.Eyes + Head.RotateVector(FVector(-8.0, 0.0, -6.0)) + Bent.RotateVector(FVector(-1.0, 0.0, 6.0 - NeckDrop));
+		const FQuat Bent = FQuat::Slerp(FRotator(0.0, State.Yaw, 0.0).Quaternion(), Head, 0.7);
+		Neck = State.Eyes + Head.RotateVector(FVector(-5.0, 0.0, -3.0)) + Bent.RotateVector(FVector(-4.0, 0.0, 3.0 - NeckDrop));
 		const double Crouch = FMath::Max(StandingEyes - (State.Eyes.Z - State.Floor.Z), 0.0);
-		const FVector Lean = ToWorld.InverseTransformVectorNoScale((Neck - State.Floor) * FVector(1.0, 1.0, 0.0)) * 0.6 / (TorsoLength * Scale);
-		Tilt = Lean.GetClampedToMaxSize(0.6) + FVector(0.0, 1.0, 0.0) * FMath::Min(Crouch * 0.008, 0.6);
+		const FVector Lean = Space.InverseTransformVectorNoScale((Neck - State.Floor) * FVector(1.0, 1.0, 0.0)) * 0.6 / (TorsoLength * Scale);
+		Tilt = Lean.GetClampedToMaxSize(0.6) + FVector::ForwardVector * FMath::Min(Crouch * 0.008, 0.6);
 	}
 	else
 	{
@@ -490,67 +476,61 @@ void UStratumBodyComponent::PoseTorso(const FStratumBodyState& State)
 		const float Bob = 1.5f * FMath::Cos(4.f * UE_PI * Phase) * WalkWeight;
 		const float LowFoot = FMath::Clamp(FMath::Min(FootFloor[0], FootFloor[1]), -10.f, 0.f);
 		Neck = State.Eyes - Ahead * (15.0 + 10.0 * LookDown) - FVector(0.0, 0.0, NeckDrop + Dip + 2.0 + Bob - LowFoot);
-		Tilt = ToWorld.InverseTransformVectorNoScale(-Ahead) * FMath::Tan(FMath::DegreesToRadians(4.f + 9.f * LookDown));
+		Tilt = Space.InverseTransformVectorNoScale(-Ahead) * FMath::Tan(FMath::DegreesToRadians(4.f + 9.f * LookDown));
 	}
 
 	// The hips turn half of the way with the legs, and the spine turns back to the chest.
 	const float HipYaw = FMath::UnwindDegrees(FeetYaw - ChestYaw) * 0.5f;
 	const FQuat FullTilt = FQuat::FindBetweenNormals(FVector::UpVector, (FVector::UpVector + Tilt).GetSafeNormal());
-	auto Turn = [this, HipYaw, &FullTilt](int32 Bone, float Part)
+	auto Turn = [HipYaw, &FullTilt](float Part)
 	{
-		FTransform Transform = GetBone(Bone);
-		const FQuat Lean = FQuat::Slerp(FQuat::Identity, FullTilt, FMath::Lerp(0.3f, 1.f, Part));
-		Transform.SetRotation(Lean * StratumBody::Yaw(HipYaw * (1.f - Part)) * RestMesh[Bone].GetRotation());
-		SetBone(Bone, Transform);
+		return FQuat::Slerp(FQuat::Identity, FullTilt, FMath::Lerp(0.3f, 1.f, Part)) * Yaw(HipYaw * (1.f - Part));
 	};
-	Turn(Bones.Pelvis, 0.f);
-	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Bones.Spine); ++Index)
-	{
-		Turn(Bones.Spine[Index], (Index + 1.f) / UE_ARRAY_COUNT(Bones.Spine));
-	}
+	const FQuat PelvisTurn = Turn(0.f);
+	const FQuat WaistTurn = Turn(0.5f);
+	const FQuat RibsTurn = Turn(1.f);
 
-	// Then the whole torso moves so the neck is exactly in its place. The legs bend to fit.
-	FTransform Pelvis = GetBone(Bones.Pelvis);
-	Pelvis.AddToTranslation(ToWorld.InverseTransformPosition(Neck) - GetBone(Bones.Neck).GetLocation());
-	SetBone(Bones.Pelvis, Pelvis);
+	// From the neck down, so that it is exactly in its place. The legs bend to fit.
+	Ribs = FTransform(RibsTurn, Space.InverseTransformPosition(Neck) - RibsTurn.RotateVector(NeckInRibs));
+	const FVector Spine = Ribs.GetLocation() - WaistTurn.RotateVector(FVector(0.0, 0.0, RibsAboveWaist));
+	Pelvis = FTransform(PelvisTurn, Spine - PelvisTurn.RotateVector(FVector(0.0, 0.0, WaistAbovePelvis)));
+
+	Place(EPart::Hips, Pelvis.GetLocation(), PelvisTurn);
+	Place(EPart::Waist, Spine, WaistTurn);
+	Place(EPart::Chest, Ribs.GetLocation(), RibsTurn);
 }
 
 void UStratumBodyComponent::PoseLeg(int32 Side, const FFootPose& Foot)
 {
-	const FQuat FootYaw = StratumBody::Yaw(Foot.Yaw);
+	using namespace StratumBody;
+	const FQuat FootYaw = Yaw(Foot.Yaw);
 	const double Angle = FMath::DegreesToRadians(Foot.HeelUp);
-	const FVector Forward(0.0, 1.0, 0.0);
-	const FQuat FootTurn = FootYaw * FQuat::FindBetweenNormals(Forward, FVector(0.0, FMath::Cos(Angle), -FMath::Sin(Angle)));
+	const FQuat FootTurn = FootYaw * FQuat::FindBetweenNormals(FVector::ForwardVector, FVector(FMath::Cos(Angle), 0.0, -FMath::Sin(Angle)));
 
-	const FTransform& RestFoot = RestMesh[Bones.Foot[Side]];
-	const FTransform& RestBall = RestMesh[Bones.Ball[Side]];
 	FVector Ankle = Foot.Location + FVector(0.0, 0.0, AnkleHeight);
 	if (Foot.HeelUp > 0.f)
 	{
 		// The foot rolls over the ball, so the toes stay on the ground.
-		const FVector ToBall = RestBall.GetLocation() - RestFoot.GetLocation();
-		Ankle += FootYaw.RotateVector(ToBall) - FootTurn.RotateVector(ToBall);
+		Ankle += FootYaw.RotateVector(BallInFoot) - FootTurn.RotateVector(BallInFoot);
 	}
 
-	const FQuat HipTurn = GetBone(Bones.Pelvis).GetRotation() * RestMesh[Bones.Pelvis].GetRotation().Inverse();
-	const FVector HipForward = HipTurn.RotateVector(Forward);
+	const FVector HipForward = Pelvis.GetRotation().GetForwardVector();
 	// Knees point between hips and toes, slightly outward.
-	const FVector Knee = HipForward + FootYaw.RotateVector(Forward) + StratumBody::ToMesh(0.0, Side == 0 ? -0.15 : 0.15, 0.0);
-	SolveLimb(Bones.Thigh[Side], Bones.Calf[Side], Bones.Foot[Side], Ankle, FootTurn * RestFoot.GetRotation(), HipForward, Knee, 1.0);
+	const FVector Knee = HipForward + FootYaw.GetForwardVector() + Mirror(FVector(0.0, 0.15, 0.0), Side);
+	const FVector Hip = Pelvis.TransformPosition(Mirror(HipInPelvis, Side));
+	const FLimb Leg = SolveLimb(Hip, Ankle, ThighLength, ShinLength, Knee, HipForward, 1.0);
 
-	if (Foot.HeelUp > 0.f)
-	{
-		FTransform Ball = GetBone(Bones.Ball[Side]);
-		Ball.SetRotation(FootYaw * RestBall.GetRotation());
-		SetBone(Bones.Ball[Side], Ball);
-	}
+	Place(EPart::Thigh + Side, Hip, Frame(Leg.Joint - Hip, Leg.Bend));
+	Place(EPart::Shin + Side, Leg.Joint, Frame(Leg.End - Leg.Joint, Leg.Bend));
+	Place(EPart::Boot + Side, Leg.End, FootTurn);
+	Place(EPart::Toe + Side, Leg.End + FootTurn.RotateVector(BallInFoot), Foot.HeelUp > 0.f ? FootYaw : FootTurn);
 }
 
 FTransform UStratumBodyComponent::GetFreeHand(const FStratumBodyState& State, int32 Side)
 {
 	using namespace StratumBody;
 	const double Outward = Side == 0 ? -1.0 : 1.0;
-	// Everything here is in mesh space. An arm swings against the leg on its side. Sprinting bends the elbows and swings wider.
+	// Everything here is in body space. An arm swings against the leg on its side. Sprinting bends the elbows and swings wider.
 	const float Speed = Walk.Size();
 	const float Run = FMath::SmoothStep(420.f, 540.f, Speed) * WalkWeight;
 	const float FootPhase = FMath::Frac(Phase + 0.5f * Side);
@@ -558,12 +538,12 @@ FTransform UStratumBodyComponent::GetFreeHand(const FStratumBodyState& State, in
 		* FMath::GetMappedRangeValueClamped(FVector2f(50.f, 400.f), FVector2f(0.3f, 1.f), Speed);
 	const double Breath = FMath::Sin(GetWorld()->GetTimeSeconds() * 1.4) * 0.6;
 
-	const double Hip = RestMesh[Bones.Pelvis].GetLocation().Z;
-	const FVector Hanging = ToMesh(17.0 + 15.0 * Swing, Outward * (27.0 - 3.0 * FMath::Max(Swing, 0.f)), Hip - 3.0 + 6.0 * FMath::Max(Swing, 0.f) + Breath);
-	const FVector Running = ToMesh(24.0 + 18.0 * Swing, Outward * (25.0 - 6.0 * FMath::Max(Swing, 0.f)), Hip + 17.0 + 12.0 * Swing);
-	FVector Place = FMath::Lerp(Hanging, Running, Run);
-	FVector Fingers = FMath::Lerp(ToMesh(0.35 + 0.35 * Swing, -0.1 * Outward, -1.0), ToMesh(1.0, -0.35 * Outward, 0.25 + 0.4 * Swing), Run).GetSafeNormal();
-	FVector Thumb = FMath::Lerp(ToMesh(1.0, -0.35 * Outward, 0.35), ToMesh(-0.25, -0.2 * Outward, 1.0), Run).GetSafeNormal();
+	// Below the shoulder and nearly straight, or the forearm would not come out of the cuff of the glove.
+	const FVector Hanging(Ribs.GetLocation().X + 15.0 + 15.0 * Swing, Outward * (26.0 - 3.0 * FMath::Max(Swing, 0.f)), Ribs.GetLocation().Z - 37.0 + 6.0 * FMath::Max(Swing, 0.f) + Breath);
+	const FVector Running(24.0 + 18.0 * Swing, Outward * (25.0 - 6.0 * FMath::Max(Swing, 0.f)), PelvisHeight + 17.0 + 12.0 * Swing);
+	FVector Location = FMath::Lerp(Hanging, Running, Run);
+	FVector Fingers = FMath::Lerp(FVector(0.35 + 0.35 * Swing, -0.1 * Outward, -1.0), FVector(1.0, -0.35 * Outward, 0.25 + 0.4 * Swing), Run).GetSafeNormal();
+	FVector Thumb = FMath::Lerp(FVector(1.0, -0.35 * Outward, 0.35), FVector(-0.25, -0.2 * Outward, 1.0), Run).GetSafeNormal();
 
 	// In the air the arms go out to keep the balance, higher the faster it goes down.
 	if (AirWeight > 0.f)
@@ -571,148 +551,111 @@ FTransform UStratumBodyComponent::GetFreeHand(const FStratumBodyState& State, in
 		const float Weight = FMath::SmoothStep(0.f, 1.f, AirWeight);
 		const float Down = FMath::GetMappedRangeValueClamped(FVector2f(200.f, -500.f), FVector2f(0.f, 1.f), static_cast<float>(State.Velocity.Z));
 		const double Paddle = FMath::Sin(GetWorld()->GetTimeSeconds() * 7.0 + Side * UE_PI) * 4.0 * Down;
-		Place = FMath::Lerp(Place, ToMesh(26.0 + Paddle, Outward * FMath::Lerp(34.0, 50.0, Down), Hip + FMath::Lerp(14.0, 34.0, Down)), Weight);
-		Fingers = FMath::Lerp(Fingers, ToMesh(0.8, 0.6 * Outward, -0.15), Weight).GetSafeNormal();
-		Thumb = FMath::Lerp(Thumb, ToMesh(0.35, -0.6 * Outward, 0.6), Weight).GetSafeNormal();
+		Location = FMath::Lerp(Location, FVector(26.0 + Paddle, Outward * FMath::Lerp(34.0, 50.0, Down), PelvisHeight + FMath::Lerp(14.0, 34.0, Down)), Weight);
+		Fingers = FMath::Lerp(Fingers, FVector(0.8, 0.6 * Outward, -0.15), Weight).GetSafeNormal();
+		Thumb = FMath::Lerp(Thumb, FVector(0.35, -0.6 * Outward, 0.6), Weight).GetSafeNormal();
 	}
-	FTransform Hand(Frame(Fingers, Thumb) * Frame(FVector::XAxisVector, FVector::ZAxisVector).Inverse(), Place);
+	FTransform Hand(Frame(Fingers, Thumb), Location);
 
 	if (State.Stance == EStratumStance::Ladder && State.Ladder)
 	{
 		// Every hand takes every second rung, against the foot on its side. Near the top the rails go on, so there is always something to hold.
-		const FTransform& ToWorldTransform = GetComponentTransform();
 		const double Offset = (1 - Side) * RungDistance;
 		const double Body = State.Ladder->ToLocal(State.Floor).Z;
 		const double Rungs = (Body + 142.0 - Offset) / (2.0 * RungDistance);
 		const double Rung = FMath::FloorToDouble(Rungs);
 		const double Move = FMath::SmoothStep(0.6, 1.0, Rungs - Rung);
-		const FVector Grip(3.0 + 9.0 * FMath::Sin(UE_PI * Move), (Side == 0 ? 1.0 : -1.0) * State.Ladder->Width * 0.32,
+		// The rung is in the middle of the fist.
+		const FVector Grip(9.0 * FMath::Sin(UE_PI * Move), (Side == 0 ? 1.0 : -1.0) * State.Ladder->Width * 0.32,
 			Offset + FirstRung + (Rung + Move) * 2.0 * RungDistance);
-		// The palm lies on the rung from above, the fingers go over it and down on the other side.
-		const FVector Over = ToWorldTransform.InverseTransformVectorNoScale(State.Ladder->GetActorTransform().TransformVectorNoScale(FVector(-0.75, 0.0, 0.65)));
-		const FVector Inward = ToWorldTransform.InverseTransformVectorNoScale(State.Ladder->GetActorTransform().TransformVectorNoScale(FVector(0.0, Side == 0 ? -1.0 : 1.0, 0.0)));
-		LastLadderHand[Side] = FTransform(Frame(Over, Inward) * Frame(FVector::XAxisVector, FVector::ZAxisVector).Inverse(),
-			ToWorldTransform.InverseTransformPosition(State.Ladder->ToWorld(Grip)));
+		// The palm lies on the rung from the front, the fingers go over it and down on the other side.
+		const FTransform& LadderTransform = State.Ladder->GetActorTransform();
+		const FVector Over = Space.InverseTransformVectorNoScale(LadderTransform.TransformVectorNoScale(FVector(-0.55, 0.0, 0.85)));
+		const FVector Inward = Space.InverseTransformVectorNoScale(LadderTransform.TransformVectorNoScale(FVector(0.0, Side == 0 ? -1.0 : 1.0, 0.0)));
+		LastLadderHand[Side] = FTransform(Frame(Over, Inward), Space.InverseTransformPosition(State.Ladder->ToWorld(Grip)));
 	}
 	if (LadderWeight > 0.f)
 	{
 		Hand.BlendWith(LastLadderHand[Side], FMath::SmoothStep(0.f, 1.f, LadderWeight));
 	}
-
-	// The caller expects a controller in the world.
-	return FTransform(GetComponentQuat() * Hand.GetRotation(), GetComponentTransform().TransformPosition(Hand.GetLocation()));
+	return FTransform(Space.GetRotation() * Hand.GetRotation(), Space.TransformPosition(Hand.GetLocation()));
 }
 
-void UStratumBodyComponent::CurlFingers(int32 Side, float Amount)
+void UStratumBodyComponent::PoseArm(int32 Side, const FTransform& Glove, bool bTracked, float DeltaSeconds)
 {
-	const FTransform Hand = GetBone(Bones.Hand[Side]);
-	const FQuat Turned = Hand.GetRotation() * RestMesh[Bones.Hand[Side]].GetRotation().Inverse();
-	// Fingers bend around the line from the little finger to the index finger. Towards the palm is the other way round on the other hand.
-	const FVector Across = Turned.RotateVector(RestMesh[Bones.Index[Side]].GetLocation() - RestMesh[Bones.Pinky[Side]].GetLocation()).GetSafeNormal();
-	const FQuat Bend(Across, FMath::DegreesToRadians(75.f * Amount) * (Side == 0 ? 1.f : -1.f));
-	for (int32 Finger = 0; Finger < 4; ++Finger)
-	{
-		for (const int32 Bone : Bones.Fingers[Side][Finger])
-		{
-			FTransform Transform = GetBone(Bone);
-			Transform.SetRotation(Bend * Transform.GetRotation());
-			SetBone(Bone, Transform);
-		}
-	}
-}
-
-void UStratumBodyComponent::PoseArm(int32 Side, const FTransform& Controller, double MaxStretch)
-{
-	const FTransform& ToWorld = GetComponentTransform();
-	const FVector Fingers = ToWorld.InverseTransformVectorNoScale(Controller.GetUnitAxis(EAxis::X));
-	const FVector Thumb = ToWorld.InverseTransformVectorNoScale(Controller.GetUnitAxis(EAxis::Z));
-
-	// A controller lies in the palm, pointing where the fingers point, with the thumb on top.
-	const FTransform& RestHand = RestMesh[Bones.Hand[Side]];
-	const FVector RestFingers = RestMesh[Bones.Middle[Side]].GetLocation() - RestHand.GetLocation();
-	const FVector RestThumb = RestMesh[Bones.Index[Side]].GetLocation() - RestMesh[Bones.Pinky[Side]].GetLocation();
-	const FQuat HandRotation = StratumBody::Frame(Fingers, Thumb) * StratumBody::Frame(RestFingers, RestThumb).Inverse() * RestHand.GetRotation();
-	const FVector Wrist = ToWorld.InverseTransformPosition(Controller.GetLocation()) - Fingers * RestFingers.Size() * 0.6;
+	using namespace StratumBody;
+	const FVector WristInGlove = UStratumHandComponent::GetWrist(Side == 0);
+	const FVector Wrist = Space.InverseTransformPosition(Glove.TransformPositionNoScale(WristInGlove));
+	const FQuat Hand = Space.GetRotation().Inverse() * Glove.GetRotation();
 
 	// The shoulder gives way a little towards the hand.
-	const FVector Shoulder = GetBone(Bones.UpperArm[Side]).GetLocation();
-	FTransform Clavicle = GetBone(Bones.Clavicle[Side]);
-	const FQuat Reach = FQuat::FindBetweenNormals((Shoulder - Clavicle.GetLocation()).GetSafeNormal(), (Wrist - Clavicle.GetLocation()).GetSafeNormal());
-	Clavicle.SetRotation(FQuat::Slerp(FQuat::Identity, Reach, 0.15) * Clavicle.GetRotation());
-	SetBone(Bones.Clavicle[Side], Clavicle);
+	const FVector Collar = Ribs.TransformPosition(Mirror(CollarInRibs, Side));
+	FVector Shoulder = Ribs.TransformPosition(Mirror(ShoulderInRibs, Side));
+	const FQuat Reach = FQuat::FindBetweenNormals((Shoulder - Collar).GetSafeNormal(), (Wrist - Collar).GetSafeNormal());
+	Shoulder = Collar + FQuat::Slerp(FQuat::Identity, Reach, 0.15).RotateVector(Shoulder - Collar);
 
-	const FVector Back(0.0, -1.0, 0.0);
-	const FVector Elbow = StratumBody::ToMesh(-0.6, Side == 0 ? -0.35 : 0.35, -0.7);
-	SolveLimb(Bones.UpperArm[Side], Bones.LowerArm[Side], Bones.Hand[Side], Wrist, HandRotation, Back, Elbow, MaxStretch);
-
-	// The forearm twists along with the hand, or the wrist looks wrung out.
-	const FTransform Forearm = GetBone(Bones.LowerArm[Side]);
-	const FVector Axis = (Wrist - Forearm.GetLocation()).GetSafeNormal();
-	const FQuat Unturned = Forearm.GetRotation() * RestMesh[Bones.LowerArm[Side]].GetRotation().Inverse() * RestHand.GetRotation();
-	const float Roll = FMath::UnwindRadians(static_cast<float>((HandRotation * Unturned.Inverse()).GetNormalized().GetTwistAngle(Axis)));
-	const double Length = FVector::Dist(RestMesh[Bones.LowerArm[Side]].GetLocation(), RestHand.GetLocation());
-	for (const int32 Twist : Bones.ForearmTwist[Side])
+	FVector Pole = Mirror(FVector(-0.6, 0.35, -0.7), Side);
+	if (bTracked)
 	{
-		const float Part = FVector::Dist(RestMesh[Bones.LowerArm[Side]].GetLocation(), RestMesh[Twist].GetLocation()) / Length;
-		FTransform Transform = GetBone(Twist);
-		Transform.SetRotation(FQuat(Axis, Roll * FMath::Clamp(Part, 0.f, 1.f)) * Transform.GetRotation());
-		SetBone(Twist, Transform);
+		// Nobody tracks the elbow, but the hand tells a lot about it: it likes to be behind the hand, so that the wrist stays straight.
+		// With the palm down it goes outward, with the palm up it goes in to the ribs.
+		const double BackUp = (Side == 0 ? -1.0 : 1.0) * Hand.GetAxisY().Z;
+		Pole -= Hand.GetAxisX() * 0.8;
+		Pole += BackUp > 0.0 ? Mirror(FVector(0.0, 0.75, 0.3), Side) * BackUp : Mirror(FVector(0.0, 0.35, 0.3), Side) * BackUp;
+		ElbowPoles[Side] = bFresh ? Pole : FMath::Lerp(Pole, ElbowPoles[Side], FMath::Exp(-18.f * DeltaSeconds));
+		Pole = ElbowPoles[Side];
 	}
+	// Long arms look better than a hand that is not where the player feels it.
+	const FLimb Arm = SolveLimb(Shoulder, Wrist, UpperArmLength, ForearmLength, Pole, FVector::BackwardVector, bTracked ? 1.3 : 1.0);
+	const FVector Along = (Arm.End - Arm.Joint).GetSafeNormal();
+
+	// How far the hand is rolled around the forearm. 0 is with the thumb on the other side than the elbow. The sleeve follows a part of it, more towards the wrist.
+	// The sine has no jump where a whole turn begins again.
+	FQuat Bend;
+	FQuat Roll;
+	(Frame(Along, -Arm.Bend).Inverse() * Hand).ToSwingTwist(FVector::ForwardVector, Bend, Roll);
+	const FQuat SleeveRoll(FVector::ForwardVector, 0.7 * FMath::Sin(Roll.GetTwistAngle(FVector::ForwardVector)));
+
+	Place(EPart::UpperArm + Side, Shoulder, Frame(Arm.Joint - Shoulder, Arm.Bend), Arm.Stretch);
+	Place(EPart::Forearm + Side, Arm.Joint, Frame(Along, Arm.Bend) * SleeveRoll, Arm.Stretch);
+
+	// If the arm is too short, the glove stays at its end.
+	const FQuat Rotation = Glove.GetRotation();
+	Hands[Side] = FTransform(Rotation, Space.TransformPosition(Arm.End) - Rotation.RotateVector(WristInGlove));
+	Forearms[Side] = Space.TransformVectorNoScale(Along);
 }
 
-void UStratumBodyComponent::SolveLimb(int32 Upper, int32 Lower, int32 End, const FVector& Target, const FQuat& EndRotation,
-	const FVector& OldPole, const FVector& NewPole, double MaxStretch)
+UStratumBodyComponent::FLimb UStratumBodyComponent::SolveLimb(const FVector& Root, const FVector& Target, double UpperLength, double LowerLength,
+	const FVector& Pole, const FVector& OtherPole, double MaxStretch)
 {
-	FTransform UpperBone = GetBone(Upper);
-	FTransform LowerBone = GetBone(Lower);
-	FTransform EndBone = GetBone(End);
-	const FVector Root = UpperBone.GetLocation();
-	const FVector OldUpper = LowerBone.GetLocation() - Root;
-	const FVector OldLower = EndBone.GetLocation() - LowerBone.GetLocation();
-	const FVector OldHinge = FVector::CrossProduct(OldUpper, OldPole);
-
-	double UpperLength = OldUpper.Size();
-	double LowerLength = OldLower.Size();
+	FLimb Limb;
 	double Distance = FVector::Dist(Root, Target);
-	const double Stretch = FMath::Clamp(Distance / ((UpperLength + LowerLength) * 0.999), 1.0, MaxStretch);
-	UpperLength *= Stretch;
-	LowerLength *= Stretch;
+	Limb.Stretch = FMath::Clamp(Distance / ((UpperLength + LowerLength) * 0.999), 1.0, MaxStretch);
+	UpperLength *= Limb.Stretch;
+	LowerLength *= Limb.Stretch;
 	Distance = FMath::Clamp(Distance, FMath::Abs(UpperLength - LowerLength) + 1.0, (UpperLength + LowerLength) * 0.999);
 
 	const FVector Direction = (Target - Root).GetSafeNormal(UE_SMALL_NUMBER, FVector::DownVector);
-	// If the pole points along the limb, the old bend is as good as any.
-	const FVector Bend = (NewPole - Direction * FVector::DotProduct(NewPole, Direction)).GetSafeNormal(0.01, OldPole);
-	const FVector NewHinge = FVector::CrossProduct(Direction, Bend);
+	// If the pole points along the limb, the other one is as good as any.
+	Limb.Bend = (Pole - Direction * FVector::DotProduct(Pole, Direction)).GetSafeNormal(0.01, OtherPole);
 
 	const double Cos = FMath::Clamp((FMath::Square(UpperLength) + FMath::Square(Distance) - FMath::Square(LowerLength)) / (2.0 * UpperLength * Distance), -1.0, 1.0);
 	const double Sin = FMath::Sqrt(1.0 - Cos * Cos);
-	const FVector Joint = Root + (Direction * Cos + Bend * Sin) * UpperLength;
-	const FVector EndPoint = Root + Direction * Distance;
-
-	UpperBone.SetRotation((StratumBody::Frame(Joint - Root, NewHinge) * StratumBody::Frame(OldUpper, OldHinge).Inverse() * UpperBone.GetRotation()).GetNormalized());
-	LowerBone.SetRotation((StratumBody::Frame(EndPoint - Joint, NewHinge) * StratumBody::Frame(OldLower, OldHinge).Inverse() * LowerBone.GetRotation()).GetNormalized());
-	LowerBone.SetLocation(Joint);
-	EndBone.SetRotation(EndRotation.GetNormalized());
-	EndBone.SetLocation(EndPoint);
-	SetBone(Upper, UpperBone);
-	SetBone(Lower, LowerBone);
-	SetBone(End, EndBone);
+	Limb.Joint = Root + (Direction * Cos + Limb.Bend * Sin) * UpperLength;
+	Limb.End = Root + Direction * Distance;
+	return Limb;
 }
 
-FTransform UStratumBodyComponent::GetBone(int32 Bone) const
+void UStratumBodyComponent::Place(int32 Part, const FVector& Location, const FQuat& Rotation, double Stretch)
 {
-	const FReferenceSkeleton& Skeleton = BodyMesh->GetRefSkeleton();
-	FTransform Transform = BoneSpaceTransforms[Bone];
-	for (int32 Parent = Skeleton.GetParentIndex(Bone); Parent != INDEX_NONE; Parent = Skeleton.GetParentIndex(Parent))
+	const double Scale = Space.GetScale3D().X;
+	const FTransform Placed(Space.GetRotation() * Rotation, Space.TransformPosition(Location), FVector(Scale * Stretch, Scale, Scale));
+	if (Parts[Part]->GetAttachParent() == this)
 	{
-		Transform = Transform * BoneSpaceTransforms[Parent];
+		Parts[Part]->SetRelativeTransform(Placed);
 	}
-	return Transform;
-}
-
-void UStratumBodyComponent::SetBone(int32 Bone, const FTransform& Transform)
-{
-	const int32 Parent = BodyMesh->GetRefSkeleton().GetParentIndex(Bone);
-	BoneSpaceTransforms[Bone] = Parent == INDEX_NONE ? Transform : Transform.GetRelativeTransform(GetBone(Parent));
-	BoneSpaceTransforms[Bone].NormalizeRotation();
+	else
+	{
+		Parts[Part]->SetWorldTransform(Placed);
+	}
 }

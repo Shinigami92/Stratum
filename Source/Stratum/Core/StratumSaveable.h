@@ -15,6 +15,14 @@ struct FStratumActorState
 
 	UPROPERTY()
 	bool bPowered = true;
+
+	/** A place between two ends, an angle, a level. Saves from before this field have 0. */
+	UPROPERTY()
+	float Value = 0.f;
+
+	/** How often, how many, or which step of a sequence. */
+	UPROPERTY()
+	int32 Count = 0;
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))

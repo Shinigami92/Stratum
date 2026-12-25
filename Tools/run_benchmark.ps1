@@ -25,6 +25,8 @@ param(
     [string]$OnlyView = "",
     # Measure every view again without some actors, to see what they cost: Haze_Mist+Grown_Below,Grown_Hanging are two more per view
     [string]$Hide = "",
+    # Label of a light sphere: the state of the world is as if the player had come this far, blinds open for example
+    [string]$Start = "",
     # Turn all cameras by this many degrees
     [int]$Yaw = 0,
     # Write the GPU time of every pass to the log
@@ -68,7 +70,7 @@ $Log = "$Root\Saved\Logs\Bench_$Label.log"
 $Started = Get-Date
 
 $Arguments = @(
-    "`"$Root\Stratum.uproject`"", "/Game/Stratum/Maps/$Map", "-game", "-windowed", "-ForceRes", "-ResX=$Width", "-ResY=$Height",
+    "`"$Root\Stratum.uproject`"", "/Game/Stratum/Maps/$Map", "-game", "-windowed", "-ForceRes", "-WinX=2600", "-WinY=60", "-ResX=$Width", "-ResY=$Height",
     "-StratumBench=$Label", "-StratumPawn=Flat", "-ini:Engine:$Overrides", "-log=Bench_$Label.log", "-nosound", "-unattended", "-nosplash"
 )
 $Variables = @("[ConsoleVariables]:foliage.LODDistanceScale=$($LODScale.ToString([cultureinfo]::InvariantCulture))")
@@ -80,6 +82,7 @@ if ($View -eq "Stereo") {
 }
 $Arguments += "-ini:Engine:$($Variables -join ',')"
 if ($OnlyView) { $Arguments += "-StratumBenchView=$OnlyView" }
+if ($Start) { $Arguments += "-StratumStart=$Start" }
 if ($Hide) { $Arguments += "-StratumBenchHide=$Hide" }
 if ($Profile) { $Arguments += "-StratumBenchProfile" }
 if ($Yaw) { $Arguments += "-StratumBenchYaw=$Yaw" }

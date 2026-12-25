@@ -50,14 +50,26 @@ def dead_zone(owner):
     return unreal.new_object(unreal.InputModifierDeadZone, owner)
 
 
+def player_key(owner, name, label):
+    """Gives a mapping its own name, so that the player can choose another key for it."""
+    s = unreal.new_object(unreal.PlayerMappableKeySettings, owner)
+    s.set_editor_property('name', name)
+    s.set_editor_property('display_name', label)
+    return s
+
+
 def context(name, description, mappings):
+    """Mappings are (action, key, modifiers), and for keys that the player can change also a name."""
     c = asset(name, unreal.InputMappingContext, unreal.InputMappingContext_Factory())
     c.set_editor_property('context_description', description)
     c.unmap_all()
     entries = []
-    for act, key, modifiers in mappings:
+    for act, key, modifiers, *player_name in mappings:
         entry = c.map_key(act, key_named(key))
         entry.set_editor_property('modifiers', [make(c) for make in modifiers])
+        if player_name:
+            entry.set_editor_property('setting_behavior', unreal.PlayerMappableKeySettingBehaviors.OVERRIDE_SETTINGS)
+            entry.set_editor_property('player_mappable_key_settings', player_key(c, player_name[0], player_name[0].replace('_', ' ')))
         entries.append(entry)
     data = c.get_editor_property('default_key_mappings')
     data.set_editor_property('mappings', entries)
@@ -82,25 +94,26 @@ a = {
 # The menu may pause the game, and the same button has to close it again.
 a['menu'].set_editor_property('trigger_when_paused', True)
 
+# The names have to match FStratumKeyBindings::GetRows. Saved keys belong to a name, so don't change them. Sticks and mouse movement have none.
 flat = context('IMC_Flat', 'Flat screen', [
-    (a['move'], 'W', [swizzle]),
-    (a['move'], 'S', [negate, swizzle]),
-    (a['move'], 'A', [negate]),
-    (a['move'], 'D', []),
+    (a['move'], 'W', [swizzle], 'Walk_Forward'),
+    (a['move'], 'S', [negate, swizzle], 'Walk_Back'),
+    (a['move'], 'A', [negate], 'Walk_Left'),
+    (a['move'], 'D', [], 'Walk_Right'),
     (a['move'], 'Gamepad_Left2D', [dead_zone]),
     (a['look_delta'], 'Mouse2D', [lambda o: negate(o, x=False, y=True, z=False)]),
     (a['look_rate'], 'Gamepad_Right2D', [dead_zone]),
-    (a['interact'], 'E', []),
-    (a['interact'], 'LeftMouseButton', []),
-    (a['interact'], 'Gamepad_FaceButton_Bottom', []),
-    (a['lamp'], 'F', []),
-    (a['lamp'], 'Gamepad_FaceButton_Top', []),
-    (a['jump'], 'SpaceBar', []),
-    (a['jump'], 'Gamepad_FaceButton_Right', []),
-    (a['sprint'], 'LeftShift', []),
-    (a['sprint'], 'Gamepad_LeftThumbstick', []),
-    (a['menu'], 'Tab', []),
-    (a['menu'], 'Gamepad_Special_Right', []),
+    (a['interact'], 'E', [], 'Use'),
+    (a['interact'], 'LeftMouseButton', [], 'Use_Second'),
+    (a['interact'], 'Gamepad_FaceButton_Bottom', [], 'Use_Pad'),
+    (a['lamp'], 'F', [], 'Lamp'),
+    (a['lamp'], 'Gamepad_FaceButton_Top', [], 'Lamp_Pad'),
+    (a['jump'], 'SpaceBar', [], 'Jump'),
+    (a['jump'], 'Gamepad_FaceButton_Right', [], 'Jump_Pad'),
+    (a['sprint'], 'LeftShift', [], 'Sprint'),
+    (a['sprint'], 'Gamepad_LeftThumbstick', [], 'Sprint_Pad'),
+    (a['menu'], 'Tab', [], 'Menu'),
+    (a['menu'], 'Gamepad_Special_Right', [], 'Menu_Pad'),
 ])
 
 # SteamVR maps the Steam Frame controllers onto the Touch layout. All their letter buttons are on the right controller:

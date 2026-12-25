@@ -10,6 +10,7 @@ class UInstancedStaticMeshComponent;
 class UMotionControllerComponent;
 class UStaticMeshComponent;
 class UStratumInteractorComponent;
+enum class EStratumHandPose : uint8;
 struct FInputActionValue;
 struct FPredictProjectilePathResult;
 
@@ -60,6 +61,8 @@ protected:
 	virtual void OnRecovered() override;
 	virtual void FaceYaw(float Yaw) override;
 	virtual void EndClimb(EMovementMode NextMode) override;
+	/** At the top it leads onto the ledge. Anywhere else only the hands let go. */
+	virtual void JumpFromLadder() override;
 	virtual void Rumble(float Strength, float Seconds) override;
 	virtual void TakeLamp(const USceneComponent* Source) override;
 
@@ -82,12 +85,6 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UMotionControllerComponent> RightAim;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
-	TObjectPtr<UStaticMeshComponent> LeftHandMesh;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
-	TObjectPtr<UStaticMeshComponent> RightHandMesh;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
 	TObjectPtr<UStratumInteractorComponent> LeftInteractor;
@@ -133,9 +130,21 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "VR")
 	float VignetteStrength = 1.5f;
 
-	/** Letting go of a ladder with the feet this far below the ledge still leads onto it. */
+	/** Letting go of a ladder with the feet this far below the ledge still leads onto it. The hands are above the ledge by then. */
 	UPROPERTY(EditAnywhere, Category = "Climbing", meta = (Units = "cm"))
-	float LedgeReach = 40.f;
+	float LedgeReach = 90.f;
+
+	/** How long the view takes to go dark before the step onto the ledge. The world stands still until then. */
+	UPROPERTY(EditAnywhere, Category = "Climbing", meta = (Units = "s"))
+	float LedgeFadeTime = 0.1f;
+
+	/** A closed hand points this much lower than the controller. */
+	UPROPERTY(EditAnywhere, Category = "VR", meta = (Units = "deg"))
+	float GloveAngle = -28.f;
+
+	/** The same for the hand with the lamp, so that the fist sits straight on its handle. */
+	UPROPERTY(EditAnywhere, Category = "VR", meta = (Units = "deg"))
+	float LampGloveAngle = -40.f;
 
 	/** Where the body starts when it gets onto a ladder from above. More than the body radius, or it scrapes along the ledge. */
 	UPROPERTY(EditAnywhere, Category = "Climbing", meta = (Units = "cm"))
@@ -173,16 +182,31 @@ private:
 	void GrabLadder(bool bLeft);
 	void ReleaseLadder(bool bLeft);
 	/** The body moves opposite to the leading hand, so that hand stays where it is in the world. Nothing else moves it. */
-	void UpdateClimb();
+	void UpdateClimb(float DeltaSeconds);
+	/** From now on this hand moves the body, starting from where it is. */
+	void FollowWith(bool bLeft);
 	/** Gets the body from the ledge to the front of the ladder, in the dark. */
 	void MountFromAbove();
+	/** True if the feet are close enough to the top to step onto the ledge. */
+	bool IsBelowLedge() const;
+	/** Room for the body on the ledge. Whoever is over it already stays there. */
+	bool FindLedge(FVector& OutLocation) const;
+	/** Leaves the ladder at the top: the view goes dark, then the body moves. Returns false if it is too far down or there is no room. */
+	bool StepOntoLedge();
+	void FinishStep();
 	/** Moves the player in the dark. */
 	void Blink(const FVector& Location);
 	/** Puts the head back over the body. Only while the view is black. */
 	void CenterHead();
 
-	/** Optional, see UStratumUserSettings::bBodyInVR. It takes the place of the simple hands. */
+	/** Optional, see UStratumUserSettings::bBodyInVR. Its arms end in the gloves. */
 	void UpdateTrackedBody(float DeltaSeconds);
+
+	UStratumHandComponent* GetGlove(bool bLeft) const { return bLeft ? LeftGlove : RightGlove; }
+	/** False as long as this controller was never seen. */
+	bool IsHandThere(bool bLeft) const;
+	EStratumHandPose GetHandPose(bool bLeft) const;
+	void UpdateGloves(float DeltaSeconds);
 
 	void UpdateTeleportAim();
 	bool AimAtFloor(const FHitResult& Hit);
@@ -205,6 +229,19 @@ private:
 	bool bLeftLeads = false;
 	/** Where the leading hand was in tracking space when the body last followed it. */
 	FVector LastHandOffset = FVector::ZeroVector;
+	bool bLeadWasTracked = false;
+	/** On the way onto the ledge. Nothing moves the body until the view is dark. */
+	bool bStepping = false;
+	FVector StepTarget = FVector::ZeroVector;
+	FTimerHandle StepTimer;
+	/** So the hands only tell once that the ledge is in reach. */
+	bool bLedgeFelt = false;
+	/** The grab button of each hand, for the gloves. */
+	bool bLeftPressed = false;
+	bool bRightPressed = false;
+	bool bStickPushed = false;
+	/** The stick did something on the ladder, so it has to go back to the middle before it walks. */
+	bool bStickSpent = false;
 	/** How fast the player walks around in the room. */
 	FVector RoomVelocity = FVector::ZeroVector;
 	float Vignette = 0.f;

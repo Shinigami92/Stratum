@@ -1,11 +1,12 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Components/PoseableMeshComponent.h"
+#include "Components/SceneComponent.h"
 #include "StratumBodyComponent.generated.h"
 
 class AStratumLadder;
-class USkeletalMesh;
+class UStaticMesh;
+class UStaticMeshComponent;
 
 enum class EStratumStance : uint8
 {
@@ -43,31 +44,47 @@ struct FStratumBodyState
 
 	/** VR: the neck follows the head exactly and the arms reach for the hands. */
 	bool bTracked = false;
-	/** Left and right controller. */
+	/** Left and right glove, see UStratumHandComponent. */
 	FTransform Hands[2];
 };
 
 /**
  * The visible body of the player, posed by code: legs that walk, jump and climb, a torso below the eyes, and arms.
- * In VR the arms reach for the controllers, on flat they swing, hold on to rungs and balance in the air.
- * It uses only the mannequin mesh, no animations. It never collides and never moves the camera.
+ * In VR the arms reach for the hands, on flat they swing, hold on to rungs and balance in the air.
+ * It is made of separate stiff parts, see build_kit_player.py. The gloves are not part of it. It never collides and never moves the camera.
  */
 UCLASS()
-class STRATUM_API UStratumBodyComponent : public UPoseableMeshComponent
+class STRATUM_API UStratumBodyComponent : public USceneComponent
 {
 	GENERATED_BODY()
 
 public:
 	UStratumBodyComponent();
 
-	/** Multiplies the paint of the mannequin, which is much too bright for this world. */
-	UPROPERTY(EditAnywhere, Category = "Body")
-	FLinearColor Tint = FLinearColor(0.06f, 0.065f, 0.07f);
-
 	/** Shows or hides the body. Returns true if it has to be posed. A hidden body costs nothing. */
 	bool SetShown(bool bShow);
 
 	void Pose(const FStratumBodyState& State, float DeltaSeconds);
+
+	/** Where the glove belongs after Pose, in the world. 0 is left. */
+	const FTransform& GetHand(int32 Side) const { return Hands[Side]; }
+
+	/** From the elbow to the wrist after Pose, in the world. 0 is left. */
+	const FVector& GetForearm(int32 Side) const { return Forearms[Side]; }
+
+	/**
+	 * VR: a tick of its own, once the pawn, its movement and the controllers have moved. Posed any earlier, the arms trail behind the hands.
+	 * Needs PrimaryComponentTick.bCanEverTick.
+	 */
+	TDelegate<void(float)> OnLateTick;
+
+	/**
+	 * VR: the forearms hang on the gloves. The gloves are moved once more right before they are drawn, to where the controllers are by then,
+	 * and that takes along only what hangs on them.
+	 */
+	void HangForearms(USceneComponent* LeftGlove, USceneComponent* RightGlove);
+
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	/** The view was turned by the game, not by the neck of the player. The body turns along instead of following slowly. */
 	void AddYaw(float Degrees);
@@ -75,14 +92,35 @@ public:
 	/** The body was put somewhere else. The next pose starts from scratch. */
 	void Restart() { bFresh = true; }
 
+	/** The world was moved together with the player. */
+	void ShiftBy(const FVector& Offset);
+
 	/** Bends the knees. Strength is 0 to 1. */
 	void Land(float Strength);
+
+	/** For cameras of tests. Normally only the player sees the own body. Also counts for the gloves. */
+	void SetOnlyOwnerSee(bool bOnly);
 
 protected:
 	virtual void BeginPlay() override;
 
 private:
-	/** One foot, relative to the middle of the body in mesh space. */
+	/** The parts that exist once come first, then those with a left and a right one. */
+	enum EPart
+	{
+		Hips,
+		Waist,
+		Chest,
+		UpperArm,
+		Forearm = UpperArm + 2,
+		Thigh = Forearm + 2,
+		Shin = Thigh + 2,
+		Boot = Shin + 2,
+		Toe = Boot + 2,
+		PartCount = Toe + 2
+	};
+
+	/** One foot, relative to the middle of the body in body space. */
 	struct FFootPose
 	{
 		/** The sole below the ankle. */
@@ -93,31 +131,18 @@ private:
 		float HeelUp = 0.f;
 	};
 
-	struct FBones
+	/** Two parts with a joint between them, in body space. */
+	struct FLimb
 	{
-		int32 Pelvis = INDEX_NONE;
-		int32 Spine[5];
-		int32 Neck = INDEX_NONE;
-		int32 Head = INDEX_NONE;
-		int32 Clavicle[2];
-		int32 UpperArm[2];
-		int32 LowerArm[2];
-		int32 ForearmTwist[2][2];
-		int32 Hand[2];
-		int32 Middle[2];
-		int32 Index[2];
-		int32 Pinky[2];
-		/** Index to pinky, three bones each. */
-		int32 Fingers[2][4][3];
-		int32 Thigh[2];
-		int32 Calf[2];
-		int32 Foot[2];
-		int32 Ball[2];
+		FVector Joint;
+		FVector End;
+		/** The side of knee or elbow. */
+		FVector Bend;
+		double Stretch;
 	};
 
-	/** Sets up the mesh once. False if there is none. */
+	/** Makes the parts once. False if the meshes are missing. */
 	bool Prepare();
-	bool FindBones();
 
 	void UpdateFacing(const FStratumBodyState& State, float DeltaSeconds);
 	void UpdateGait(const FStratumBodyState& State, float DeltaSeconds);
@@ -127,33 +152,33 @@ private:
 
 	void PoseTorso(const FStratumBodyState& State);
 	void PoseLeg(int32 Side, const FFootPose& Foot);
-	void PoseArm(int32 Side, const FTransform& Controller, double MaxStretch);
-	/** Flat: where a hand is, given like a controller in the hand. */
+	void PoseArm(int32 Side, const FTransform& Glove, bool bTracked, float DeltaSeconds);
+	/** Flat: where a glove is, in the world. */
 	FTransform GetFreeHand(const FStratumBodyState& State, int32 Side);
-	/** Bends all fingers around what the hand holds. 0 is the rest pose, 1 a fist. */
-	void CurlFingers(int32 Side, float Amount);
 
-	/** Bends two bones so the third gets to the target. The poles say where knee or elbow point, before and after. */
-	void SolveLimb(int32 Upper, int32 Lower, int32 End, const FVector& Target, const FQuat& EndRotation,
-		const FVector& OldPole, const FVector& NewPole, double MaxStretch);
+	/** Bends two parts so that they end at the target. The pole says where knee or elbow point. */
+	static FLimb SolveLimb(const FVector& Root, const FVector& Target, double UpperLength, double LowerLength,
+		const FVector& Pole, const FVector& OtherPole, double MaxStretch);
 
-	FTransform GetBone(int32 Bone) const;
-	void SetBone(int32 Bone, const FTransform& Transform);
+	/** Everything is given in body space. */
+	void Place(int32 Part, const FVector& Location, const FQuat& Rotation, double Stretch = 1.0);
 
-	/** Not transient, so the mesh is packaged. */
+	/** Not transient, so the meshes are packaged. In the order of EPart, but only one for both sides. */
 	UPROPERTY()
-	TObjectPtr<USkeletalMesh> BodyMesh;
+	TObjectPtr<UStaticMesh> Meshes[9];
 
-	FBones Bones;
-	/** The pose the mesh was made in, relative to its parents and in mesh space. */
-	TArray<FTransform> RestLocal;
-	TArray<FTransform> RestMesh;
-	double AnkleHeight = 0.0;
-	double BallDistance = 0.0;
-	double HipWidth = 0.0;
-	double EyeHeight = 0.0;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Parts;
 
-	bool bReady = false;
+	/** Body space: the ground below the middle of the body, X where the chest points, Z up, scaled to the size of the player. */
+	FTransform Space;
+	FTransform Pelvis;
+	FTransform Ribs;
+	FTransform Hands[2];
+	FVector Forearms[2] = { FVector::ForwardVector, FVector::ForwardVector };
+	/** VR: where the elbows point, smoothed, in body space. */
+	FVector ElbowPoles[2] = { FVector::ZeroVector, FVector::ZeroVector };
+
 	bool bFailed = false;
 	bool bFresh = true;
 
@@ -165,7 +190,7 @@ private:
 	float TurnWeight = 0.f;
 	bool bBackward = false;
 
-	/** Smoothed velocity in mesh space. */
+	/** Smoothed velocity in body space. */
 	FVector Walk = FVector::ZeroVector;
 	float WalkWeight = 0.f;
 	float Phase = 0.f;
@@ -174,7 +199,7 @@ private:
 	float AirWeight = 0.f;
 	float LadderWeight = 0.f;
 	FFootPose LastLadderFoot[2];
-	/** In mesh space. */
+	/** In body space. */
 	FTransform LastLadderHand[2];
 
 	float Dip = 0.f;

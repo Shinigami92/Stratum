@@ -32,4 +32,7 @@ public:
 
 	/** The button of a hand. Returns false if that hand does not point at the menu. */
 	virtual bool Press(bool bLeft) { return false; }
+
+	/** The button of a hand was let go. */
+	virtual void Release(bool bLeft) {}
 };

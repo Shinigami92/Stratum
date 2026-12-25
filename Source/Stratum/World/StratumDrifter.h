@@ -6,9 +6,13 @@
 #include "Mechanisms/StratumSwitchable.h"
 #include "StratumDrifter.generated.h"
 
+class UAudioComponent;
 class UStaticMeshComponent;
 
-/** Something huge that slowly turns or travels in the distance. Only to look at: no collision, no shadow. Without power it stands still until a control starts it. */
+/**
+ * Something huge that slowly turns or travels in the distance. Only to look at: no collision, no shadow. Without power it stands still until a control starts it.
+ * With bLeaves it stands there until then, whatever bPowered says, and goes away for good.
+ */
 UCLASS()
 class STRATUM_API AStratumDrifter : public AActor, public IStratumSwitchable, public IStratumSaveable
 {
@@ -47,6 +51,30 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drifter", meta = (MakeEditWidget))
 	FVector Speaker = FVector::ZeroVector;
 
+	/** Goes to Travel once when it gets power, faster and faster up to Speed. There it disappears and never comes back, also in a loaded game. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drifter")
+	bool bLeaves = false;
+
+	/** Only with bLeaves. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drifter", meta = (ClampMin = "1", Units = "CentimetersPerSecondSquared"))
+	float LeaveAcceleration = 60.f;
+
+	/** Heard at the mesh while it moves. Names as in Stratum::PlaySound, none is silent. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drifter")
+	FName LoopSound;
+
+	/** Up to 4, for what has to be noticed from far away. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drifter", meta = (ClampMin = "0", ClampMax = "4"))
+	float LoopVolume = 1.f;
+
+	/** How far the loop can be heard. It gets quieter over the whole distance. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Drifter", meta = (ClampMin = "1", Units = "cm"))
+	float LoopRadius = 60000.f;
+
+	/** True once something with bLeaves is gone. */
+	UFUNCTION(BlueprintPure, Category = "Drifter")
+	bool HasLeft() const { return bGone; }
+
 	virtual void Tick(float DeltaSeconds) override;
 
 	virtual bool ApplyAction(EStratumControlAction Action) override;
@@ -65,7 +93,21 @@ protected:
 	TObjectPtr<UStaticMeshComponent> Mesh;
 
 private:
+	void TickLeaving(float DeltaSeconds);
+	/** Puts the mesh where it is on its way to and fro. */
+	void PlaceMesh();
+	void SetGone();
+	void UpdateSound(float Loudness, float Pitch);
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Loop;
+
 	double Traveled = 0.0;
 	/** Part of the full speed, 0 to 1. */
 	float Pace = 0.f;
+
+	bool bLeaving = false;
+	bool bGone = false;
+	/** Seconds since it began to leave. */
+	double LeaveClock = 0.0;
 };

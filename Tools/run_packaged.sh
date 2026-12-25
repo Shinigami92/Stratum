@@ -9,7 +9,7 @@ mkdir -p "$stage/Stratum/Tools" && cp Tools/*.txt "$stage/Stratum/Tools/"
 [ -n "$FIXED" ] && set -- -UseFixedTimeStep -FPS=60 "$@"
 for pawn in ${PAWNS:-Flat VR}; do for part in ${PARTS:-0}; do
 	name="${label}_${pawn}_$part"
-	MSYS_NO_PATHCONV=1 timeout "${LIMIT:-900}" "$stage/Stratum/Binaries/Win64/Stratum.exe" "/Game/Stratum/Maps/${MAP:-L_Demo}" -nohmd -windowed -ResX="${RESX:-1600}" -ResY="${RESY:-900}" -ForceRes \
+	MSYS_NO_PATHCONV=1 timeout "${LIMIT:-900}" "$stage/Stratum/Binaries/Win64/Stratum.exe" "/Game/Stratum/Maps/${MAP:-L_Demo}" -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" -ResX="${RESX:-1600}" -ResY="${RESY:-900}" -ForceRes \
 		-StratumPawn="$pawn" -StratumRoute="$name" -StratumRoutePart="$part" -StratumRouteFile="$file" -StratumNoSave -StratumPlaytestName="$name" -log="$name.log" -nosound -unattended -nosplash "$@" > /dev/null 2>&1
 	echo "== $name, exit code $?"
 	cp "$stage/Stratum/Saved/RouteTests/$name.txt" "Saved/RouteTests/$name.txt" 2>/dev/null && grep -E "FAIL|RESULT" "Saved/RouteTests/$name.txt" || echo "no report"

@@ -197,6 +197,29 @@ def looped(x):
     return out
 
 
+def centered(make):
+    """Many small pushes in one direction leave a loop off center, which clicks when it starts and stops."""
+    def made(r):
+        x, level = make(r)
+        middle = sum(x) / len(x)
+        return [v - middle for v in x], level
+    return made
+
+
+def cycle(seconds, r, points, low, high):
+    """Like drift, but the end leads back to the beginning. For loops that need no crossfade."""
+    values = [r.uniform(low, high) for _ in range(points)]
+
+    def at(t):
+        x = t / seconds * points
+        i = int(x)
+        f = x - i
+        f = f * f * (3.0 - 2.0 * f)
+        a, b = values[i % points], values[(i + 1) % points]
+        return a + (b - a) * f
+    return at
+
+
 # --- Loops --------------------------------------------------------------------
 
 def wind_loop(r):
@@ -220,14 +243,21 @@ def wind_open_loop(r):
 
 
 def hum_loop(r):
-    s = 6.0
+    """Old iron under current. Its plates are loose, so no tone stays the same for long and some of them buzz. Steady tones alone sound like a test signal."""
+    s = 12.0
     long = s + FADE
-    core = tones(s, [(100, 1.0), (200, 0.42), (300, 0.3), (400, 0.12), (500, 0.13), (700, 0.06), (900, 0.035), (100.5, 0.18), (199.5, 0.1)])
+    parts = [(tones(s, [(100, 1.0), (100.25, 0.2), (99.75, 0.14)]), 0.8)]
+    for f, amount, points in ((50, 0.3, 11), (200, 0.5, 17), (300, 0.42, 23), (400, 0.2, 19), (500, 0.2, 29), (700, 0.11, 31), (900, 0.07, 37), (1100, 0.04, 41)):
+        parts.append((scaled(tones(s, [(f, 1.0), (f + 0.25, 0.3)]), cycle(s, r, points, 0.25, 1.0)), amount))
+    # Pushed 100 times a second and never quite the same, like a lid that lies on a machine
+    push = tones(s, [(50, 1.0)])
+    shake = [v * max(abs(w) - 0.55, 0.0) for v, w in zip(noise(s, r), push)]
+    before = samples(1.0)       # rings across the seam
+    plates = modes(shake[-before:] + shake, [(173, 0.5, 0.1), (287, 0.6, 0.08), (467, 0.5, 0.06), (761, 0.34, 0.05), (1240, 0.2, 0.035), (2030, 0.08, 0.025)])[before:]
     fizz = looped(filtered(filtered(noise(long, r), 'high', 1800), 'low', 5200))
-    wave_100 = tones(s, [(100, 1.0)])
-    fizz = [v * (0.25 + 0.75 * w * w) for v, w in zip(fizz, wave_100)]
+    fizz = [v * (0.15 + 0.85 * w * w) for v, w in zip(fizz, push)]
     warm = looped(filtered(noise(long, r), 'low', 240))
-    return mix((core, 1.0), (fizz, 0.09), (warm, 0.35)), 0.07
+    return mix(*parts, (scaled(plates, cycle(s, r, 27, 0.3, 1.0)), 0.16), (fizz, 0.09), (warm, 0.6)), 0.07
 
 
 def rumble_loop(r):
@@ -304,6 +334,11 @@ def shifted(partials, r, spread=0.06):
     """The same body hit in another place: slightly other tones, other loudness."""
     f = r.uniform(1 - spread, 1 + spread)
     return [(freq * f * r.uniform(0.985, 1.015), amount * r.uniform(0.45, 1.15), decay * r.uniform(0.8, 1.15)) for freq, amount, decay in partials]
+
+
+def other(r, number):
+    """What a sound that comes again and again hits: the first one its own body, all others a slightly different one."""
+    return (lambda partials: partials) if number == 1 else (lambda partials: shifted(partials, r, 0.07))
 
 
 def step_concrete(r):
@@ -588,7 +623,8 @@ def power_up(r):
 def wake(r):
     """Something the size of a world is switched on: a slow swell from very low, with heavy relays that answer each other from further and further away."""
     s = 16.0
-    swell = scaled(glide(s, lambda t: 27 + 14 * smooth(t / 9.0), [(1, 0.6), (1.5, 0.5), (2, 0.9), (2.006, 0.35), (3, 0.4), (4, 0.22), (4.01, 0.1), (6, 0.08)]),
+    # Ends on the D that Music_Planet begins with, because both sound together for ten seconds
+    swell = scaled(glide(s, lambda t: 24.2 + 12.5 * smooth(t / 9.0), [(1, 0.5), (1.5, 0.5), (2, 0.9), (2.006, 0.35), (3, 0.55), (4, 0.36), (4.01, 0.16), (6, 0.16)]),
                    lambda t: smooth(t / 6.0) * smooth((s - t) / 6.0))
     air = scaled(filtered(filtered(noise(s, r), 'low', lambda t: 90 + 420 * smooth(t / 8.0), 0.8), 'high', 40), lambda t: smooth(t / 7.0) * smooth((s - t) / 6.0))
     relay = [(39, 1.0, 1.3), (64, 0.85, 1.1), (104, 0.6, 0.8), (171, 0.36, 0.55), (283, 0.2, 0.36), (466, 0.1, 0.22)]
@@ -621,23 +657,25 @@ def weight_loop(r):
     return mix((noises, 1.0), (tones(s, ROPES), 0.11), (around(s, knocks), 0.055)), 0.12
 
 
-def weight_start(r):
+def weight_start(r, number=1):
     """The ropes tighten and get higher, the weight groans and begins to slide."""
     s = 1.7
+    body = other(r, number)
     ropes = scaled(glide(s, lambda t: 31 + 23 * smooth(t / 0.8), ROPE_HUM), lambda t: smooth(t / 0.5) * smooth((s - t) / 0.6))
-    strands = stick_slip(s, r, 0.03, 0.55, 74, 26, [(203, 0.35, 0.14), (337, 0.3, 0.12), (541, 0.15, 0.09), (853, 0.05, 0.06)])
-    groan = stick_slip(s, r, 0.3, 1.05, 31, 9, [(58, 0.6, 0.45), (93, 0.55, 0.4), (149, 0.4, 0.32), (241, 0.2, 0.22), (397, 0.07, 0.15)])
+    strands = stick_slip(s, r, 0.03, 0.55, 74, 26, body([(203, 0.35, 0.14), (337, 0.3, 0.12), (541, 0.15, 0.09), (853, 0.05, 0.06)]))
+    groan = stick_slip(s, r, 0.3, 1.05, 31, 9, body([(58, 0.6, 0.45), (93, 0.55, 0.4), (149, 0.4, 0.32), (241, 0.2, 0.22), (397, 0.07, 0.15)]))
     slide = scaled(grinding(s, r, 90, RAIL), lambda t: smooth((t - 0.65) / 0.6) * smooth((s - t) / 0.35))
     return mix((ropes, 3.0), (strands, 0.7), (groan, 1.6), (slide, 3.0), (thump(s, 70, 36, 0.35, 0.72), 5.0)), 0.44
 
 
-def weight_stop(r):
+def weight_stop(r, number=1):
     """The weight comes to rest: a heavy soft hit, a long low ring, and the ropes creak while they swing out."""
-    s, hit = 2.5, 0.28
+    s, hit = 2.5, 0.12      # soon, because it starts when the weight already stands
+    body = other(r, number)
     slide = scaled(grinding(s, r, 90, RAIL), lambda t: min(t * 15, 1.0) * smooth((hit + 0.12 - t) / 0.35))
-    ring = strike(s, [(35, 1.0, 1.9), (53, 0.9, 2.1), (86, 0.75, 1.8), (139, 0.5, 1.4), (223, 0.3, 0.9), (361, 0.12, 0.5)], r, 0.006, hit)
-    ropes = stick_slip(s, r, hit + 0.45, 1.0, 33, 14, [(107, 0.4, 0.3), (176, 0.4, 0.28), (283, 0.25, 0.2), (467, 0.09, 0.13)])
-    x = mix((slide, 5.0), (ring, 0.6), (thump(s, 66, 29, 0.7, hit), 28.0), (burst(s, r, 'low', 320, 0.7, 0.25, hit, 0.008), 70.0), (filtered(ropes, 'low', 900), 0.9))
+    ring = strike(s, body([(35, 0.7, 1.7), (53, 0.9, 1.8), (86, 0.65, 1.5), (139, 0.85, 1.4), (223, 0.7, 0.9), (361, 0.4, 0.5), (587, 0.14, 0.3)]), r, 0.004, hit)
+    ropes = stick_slip(s, r, hit + 0.45, 1.0, 33, 14, body([(107, 0.4, 0.3), (176, 0.4, 0.28), (283, 0.25, 0.2), (467, 0.09, 0.13)]))
+    x = mix((slide, 5.0), (ring, 0.6), (thump(s, 78, 34, 0.6, hit), 20.0), (burst(s, r, 'low', 620, 0.7, 0.22, hit, 0.005), 80.0), (filtered(ropes, 'low', 900), 0.9))
     return scaled(space(x, 2.6, 1.7, 0.6, 0.24), lambda t: smooth((s - t) / 0.8)), 0.5
 
 
@@ -659,15 +697,19 @@ def cavern_loop(r):
 
 SOUNDS = {
     'Wind_Loop': wind_loop, 'Wind_Open_Loop': wind_open_loop, 'Hum_Loop': hum_loop, 'Rumble_Loop': rumble_loop, 'FallWind_Loop': fall_wind_loop,
-    'Jump': jump, 'Land_Soft': land_soft, 'Land_Hard': land_hard, 'Door_Loop': door_loop, 'Door_Stop': door_stop,
+    'Jump': jump, 'Land_Soft': land_soft, 'Land_Hard': land_hard, 'Door_Loop': centered(door_loop), 'Door_Stop': door_stop,
     'Lift_Loop': lift_loop, 'Lift_Start': lift_start, 'Lift_Stop': lift_stop, 'Button': button, 'Button_Denied': button_denied,
     'Lever': lever, 'Light_Thud': light_thud, 'Sphere_Wake': sphere_wake, 'Sphere_Loop': sphere_loop, 'Drip': drip,
     'Maglev_Loop': maglev_loop, 'Maglev_Start': maglev_start, 'Maglev_Stop': maglev_stop, 'Power_Up': power_up, 'Wake': wake,
-    'Weight_Loop': weight_loop, 'Weight_Start': weight_start, 'Weight_Stop': weight_stop, 'Cavern_Loop': cavern_loop,
+    'Weight_Loop': centered(weight_loop), 'Weight_Start': weight_start, 'Weight_Stop': weight_stop, 'Cavern_Loop': centered(cavern_loop),
 }
 for family, make, count in (('Step_Concrete', step_concrete, 4), ('Step_Metal', step_metal, 4), ('Step_Bridge', step_bridge, 4), ('Ladder', ladder, 4), ('Cloth', cloth, 2)):
     for variant in range(1, count + 1):
         SOUNDS[f'{family}_{variant}'] = make
+# S_<Name> and its sisters S_<Name>_2, S_<Name>_3: one of them plays at random
+for family, make in (('Weight_Start', weight_start), ('Weight_Stop', weight_stop)):
+    for variant in (2, 3):
+        SOUNDS[f'{family}_{variant}'] = lambda r, make=make, variant=variant: make(r, variant)
 
 
 def finish(name, x, level):

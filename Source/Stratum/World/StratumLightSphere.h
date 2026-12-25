@@ -6,10 +6,37 @@
 #include "Interaction/StratumInteractable.h"
 #include "StratumLightSphere.generated.h"
 
+class AStratumControl;
 class AStratumLightRow;
 class UAudioComponent;
 class UPointLightComponent;
 class UStaticMeshComponent;
+
+/** Where the player looks after coming back, once a control was used and the way goes on somewhere else. */
+USTRUCT(BlueprintType)
+struct FStratumLaterView
+{
+	GENERATED_BODY()
+
+	/** Counts as soon as this was used. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "View")
+	TObjectPtr<AStratumControl> After;
+
+	/** Instead of the yaw of whoever has this view, and measured the same way. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "View", meta = (Units = "deg"))
+	float Yaw = 0.f;
+
+	/** The player also stands somewhere else. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "View")
+	bool bUseOffset = false;
+
+	/** Instead of the place of whoever has this view, and measured the same way. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "View", meta = (EditCondition = "bUseOffset", Units = "cm"))
+	FVector Offset = FVector::ZeroVector;
+
+	/** The last one whose control was used. Null if there is none. */
+	static const FStratumLaterView* Find(const TArray<FStratumLaterView>& Views);
+};
 
 /**
  * A checkpoint: a sphere set into the structure that wakes up when the player comes close.
@@ -39,9 +66,20 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sphere", meta = (Units = "deg"))
 	float RespawnYaw = 0.f;
 
+	/** Other views and places for later, relative to the actor like RespawnYaw and RespawnOffset. The last one whose control was used wins. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sphere")
+	TArray<FStratumLaterView> LaterViews;
+
 	/** Switched on when the sphere wakes up. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sphere")
 	TArray<TObjectPtr<AStratumLightRow>> Lights;
+
+	/**
+	 * Labels of everything the player has used and woken before getting here, controls and spheres in the order of use. Something used twice is in here twice.
+	 * Only for tests that begin here, see -StratumStart. If empty, everything in the map gets power then.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sphere")
+	TArray<FName> Before;
 
 	/** Feet position and view direction in the world. */
 	FTransform GetRespawnFeet() const;

@@ -15,10 +15,13 @@
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Interaction/StratumInteractorComponent.h"
 #include "Player/StratumBodyComponent.h"
+#include "Player/StratumHandComponent.h"
 #include "Player/StratumInputSet.h"
 #include "Stratum.h"
 #include "TimerManager.h"
+#include "World/StratumAtmosphere.h"
 #include "World/StratumFallZone.h"
 #include "World/StratumLadder.h"
 #include "World/StratumLampPickup.h"
@@ -46,6 +49,17 @@ namespace
 	/** After a tap, sprinting ends when the player stands still this long. */
 	constexpr double SprintStopTime = 0.25;
 
+	/** Light on whatever is close, in the unit of the engine for lights that don't follow the inverse square. */
+	constexpr float LampBrightness = 6.5f;
+
+	constexpr float LampReach = 4000.f;
+
+	/**
+	 * (1 - (distance / reach)^2)^this: 70 % at 9 m, 15 % at 20 m, nothing at 35 m. With the inverse square of a real lamp the floor at the player's feet and a lever within reach turn
+	 * white as soon as there is enough light 10 m further on. Eyes get used to that, a picture doesn't.
+	 */
+	constexpr float LampFalloff = 6.5f;
+
 	const TCHAR* GetStepSound(const UPrimitiveComponent* Floor)
 	{
 		const UStaticMeshComponent* FloorMesh = Cast<UStaticMeshComponent>(Floor);
@@ -53,11 +67,22 @@ namespace
 		if (Asset)
 		{
 			const FString Name = Asset->GetName();
-			if (Name.Contains(TEXT("Walkway")) || Name.Contains(TEXT("Deck")) || Name.Contains(TEXT("Beam")))
+			// What it is made of counts, not what it is called: there are stairs and deck slabs of concrete.
+			const FString Made = GetNameSafe(FloorMesh->GetMaterial(0));
+			if (Made.Contains(TEXT("Concrete")) || Made.Contains(TEXT("Stone")) || Made.Contains(TEXT("Sand")) || Made.Contains(TEXT("Slab")) || Made.Contains(TEXT("Brick")))
 			{
-				return TEXT("Step_Bridge");
+				return TEXT("Step_Concrete");
 			}
-			if (Name.Contains(TEXT("Stair")) || Name.Contains(TEXT("Lift")) || Name.Contains(TEXT("Ladder")))
+			// Thin steel with nothing below it
+			for (const TCHAR* Part : { TEXT("Walkway"), TEXT("Deck"), TEXT("Beam"), TEXT("Bridge"), TEXT("Balcony"), TEXT("Gangway"), TEXT("Grate"), TEXT("Platform"), TEXT("Gantry"), TEXT("Blade") })
+			{
+				if (Name.Contains(Part))
+				{
+					return TEXT("Step_Bridge");
+				}
+			}
+			if (Name.Contains(TEXT("Stair")) || Name.Contains(TEXT("Lift")) || Name.Contains(TEXT("Ladder"))
+				|| Made.Contains(TEXT("Metal")) || Made.Contains(TEXT("Deck")) || Made.Contains(TEXT("Iron")) || Made.Contains(TEXT("Plate")))
 			{
 				return TEXT("Step_Metal");
 			}
@@ -81,19 +106,29 @@ AStratumCharacterBase::AStratumCharacterBase()
 	// Low, so the jump distance is decided at take-off and can be learned.
 	Movement->AirControl = 0.05f;
 	Movement->bCanWalkOffLedges = true;
+	// Floors that turn carry the player around, but never turn the view.
+	Movement->bIgnoreBaseRotation = true;
 
 	// Subclasses attach the lamp to the camera or a hand.
 	Lamp = CreateDefaultSubobject<USpotLightComponent>(TEXT("Lamp"));
 	Lamp->SetupAttachment(GetCapsuleComponent());
-	Lamp->SetIntensityUnits(ELightUnits::Candelas);
-	Lamp->SetIntensity(400.f);
-	Lamp->SetAttenuationRadius(4000.f);
-	Lamp->SetInnerConeAngle(12.f);
-	Lamp->SetOuterConeAngle(32.f);
+	Lamp->SetIntensityUnits(ELightUnits::Unitless);
+	Lamp->bUseInverseSquaredFalloff = false;
+	Lamp->LightFalloffExponent = LampFalloff;
+	Lamp->SetIntensity(LampBrightness);
+	Lamp->SetAttenuationRadius(LampReach);
+	Lamp->SetInnerConeAngle(4.f);
+	Lamp->SetOuterConeAngle(36.f);
 	Lamp->SetVisibility(false);
 
 	VisibleBody = CreateDefaultSubobject<UStratumBodyComponent>(TEXT("VisibleBody"));
 	VisibleBody->SetupAttachment(GetCapsuleComponent());
+
+	LeftGlove = CreateDefaultSubobject<UStratumHandComponent>(TEXT("LeftGlove"));
+	LeftGlove->SetupAttachment(VisibleBody);
+	LeftGlove->bLeft = true;
+	RightGlove = CreateDefaultSubobject<UStratumHandComponent>(TEXT("RightGlove"));
+	RightGlove->SetupAttachment(VisibleBody);
 }
 
 void AStratumCharacterBase::BeginPlay()
@@ -236,6 +271,37 @@ bool AStratumCharacterBase::HasFloorBelow(const FVector& BodyLocation) const
 		&& Hit.ImpactNormal.Z >= GetCharacterMovement()->GetWalkableFloorZ();
 }
 
+void AStratumCharacterBase::BaseChange()
+{
+	Super::BaseChange();
+
+	// The engine lets the player tick after the owner of the floor. If that is only attached to something that moves,
+	// it has to be after that as well, or the player stands where the floor was one frame ago.
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	for (const TWeakObjectPtr<AActor>& Carrier : Carriers)
+	{
+		Movement->RemoveTickPrerequisiteActor(Carrier.Get());
+	}
+	Carriers.Reset();
+
+	const USceneComponent* Floor = Cast<USceneComponent>(GetMovementBaseObject());
+	if (!Floor || Floor->Mobility != EComponentMobility::Movable)
+	{
+		return;
+	}
+	// Starts with the owner itself: it may have been the carrier of the last floor, and was just removed above.
+	for (const USceneComponent* Part = Floor; Part; Part = Part->GetAttachParent())
+	{
+		AActor* Carrier = Part->GetOwner();
+		if (Carrier && Carrier != this && !Carriers.Contains(Carrier)
+			&& Carrier->PrimaryActorTick.TickGroup <= Movement->PrimaryComponentTick.TickGroup)
+		{
+			Movement->AddTickPrerequisiteActor(Carrier);
+			Carriers.Add(Carrier);
+		}
+	}
+}
+
 void AStratumCharacterBase::UpdateSafeLocation()
 {
 	const UCharacterMovementComponent* Movement = GetCharacterMovement();
@@ -292,14 +358,19 @@ void AStratumCharacterBase::CheckJumpInput(float DeltaTime)
 {
 	// The movement component calls this right before it moves, when the move input of this frame is known.
 	// It replaces the jump of the engine, which knows neither a grace time nor a fixed take-off speed.
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	const bool bOnGround = Movement->IsMovingOnGround();
+	if (bOnGround)
+	{
+		// Once the body is in the air nobody knows any more what it stood on.
+		GroundVelocity = Movement->GetImpartedMovementBaseVelocity();
+	}
+
 	const double Now = GetWorld()->GetTimeSeconds();
 	if (Now > JumpWantedUntil || bRecovering || IsClimbing())
 	{
 		return;
 	}
-
-	UCharacterMovementComponent* Movement = GetCharacterMovement();
-	const bool bOnGround = Movement->IsMovingOnGround();
 	if (!bOnGround && !(Movement->IsFalling() && Now <= CoyoteUntil))
 	{
 		return;
@@ -312,7 +383,12 @@ void AStratumCharacterBase::CheckJumpInput(float DeltaTime)
 	Movement->Velocity.Z = Movement->JumpZVelocity;
 	if (bOnGround)
 	{
+		// This adds the velocity of the ground.
 		Movement->SetMovementMode(MOVE_Falling);
+	}
+	else
+	{
+		Movement->Velocity += GroundVelocity;
 	}
 
 	Stratum::PlaySound(this, TEXT("Jump"), GetActorLocation(), 0.6f, 1.f, StepRadius);
@@ -330,6 +406,12 @@ void AStratumCharacterBase::Landed(const FHitResult& Hit)
 	}
 
 	const float Drop = FMath::Max(0.f, static_cast<float>(FallStartZ - GetActorLocation().Z));
+	if (Drop > MaxDrop + DropTolerance)
+	{
+		// In a long frame the body can be at the bottom before the tick has seen how deep it is.
+		StartRecovery();
+		return;
+	}
 	const FVector Feet = GetActorLocation() - FVector(0.0, 0.0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
 	const float Strength = FMath::Clamp(Drop / StratumLimits::SafeDrop, 0.f, 1.f);
 	const bool bHard = Drop > SoftDrop;
@@ -354,7 +436,9 @@ void AStratumCharacterBase::Tick(float DeltaSeconds)
 	if (!bRecovering && GetCharacterMovement()->IsFalling())
 	{
 		const float Drop = FallStartZ - GetActorLocation().Z;
-		if (Drop > FallDistance || (Drop > MaxDrop + DropTolerance && WouldLandDuringFade()))
+		// Whoever jumped off something that rises falls much longer until the depth is reached, so the speed of a fall from a ledge ends it as well.
+		const bool bFast = -GetCharacterMovement()->Velocity.Z > FMath::Sqrt(2.f * -GetCharacterMovement()->GetGravityZ() * FallDistance);
+		if (Drop > FallDistance || (Drop > MaxDrop + DropTolerance && (bFast || WouldLandDuringFade())))
 		{
 			StartRecovery();
 		}
@@ -372,7 +456,13 @@ float AStratumCharacterBase::GetStepLength(float Speed) const
 
 bool AStratumCharacterBase::UpdateBody(bool bShow, FStratumBodyState& State, float DeltaSeconds)
 {
-	if (!VisibleBody->SetShown(bShow))
+	const bool bShown = VisibleBody->SetShown(bShow);
+	if (!State.bTracked)
+	{
+		LeftGlove->SetShown(bShown);
+		RightGlove->SetShown(bShown);
+	}
+	if (!bShown)
 	{
 		return false;
 	}
@@ -391,6 +481,19 @@ bool AStratumCharacterBase::UpdateBody(bool bShow, FStratumBodyState& State, flo
 		State.StepPhase = (bLeftFoot ? 0.f : 0.5f) + 0.5f * Progress;
 	}
 	VisibleBody->Pose(State, DeltaSeconds);
+	if (!State.bTracked)
+	{
+		const EStratumHandPose HandPose = State.Stance == EStratumStance::Ladder ? EStratumHandPose::Grip
+			: State.Stance == EStratumStance::Air ? EStratumHandPose::Open : EStratumHandPose::Rest;
+		for (UStratumHandComponent* Glove : { LeftGlove.Get(), RightGlove.Get() })
+		{
+			Glove->SetWorldTransform(VisibleBody->GetHand(Glove->bLeft ? 0 : 1));
+			Glove->UpdatePose(HandPose, DeltaSeconds);
+		}
+	}
+	// After the gloves are in their place
+	LeftGlove->SetForearm(VisibleBody->GetForearm(0));
+	RightGlove->SetForearm(VisibleBody->GetForearm(1));
 	return true;
 }
 
@@ -485,32 +588,110 @@ void AStratumCharacterBase::StartRecovery()
 	JumpWantedUntil = -1.0;
 	Fade(0.f, 1.f, FadeOutTime);
 	GetWorldTimerManager().SetTimer(RecoveryTimer, this, &AStratumCharacterBase::FinishRecovery, FadeOutTime, false);
+
+	if (UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>())
+	{
+		// Nearly always it is loaded already. If not, it has the time of the fade as a head start.
+		FTransform Return;
+		bool bTurns = false;
+		FindReturn(Return, bTurns);
+		Progress->PreparePlaces(Return.GetLocation());
+	}
+}
+
+const TCHAR* AStratumCharacterBase::FindReturn(FTransform& Out, bool& bOutTurns) const
+{
+	bOutTurns = true;
+	const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
+	if (const AStratumFallZone* Zone = FallZone.Get())
+	{
+		Out = Zone->GetRespawn(*this);
+		return TEXT("zone");
+	}
+	if (Progress && Progress->GetRespawn(Out))
+	{
+		return TEXT("sphere");
+	}
+	bOutTurns = false;
+	Out = FTransform(SafeLocation);
+	return TEXT("ledge");
 }
 
 void AStratumCharacterBase::FinishRecovery()
 {
-	const TCHAR* Reason = TEXT("ledge");
-	FTransform Respawn;
-	const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
-	if (const AStratumFallZone* Zone = FallZone.Get())
+	constexpr float AskAgainTime = 0.05f;
+	FTransform Return;
+	bool bTurns = false;
+	const TCHAR* Reason = FindReturn(Return, bTurns);
+	UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
+	if (Progress && !Progress->PreparePlaces(Return.GetLocation()))
 	{
-		Reason = TEXT("zone");
-		Respawn = Zone->GetRespawn(*this);
-		PlaceBody(Respawn.GetLocation(), Respawn.Rotator().Yaw);
+		Freeze();
+		GetWorldTimerManager().SetTimer(RecoveryTimer, this, &AStratumCharacterBase::FinishRecovery, AskAgainTime, false);
+		return;
 	}
-	else if (Progress && Progress->GetRespawn(Respawn))
+
+	if (bTurns)
 	{
-		Reason = TEXT("sphere");
-		PlaceBody(Respawn.GetLocation(), Respawn.Rotator().Yaw);
+		PlaceBody(Return.GetLocation(), Return.Rotator().Yaw);
 	}
 	else
 	{
-		MoveBodyTo(SafeLocation);
+		MoveBodyTo(Return.GetLocation());
 	}
 	FallZone = nullptr;
-	bRecovering = false;
 	UE_LOG(LogStratum, Log, TEXT("Returned to %s at %s"), Reason, *GetActorLocation().ToCompactString());
 	Stratum::Track(this, TEXT("Return"), Reason);
+	Unfreeze();
+	AStratumAtmosphere::Snap(this);
+	if (Progress)
+	{
+		Progress->ReleasePlaces();
+	}
+}
+
+void AStratumCharacterBase::Freeze()
+{
+	APlayerController* PC = GetController<APlayerController>();
+	if (!bFrozen)
+	{
+		bFrozen = true;
+		bRecovering = true;
+		JumpWantedUntil = -1.0;
+		EndClimb(MOVE_Falling);
+		// Like the menu does: nothing stays in the hand, and sticks that are held now do nothing.
+		ForEachComponent<UStratumInteractorComponent>(false, [](UStratumInteractorComponent* Interactor) { Interactor->EndInteract(); });
+		if (PC)
+		{
+			PC->SetIgnoreMoveInput(true);
+			PC->SetIgnoreLookInput(true);
+		}
+	}
+	if (PC && PC->PlayerCameraManager)
+	{
+		// At once. StartCameraFade would wait for the next update of the camera, and the first picture comes before that.
+		PC->PlayerCameraManager->SetManualCameraFade(1.f, FLinearColor::Black, false);
+	}
+	// Each time, because a menu that closes gives the input back, and a body that begins to play may start to walk or fall.
+	DisableInput(nullptr);
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCharacterMovement()->DisableMovement();
+}
+
+void AStratumCharacterBase::Unfreeze()
+{
+	if (bFrozen)
+	{
+		bFrozen = false;
+		if (APlayerController* PC = GetController<APlayerController>())
+		{
+			PC->SetIgnoreMoveInput(false);
+			PC->SetIgnoreLookInput(false);
+		}
+		EnableInput(nullptr);
+		GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	}
+	bRecovering = false;
 	Fade(1.f, 0.f, FadeInTime);
 }
 
@@ -527,7 +708,10 @@ void AStratumCharacterBase::MoveBodyTo(const FVector& Location)
 void AStratumCharacterBase::ShiftBy(const FVector& Offset)
 {
 	SetActorLocation(GetActorLocation() + Offset, false, nullptr, ETeleportType::TeleportPhysics);
+	VisibleBody->ShiftBy(Offset);
 	SafeLocation += Offset;
+	// Whoever is in the air on the way has not fallen any deeper by this.
+	FallStartZ += Offset.Z;
 }
 
 void AStratumCharacterBase::PlaceBody(const FVector& Location, float ViewYaw)

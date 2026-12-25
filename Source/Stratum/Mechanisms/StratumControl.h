@@ -8,6 +8,7 @@
 #include "StratumControl.generated.h"
 
 class AStratumMover;
+class UPrimitiveComponent;
 class UStaticMeshComponent;
 
 /** One thing a control does when it is used. */
@@ -26,6 +27,9 @@ struct FStratumControlEffect
 	/** Seconds between the press and the effect. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Control", meta = (ClampMin = "0", Units = "s"))
 	float Delay = 0.f;
+
+	/** What still has to happen if the game was saved while the last `Waiting` of these had not run yet. In the order in which they would have, right after each other. */
+	static TArray<FStratumControlEffect> GetWaiting(const TArray<FStratumControlEffect>& All, int32 Waiting);
 };
 
 /** A button. One press runs the action on its target and all effects. */
@@ -54,6 +58,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Control")
 	bool IsUsed() const { return bUsed; }
 
+	/** True if one of its effects acts on this actor. */
+	virtual bool ActsOn(const AActor* Receiver) const;
+
 	virtual bool CanInteract(const FStratumInteraction& Interaction) const override;
 	virtual void AddFocus() override;
 	virtual void RemoveFocus() override;
@@ -64,17 +71,46 @@ public:
 	virtual void LoadState(const FStratumActorState& In) override;
 
 protected:
+	virtual void BeginPlay() override;
+
 	/** Materials read the highlight (0 to 1) from custom primitive data at this index. */
 	static constexpr int32 HighlightDataIndex = 0;
+	/** And here whether the pilot lamp is on (0 or 1). */
+	static constexpr int32 LampDataIndex = 1;
 
 	/** Runs all effects. Returns false if none of them did anything, which is then shown and heard. */
 	bool Trigger();
 
+	/** Runs only these effects, without an answer. Returns false if none of them did anything. */
+	bool RunEffects(const TArray<FStratumControlEffect>& What);
+
+	/** Shows and sounds whether it worked, and remembers it. */
+	void Answer(bool bWorked);
+
 	/** True if at least one effect could do something now. */
-	bool HasPower() const;
+	virtual bool HasPower() const;
+	bool CanRun(const TArray<FStratumControlEffect>& What) const;
+
+	/** True once it was used and can never be used again. */
+	virtual bool IsSpent() const { return bOnce && bUsed; }
+
+	/** True while it can't be used because the last use is still going on. */
+	virtual bool IsBusy() const { return false; }
+
+	/** The effects of the last use. */
+	virtual const TArray<FStratumControlEffect>& GetLastEffects() const { return Effects; }
+
+	/** True if a use changes what is saved here, and not only at the targets. */
+	virtual bool KeepsState() const { return bOnce; }
+
+	/** True if the source is a hand this close to a part, judged only by where it is. Whatever sits at the eyes can't grab anything. */
+	static bool IsHandAt(const FStratumInteraction& Interaction, const UPrimitiveComponent& Part, float Grasp);
+
+	static bool Includes(const TArray<FStratumControlEffect>& What, const AActor* Receiver);
 
 	virtual void SetHighlight(float Value);
 	void UpdateHighlight();
+	virtual void SetLamp(float Value);
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Control")
 	TObjectPtr<UStaticMeshComponent> Mesh;
@@ -85,12 +121,15 @@ protected:
 	int32 FocusCount = 0;
 	int32 PressCount = 0;
 	bool bUsed = false;
+	/** Effects that are still waiting for their delay. */
+	int32 PendingEffects = 0;
 
 private:
 	bool RunEffect(AActor* Receiver, EStratumControlAction What);
 	void Flicker();
+	void UpdateLamp();
 
 	FTimerHandle FlickerTimer;
-	/** Effects that are still waiting for their delay. */
-	int32 PendingEffects = 0;
+	FTimerHandle LampTimer;
+	bool bLampOn = false;
 };

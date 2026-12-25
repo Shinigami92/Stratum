@@ -21,7 +21,13 @@ void AStratumAmbientSound::BeginPlay()
 {
 	Super::BeginPlay();
 
-	Loop = Stratum::SpawnLoop(*SoundName.ToString(), Root, Door ? ClosedVolume : Volume, Radius, false);
+	// Runs again each time a place is shown again
+	if (Loop)
+	{
+		Loop->DestroyComponent();
+	}
+	LastOpen = -1.f;
+	Loop = Stratum::SpawnLoop(*SoundName.ToString(), Root, Door ? ClosedVolume : Volume, Radius, false, EStratumSoundCategory::Surroundings);
 	if (!Loop)
 	{
 		return;
@@ -33,8 +39,8 @@ void AStratumAmbientSound::BeginPlay()
 		UpdateDoor();
 		SetActorTickEnabled(true);
 	}
-	// Lamps next to each other must not hum in step
-	Loop->Play(FMath::FRandRange(0.f, 5.f));
+	// Lamps next to each other must not hum in step. A place can be loaded while one already hears it, so it fades in.
+	Loop->FadeIn(1.5f, 1.f, FMath::FRandRange(0.f, 5.f));
 }
 
 void AStratumAmbientSound::Tick(float DeltaSeconds)

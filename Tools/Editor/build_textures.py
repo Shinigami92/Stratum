@@ -7,6 +7,7 @@ border, so the textures tile without seams. Per surface:
     T_<Name>_M    R cavities, G roughness, B stains (concrete: streaks running down, metal: rust)
 T_Noise holds plain clouds. The materials use it for large differences between places.
 V runs downwards on walls. PNG previews go to Saved/Textures.
+The surfaces of the single strata are in build_surfaces.py, which uses the functions of this file.
 """
 import unreal
 
@@ -259,7 +260,7 @@ def build(name, size, functions, body, compression=COLOR, srgb=False):
     texture.set_editor_property('compression_settings', compression)
     texture.set_editor_property('srgb', srgb)
     texture.set_editor_property('mip_gen_settings', unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
-    # The materials map by position, which the streaming system cannot see. All together are about 100 MB.
+    # The materials map by position, which the streaming system cannot see. About 100 MB, 175 with those of build_surfaces.py.
     texture.set_editor_property('never_stream', True)
     texture.set_editor_property('address_x', unreal.TextureAddress.TA_WRAP)
     texture.set_editor_property('address_y', unreal.TextureAddress.TA_WRAP)
@@ -270,8 +271,15 @@ def build(name, size, functions, body, compression=COLOR, srgb=False):
     return texture.blueprint_get_size_x()
 
 
-RESULT = {'Noise': build('T_Noise', 512, '', CLOUDS)}
-for surface, (tile, size, make) in SURFACES.items():
+def build_surface(name, tile, size, make):
+    """The three textures of one surface. `make`: HLSL with `Surface Make(float2 uv)`, see SURFACES. Returns their sizes."""
     functions = f'\nstatic const float Tile = {tile};\nstatic const float Size = {size}.0;\n{make}'
-    for output, body in OUTPUTS.items():
-        RESULT[f'{surface}_{output}'] = build(f'T_{surface}_{output}', size, functions, body, NORMAL if output == 'N' else COLOR, output == 'BC')
+    return {f'{name}_{output}': build(f'T_{name}_{output}', size, functions, body, NORMAL if output == 'N' else COLOR, output == 'BC')
+            for output, body in OUTPUTS.items()}
+
+
+# build_surfaces.py imports this file for its functions and paints textures of its own with them.
+if __name__ != 'build_textures':
+    RESULT = {'Noise': build('T_Noise', 512, '', CLOUDS)}
+    for surface, (tile, size, make) in SURFACES.items():
+        RESULT.update(build_surface(surface, tile, size, make))

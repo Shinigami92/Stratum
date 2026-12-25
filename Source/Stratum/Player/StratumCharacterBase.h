@@ -11,6 +11,7 @@ class UAudioComponent;
 class UEnhancedInputComponent;
 class USpotLightComponent;
 class UStratumBodyComponent;
+class UStratumHandComponent;
 class UStratumInputSet;
 struct FStratumBodyState;
 
@@ -28,6 +29,7 @@ public:
 	virtual void OnMovementModeChanged(EMovementMode PrevMovementMode, uint8 PreviousCustomMode) override;
 	virtual void Landed(const FHitResult& Hit) override;
 	virtual void CheckJumpInput(float DeltaTime) override;
+	virtual void BaseChange() override;
 
 	/** The player asked for the menu. */
 	DECLARE_MULTICAST_DELEGATE(FOnMenu);
@@ -41,6 +43,18 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Falling")
 	bool IsRecovering() const { return bRecovering; }
+
+	/**
+	 * Black and without any control, for as long as the place around the body is not loaded. Counts as recovering, so nothing falls and nothing sounds.
+	 * Can be called again and again. Works before the first picture, too.
+	 */
+	void Freeze();
+
+	/** Ends Freeze or the way back after a fall, and fades in. The body has to be in its place by now. */
+	void Unfreeze();
+
+	UFUNCTION(BlueprintPure, Category = "Falling")
+	bool IsFrozen() const { return bFrozen; }
 
 	/** Same as the jump button. On a ladder it lets go. */
 	UFUNCTION(BlueprintCallable, Category = "Jumping")
@@ -58,6 +72,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Lamp")
 	bool IsLampOn() const;
+
+	/** For UStratumLampLink, which tells materials where the light comes from. */
+	const USpotLightComponent* GetLampLight() const { return Lamp; }
 
 	UFUNCTION(BlueprintCallable, Category = "Lamp")
 	void SetLampOn(bool bOn);
@@ -112,6 +129,7 @@ protected:
 	/**
 	 * Shows or hides the visible body and poses it. Called at the end of the tick, when everything has moved.
 	 * The pawn fills in eyes, view, chest direction and hands, the rest is the same for both. Returns true if the body is shown.
+	 * If the hands are not tracked, the gloves go with the arms. Tracked ones are up to the pawn.
 	 */
 	bool UpdateBody(bool bShow, FStratumBodyState& State, float DeltaSeconds);
 
@@ -123,6 +141,12 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Body")
 	TObjectPtr<UStratumBodyComponent> VisibleBody;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Body")
+	TObjectPtr<UStratumHandComponent> LeftGlove;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Body")
+	TObjectPtr<UStratumHandComponent> RightGlove;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AStratumLadder> Ladder;
@@ -179,7 +203,12 @@ private:
 	void UpdateFallWind(float DeltaSeconds);
 	void StartRecovery();
 	void FinishRecovery();
+	/** Where a fall leads back to, and how that is called in the log. Only a ledge says nothing about the view. */
+	const TCHAR* FindReturn(FTransform& Out, bool& bOutTurns) const;
 	void MoveBodyTo(const FVector& Location);
+
+	/** What carries the floor under the player, so it moves before the player does. See BaseChange. */
+	TArray<TWeakObjectPtr<AActor>> Carriers;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> FallWind;
@@ -196,8 +225,11 @@ private:
 	double AirStartTime = 0.0;
 	double JumpWantedUntil = -1.0;
 	double CoyoteUntil = -1.0;
+	/** Velocity of the ground the body stood on last. A late jump takes it along like one in time. */
+	FVector GroundVelocity = FVector::ZeroVector;
 	bool bJumping = false;
 	bool bRecovering = false;
+	bool bFrozen = false;
 	/** The zone the current fall leads back from. Remembered, because the body goes on falling during the fade. */
 	TWeakObjectPtr<const AStratumFallZone> FallZone;
 	float WalkedDistance = 0.f;

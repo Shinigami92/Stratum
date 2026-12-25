@@ -7,7 +7,7 @@ root="$(cygpath -m "$PWD")"
 label="$1"; file="$2"; cmds="$3"; shift 3
 jobs="${JOBS:-2}"
 for part in $(seq "$jobs"); do
-	MSYS_NO_PATHCONV=1 timeout "${LIMIT:-280}" "/e/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" /Game/Stratum/Maps/${MAP:-L_Demo} -game -nohmd -windowed \
+	MSYS_NO_PATHCONV=1 timeout "${LIMIT:-280}" "/e/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" /Game/Stratum/Maps/${MAP:-L_Demo} -game -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" \
 		-ResX=3840 -ResY=2160 -ForceRes -StratumPawn=Flat -StratumNoSave -StratumViews="${label}_$part" "-StratumViewsFile=Saved/Playtests/$file" "-StratumViewsPart=$part/$jobs" "-StratumViewsEvery=${EVERY:-1.5}" \
 		-UseFixedTimeStep -FPS=30 -nosound -unattended -nosplash ${cmds:+"-ExecCmds=$cmds"} "$@" "-log=Views_${label}_$part.log" > /dev/null 2>&1 &
 	sleep 1

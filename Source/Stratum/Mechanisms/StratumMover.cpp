@@ -7,6 +7,12 @@
 #include "Stratum.h"
 #include "World/StratumSound.h"
 
+namespace
+{
+	/** FStratumActorState::Count of a mover that is driven. Then Value is its place. */
+	constexpr int32 DrivenMark = 1;
+}
+
 AStratumMover::AStratumMover()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -35,6 +41,21 @@ void AStratumMover::BeginPlay()
 		PlaceInCycle();
 		SetActorTickEnabled(bPowered);
 	}
+	else if (RestPart > 0.f)
+	{
+		bDriven = true;
+		DriveGoal = RestPart;
+		bTargetEnd = RestPart >= 1.f;
+		PutAt(RestPart);
+	}
+}
+
+void AStratumMover::PutAt(float Part)
+{
+	Progress = Part;
+	Along = Progress * FMath::Max(EndOffset.Size(), 1.0);
+	Velocity = 0.0;
+	MovingMesh->SetRelativeLocation(EndOffset * Progress, false, nullptr, ETeleportType::TeleportPhysics);
 }
 
 float AStratumMover::GetWayTime() const
@@ -92,13 +113,16 @@ bool AStratumMover::MoveTo(bool bEnd)
 		UE_LOG(LogStratum, Log, TEXT("%s has no power"), *GetName());
 		return false;
 	}
-	if (bTargetEnd == bEnd)
+	const float EndPart = bEnd ? 1.f : 0.f;
+	if (bDriven ? DriveGoal == EndPart && Progress == EndPart : bTargetEnd == bEnd)
 	{
 		// Already there or on the way. Pressing the call button of a waiting lift is not an error.
 		return true;
 	}
 
+	bDriven = false;
 	bTargetEnd = bEnd;
+	SetGone(false);
 	if (!IsMoving())
 	{
 		PlayOnce(StartSound);
@@ -110,6 +134,56 @@ bool AStratumMover::MoveTo(bool bEnd)
 	return true;
 }
 
+bool AStratumMover::MoveToRest()
+{
+	if (IsCycling() || !bPowered)
+	{
+		return false;
+	}
+	DriveTo(RestPart);
+	Stratum::Track(this, TEXT("Mover"), FString::Printf(TEXT("%s to its rest"), *Stratum::GetLabel(this)));
+	UStratumProgress::RequestSave(this);
+	return true;
+}
+
+void AStratumMover::DriveTo(float Part)
+{
+	Part = FMath::Clamp(Part, 0.f, 1.f);
+	if (IsCycling() || (bDriven && Part == DriveGoal))
+	{
+		return;
+	}
+	bDriven = true;
+	DriveGoal = Part;
+	bTargetEnd = Part >= 1.f;
+	RestTime = 0.f;
+	if (Progress != Part && !IsMoving())
+	{
+		SetGone(false);
+		PlayOnce(StartSound);
+		StartLoop();
+		SetActorTickEnabled(true);
+	}
+}
+
+void AStratumMover::SetGone(bool bNewGone)
+{
+	if (bGone == bNewGone)
+	{
+		return;
+	}
+	bGone = bNewGone;
+	// Not the visible flag: that one belongs to AStratumLoadArea.
+	MovingMesh->SetHiddenInGame(bGone, true);
+	SetActorEnableCollision(!bGone);
+	TArray<AActor*> Cargo;
+	GetAttachedActors(Cargo, true, true);
+	for (AActor* Actor : Cargo)
+	{
+		Actor->SetActorEnableCollision(!bGone);
+	}
+}
+
 bool AStratumMover::ApplyAction(EStratumControlAction Action)
 {
 	switch (Action)
@@ -117,6 +191,7 @@ bool AStratumMover::ApplyAction(EStratumControlAction Action)
 	case EStratumControlAction::Toggle:			return Toggle();
 	case EStratumControlAction::MoveToStart:	return MoveTo(false);
 	case EStratumControlAction::MoveToEnd:		return MoveTo(true);
+	case EStratumControlAction::MoveToRest:		return MoveToRest();
 	case EStratumControlAction::PowerOn:
 	case EStratumControlAction::PowerOff:
 	{
@@ -154,6 +229,11 @@ void AStratumMover::SaveState(FStratumActorState& Out) const
 {
 	Out.bOn = bTargetEnd;
 	Out.bPowered = bPowered;
+	if (bDriven)
+	{
+		Out.Count = DrivenMark;
+		Out.Value = bForgetsDrive && DriveGoal < 1.f ? 0.f : DriveGoal;
+	}
 }
 
 void AStratumMover::LoadState(const FStratumActorState& In)
@@ -166,12 +246,12 @@ void AStratumMover::LoadState(const FStratumActorState& In)
 		return;
 	}
 	bTargetEnd = In.bOn;
-	Progress = bTargetEnd ? 1.f : 0.f;
-	Along = bTargetEnd ? FMath::Max(EndOffset.Size(), 1.0) : 0.0;
-	Velocity = 0.0;
-	MovingMesh->SetRelativeLocation(EndOffset * Progress, false, nullptr, ETeleportType::TeleportPhysics);
+	bDriven = In.Count == DrivenMark;
+	DriveGoal = bDriven ? FMath::Clamp(In.Value, 0.f, 1.f) : 0.f;
+	PutAt(bDriven ? DriveGoal : bTargetEnd ? 1.f : 0.f);
 	SetActorTickEnabled(false);
 	StopLoop();
+	SetGone(bHideAtEnd && bTargetEnd);
 }
 
 void AStratumMover::Tick(float DeltaSeconds)
@@ -183,44 +263,50 @@ void AStratumMover::Tick(float DeltaSeconds)
 		return;
 	}
 
-	const float Target = bTargetEnd ? 1.f : 0.f;
+	const float Target = bDriven ? DriveGoal : bTargetEnd ? 1.f : 0.f;
+	const float Distance = FMath::Max(EndOffset.Size(), 1.f);
 	bool bArrived;
 	if (Acceleration > 0.f)
 	{
-		bArrived = TickSoft(DeltaSeconds);
+		bArrived = TickSoft(DeltaSeconds, double(Target) * FMath::Max(EndOffset.Size(), 1.0));
 	}
 	else
 	{
-		const float Distance = FMath::Max(EndOffset.Size(), 1.f);
 		Progress = FMath::FInterpConstantTo(Progress, Target, DeltaSeconds, Speed / Distance);
 		MovingMesh->SetRelativeLocation(EndOffset * Progress);
 		bArrived = Progress == Target;
 	}
 
-	if (bArrived)
+	constexpr float DriveRest = 0.3f;
+	RestTime = bArrived ? RestTime + DeltaSeconds : 0.f;
+	if (bArrived && (!bDriven || RestTime > DriveRest))
 	{
+		RestTime = 0.f;
+		Velocity = 0.0;
 		SetActorTickEnabled(false);
 		StopLoop();
 		PlayOnce(StopSound);
+		SetGone(bHideAtEnd && bTargetEnd);
 	}
 }
 
-bool AStratumMover::TickSoft(double DeltaSeconds)
+bool AStratumMover::TickSoft(double DeltaSeconds, double Goal)
 {
 	/** Slow enough to stop at once, or it would creep up to the end forever. */
 	constexpr double Crawl = 8.0;
 
 	const double Length = FMath::Max(EndOffset.Size(), 1.0);
-	const double Way = bTargetEnd ? 1.0 : -1.0;
-	const double Left = bTargetEnd ? Length - Along : Along;
+	const bool bForwards = Goal >= Along;
+	const double Way = bForwards ? 1.0 : -1.0;
+	const double Left = FMath::Abs(Goal - Along);
 
 	// As fast as it may be here, so that it can still brake for what comes.
-	const auto BrakeFor = [this](double Goal, double Distance) { return FMath::Sqrt(FMath::Square(Goal) + 2.0 * Acceleration * FMath::Max(Distance, 0.0)); };
+	const auto BrakeFor = [this](double SpeedThere, double Distance) { return FMath::Sqrt(FMath::Square(SpeedThere) + 2.0 * Acceleration * FMath::Max(Distance, 0.0)); };
 	double Allowed = FMath::Min(static_cast<double>(Speed), BrakeFor(Crawl, Left));
 	for (const FStratumSlowPart& Part : SlowParts)
 	{
-		const double Entry = bTargetEnd ? Part.From - Along : Along - Part.To;
-		const double Exit = bTargetEnd ? Part.To - Along : Along - Part.From;
+		const double Entry = bForwards ? Part.From - Along : Along - Part.To;
+		const double Exit = bForwards ? Part.To - Along : Along - Part.From;
 		if (Exit > 0.0)
 		{
 			Allowed = FMath::Min(Allowed, BrakeFor(Part.Speed, Entry));
@@ -232,12 +318,9 @@ bool AStratumMover::TickSoft(double DeltaSeconds)
 	{
 		Velocity = Way * Allowed;
 	}
-	Along = FMath::Clamp(Along + Velocity * DeltaSeconds, 0.0, Length);
-	const bool bArrived = Along == (bTargetEnd ? Length : 0.0);
-	if (bArrived)
-	{
-		Velocity = 0.0;
-	}
+	// While driven the speed stays, because the goal probably moves on in the next frame.
+	const bool bArrived = Velocity * Way * DeltaSeconds >= Left;
+	Along = bArrived ? Goal : FMath::Clamp(Along + Velocity * DeltaSeconds, 0.0, Length);
 	Progress = Along / Length;
 	MovingMesh->SetRelativeLocation(EndOffset * (Along / Length));
 	return bArrived;
@@ -259,11 +342,19 @@ void AStratumMover::StartLoop()
 	}
 	if (Loop)
 	{
-		Loop->FadeIn(0.1f);
+		Loop->FadeIn(0.1f, 1.f, FMath::FRandRange(0.f, 5.f));
 	}
 	else
 	{
 		Loop = Stratum::SpawnLoop(*LoopSound.ToString(), MovingMesh, LoopVolume, SoundRadius);
+	}
+}
+
+void AStratumMover::SetLoopShare(float Share)
+{
+	if (Loop)
+	{
+		Loop->SetVolumeMultiplier(LoopVolume * Share);
 	}
 }
 

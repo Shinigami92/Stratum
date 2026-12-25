@@ -380,7 +380,19 @@ class Map:
                 box.source[6] = [(box.high[i] - box.low[i]) / 100 for i in range(3)]
         return count, rest
 
+    def steel(self):
+        """Blocks that are thinner than 20 cm in two directions are bars, rails and rods: painted steel. With concrete on them one sees cracks as wide as the rail."""
+        for key in [k for k in self.batches if k[1] == 'SM_Block' and k[0] != CLIP]:
+            rows = self.batches[key]
+            thin = [row for row in rows if sorted(abs(v) for v in row[6])[1] < 0.2]
+            if thin:
+                self.batches.setdefault((key[0], 'SM_Bar', key[2]), []).extend(thin)
+                self.batches[key] = [row for row in rows if sorted(abs(v) for v in row[6])[1] >= 0.2]
+        self.batches = {key: rows for key, rows in self.batches.items() if rows}
+
     def flush(self):
+        if self.shared:             # only the places of L_Strata, the old maps stay as they were
+            self.steel()
         for (group, name, collide), rows in self.batches.items():
             if not self.mesh(name):
                 continue

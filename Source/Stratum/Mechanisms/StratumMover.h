@@ -30,6 +30,7 @@ struct FStratumSlowPart
  * Moves one mesh between two positions at constant speed. Doors and lifts are both movers.
  * With Acceleration it starts and stops softly and can be slower on parts of the way.
  * With CyclePause it goes there and back by itself, like a counterweight the player can ride on.
+ * DriveTo lets something else decide where it is, such as AStratumCrank.
  */
 UCLASS()
 class STRATUM_API AStratumMover : public AActor, public IStratumSwitchable, public IStratumSaveable
@@ -54,9 +55,17 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover")
 	TArray<FStratumSlowPart> SlowParts;
 
+	/** Where it stands at the beginning: 0 is the start, 1 the end. In between it has a third stop there, see MoveToRest. In the editor it is always drawn at the start. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover", meta = (ClampMin = "0", ClampMax = "1"))
+	float RestPart = 0.f;
+
 	/** Without power the mover ignores its controls. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover")
 	bool bPowered = true;
+
+	/** Hidden and without collision once it arrived at the end, together with everything attached to it. For what leaves for good. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mover")
+	bool bHideAtEnd = false;
 
 	/** Above 0 it goes there and back as long as it has power and waits this long at both ends. Then it follows no control except power. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cycle", meta = (ClampMin = "0", Units = "s"))
@@ -94,6 +103,28 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Mover")
 	bool Toggle() { return MoveTo(!bTargetEnd); }
 
+	/** Goes to RestPart. Returns false without power. */
+	UFUNCTION(BlueprintCallable, Category = "Mover")
+	bool MoveToRest();
+
+	/**
+	 * Goes to this part of the way, 0 to 1, and stays there. At most as fast as Speed, it never jumps. Needs no power, because somebody pushes it.
+	 * Can be called every frame. Ends with the next MoveTo. Not in a cycle.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Mover")
+	void DriveTo(float Part);
+
+	/** A save made on the way there counts as if nobody had driven it. For something that carries its own crank: half way, nobody could reach that any more. */
+	void ForgetDriveOnWay() { bForgetsDrive = true; }
+
+	/** True while DriveTo decides where it is. */
+	UFUNCTION(BlueprintPure, Category = "Mover")
+	bool IsDriven() const { return bDriven; }
+
+	/** True once bHideAtEnd took it away. */
+	UFUNCTION(BlueprintPure, Category = "Mover")
+	bool IsGone() const { return bGone; }
+
 	UFUNCTION(BlueprintPure, Category = "Mover")
 	bool IsMoving() const { return IsCycling() ? bUnderWay : IsActorTickEnabled(); }
 
@@ -120,6 +151,9 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+	/** 0 to 1 of LoopVolume, for a mover that can wait on its way. */
+	void SetLoopShare(float Share);
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Mover")
 	TObjectPtr<USceneComponent> Root;
 
@@ -133,8 +167,12 @@ private:
 	/** Puts the mesh where it belongs at the current time of the cycle. */
 	void PlaceInCycle();
 
-	/** One step with Acceleration. Returns true when it arrived. */
-	bool TickSoft(double DeltaSeconds);
+	/** One step with Acceleration towards a place on the way, in cm. Returns true when it is there. */
+	bool TickSoft(double DeltaSeconds, double Goal);
+
+	void SetGone(bool bNewGone);
+	/** Stands at this part of the way, without moving there. */
+	void PutAt(float Part);
 
 	void PlayOnce(FName Sound) const;
 	void StartLoop();
@@ -148,6 +186,14 @@ private:
 	double Along = 0.0;
 	double Velocity = 0.0;
 	bool bTargetEnd = false;
+
+	bool bDriven = false;
+	bool bForgetsDrive = false;
+	/** Only while driven, 0 to 1. */
+	float DriveGoal = 0.f;
+	/** Seconds at the goal. Whoever drives it goes on in small steps, so a short rest is no stop. */
+	float RestTime = 0.f;
+	bool bGone = false;
 
 	/** Seconds of the cycle with power. */
 	double CycleClock = 0.0;

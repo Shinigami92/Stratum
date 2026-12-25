@@ -1,6 +1,9 @@
 """Summarizes a playtest file and draws the path as SVG next to it.
 
-    python Tools/summarize_playtest.py [Saved/Playtests/<file>.csv]     default: the newest file
+    python Tools/summarize_playtest.py [Saved/Playtests/<file>.csv ...] [--all]     default: the newest file. Several files count as one playthrough
+
+For the 2-hour world it shows first how long each place took compared with the estimate (Tools/strata_minutes.py), and where the player stood still for long.
+The list of events then only has what the player did, all of it with --all.
 """
 import csv
 import math
@@ -41,6 +44,10 @@ REVISIT = 20.0                  # s until a cell counts as walked again
 JUMP_CUT = 400.0                # cm in one sample: put back after a fall, or a VR teleport
 STAND_SHOWN = 3.0               # s in one place until it is drawn
 OUTSIDE = '(no zone)'
+WORLD = 'L_Strata'              # its plan comes from Tools/strata_minutes.py
+PLACE_OF = {'yard': 'line', 'station': 'line', 'vault': 'line', 'ride': 'line'}     # zones there that don't begin with the name of their place
+PLAYER_EVENTS = ('Start', 'Load', 'Sphere', 'Control', 'LampFound', 'Fall', 'Return', 'Maglev', 'Ending', 'Quit')
+LONG_STAND = 25.0               # s in one spot that are worth a look: a view, a riddle or a problem
 COLORS = ['#4e79a7', '#f28e2b', '#59a14f', '#b07aa1', '#9c755f', '#76b7b2', '#edc948', '#ff9da7', '#86bcb6', '#d37295']
 
 
@@ -143,7 +150,53 @@ def clock(seconds):
     return f'{int(seconds // 60)}:{int(seconds % 60):02d}'
 
 
-def report(path, samples, events, zones, order):
+def report_places(samples, events):
+    """Minutes per place against the estimate, and where the player stood for long."""
+    import strata_minutes
+    time, meters, falls = defaultdict(float), defaultdict(float), defaultdict(int)
+    order, place, stands, spot = [], None, [], None
+    at = []                                                         # (time, place), to find the place of an event
+    for a, b in zip(samples, samples[1:]):
+        dt = b['time'] - a['time']
+        first = b['zone'].split(' ')[0]
+        place = PLACE_OF.get(first, first) if PLACE_OF.get(first, first) in strata_minutes.plan else place
+        if dt <= 0.0 or place is None:
+            continue
+        if place not in order:
+            order.append(place)
+        at.append((b['time'], place))
+        time[place] += dt
+        step = math.dist((a['x'], a['y'], a['z']), (b['x'], b['y'], b['z']))
+        if b['speed'] > WALK_SPEED and step < JUMP_CUT:
+            meters[place] += step
+        here = (b['x'], b['y'], b['z'])
+        if spot and math.dist(spot[0], here) < 150.0:
+            spot[2] += dt
+        else:
+            if spot and spot[2] >= LONG_STAND:
+                stands.append(spot)
+            spot = [here, b['time'], 0.0, place, b['yaw']]
+    for event in events:
+        if event['event'].lower().startswith(FALL_EVENTS) and at:
+            falls[min(at, key=lambda entry: abs(entry[0] - event['time']))[1]] += 1
+    print(f'{"Place":10} {"time":>6} {"expected":>9} {"diff":>7} | {"meters":>6} {"falls":>5}')
+    plan = 0.0
+    for name in order:
+        expected = strata_minutes.expected(name)
+        plan += expected
+        print(f'{name:10} {clock(time[name]):>6} {clock(expected * 60):>9} {time[name] / 60 - expected:+6.1f}m | {meters[name] / 100:6.0f} {falls[name]:5}')
+    print(f'{"":10} {clock(sum(time.values())):>6} {clock(plan * 60):>9} {sum(time.values()) / 60 - plan:+6.1f}m | {sum(meters.values()) / 100:6.0f} {sum(falls.values()):5}')
+    left = [name for name in strata_minutes.plan if name not in order]
+    if left:
+        print('Not reached:', ', '.join(left))
+    if stands:
+        print(f'\nStood longer than {LONG_STAND:.0f} s (view, riddle or problem?):')
+        for (x, y, z), start, long, name, yaw in sorted(stands, key=lambda s: -s[2])[:15]:
+            print(f'  {clock(start):>6}  {long:4.0f} s  {name:10} at {x:.0f} {y:.0f} {z:.0f}, looking to {yaw:.0f}')
+    print()
+
+
+def report(path, samples, events, zones, order, everything=False):
     total = samples[-1]['time'] - samples[0]['time']
     frames = [s['frame_ms'] for s in samples if s['frame_ms'] > 0.0]
     print(f'{path.name}: {clock(total)} min, {sum(z.distance for z in zones.values()) / 100:.0f} m walked, '
@@ -151,6 +204,9 @@ def report(path, samples, events, zones, order):
     if frames:
         print(f'Frame time: {sum(frames) / len(frames):.1f} ms on average, {percentile(frames, 0.99):.1f} ms in the slowest 1% of samples')
     print()
+    world = any(e['event'] == 'Start' and WORLD in e['detail'] for e in events)
+    if world:
+        report_places(samples, events)
     print(f'{"Zone":20} {"time":>6} {"plan":>6} {"diff":>7} | {"walk":>5} {"stand":>5} {"look":>5} {"ride":>5} | '
           f'{"falls":>5} {"jumps":>5} | {"meters":>6} {"twice":>6} | {"ms":>5}')
     for name in order:
@@ -162,7 +218,7 @@ def report(path, samples, events, zones, order):
         print(f'{name[:20]:20} {clock(zone.time):>6} {clock(plan * 60) if plan is not None else "-":>6} {diff} | '
               f'{share(zone.walk)} {share(zone.stand)} {share(zone.look)} {share(zone.ride)} | {zone.falls:5} {zone.jumps:5} | '
               f'{zone.distance / 100:6.0f} {zone.again / 100:6.0f} | {ms:5.1f}')
-    missed = [name for name in PLANNED if name not in zones]
+    missed = [name for name in PLANNED if name not in zones and not world]
     if missed:
         print('Never entered:', ', '.join(missed))
 
@@ -175,6 +231,8 @@ def report(path, samples, events, zones, order):
 
     print('\nEvents:')
     for event in events:
+        if world and not everything and event['event'] not in PLAYER_EVENTS:
+            continue
         print(f'  {clock(event["time"]):>6}  {event["event"]:14} {event["detail"]:32} {event["zone"]}')
 
 
@@ -247,18 +305,26 @@ def draw(path, samples, standing, falls, order):
 
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
-    if len(sys.argv) > 1:
-        path = Path(sys.argv[1])
+    names = [a for a in sys.argv[1:] if a != '--all']
+    if names:
+        path = Path(names[0])
     else:
         folder = Path(__file__).resolve().parent.parent / 'Saved' / 'Playtests'
         path = max(folder.glob('*.csv'), key=lambda f: f.stat().st_mtime, default=None)
         if not path:
             sys.exit(f'No playtest files in {folder}')
     samples, events = load(path)
+    for more in names[1:]:                      # played on another time
+        later = load(Path(more))
+        ended = samples[-1]['time'] if samples else 0.0
+        for old, new in zip((samples, events), later):
+            for entry in new:
+                entry['time'] += ended
+            old += new
     if len(samples) < 2:
         sys.exit(f'{path} has no samples')
     zones, order, standing, falls = analyse(samples, events)
-    report(path, samples, events, zones, order)
+    report(path, samples, events, zones, order, '--all' in sys.argv)
     draw(path, samples, standing, falls, order)
 
 

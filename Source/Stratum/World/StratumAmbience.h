@@ -26,6 +26,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Ambience")
 	float GetOpenness() const { return Openness; }
 
+	/** See Stratum::DuckSurroundings. */
+	void Duck(float Amount, float Seconds);
+
+	/** How much of the big shaft can be heard, 1 in the shaft itself. Comes from the mood of a place. */
+	void SetWind(float Amount) { Wind = FMath::Max(Amount, 0.f); }
+
 private:
 	static constexpr int32 NumRays = 12;
 	static constexpr int32 NumWinds = 3;
@@ -37,7 +43,14 @@ private:
 		float Open = 0.f;
 	};
 
+	struct FDuck
+	{
+		float Amount = 0.f;
+		double Until = 0.0;
+	};
+
 	void CreateLoops();
+	void UpdateDuck(float DeltaTime);
 	void TraceNext(const FVector& Listener, const AActor* Ignore);
 	void UpdateLoops(const FVector& Listener, float DeltaTime);
 	void UpdateCreaks(const FVector& Listener, float DeltaTime);
@@ -63,6 +76,10 @@ private:
 	int32 NextRay = 0;
 	float RayBudget = 0.f;
 	float Openness = 0.f;
+	float Wind = 1.f;
 	float CreakTimer = 30.f;
+	TArray<FDuck> Ducks;
+	/** How much the surroundings are held back right now. */
+	float DuckAmount = 0.f;
 	float MasterTimer = 0.f;
 };

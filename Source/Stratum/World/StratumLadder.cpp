@@ -22,6 +22,8 @@ namespace
 	/** Distances from the rungs where a body stands, best one first. */
 	constexpr float LedgeDistances[] = { 75.f, 60.f, 95.f, 115.f };
 	constexpr float FootDistances[] = { 50.f, 65.f, 80.f };
+	/** If something stands in the way behind the ladder, a place next to it is still better than falling down again. */
+	constexpr float LedgeSides[] = { 0.f, 45.f, -45.f };
 
 	TArray<TWeakObjectPtr<AStratumLadder>> Ladders;
 }
@@ -124,18 +126,27 @@ bool AStratumLadder::FindStandingPlace(bool bTop, const ACharacter& Body, FVecto
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumLadder), false, &Body);
 	const float End = bTop ? Height : 0.f;
 
-	for (const float Distance : bTop ? MakeArrayView(LedgeDistances) : MakeArrayView(FootDistances))
+	for (const float Side : MakeArrayView(LedgeSides, bTop ? static_cast<int32>(UE_ARRAY_COUNT(LedgeSides)) : 1))
 	{
-		const float X = bTop ? -Distance : Distance;
-		FHitResult Hit;
-		if (!GetWorld()->LineTraceSingleByChannel(Hit, ToWorld(FVector(X, 0.0, End + 60.0)), ToWorld(FVector(X, 0.0, End - MaxGap)), ECC_Pawn, Params)
-			|| Hit.bStartPenetrating || Hit.ImpactNormal.Z < Movement->GetWalkableFloorZ())
+		for (const float Distance : bTop ? MakeArrayView(LedgeDistances) : MakeArrayView(FootDistances))
 		{
-			continue;
-		}
-		const FVector Location = Hit.ImpactPoint + FVector(0.0, 0.0, HalfHeight + 3.0);
-		if (!GetWorld()->OverlapBlockingTestByChannel(Location + FVector(0.0, 0.0, Step * 0.5), FQuat::Identity, ECC_Pawn, Shape, Params))
-		{
+			const float X = bTop ? -Distance : Distance;
+			FHitResult Hit;
+			if (!GetWorld()->LineTraceSingleByChannel(Hit, ToWorld(FVector(X, Side, End + 60.0)), ToWorld(FVector(X, Side, End - MaxGap)), ECC_Pawn, Params)
+				|| Hit.bStartPenetrating || Hit.ImpactNormal.Z < Movement->GetWalkableFloorZ())
+			{
+				continue;
+			}
+			const FVector Location = Hit.ImpactPoint + FVector(0.0, 0.0, HalfHeight + 3.0);
+			if (GetWorld()->OverlapBlockingTestByChannel(Location + FVector(0.0, 0.0, Step * 0.5), FQuat::Identity, ECC_Pawn, Shape, Params))
+			{
+				continue;
+			}
+			// Next to the ladder there could be a wall in between.
+			if (Side != 0.f && GetWorld()->LineTraceTestByChannel(ToWorld(FVector(-20.0, 0.0, End + 120.0)), Location, ECC_Pawn, Params))
+			{
+				continue;
+			}
 			OutLocation = Location;
 			return true;
 		}

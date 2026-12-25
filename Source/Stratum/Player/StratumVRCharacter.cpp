@@ -5,6 +5,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SpotLightComponent.h"
+#include "Core/StratumGraphics.h"
 #include "Core/StratumUserSettings.h"
 #include "Dev/StratumPlaytest.h"
 #include "Engine/Engine.h"
@@ -14,7 +15,9 @@
 #include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/InputSettings.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerInput.h"
 #include "HAL/IConsoleManager.h"
 #include "HeadMountedDisplayTypes.h"
 #include "IXRTrackingSystem.h"
@@ -25,6 +28,7 @@
 #include "Misc/Parse.h"
 #include "MotionControllerComponent.h"
 #include "Player/StratumBodyComponent.h"
+#include "Player/StratumHandComponent.h"
 #include "Player/StratumInputSet.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -39,7 +43,7 @@ namespace
 	constexpr float TeleportPush = 0.7f;
 	constexpr float SnapPush = 0.7f;
 	constexpr float StickRelease = 0.3f;
-	const FName FoveationTag(TEXT("StratumFoveation"));
+	const FName HeadsetTag(TEXT("StratumHeadset"));
 
 	/** Distance between two floor checks along the way to a teleport target. */
 	constexpr double FloorSampleDistance = 40.0;
@@ -47,9 +51,11 @@ namespace
 	constexpr double ReachTolerance = 5.0;
 	/** Half the size of what has to fit over obstacles in a jump. */
 	constexpr float JumpProbeRadius = 20.f;
-	/** A hand never moves this far in one frame. If it seems to, tracking jumped, and the body must not follow. */
-	constexpr double TrackingJump = 100.0;
+	/** No hand is faster than this, in cm/s. If it seems to be, tracking jumped, and the body must not follow. */
+	constexpr double MaxHandSpeed = 600.0;
 	constexpr float BlinkTime = 0.25f;
+	/** Grabbing with the feet at most this far below the ledge counts as getting on from above. */
+	constexpr float MountDepth = 40.f;
 
 	/** How much lower a controller points than it is held, if the headset can't tell. */
 	constexpr double UsualAim = -25.0;
@@ -64,7 +70,6 @@ namespace
 
 AStratumVRCharacter::AStratumVRCharacter()
 {
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 
@@ -82,8 +87,8 @@ AStratumVRCharacter::AStratumVRCharacter()
 	Camera->SetRelativeLocation(FVector(0.f, 0.f, StandingEyeHeight));
 	Camera->bLockToHmd = true;
 
-	auto MakeHand = [this, &CubeMesh = Cube.Object](const TCHAR* Side, TObjectPtr<UMotionControllerComponent>& Hand, TObjectPtr<UMotionControllerComponent>& Aim,
-		TObjectPtr<UStaticMeshComponent>& HandMesh, TObjectPtr<UStratumInteractorComponent>& Interactor)
+	auto MakeHand = [this](const TCHAR* Side, TObjectPtr<UMotionControllerComponent>& Hand, TObjectPtr<UMotionControllerComponent>& Aim,
+		UStratumHandComponent* Glove, TObjectPtr<UStratumInteractorComponent>& Interactor)
 	{
 		Hand = CreateDefaultSubobject<UMotionControllerComponent>(*FString::Printf(TEXT("%sHand"), Side));
 		Hand->SetupAttachment(TrackingOrigin);
@@ -101,15 +106,14 @@ AStratumVRCharacter::AStratumVRCharacter()
 		Interactor->Radius = 8.f;
 		Interactor->FarReach = 160.f;
 
-		HandMesh = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("%sHandMesh"), Side));
-		HandMesh->SetupAttachment(Interactor);
-		HandMesh->SetStaticMesh(CubeMesh);
-		HandMesh->SetRelativeScale3D(FVector(0.14f, 0.05f, 0.08f));
-		HandMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		HandMesh->SetCastShadow(false);
+		Glove->SetupAttachment(Interactor);
 	};
-	MakeHand(TEXT("Left"), LeftHand, LeftAim, LeftHandMesh, LeftInteractor);
-	MakeHand(TEXT("Right"), RightHand, RightAim, RightHandMesh, RightInteractor);
+	MakeHand(TEXT("Left"), LeftHand, LeftAim, LeftGlove, LeftInteractor);
+	MakeHand(TEXT("Right"), RightHand, RightAim, RightGlove, RightInteractor);
+
+	// See UpdateTrackedBody
+	VisibleBody->PrimaryComponentTick.bCanEverTick = true;
+	VisibleBody->PrimaryComponentTick.bStartWithTickEnabled = true;
 
 	LampHolder = CreateDefaultSubobject<USceneComponent>(TEXT("LampHolder"));
 	LampHolder->SetupAttachment(RightInteractor);
@@ -120,6 +124,8 @@ AStratumVRCharacter::AStratumVRCharacter()
 		Part->SetRelativeLocation(FVector(0.f, 0.f, -LampBelowHand));
 		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Part->SetCastShadow(false);
+		// It moves all the time, and would be drawn into the distance map of the scene again every frame.
+		Part->bAffectDistanceFieldLighting = false;
 		Part->SetVisibility(false);
 		return Part;
 	};
@@ -148,25 +154,37 @@ AStratumVRCharacter::AStratumVRCharacter()
 
 void AStratumVRCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	IConsoleManager::Get().UnsetAllConsoleVariablesWithTag(FoveationTag);
+	IConsoleManager::Get().UnsetAllConsoleVariablesWithTag(HeadsetTag);
 	Super::EndPlay(EndPlayReason);
 }
 
 void AStratumVRCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	UStratumGraphics::Follow(this, &UStratumUserSettings::VRPicture);
+
+	// The body comes last. The controllers and the movement tick in any order with this pawn, and arms that were posed before them trail behind the hands.
+	VisibleBody->HangForearms(LeftGlove, RightGlove);
+	VisibleBody->OnLateTick.BindUObject(this, &AStratumVRCharacter::UpdateTrackedBody);
+	VisibleBody->AddTickPrerequisiteActor(this);
+	VisibleBody->AddTickPrerequisiteComponent(LeftHand);
+	VisibleBody->AddTickPrerequisiteComponent(RightHand);
+	VisibleBody->AddTickPrerequisiteComponent(GetCharacterMovement());
 
 	// Set here and not in the config, because the engine would use it on a flat screen as well.
-	const TPair<const TCHAR*, int32> Foveation[] = {
+	const TPair<const TCHAR*, int32> Variables[] = {
+		// These two are chosen for the screen in the menu, but here the headset sets the pace.
+		{ TEXT("r.VSync"), 0 },
+		{ TEXT("t.MaxFPS"), 0 },
 		{ TEXT("r.VRS.Enable"), FoveationLevel > 0 ? 1 : 0 },
 		{ TEXT("r.VRS.ContrastAdaptiveShading"), 0 },
 		{ TEXT("xr.VRS.FoveationLevel"), FoveationLevel },
 	};
-	for (const TPair<const TCHAR*, int32>& Setting : Foveation)
+	for (const TPair<const TCHAR*, int32>& Setting : Variables)
 	{
 		if (IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(Setting.Key))
 		{
-			Variable->Set(Setting.Value, ECVF_SetByCode, FoveationTag);
+			Variable->Set(Setting.Value, ECVF_SetByCode, HeadsetTag);
 		}
 	}
 
@@ -181,6 +199,19 @@ void AStratumVRCharacter::BeginPlay()
 void AStratumVRCharacter::BindInput(UEnhancedInputComponent& Input, const UStratumInputSet& Set)
 {
 	Super::BindInput(Input, Set);
+
+	// Nobody sees the keyboard with a headset on, so a stray key must not change the window. Full screen (F11) and the engine's screenshot (F9) in the same frame even crash the engine.
+	if (IsRunningGame())
+	{
+		UInputSettings* Keys = GetMutableDefault<UInputSettings>();
+		Keys->bF11TogglesFullscreen = false;
+		Keys->bAltEnterTogglesFullscreen = false;
+	}
+	const APlayerController* Owning = GetController<APlayerController>();
+	if (Owning && Owning->PlayerInput)
+	{
+		Owning->PlayerInput->DebugExecBindings.Empty();
+	}
 
 	// The VR mapping context is a default context in the project settings, so it is already active.
 	Input.BindAction(Set.Move, ETriggerEvent::Triggered, this, &AStratumVRCharacter::Move);
@@ -199,7 +230,7 @@ void AStratumVRCharacter::Tick(float DeltaSeconds)
 	UpdateHeight();
 	UpdatePointers();
 	UpdateLamp();
-	UpdateClimb();
+	UpdateClimb(DeltaSeconds);
 	FollowHead();
 	UpdateHeadFade(DeltaSeconds);
 	if (IsMoveInputIgnored())
@@ -207,6 +238,11 @@ void AStratumVRCharacter::Tick(float DeltaSeconds)
 		// The menu is open. It can change how the sticks work, and the body may never hear that they were released.
 		// So a turn ends here, and below the aim of a teleport.
 		StopTurn();
+	}
+	if (IsMoveInputIgnored() || IsRecovering())
+	{
+		bLeftPressed = false;
+		bRightPressed = false;
 	}
 	if (bAimingTeleport && (IsMoveInputIgnored() || !GetCharacterMovement()->IsMovingOnGround()))
 	{
@@ -219,7 +255,8 @@ void AStratumVRCharacter::Tick(float DeltaSeconds)
 		UpdateTeleportAim();
 	}
 	UpdateVignette(DeltaSeconds);
-	UpdateTrackedBody(DeltaSeconds);
+	UpdateGloves(DeltaSeconds);
+	// UpdateTrackedBody comes later, see BeginPlay
 }
 
 USceneComponent* AStratumVRCharacter::GetPointer(bool bLeft) const
@@ -320,6 +357,54 @@ bool AStratumVRCharacter::PassLamp(bool bToLeft)
 	return true;
 }
 
+bool AStratumVRCharacter::IsHandThere(bool bLeft) const
+{
+	// Without tracking it lies at the origin on the floor. If the tracking is lost later, it stays where it was.
+	return !GetHand(bLeft)->GetRelativeLocation().IsNearlyZero();
+}
+
+EStratumHandPose AStratumVRCharacter::GetHandPose(bool bLeft) const
+{
+	if (LampModel->GetVisibleFlag() && LampHolder->GetAttachParent() == GetPointer(bLeft))
+	{
+		return EStratumHandPose::Lamp;
+	}
+	if (bLeft ? bLeftPressed : bRightPressed)
+	{
+		return EStratumHandPose::Grip;
+	}
+	// The menu is operated by pointing as well.
+	if (GetInteractor(bLeft)->GetFocusedActor() || (bLeft && bAimingTeleport) || (IsMoveInputIgnored() && !IsRecovering()))
+	{
+		return EStratumHandPose::Point;
+	}
+	const FVector Hand = GetHand(bLeft)->GetComponentLocation();
+	return AStratumLadder::Find(GetWorld(), [&Hand](const AStratumLadder& Candidate) { return Candidate.CanGrip(Hand); })
+		? EStratumHandPose::Open : EStratumHandPose::Rest;
+}
+
+void AStratumVRCharacter::UpdateGloves(float DeltaSeconds)
+{
+	for (const bool bLeft : { true, false })
+	{
+		UStratumHandComponent* Glove = GetGlove(bLeft);
+		if (!Glove->SetShown(IsHandThere(bLeft)))
+		{
+			continue;
+		}
+		const EStratumHandPose HandPose = GetHandPose(bLeft);
+		Glove->UpdatePose(HandPose, DeltaSeconds);
+
+		// The lamp is tilted by a setting, and the fist goes with its handle.
+		const double Wanted = HandPose == EStratumHandPose::Lamp ? LampGloveAngle + LampHolder->GetRelativeRotation().Pitch : GloveAngle;
+		const double Angle = Glove->GetRelativeRotation().Pitch;
+		if (!FMath::IsNearlyEqual(Angle, Wanted, 0.01))
+		{
+			Glove->SetRelativeRotation(FRotator(FMath::FInterpTo(Angle, Wanted, static_cast<double>(DeltaSeconds), 18.0), 0.0, 0.0));
+		}
+	}
+}
+
 void AStratumVRCharacter::UpdateTrackedBody(float DeltaSeconds)
 {
 	// For tests, without changing the settings of the player.
@@ -327,9 +412,9 @@ void AStratumVRCharacter::UpdateTrackedBody(float DeltaSeconds)
 	const bool bShow = bForced || UStratumUserSettings::Get()->bBodyInVR;
 
 	FStratumBodyState State;
+	State.bTracked = true;
 	if (bShow)
 	{
-		State.bTracked = true;
 		State.Eyes = Camera->GetComponentLocation();
 		State.View = Camera->GetComponentRotation();
 		State.Velocity = RoomVelocity;
@@ -341,12 +426,11 @@ void AStratumVRCharacter::UpdateTrackedBody(float DeltaSeconds)
 		FVector Reach = FVector::ZeroVector;
 		for (const bool bLeft : { true, false })
 		{
-			const UMotionControllerComponent* Hand = GetHand(bLeft);
 			FTransform& Target = State.Hands[bLeft ? 0 : 1];
-			Target = Hand->GetComponentTransform();
-			if (Hand->GetRelativeLocation().IsNearlyZero())
+			Target = GetGlove(bLeft)->GetComponentTransform();
+			if (!IsHandThere(bLeft))
 			{
-				// This controller was never tracked and lies at the origin on the floor. The arm just hangs down.
+				// The arm just hangs down.
 				Target.SetLocation(State.Eyes + HeadYaw.RotateVector(FVector(0.0, bLeft ? -28.0 : 28.0, -85.0)));
 				Target.SetRotation(HeadYaw * FRotator(-75.0, 0.0, 0.0).Quaternion());
 			}
@@ -359,11 +443,19 @@ void AStratumVRCharacter::UpdateTrackedBody(float DeltaSeconds)
 		State.Yaw = Facing.Rotation().Yaw;
 	}
 
-	const bool bShown = UpdateBody(bShow, State, DeltaSeconds);
-	if (LeftHandMesh->GetVisibleFlag() == bShown)
+	if (!UpdateBody(bShow, State, DeltaSeconds))
 	{
-		LeftHandMesh->SetVisibility(!bShown);
-		RightHandMesh->SetVisibility(!bShown);
+		// Without a body the cuffs still point to where the elbows probably are: beside the ribs.
+		const FVector Eyes = Camera->GetComponentLocation();
+		const FQuat HeadYaw = FRotator(0.0, Camera->GetComponentRotation().Yaw, 0.0).Quaternion();
+		for (const bool bLeft : { true, false })
+		{
+			UStratumHandComponent* Glove = GetGlove(bLeft);
+			const FTransform& Hand = Glove->GetComponentTransform();
+			const FVector Elbow = Eyes + HeadYaw.RotateVector(FVector(-10.0, bLeft ? -26.0 : 26.0, -48.0));
+			const FVector Wrist = Hand.TransformPositionNoScale(UStratumHandComponent::GetWrist(bLeft));
+			Glove->SetForearm((Wrist - Elbow).GetSafeNormal() + Hand.GetUnitAxis(EAxis::X) * 0.6);
+		}
 	}
 }
 
@@ -408,6 +500,11 @@ void AStratumVRCharacter::UpdateHeadFade(float DeltaSeconds)
 		HeadFade = 0.f;
 		return;
 	}
+	if (bStepping)
+	{
+		// So does the step onto a ledge.
+		return;
+	}
 
 	// The body never enters a wall, so everything between it and the head has to be free.
 	const FVector Head = Camera->GetComponentLocation();
@@ -428,9 +525,17 @@ void AStratumVRCharacter::UpdateHeadFade(float DeltaSeconds)
 void AStratumVRCharacter::Move(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>();
-	if (IsClimbing() || IsMoveInputIgnored())
+	bStickPushed = Axis.Size() >= StickRelease;
+	bStickSpent &= bStickPushed;
+	if (bStickSpent || IsMoveInputIgnored())
 	{
-		// Only hands move the body on a ladder. And while the menu opens, a teleport must not be aimed.
+		// While the menu opens, a teleport must not be aimed.
+		return;
+	}
+	if (IsClimbing())
+	{
+		// Only hands move the body on a ladder. But at the top, forward is the way on.
+		bStickSpent = Axis.Y > TeleportPush && StepOntoLedge();
 		return;
 	}
 
@@ -454,6 +559,8 @@ void AStratumVRCharacter::Move(const FInputActionValue& Value)
 
 void AStratumVRCharacter::StopMove()
 {
+	bStickPushed = false;
+	bStickSpent = false;
 	if (!bAimingTeleport)
 	{
 		return;
@@ -673,8 +780,10 @@ void AStratumVRCharacter::TurnBy(float Degrees)
 
 void AStratumVRCharacter::UpdateVignette(float DeltaSeconds)
 {
-	// Riding a lift is not self-motion, so only the player's own movement counts.
-	const bool bMoving = bSmoothTurning || GetCharacterMovement()->Velocity.SizeSquared() > FMath::Square(20.f);
+	// Whoever chose the vignette also wants it on a ride, but not on a floor that only creeps.
+	const UCharacterMovementComponent* Movement = GetCharacterMovement();
+	const bool bCarried = Movement->IsMovingOnGround() && Movement->GetImpartedMovementBaseVelocity().SizeSquared() > FMath::Square(150.f);
+	const bool bMoving = bSmoothTurning || bCarried || Movement->Velocity.SizeSquared() > FMath::Square(20.f);
 	const EStratumVignette Mode = UStratumUserSettings::Get()->Vignette;
 	const bool bShow = Mode == EStratumVignette::Always || (Mode == EStratumVignette::WhileMoving && bMoving);
 	const float Target = bShow ? VignetteStrength : 0.f;
@@ -685,6 +794,7 @@ void AStratumVRCharacter::UpdateVignette(float DeltaSeconds)
 
 void AStratumVRCharacter::BeginInteract(bool bLeft)
 {
+	(bLeft ? bLeftPressed : bRightPressed) = true;
 	if (GetInteractor(bLeft)->BeginInteract() || (!IsClimbing() && PassLamp(bLeft)))
 	{
 		Pulse(bLeft ? EControllerHand::Left : EControllerHand::Right, 0.6f);
@@ -697,6 +807,7 @@ void AStratumVRCharacter::BeginInteract(bool bLeft)
 
 void AStratumVRCharacter::EndInteract(bool bLeft)
 {
+	(bLeft ? bLeftPressed : bRightPressed) = false;
 	GetInteractor(bLeft)->EndInteract();
 	ReleaseLadder(bLeft);
 }
@@ -705,7 +816,7 @@ void AStratumVRCharacter::GrabLadder(bool bLeft)
 {
 	const FVector Hand = GetHand(bLeft)->GetComponentLocation();
 	// A hand can reach through a wall, but there is nothing to hold on to.
-	if (IsRecovering() || bHeadBlocked || IsLineBlocked(Camera->GetComponentLocation(), Hand))
+	if (IsRecovering() || bStepping || bHeadBlocked || IsLineBlocked(Camera->GetComponentLocation(), Hand))
 	{
 		return;
 	}
@@ -729,10 +840,13 @@ void AStratumVRCharacter::GrabLadder(bool bLeft)
 		HideTeleportAim();
 		BeginClimb(*Target);
 		MountFromAbove();
+		// Whoever starts up here came from the ledge and knows it.
+		bLedgeFelt = IsBelowLedge();
+		// Still walking towards the edge is not a wish to get back up.
+		bStickSpent = bStickPushed;
 	}
 	(bLeft ? bLeftHolds : bRightHolds) = true;
-	bLeftLeads = bLeft;
-	LastHandOffset = GetHand(bLeft)->GetRelativeLocation();
+	FollowWith(bLeft);
 	Pulse(bLeft ? EControllerHand::Left : EControllerHand::Right, 0.6f);
 }
 
@@ -740,7 +854,7 @@ void AStratumVRCharacter::MountFromAbove()
 {
 	const FVector Local = Ladder->ToLocal(GetActorLocation());
 	// Close to the edge the middle of the body is already past the rungs, but the ledge is still below it.
-	if (Local.X >= ClimbDistance - 10.f || GetFeetZ() < Ladder->ToWorld(FVector(0.0, 0.0, Ladder->Height - LedgeReach)).Z)
+	if (Local.X >= ClimbDistance - 10.f || GetFeetZ() < Ladder->ToWorld(FVector(0.0, 0.0, Ladder->Height - MountDepth)).Z)
 	{
 		return;
 	}
@@ -758,9 +872,80 @@ void AStratumVRCharacter::MountFromAbove()
 	SetActorLocation(Ladder->ToWorld(Front), false, nullptr, ETeleportType::TeleportPhysics);
 }
 
-void AStratumVRCharacter::UpdateClimb()
+bool AStratumVRCharacter::IsBelowLedge() const
 {
-	if (!IsClimbing())
+	// Not from the lower half of a short ladder. Whoever lets go there is just getting off.
+	const double Reach = FMath::Min(LedgeReach, Ladder->Height * 0.5f);
+	return GetFeetZ() >= Ladder->ToWorld(FVector(0.0, 0.0, Ladder->Height - Reach)).Z;
+}
+
+bool AStratumVRCharacter::FindLedge(FVector& OutLocation) const
+{
+	const FVector Body = GetActorLocation();
+	if (Ladder->ToLocal(Body).X < 0.0 && HasFloorBelow(Body))
+	{
+		const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumLedge), false, this);
+		FHitResult Hit;
+		if (GetWorld()->SweepSingleByChannel(Hit, Body, Body - FVector(0.0, 0.0, GetCharacterMovement()->MaxStepHeight), FQuat::Identity, ECC_Pawn,
+			GetCapsuleComponent()->GetCollisionShape(), Params) && !Hit.bStartPenetrating && Hit.ImpactNormal.Z >= GetCharacterMovement()->GetWalkableFloorZ())
+		{
+			OutLocation = Hit.Location + FVector(0.0, 0.0, 2.0);
+			return true;
+		}
+	}
+	return Ladder->FindStandingPlace(true, *this, OutLocation);
+}
+
+bool AStratumVRCharacter::StepOntoLedge()
+{
+	if (!IsClimbing() || !IsBelowLedge())
+	{
+		return false;
+	}
+	if (bStepping)
+	{
+		return true;
+	}
+	if (!FindLedge(StepTarget))
+	{
+		return false;
+	}
+	bStepping = true;
+	bLeftHolds = false;
+	bRightHolds = false;
+	Fade(HeadFade, 1.f, LedgeFadeTime);
+	GetWorldTimerManager().SetTimer(StepTimer, this, &AStratumVRCharacter::FinishStep, FMath::Max(LedgeFadeTime, 0.01f), false);
+	return true;
+}
+
+void AStratumVRCharacter::FinishStep()
+{
+	if (!bStepping)
+	{
+		return;
+	}
+	bStepping = false;
+	HeadFade = 0.f;
+	Blink(StepTarget);
+	Stratum::PlaySound(this, TEXT("Cloth"), StepTarget, 0.5f, 1.f, 1500.f, 2);
+	EndClimb(MOVE_Walking);
+}
+
+void AStratumVRCharacter::JumpFromLadder()
+{
+	StepOntoLedge();
+}
+
+void AStratumVRCharacter::FollowWith(bool bLeft)
+{
+	bLeftLeads = bLeft;
+	LastHandOffset = GetHand(bLeft)->GetRelativeLocation();
+	bLeadWasTracked = GetHand(bLeft)->IsTracked();
+}
+
+void AStratumVRCharacter::UpdateClimb(float DeltaSeconds)
+{
+	if (!IsClimbing() || bStepping)
 	{
 		return;
 	}
@@ -769,7 +954,12 @@ void AStratumVRCharacter::UpdateClimb()
 	const FVector Delta = TrackingOrigin->GetComponentTransform().TransformVector(LastHandOffset - Offset);
 	// Also when something is in the way: the body must not catch up later in a movement the hand doesn't make.
 	LastHandOffset = Offset;
-	if (Delta.SizeSquared() > FMath::Square(TrackingJump))
+	// A lost controller stays where it was seen last. When it is found again it is somewhere else at once, which is no pull.
+	const bool bTracked = GetHand(bLeftLeads)->IsTracked();
+	const bool bFoundOrLost = bTracked != bLeadWasTracked;
+	bLeadWasTracked = bTracked;
+	constexpr double Tremble = 5.0;
+	if (bFoundOrLost || Delta.SizeSquared() > FMath::Square(MaxHandSpeed * DeltaSeconds + Tremble))
 	{
 		return;
 	}
@@ -783,6 +973,15 @@ void AStratumVRCharacter::UpdateClimb()
 			SetActorLocation(GetActorLocation() + Part, true);
 		}
 	}
+
+	// From here on letting go leads onto the ledge. The hands tell, because nothing can be seen of it.
+	const bool bBelowLedge = IsBelowLedge();
+	FVector Ledge;
+	if (bBelowLedge && !bLedgeFelt && FindLedge(Ledge))
+	{
+		Rumble(0.35f, 0.12f);
+	}
+	bLedgeFelt = bBelowLedge;
 }
 
 void AStratumVRCharacter::ReleaseLadder(bool bLeft)
@@ -795,19 +994,12 @@ void AStratumVRCharacter::ReleaseLadder(bool bLeft)
 
 	if (bLeftHolds || bRightHolds)
 	{
-		bLeftLeads = bLeftHolds;
-		LastHandOffset = GetHand(bLeftLeads)->GetRelativeLocation();
+		FollowWith(bLeftHolds);
 		return;
 	}
 
-	FVector Ledge;
-	if (GetFeetZ() >= Ladder->ToWorld(FVector(0.0, 0.0, Ladder->Height - LedgeReach)).Z && Ladder->FindStandingPlace(true, *this, Ledge))
-	{
-		Blink(Ledge);
-		Stratum::PlaySound(this, TEXT("Cloth"), Ledge, 0.5f, 1.f, 1500.f, 2);
-		EndClimb(MOVE_Walking);
-	}
-	else
+	// At the top nobody has to climb over the edge by hand.
+	if (!StepOntoLedge())
 	{
 		EndClimb(MOVE_Falling);
 	}
@@ -817,6 +1009,13 @@ void AStratumVRCharacter::EndClimb(EMovementMode NextMode)
 {
 	bLeftHolds = false;
 	bRightHolds = false;
+	if (bStepping)
+	{
+		// Something else took the body off the ladder while the view was going dark.
+		bStepping = false;
+		GetWorldTimerManager().ClearTimer(StepTimer);
+		Fade(1.f, 0.f, BlinkTime);
+	}
 	Super::EndClimb(NextMode);
 }
 

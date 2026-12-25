@@ -153,11 +153,16 @@ metal = material('M_Metal', **METAL)
 deck = material('M_Deck', **METAL, slats=True)
 door_metal = material('M_Door', (0.22, 0.14, 0.09), 0.5, 0.4, texture='Paint', tile=200.0, rust=True)
 # Forward rendering applies fog to surfaces only, so the open background needs one. Black, colored by the fog.
-material('M_Backdrop', (0.0, 0.0, 0.0), 1.0, emissive=(0.0, 0.0, 0.0), unlit=True)
+# AStratumAtmosphere adds a tint through custom primitive data 0 to 2, without it it stays black.
+backdrop, backdrop_node = kit_lib.new_material('M_Backdrop', shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
+kit_lib.mel.connect_material_property(backdrop_node(unreal.MaterialExpressionVectorParameter, -300, 0, parameter_name='Tint', default_value=unreal.LinearColor(0, 0, 0, 1),
+                                                    use_custom_primitive_data=True, primitive_data_index=0), '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+kit_lib.mel.recompile_material(backdrop)
+kit_lib.lib.save_loaded_asset(backdrop)
 light = material('M_Light', (0.0, 0.0, 0.0), 1.0, emissive=(9.0, 11.0, 13.0))
 light_warm = material('M_Light_Warm', (0.0, 0.0, 0.0), 1.0, emissive=(13.0, 7.4, 3.2))
 haze_material('M_Haze')
-control = material('M_Control', (0.05, 0.05, 0.05), 0.4, highlight=(1.0, 0.45, 0.12))
+material('M_Control', (0.05, 0.05, 0.05), 0.4, highlight=(1.0, 0.45, 0.12))      # only for the beam of the menu in VR, controls have their own kit
 
 meshes = {}
 # Reaches out to the relief, so nobody gets their eyes into it.
@@ -185,7 +190,5 @@ door = Shape().box(0, 0, 175, 24, 300, 350, bevel=2.0)
 for z in range(40, 350, 45):
     door.box(0, 0, z, 34, 280, 12, bevel=1.5)
 meshes['SM_Door'] = static_mesh('SM_Door', door, door_metal, Shape().box(0, 0, 175, 30, 300, 350), lods=False)
-button = Shape().box(3, 0, 0, 6, 26, 34).tube(9, 0, 0, 8, 8, 24, pitch=90)
-meshes['SM_Button'] = static_mesh('SM_Button', button, control, Shape().box(6, 0, 0, 14, 26, 34), lods=False)
 
 RESULT = report(meshes)

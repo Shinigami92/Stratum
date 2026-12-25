@@ -46,6 +46,8 @@ bool AStratumFallZone::Contains(const FVector& Location) const
 
 FTransform AStratumFallZone::GetRespawn(const APawn& Body) const
 {
+	const FStratumLaterView* Later = FStratumLaterView::Find(LaterViews);
+	const FVector Feet = Later && Later->bUseOffset ? Later->Offset : ReturnLocation;
 	// The small gap keeps the body from starting inside the floor.
-	return FTransform(FRotator(0.0, ReturnYaw, 0.0), ReturnLocation + FVector(0.0, 0.0, Body.GetDefaultHalfHeight() + 2.0));
+	return FTransform(FRotator(0.0, Later ? Later->Yaw : ReturnYaw, 0.0), Feet + FVector(0.0, 0.0, Body.GetDefaultHalfHeight() + 2.0));
 }

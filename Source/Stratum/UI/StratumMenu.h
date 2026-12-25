@@ -1,12 +1,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "InputCoreTypes.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "StratumMenu.generated.h"
 
 class APlayerController;
 class AStratumCharacterBase;
+class FStratumKeyBindings;
 class FStratumMenuModel;
+class FStratumMenuTest;
 enum class EStratumMenuPage : uint8;
 class IStratumMenuSurface;
 class SStratumMenu;
@@ -16,15 +19,14 @@ class UInputComponent;
 struct FInputActionValue;
 
 /**
- * The settings menu. Opens and closes on AStratumCharacterBase::OnMenu and on Escape.
+ * The menu. Opens and closes on AStratumCharacterBase::OnMenu and on Escape.
  * The game goes on behind it, because stopping the world would also stop the hands and the lift the player stands on.
  * The body ignores all input until the menu closes. Settings apply at once and are saved when it closes.
  * The card at the end appears by itself, so it first ignores all input for a moment, follows the view in VR and wants every choice twice.
  * A button pressed by chance must not close it unread.
  *
- * -StratumMenuTest opens the menu 3 s after the start, changes every option and puts it back without saving, closes the menu,
- * checks that the player can walk again and logs all of it. The picture goes to Saved/MenuTest.
- * With -StratumMenuTestQuit the game ends afterwards.
+ * What stands in it: StratumMenuPages. How it behaves: FStratumMenuModel. What it looks like: SStratumMenu.
+ * This class connects them with the player's input. Its test is FStratumMenuTest, started with -StratumMenuTest.
  */
 UCLASS()
 class STRATUM_API UStratumMenu : public UTickableWorldSubsystem
@@ -53,6 +55,9 @@ public:
 	bool ShowEnding(const FText& Note);
 
 private:
+	/** Presses keys, moves the pointer and looks at what happens in here. */
+	friend class FStratumMenuTest;
+
 	enum class EState : uint8
 	{
 		Closed,
@@ -76,26 +81,31 @@ private:
 	/** True while a key is held that would go on moving the selection. */
 	bool IsRepeating() const;
 	void UpdateStick();
+	/** True if this press belongs to the page, and not to a question that waits for a key. */
+	bool IsForPage() const;
 	void Click() const;
 	void CloseThen(EAfter What);
 
-	/** The menu button and Escape. */
+	/** The menu button. */
 	void OnMenuKey();
+	/** Does the same, and always gets the player out of the question for a new key. */
+	void OnEscape();
 	void OnUp();
 	void OnDown();
 	void OnLeft();
 	void OnRight();
 	void OnAccept();
+	void OnNextTab();
+	void OnPreviousTab();
+	/** Every key there is, for the question which one to use. */
+	void OnAnyKey(FKey Key);
 	void OnMove(const FInputActionValue& Value);
 	void OnTurn(const FInputActionValue& Value);
 	void OnLeftHand();
 	void OnRightHand();
+	void OnLeftHandUp();
+	void OnRightHandUp();
 	void Press(bool bLeft);
-
-	void StartTest();
-	void TickTest(float DeltaTime);
-	void PressKey(const FKey& Key) const;
-	void PushStick(double Y) const;
 
 	TWeakObjectPtr<APlayerController> Controller;
 	TWeakObjectPtr<AStratumCharacterBase> Player;
@@ -112,11 +122,15 @@ private:
 	TSharedPtr<FStratumMenuModel> Model;
 	TSharedPtr<SStratumMenu> Widget;
 	TSharedPtr<IStratumMenuSurface> Surface;
+	TSharedPtr<FStratumKeyBindings> Keys;
 
 	EState State = EState::Closed;
 	EAfter After = EAfter::Nothing;
 	bool bToggle = false;
 	bool bChanged = false;
+	bool bKeysChanged = false;
+	/** Frame of the last OnMenuKey. The key for the menu can be one that also closes it. */
+	uint64 MenuKeyFrame = 0;
 	/** First line of the card at the end. */
 	FText EndingNote;
 	/** The menu is closed, but the body still waits for its input. */
@@ -131,17 +145,6 @@ private:
 	/** Pushed since before the menu listened, so it has to be released first. */
 	bool bStickHeld = false;
 
-	/** Automatic test: small steps, one after the other. */
-	TArray<TFunction<void()>> TestSteps;
-	int32 TestStep = INDEX_NONE;
-	/** Before this step the menu has to stay open. */
-	int32 TestCloseStep = 0;
-	double TestTime = 0.0;
-	double TestStepAt = 0.0;
-	/** Held on the stick between two steps. */
-	double TestPush = 0.0;
-	double TestFurthest = 0.0;
-	FVector TestPlace = FVector::ZeroVector;
-	int32 TestFails = 0;
-	bool bTesting = false;
+	/** Only with -StratumMenuTest. Nothing is saved while it runs. */
+	TSharedPtr<FStratumMenuTest> Test;
 };

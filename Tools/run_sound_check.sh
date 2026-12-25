@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.."
 root="$(cygpath -m "$PWD")"
 play() {
-	MSYS_NO_PATHCONV=1 timeout 200 "/e/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" /Game/Stratum/Maps/L_Demo -game -nohmd -windowed \
+	MSYS_NO_PATHCONV=1 timeout 200 "/e/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" /Game/Stratum/Maps/L_Demo -game -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" \
 		-ResX=640 -ResY=360 -ForceRes -StratumPawn=Flat -StratumRoute="Sound_$1" -StratumRoutePart="$1" -StratumRouteFile=Tools/sound_checks.txt -StratumNoSave -unattended -nosplash \
 		"-ini:GameUserSettings:[/Script/Stratum.StratumUserSettings]:MasterVolume=${VOLUME:-0.3}" "-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0" -log="Sound_$1.log" > /dev/null 2>&1
 	echo "exit code $?"

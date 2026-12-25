@@ -1,46 +1,113 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "InputCoreTypes.h"
 
+class FStratumKeyBindings;
+class FStratumVideoMode;
+
+/** All but the last one are tabs. */
 enum class EStratumMenuPage : uint8
 {
-	Settings,
-	/** Which button does what. */
+	General,
+	Graphics,
+	Gameplay,
 	Controls,
+	Sound,
+	/** Only with hands. */
+	Comfort,
 	/** The card at the end of the demo. */
 	Ending
 };
 
-/** One line of the menu: a heading, an option with fixed values, something to run, or something to read. */
+enum class EStratumMenuKind : uint8
+{
+	/** These three are only to read. */
+	Heading,
+	Note,
+	Fact,
+	/** Something to run. */
+	Action,
+	/** An option with a few fixed values. */
+	Choice,
+	/** An option that is a number. */
+	Slider,
+	/** Something with a key on the keyboard or the mouse, and a button on the gamepad. */
+	Keys
+};
+
+/** One line of a page. */
 struct FStratumMenuEntry
 {
+	EStratumMenuKind Kind = EStratumMenuKind::Heading;
+	/** For the log and the test, never shown. */
+	FName Name;
 	FText Label;
+	/** Explains the line while it is selected. */
+	FText Help;
 
-	/** Options only: what can be chosen, in this order. All options are numbers, so every one works the same way. */
-	TArray<double> Values;
+	/** Options. All of them are numbers, so every one works the same way. */
 	TFunction<double()> Get;
 	TFunction<void(double)> Set;
 	TFunction<FText(double)> Format;
-	/** After the last value comes the first one again. For choices without a scale. */
-	bool bWraps = false;
-	/** The option has no effect at the moment and is shown dimmed. Can be empty. */
+	/** What the page goes back to. Empty if this option is left alone then. */
+	TOptional<double> Default;
+	/** The line has no effect at the moment and is shown dimmed. Can be empty. */
 	TFunction<bool()> IsIdle;
 
-	/** Only to read: stands to the right of the label. */
-	FText Fact;
-	/** Only to read: the label is a sentence and not a heading. */
-	bool bNote = false;
+	/** Choices: the values in this order. */
+	TArray<double> Values;
+	/** After the last value comes the first one again. For choices without a scale. */
+	bool bWraps = false;
 
-	/** Actions only. */
+	/** Sliders: one press of a key moves by KeyStep, a mouse or a hand by DragStep. */
+	double Min = 0.0;
+	double Max = 1.0;
+	double KeyStep = 0.05;
+	double DragStep = 0.01;
+
+	/** Facts: stands to the right of the label. */
+	FText Fact;
+
+	/** Keys: names of the mappings, see FStratumKeyBindings. None if there is nothing to choose. */
+	FName Keyboard;
+	FName Gamepad;
+
+	/** Actions. */
 	TFunction<void()> Run;
 	/** If set, the first press shows this and only the second one runs the action. */
 	FText Confirm;
 
-	bool IsOption() const { return !Values.IsEmpty(); }
-	bool IsAction() const { return static_cast<bool>(Run); }
-	/** Headings, facts and notes can't be selected. */
-	bool IsHeading() const { return !IsOption() && !IsAction(); }
+	bool IsOption() const { return Kind == EStratumMenuKind::Choice || Kind == EStratumMenuKind::Slider; }
+	bool IsAction() const { return Kind == EStratumMenuKind::Action; }
+	bool IsSelectable() const { return IsOption() || IsAction() || Kind == EStratumMenuKind::Keys; }
+	bool IsDimmed() const { return IsIdle && IsIdle(); }
 	FText GetValueText() const { return IsOption() ? Format(Get()) : FText::GetEmpty(); }
+	/** Sliders: 0 at the left end, 1 at the right one. */
+	double GetPart() const { return FMath::Clamp((Get() - Min) / (Max - Min), 0.0, 1.0); }
+};
+
+/** A question on top of the page. Everything else waits until it is answered. */
+struct FStratumMenuQuestion
+{
+	struct FAnswer
+	{
+		FText Label;
+		TFunction<void()> Run;
+	};
+
+	FText Title;
+	FText Text;
+	TArray<FAnswer> Answers;
+	/** The answer that Escape and the menu button give, and that counts when the time is up. */
+	int32 Fallback = 0;
+	/** When the time is up. 0 for never. */
+	double Until = 0.0;
+	/** Set while the next key that is pressed is the answer. */
+	FName KeyFor;
+
+	int32 Selected = 0;
+	double OpenedAt = 0.0;
 };
 
 /** What the menu does when one of its actions is run. */
@@ -49,41 +116,69 @@ struct FStratumMenuActions
 	TFunction<void()> Continue;
 	TFunction<void()> StartOver;
 	TFunction<void()> Quit;
-	/** An option got a new value. */
+	/** A setting got a new value, or a whole page went back to its defaults. */
 	TFunction<void(const FStratumMenuEntry&)> Changed;
+	/** A key was changed. */
+	TFunction<void()> KeysChanged;
+	/** A new resolution or window mode is kept. */
+	TFunction<void()> VideoKept;
 };
 
 /** What the menu shows but does not know itself. */
 struct FStratumMenuFacts
 {
-	/** The player has hands, so the controls of the motion controllers are listed. */
+	/** The player has hands. Decides which settings and controls there are. */
 	bool bHands = false;
 	double PlayTime = 0.0;
 	int32 Falls = 0;
 	/** Only for the ending: what this place is. */
 	FText Note;
+	/** Only without hands. */
+	TSharedPtr<FStratumKeyBindings> Keys;
+	TSharedPtr<FStratumVideoMode> Video;
 };
 
-/** All entries of the menu and which one is selected. Knows nothing about screens, headsets or keys. */
+/** The page that is open, what is selected on it, and the question on top of it. Knows nothing about screens, headsets or where input comes from. */
 class FStratumMenuModel
 {
 public:
-	explicit FStratumMenuModel(FStratumMenuActions InActions, EStratumMenuPage InPage = EStratumMenuPage::Settings, const FStratumMenuFacts& InFacts = {});
+	explicit FStratumMenuModel(FStratumMenuActions InActions, EStratumMenuPage InPage = EStratumMenuPage::General, const FStratumMenuFacts& InFacts = {});
 
 	/** Called after another page was opened. */
 	TFunction<void()> OnPage;
+	/** Called after a question was opened, changed or answered. */
+	TFunction<void()> OnQuestion;
 
+	/** Has to be called every frame with a clock in seconds. */
+	void Tick(double NewTime);
+
+	// --- Pages ---
 	void ShowPage(EStratumMenuPage NewPage);
 	EStratumMenuPage GetPage() const { return Page; }
-	FText GetTitle() const;
+	/** The tabs from left to right. Empty on the card at the end. */
+	const TArray<EStratumMenuPage>& GetTabs() const { return Tabs; }
+	static FText GetPageName(EStratumMenuPage Which);
+	/** To the next (1) or previous (-1) tab. */
+	void MoveTab(int32 Direction);
+	/** True while the tabs themselves are selected and not a line below them. */
+	bool IsOnTabs() const { return bOnTabs && !bLocked; }
 
+	const FStratumMenuFacts& GetFacts() const { return Facts; }
+	const FStratumMenuActions& GetActions() const { return Actions; }
+
+	// --- Lines ---
 	const TArray<FStratumMenuEntry>& GetEntries() const { return Entries; }
 	int32 GetSelected() const { return Selected; }
-	const FStratumMenuEntry& GetSelectedEntry() const { return Entries[Selected]; }
-	/** True for the selected entry, but for none while locked. */
-	bool IsMarked(int32 Index) const { return Index == Selected && !bLocked; }
+	/** Null while the tabs are selected. */
+	const FStratumMenuEntry* GetSelectedEntry() const { return !bOnTabs && Entries.IsValidIndex(Selected) ? &Entries[Selected] : nullptr; }
+	/** True for the selected line, but for none while locked. */
+	bool IsMarked(int32 Index) const { return Index == Selected && !bOnTabs && !bLocked; }
 	/** True after the first press on an action that wants a second one. */
 	bool IsConfirming(int32 Index) const { return Index == Confirming; }
+	/** On a line with keys: true if the button of the gamepad is selected and not the key. */
+	bool IsOnGamepad() const { return bOnGamepad && GetSelectedEntry() && !GetSelectedEntry()->Gamepad.IsNone(); }
+	/** Explains what is selected. */
+	FText GetHelp() const;
 
 	/** While locked, nothing can be selected or run, and everything that could be is shown dimmed. */
 	void SetLocked(bool bNewLocked) { bLocked = bNewLocked; }
@@ -92,33 +187,60 @@ public:
 	/** True on a page that must not close by a button pressed by chance: only a clear choice counts there, made twice. */
 	bool IsCareful() const { return Page == EStratumMenuPage::Ending; }
 
-	/** Back to the game. On a careful page this only offers it, and the second time it does it. */
+	// --- Input ---
+	/** Back to the game, or back from a question. On a careful page this only offers it, and the second time it does it. */
 	void Leave();
-
 	void Select(int32 Index);
-	/** To the next (1) or previous (-1) entry. */
+	void SelectColumn(bool bGamepad);
+	/** To the next (1) or previous (-1) line. The tabs are above the first and below the last one. With a question, to the next answer. */
 	void Move(int32 Direction);
-	/** Next (1) or previous (-1) value of the selected option. On an action, 1 runs it, so that a stick alone is enough. */
+	/** Next (1) or previous (-1) value, key or tab. On an action, 1 runs it, so that a stick alone is enough. */
 	void Change(int32 Direction);
-	/** Runs the selected action, or goes to the next value and from the last one back to the first. */
+	/** Runs the selected action, asks for a key, or goes to the next value and from the last one back to the first. */
 	void Accept();
+	/** Sliders: moves the handle, 0 to 1. The change is only reported by EndDrag. */
+	void Drag(int32 Index, double Part);
+	void EndDrag();
+	/** Every option and key of this page as it was at the first start. */
+	void SetDefaults();
+	/** Before the menu closes: ends what is still going on. */
+	void Finish();
+
+	// --- Questions ---
+	const FStratumMenuQuestion* GetQuestion() const { return Question.IsSet() ? &Question.GetValue() : nullptr; }
+	/** Seconds until the question answers itself. */
+	int32 GetSecondsLeft() const;
+	void Ask(FStratumMenuQuestion&& NewQuestion, double Seconds = 0.0);
+	void SelectAnswer(int32 Index);
+	void Answer(int32 Index);
+	/** Shows the chosen resolution and window mode, and goes back if nobody says that it is fine. */
+	void TryVideoMode();
+	/** Waits for the new key of this mapping. */
+	void AskForKey(FName Mapping);
+	/** True if a key has to go to TakeKey now and must not do anything else. Also for the rest of the frame after that. */
+	bool IsTakingKeys() const { return bKeyTaken || (Question.IsSet() && !Question->KeyFor.IsNone()); }
+	/** Escape cancels at any time. */
+	void TakeKey(const FKey& Key);
 
 private:
-	FStratumMenuEntry& AddOption(const FText& Label, TFunction<double()> Get, TFunction<void(double)> Set, TArray<double> Values, TFunction<FText(double)> Format);
-	void AddHeading(const FText& Label);
-	void AddFact(const FText& Label, const FText& Fact);
-	void AddNote(const FText& Text);
-	void AddSettings();
-	void AddControls();
-	void AddEnding();
-	FStratumMenuEntry& AddAction(const FText& Label, TFunction<void()> Run);
 	void Step(int32 Direction, bool bWrap);
+	/** Sets the value if it is another one. */
+	bool SetValue(const FStratumMenuEntry& Entry, double Value) const;
+	void OfferSwap(FName Mapping, FName Other, const FKey& Key);
 
 	TArray<FStratumMenuEntry> Entries;
 	FStratumMenuActions Actions;
 	FStratumMenuFacts Facts;
-	EStratumMenuPage Page = EStratumMenuPage::Settings;
+	TArray<EStratumMenuPage> Tabs;
+	TOptional<FStratumMenuQuestion> Question;
+	EStratumMenuPage Page = EStratumMenuPage::General;
 	int32 Selected = 0;
 	int32 Confirming = INDEX_NONE;
+	/** Slider that was moved since the last EndDrag. */
+	int32 Dragged = INDEX_NONE;
+	double Time = 0.0;
+	bool bOnTabs = false;
+	bool bOnGamepad = false;
 	bool bLocked = false;
+	bool bKeyTaken = false;
 };

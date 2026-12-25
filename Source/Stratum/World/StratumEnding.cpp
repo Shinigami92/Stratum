@@ -8,6 +8,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Mechanisms/StratumControl.h"
 #include "Mechanisms/StratumMover.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Stratum.h"
 #include "TimerManager.h"
 #include "UI/StratumMenu.h"
@@ -33,7 +35,15 @@ void AStratumEnding::OnConstruction(const FTransform& Transform)
 void AStratumEnding::BeginPlay()
 {
 	Super::BeginPlay();
-	GetWorldTimerManager().SetTimer(CheckTimer, this, &AStratumEnding::Check, 0.2f, true);
+	bool bWanted = bEnabled;
+#if !UE_BUILD_SHIPPING
+	// For tests of places behind the last finished one
+	bWanted &= !FParse::Param(FCommandLine::Get(), TEXT("StratumNoEnding"));
+#endif
+	if (bWanted)
+	{
+		GetWorldTimerManager().SetTimer(CheckTimer, this, &AStratumEnding::Check, 0.2f, true);
+	}
 }
 
 void AStratumEnding::Check()
@@ -66,9 +76,10 @@ void AStratumEnding::Check()
 	}
 	const bool bWaited = Control && UsedAt < 0.0 ? Now - ArrivedAt >= LongDelay : Now - FMath::Max(ArrivedAt, UsedAt) >= Delay;
 
-	// From here on it does not matter where the player goes. If the menu can't open right now, it is tried again.
+	// From here on it does not matter where the player goes, but nobody is interrupted while walking. If the menu can't open right now, it is tried again.
+	const bool bStands = Pawn->GetVelocity().Size2D() < 10.0;
 	UStratumMenu* Menu = World->GetSubsystem<UStratumMenu>();
-	if (bWaited && Menu && Menu->ShowEnding(Note))
+	if (bWaited && bStands && Menu && Menu->ShowEnding(Note))
 	{
 		bShown = true;
 		GetWorldTimerManager().ClearTimer(CheckTimer);

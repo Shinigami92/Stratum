@@ -19,10 +19,10 @@ from kit_lib import Shape, custom, existing, lib, material, mel, new_material, r
 def sphere_material(name):
     """Glass with light inside: hottest in the middle, dimmer towards the rim. Custom primitive data 0 is the light, 0 to 1."""
     mat, node = new_material(name)
-    fresnel = node(unreal.MaterialExpressionFresnel, -800, 300, exponent=2.5, base_reflect_fraction=0.0)
+    fresnel = node(unreal.MaterialExpressionFresnel, -800, 300, exponent=1.7, base_reflect_fraction=0.0)
     power = node(unreal.MaterialExpressionScalarParameter, -800, 100, parameter_name='Light', default_value=0.0,
                  use_custom_primitive_data=True, primitive_data_index=0)
-    glow = custom(node, 'return float3(1.0, 0.74, 0.42) * lerp(0.1, 14.0, saturate(Light)) * lerp(1.0, 0.35, saturate(Rim));',
+    glow = custom(node, 'return float3(1.0, 0.74, 0.42) * lerp(0.1, 6.5, saturate(Light)) * lerp(1.0, 0.12, saturate(Rim));',
                   unreal.CustomMaterialOutputType.CMOT_FLOAT3, Light=(power, ''), Rim=(fresnel, ''))
     properties = unreal.MaterialProperty
     mel.connect_material_property(glow, '', properties.MP_EMISSIVE_COLOR)
@@ -47,25 +47,6 @@ def ladder():
     for y in (-25, 25):
         s.box(-10, y, 50, 20, 2, 5, size=3)
     return s
-
-
-def lever_base():
-    """Wall plate, origin at the wall. The handle turns around (8, 0, 0)."""
-    s = Shape().box(2, 0, 0, 4, 30, 50, bevel=1.0)
-    for y in (-6, 6):
-        s.box(8, y, 0, 13, 3, 15, bevel=0.8)
-    s.tube(8, 0, 0, 1.6, 17, 10, roll=90)
-    for z in (-20, 20):                         # stops for the handle
-        s.box(6, 0, z, 8, 12, 4, bevel=0.6)
-        for y in (-12, 12):
-            s.tube(4.5, y, z, 1.2, 1.6, 6, pitch=90)
-    return s
-
-
-def lever_handle():
-    """Origin at the pivot, 40 cm along +X."""
-    s = Shape().box(14, 0, 0, 28, 3, 4.5, bevel=0.6).tube(0, 0, 0, 4, 7.5, 14, roll=90)
-    return s.tube(33, 0, 0, 2.2, 14, 12, pitch=90).tube(26.5, 0, 0, 3, 1.5, 12, pitch=90).tube(39.5, 0, 0, 2.8, 1.5, 12, pitch=90)
 
 
 def sphere_socket():
@@ -211,19 +192,6 @@ def cup():
     return s.path([(3.9, 0, 7.4), (6.0, 0, 7.4), (6.9, 0, 6.0), (6.7, 0, 3.8), (5.6, 0, 2.5), (3.9, 0, 2.2)], 0.45, 6)
 
 
-def hand_lamp():
-    """Heavy hand lamp, 24 cm long. The origin is 9 cm above its feet, in line with the glass, which is its own mesh in front along +X."""
-    s = Shape().box(-3, 0, -0.5, 15, 10, 11, bevel=1.2)
-    s.tube(6.5, 0, 0, 6.2, 6, 16, pitch=90).tube(9.2, 0, 0, 7.0, 1.6, 16, pitch=90)
-    for x in (-8, 2):
-        s.box(x, 0, -7.4, 3, 11, 3.2, bevel=0.5)
-    s.path([(-9, 0, 4), (-8.6, 0, 9.5), (-6, 0, 11.4), (1.5, 0, 11.4), (4, 0, 9.5), (4.4, 0, 5)], 1.1, 8)
-    s.box(-11, 0, 0, 1.5, 5, 5, bevel=0.4)
-    return s, Shape().box(-1, 0, 1, 22, 14, 20)
-
-
-# --- Far away -----------------------------------------------------------------
-
 def tower_ring():
     """A ring of 400 m that turns around the Z axis. Parts are missing, so the slow turning can be seen."""
     s = Shape()
@@ -249,7 +217,7 @@ def tower_ring():
 
 # --- Build --------------------------------------------------------------------
 
-concrete, metal, deck, control = (existing(n) for n in ('M_Concrete', 'M_Metal', 'M_Deck', 'M_Control'))
+concrete, metal, deck = (existing(n) for n in ('M_Concrete', 'M_Metal', 'M_Deck'))
 sphere_material('M_Sphere')
 cloth = material('M_Cloth', (0.085, 0.07, 0.055), 0.95)
 hemp = material('M_Rope', (0.16, 0.125, 0.08), 0.9)
@@ -267,8 +235,6 @@ def add(name, shape, mat, **options):
 
 
 add('SM_Ladder', ladder(), metal, thin=3.0)
-add('SM_Lever_Base', lever_base(), metal, collision=Shape().box(7, 0, 0, 14, 30, 50), lods=False)
-add('SM_Lever_Handle', lever_handle(), control, collision=Shape().box(20, 0, 0, 40, 8, 8), lods=False)
 add('SM_SphereSocket', sphere_socket(), metal)
 add('SM_Deck_Slab', deck_slab(400), concrete, lods=False)
 add('SM_Deck_Slab_8', deck_slab(800), concrete, lods=False)
@@ -280,8 +246,6 @@ add('SM_Rope', rope(), hemp, thin=3.0)
 add('SM_Bucket', bucket(), metal)
 add('SM_Blanket', blanket(), cloth)
 add('SM_Cup', cup(), enamel)
-add('SM_Lamp', hand_lamp(), metal)
-add('SM_Lamp_Glass', Shape().tube(9.4, 0, 0, 5.4, 1.6, 16, pitch=90), existing('M_Sphere'), lods=False)
 add('SM_Tower_Ring', tower_ring(), concrete, lods=False)
 add('SM_Cable', Shape().tube(500, 0, 0, 6, 1000, 8, pitch=90), cable, lods=False)
 strip = Shape().box(0, 0, 0, 12, 400, 24)

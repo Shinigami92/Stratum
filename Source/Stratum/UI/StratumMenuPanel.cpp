@@ -19,8 +19,8 @@ namespace StratumMenuPanel
 {
 	/** Pixels per unit of the layout. About as fine as the headset can show at this distance. */
 	constexpr float Sharpness = 4.f / 3.f;
-	/** Width in the world at the full distance. */
-	constexpr float WorldWidth = 100.f;
+	/** Width in the world at the full distance. One line of text is about 1.1 degrees high there. */
+	constexpr float WorldWidth = 133.f;
 	constexpr float FullDistance = 150.f;
 	/** Closer than this the eyes can't focus on it comfortably. */
 	constexpr float MinDistance = 50.f;
@@ -209,19 +209,24 @@ bool AStratumMenuPanel::FindAim(const FVector& Start, const FVector& Direction, 
 	// Seen from the front, the panel's Y axis points to the left.
 	const FVector Local = Panel->GetComponentTransform().InverseTransformPosition(Start + Direction * OutDistance);
 	OutAim = FVector2D(0.5, 0.5) - FVector2D(Local.Y, Local.Z) / Panel->GetDrawSize();
-	return OutAim.X >= 0.0 && OutAim.X <= 1.0 && OutAim.Y >= 0.0 && OutAim.Y <= 1.0;
+	return true;
 }
 
 void AStratumMenuPanel::UpdateHand(FHand& Hand, UStaticMeshComponent& Beam)
 {
 	Hand.Aim.Reset();
+	Hand.WideAim.Reset();
 	const UMotionControllerComponent* Controller = Hand.Controller.Get();
 	FVector2D Aim;
 	double Distance = 0.0;
 	const USceneComponent* Pointer = Hand.Pointer.Get();
 	if (Controller && Pointer && Controller->IsTracked() && FindAim(Pointer->GetComponentLocation(), Pointer->GetForwardVector(), Aim, Distance))
 	{
-		Hand.Aim = Aim;
+		Hand.WideAim = Aim;
+		if (Aim.X >= 0.0 && Aim.X <= 1.0 && Aim.Y >= 0.0 && Aim.Y <= 1.0)
+		{
+			Hand.Aim = Aim;
+		}
 		// The engine's cylinder is 100 cm long and wide and stands on its Z axis.
 		const FVector Direction = Pointer->GetForwardVector();
 		const double Thickness = StratumMenuPanel::BeamThickness / 100.0;
@@ -243,14 +248,20 @@ bool AStratumMenuPanel::UpdatePointing(const APlayerController& PC)
 	UpdateHand(Left, *LeftBeam);
 	UpdateHand(Right, *RightBeam);
 
-	if (!(bLeftLeads ? Left : Right).Aim.IsSet())
+	// The hand that pulls a slider keeps it, wherever it points meanwhile.
+	const bool bPulls = Menu.IsValid() && Menu->IsDragging();
+	if (!bPulls && !(bLeftLeads ? Left : Right).Aim.IsSet())
 	{
 		bLeftLeads = Left.Aim.IsSet();
 	}
 	const FHand& Lead = bLeftLeads ? Left : Right;
 	if (Menu.IsValid())
 	{
-		if (Lead.Aim.IsSet())
+		if (bPulls && Lead.WideAim.IsSet())
+		{
+			Menu->PointAt(Lead.WideAim.GetValue());
+		}
+		else if (Lead.Aim.IsSet())
 		{
 			Menu->PointAt(Lead.Aim.GetValue());
 		}
@@ -270,8 +281,17 @@ bool AStratumMenuPanel::Press(bool bLeft)
 	{
 		return false;
 	}
+	Menu->Release();
 	bLeftLeads = bLeft;
 	Menu->PointAt(Hand.Aim.GetValue());
 	Menu->PressAt(Hand.Aim.GetValue());
 	return true;
+}
+
+void AStratumMenuPanel::Release(bool bLeft)
+{
+	if (Menu.IsValid() && bLeft == bLeftLeads)
+	{
+		Menu->Release();
+	}
 }

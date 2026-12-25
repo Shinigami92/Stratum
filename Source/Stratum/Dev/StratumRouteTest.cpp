@@ -3,12 +3,15 @@
 #include "AudioMixerBlueprintLibrary.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/LightComponentBase.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumProgress.h"
 #include "Core/StratumSettings.h"
 #include "Core/StratumUserSettings.h"
 #include "Dev/StratumPlaytest.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "EnhancedInputSubsystems.h"
@@ -19,9 +22,15 @@
 #include "InputCoreTypes.h"
 #include "InputKeyEventArgs.h"
 #include "Interaction/StratumInteractorComponent.h"
+#include "Mechanisms/StratumBlinds.h"
+#include "Mechanisms/StratumCarrierLine.h"
+#include "Mechanisms/StratumCrank.h"
+#include "Mechanisms/StratumLever.h"
 #include "Mechanisms/StratumMaglev.h"
 #include "Mechanisms/StratumMover.h"
+#include "Mechanisms/StratumRelay.h"
 #include "Mechanisms/StratumSwitchable.h"
+#include "Mechanisms/StratumTurntable.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -31,8 +40,11 @@
 #include "Stratum.h"
 #include "UI/StratumMenu.h"
 #include "UnrealClient.h"
+#include "UnrealEngine.h"
+#include "World/StratumDrifter.h"
 #include "World/StratumFallZone.h"
 #include "World/StratumLightSphere.h"
+#include "World/StratumLoadArea.h"
 
 namespace
 {
@@ -64,7 +76,9 @@ void UStratumRouteTest::OnWorldBeginPlay(UWorld& InWorld)
 	int32 Shots = 1;
 	FParse::Value(FCommandLine::Get(), TEXT("StratumRouteShots="), Shots);
 	bShots = Shots != 0;
+	bControlShots = FParse::Param(FCommandLine::Get(), TEXT("StratumControlShots"));
 	bFlicker = FParse::Param(FCommandLine::Get(), TEXT("StratumRouteFlicker"));
+	FParse::Value(FCommandLine::Get(), TEXT("StratumRouteFilm="), FilmEvery);
 	NearPlane = GNearClippingPlane;
 	bVR = Stratum::IsVRSession();
 
@@ -226,7 +240,7 @@ void UStratumRouteTest::Next()
 	}
 }
 
-bool UStratumRouteTest::TickWalk(const FVector2D& Point, float Tolerance)
+bool UStratumRouteTest::TickWalk(const FVector2D& Point, float Tolerance, float Amount)
 {
 	const FVector2D Way = Point - FVector2D(GetPlayer(GetWorld())->GetActorLocation());
 	const double Distance = Way.Size();
@@ -239,8 +253,38 @@ bool UStratumRouteTest::TickWalk(const FVector2D& Point, float Tolerance)
 		BestDistance = Distance;
 		LastProgress = Time;
 	}
-	StepTowards(Point);
+	StepTowards(Point, Amount);
 	return false;
+}
+
+void UStratumRouteTest::AimAt(const FVector& Point, const FVector& Out) const
+{
+	if (bVR)
+	{
+		GetHand(false)->SetWorldLocationAndRotation(Point + Out * 25.f, (-Out).Rotation());
+	}
+	else
+	{
+		const FVector Eye = GetPlayer(GetWorld())->FindComponentByClass<UCameraComponent>()->GetComponentLocation();
+		const FRotator Aim = (Point - Eye).Rotation();
+		Look(Aim.Yaw, Aim.Pitch);
+	}
+}
+
+void UStratumRouteTest::CheckFocus(const AActor* Control)
+{
+	if (GetInteractor(false)->GetFocusedActor() != Control)
+	{
+		Fail(FString::Printf(TEXT("focus is on %s"), *GetNameSafe(GetInteractor(false)->GetFocusedActor())));
+	}
+}
+
+void UStratumRouteTest::RestHand() const
+{
+	if (bVR)
+	{
+		GetHand(false)->SetRelativeLocationAndRotation(HandRest, FRotator::ZeroRotator);
+	}
 }
 
 void UStratumRouteTest::TickUse()
@@ -254,24 +298,18 @@ void UStratumRouteTest::TickUse()
 		return;
 	}
 	// Aim again every frame, because the control may ride on a lift.
-	if (bVR)
-	{
-		const FVector Forward = Control->GetActorForwardVector();
-		GetHand(false)->SetWorldLocationAndRotation(Control->GetActorLocation() + Forward * 25.f, (-Forward).Rotation());
-	}
-	else
-	{
-		const FVector Eye = GetPlayer(GetWorld())->FindComponentByClass<UCameraComponent>()->GetComponentLocation();
-		const FRotator Aim = (Control->GetActorLocation() - Eye).Rotation();
-		Look(Aim.Yaw, Aim.Pitch);
-	}
+	AimAt(Control->GetActorLocation(), Control->GetActorForwardVector());
+	const AStratumLever* Lever = Cast<AStratumLever>(Control);
+	const bool bGoesBack = Lever && Lever->bCanGoBack;
 	const double Elapsed = Time - StepStart;
 	if (Phase == 0 && Elapsed > 0.3)
 	{
-		if (GetInteractor(false)->GetFocusedActor() != Control)
+		CheckFocus(Control);
+		if (bControlShots)
 		{
-			Fail(FString::Printf(TEXT("focus is on %s"), *GetNameSafe(GetInteractor(false)->GetFocusedActor())));
+			Shot(TEXT("use_") + Args[1]);
 		}
+		bWasUsed = bGoesBack && Lever->IsUsed();
 		Phase = 1;
 	}
 	if (Phase == 1 && Elapsed < 0.5)
@@ -280,11 +318,189 @@ void UStratumRouteTest::TickUse()
 	}
 	if (Elapsed > 0.7)
 	{
-		if (bVR)
+		if (bGoesBack)
 		{
-			GetHand(false)->SetRelativeLocationAndRotation(HandRest, FRotator::ZeroRotator);
+			if (Lever->IsMoving() && Elapsed < 3.0 + 2.0 * Lever->SwingTime)
+			{
+				return;
+			}
+			if (Lever->IsUsed() == bWasUsed)
+			{
+				Fail(TEXT("the lever did not go to its other side"));
+			}
 		}
+		RestHand();
 		Next();
+	}
+}
+
+void UStratumRouteTest::TickCrank()
+{
+	/** How the hand turns it, in degrees per second. */
+	constexpr double HandSpeed = 200.0;
+
+	const UStratumInputSet* Set = UStratumSettings::GetInputSet();
+	const AStratumCrank* Crank = Cast<AStratumCrank>(FindLabel(Args[1]));
+	if (!Crank)
+	{
+		Fail(TEXT("no such crank"));
+		Next();
+		return;
+	}
+	const UStaticMeshComponent* Wheel = Crank->GetWheel();
+	const FVector Center = Wheel->GetComponentLocation();
+	const double Elapsed = Time - StepStart;
+	if (Phase == 0)
+	{
+		AimAt(Center, Crank->GetActorForwardVector());
+		if (Elapsed > 0.3)
+		{
+			CheckFocus(Crank);
+			if (bControlShots)
+			{
+				Shot(TEXT("use_") + Args[1]);
+			}
+			Phase = 1;
+			PhaseStart = Time;
+		}
+		return;
+	}
+	if (Crank->GetProgress() >= (Args.IsValidIndex(2) ? FMath::Min(Arg(2), 1.0) : 1.0))
+	{
+		Note(FString::Printf(TEXT("%s is all the way round after %.1f s"), *Args[1], Time - PhaseStart));
+		RestHand();
+		Next();
+		return;
+	}
+	const double Held = Time - PhaseStart;
+	if (Held > Crank->TurnsNeeded * 360.0 / FMath::Min(double(Crank->TurnSpeed), HandSpeed) + 5.0)
+	{
+		Fail(FString::Printf(TEXT("the crank is only at %.2f"), Crank->GetProgress()));
+		RestHand();
+		Next();
+		return;
+	}
+
+	Press(bVR ? Set->InteractRight : Set->Interact);
+	constexpr double TimeToGrab = 0.1;
+	if (!bVR || Held < TimeToGrab)
+	{
+		AimAt(Center, Crank->GetActorForwardVector());
+		return;
+	}
+	const UStaticMesh* Shape = Wheel->GetStaticMesh();
+	const double Rim = FMath::Max(Shape ? 0.8 * Shape->GetBounds().BoxExtent.Z : 0.0, 12.0);
+	const double Angle = FMath::DegreesToRadians(HandSpeed * (Held - TimeToGrab));
+	const FVector Local(5.0, Rim * FMath::Cos(Angle), Rim * FMath::Sin(Angle));
+	GetHand(false)->SetWorldLocation(Center + Crank->GetActorRotation().RotateVector(Local));
+}
+
+void UStratumRouteTest::TickStray()
+{
+	/** Nobody needs that long to get 60 cm away from a spot, and no fall of the game takes that long. */
+	constexpr double StuckAfter = 10.0, EndlessAfter = 9.0, AwayFromSpot = 60.0;
+
+	const UStratumInputSet* Set = UStratumSettings::GetInputSet();
+	AStratumCharacterBase* Player = GetPlayer(GetWorld());
+	const FVector Start(Arg(1), Arg(2), Arg(3) + 92.0);
+	auto Restart = [this, Player, &Start]
+	{
+		Player->PlaceBody(Start, Player->GetViewRotation().Yaw);
+		Mark = Start;
+		PhaseStart = StrayGrounded = Time;
+		StrayBack = 0.0;
+	};
+	if (Phase == 0)
+	{
+		Phase = 1;
+		Stray.Initialize(FMath::RoundToInt(Arg(5)));
+		StrayFalls = 0;
+		StrayTurn = StrayPress = 0.0;
+		StrayJump = Time + 1.0;
+		Restart();
+		return;
+	}
+	if (Player->IsRecovering())
+	{
+		StrayFalls += Phase == 1;
+		Phase = 2;
+		StrayGrounded = PhaseStart = Time;
+		return;
+	}
+	if (Phase == 2)
+	{
+		// Look around for a moment where the fall has ended, the player has to get away from there as well
+		Phase = 1;
+		StrayBack = Time + 4.0;
+		Mark = Player->GetActorLocation();
+		PhaseStart = Time;
+	}
+	if (Time - StepStart > Arg(4))
+	{
+		Note(FString::Printf(TEXT("strayed for %.0f s, %d falls"), Arg(4), StrayFalls));
+		Next();
+		return;
+	}
+	const UCharacterMovementComponent* Movement = Player->GetCharacterMovement();
+	const FVector Location = Player->GetActorLocation();
+	if (Movement->IsFalling())
+	{
+		if (Time - StrayGrounded > EndlessAfter)
+		{
+			Fail(TEXT("falls without end"));
+			Restart();
+			return;
+		}
+	}
+	else
+	{
+		StrayGrounded = Time;
+		if (StrayBack > 0.0 && Time > StrayBack)
+		{
+			Restart();
+			return;
+		}
+	}
+	if (FVector::Dist(Location, Mark) > AwayFromSpot)
+	{
+		Mark = Location;
+		PhaseStart = Time;
+	}
+	else if (Time - PhaseStart > StuckAfter)
+	{
+		Fail(TEXT("does not get away from here"));
+		Restart();
+		return;
+	}
+	if (Time > StrayTurn)
+	{
+		// Often only a bit to the side, so there are long ways too. After a while on one spot in any direction
+		const bool bAnywhere = Stray.FRand() < 0.4f || Time - PhaseStart > 1.5;
+		StrayYaw = bAnywhere ? Stray.FRandRange(-180.f, 180.f) : FRotator::NormalizeAxis(StrayYaw + Stray.FRandRange(-50.f, 50.f));
+		StrayTurn = Time + Stray.FRandRange(0.5f, 2.5f);
+		bStraySprints = Stray.FRand() < 0.3f;
+	}
+	Look(StrayYaw, Stray.FRand() < 0.5f ? 0.f : -12.f);
+	Press(Set->Move, FVector(0.0, 1.0, 0.0));
+	if (bStraySprints)
+	{
+		Press(Set->Sprint);
+	}
+	if (Time > StrayJump)
+	{
+		Press(Set->Jump);
+		if (Time > StrayJump + 0.1)
+		{
+			StrayJump = Time + Stray.FRandRange(0.8f, 5.f);
+		}
+	}
+	if (Time > StrayPress)
+	{
+		Press(bVR ? Set->InteractRight : Set->Interact);
+		if (Time > StrayPress + 0.2)
+		{
+			StrayPress = Time + Stray.FRandRange(1.f, 4.f);
+		}
 	}
 }
 
@@ -381,7 +597,8 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	Time += DeltaTime;
 	if (Line < 0)
 	{
-		if (Time > 1.5)
+		const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
+		if (Time > 1.5 && (!Progress || Progress->IsReady()) && !Player->IsRecovering())
 		{
 			LowestZ = HighestZ = FeetZ();
 			LastLocation = Player->GetActorLocation();
@@ -412,11 +629,21 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	const UStratumInputSet* Set = UStratumSettings::GetInputSet();
 	const FString& Command = Args[0];
 	const double Elapsed = Time - StepStart;
+	if (FilmEvery > 0.0 && Time >= NextFilm && Command != TEXT("shot") && Command != TEXT("act") && Command != TEXT("card"))
+	{
+		NextFilm = Time + FilmEvery;
+		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label / FString::Printf(TEXT("film_%05d.png"), FMath::RoundToInt32(Time)), false, false);
+	}
 	auto PutAt = [this, Player](const FVector2D& Point, double Floor)
 	{
 		Player->PlaceBody(FVector(Point, Floor + 92.0), Player->GetViewRotation().Yaw);
 	};
 
+	if (Command == TEXT("stray"))
+	{
+		TickStray();
+		return;
+	}
 	if (Player->IsRecovering() && Command != TEXT("fall"))
 	{
 		if (!bWasRecovering)
@@ -430,7 +657,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	{
 		// Go on behind the place that went wrong, so one mistake does not hide the rest.
 		bWasRecovering = false;
-		const int32 At = Command == TEXT("jump") ? 3 : 1;
+		const int32 At = Command == TEXT("jump") || Command == TEXT("drop") ? 3 : 1;
 		if (Args.IsValidIndex(At + 2))
 		{
 			PutAt(Target(At), Arg(At + 2));
@@ -488,7 +715,8 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		{
 			const double Air = Time - PhaseStart;
 			StepTowards(Target(3));
-			if (Air < 0.08)
+			// The body jumps where the last input pointed, so look there first
+			if (Air > 0.03 && Air < 0.12)
 			{
 				Press(Set->Jump);
 			}
@@ -511,6 +739,47 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			}
 		}
 	}
+	else if (Command == TEXT("drop"))
+	{
+		// Jumps always carry far, so a careful player walks over the edge instead, just as fast as it takes to land there
+		if (Phase == 0)
+		{
+			if (TickWalk(Target(1), 15.f))
+			{
+				Phase = 1;
+				PhaseStart = Time;
+				const UCharacterMovementComponent* Movement = Player->GetCharacterMovement();
+				const double AirTime = FMath::Sqrt(2.0 * FMath::Max(FeetZ() - Arg(5), 20.0) / FMath::Abs(Movement->GetGravityZ()));
+				DropPace = FMath::Clamp(FVector2D::Distance(Target(1), Target(3)) / AirTime / Movement->GetMaxSpeed(), 0.4, 1.0);
+			}
+			else if (Time - LastProgress > StuckTime)
+			{
+				Fail(TEXT("stuck before the edge"));
+				PutAt(Target(3), Arg(5));
+				Next();
+			}
+		}
+		else if (Player->GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(FeetZ() - Arg(5)) < FloorTolerance)
+		{
+			const double Missed = FVector2D::Distance(Target(3), FVector2D(Location));
+			if (Missed > 170.0)
+			{
+				Fail(FString::Printf(TEXT("landed %.0f cm from the target"), Missed));
+				PutAt(Target(3), Arg(5));
+			}
+			Next();
+		}
+		else if (Time - PhaseStart > 5.0)
+		{
+			Fail(TEXT("did not get down"));
+			PutAt(Target(3), Arg(5));
+			Next();
+		}
+		else if (FVector2D::Distance(Target(3), FVector2D(Location)) > 20.0)
+		{
+			StepTowards(Target(3), DropPace);
+		}
+	}
 	else if (Command == TEXT("climb"))
 	{
 		TickClimb(DeltaTime);
@@ -518,6 +787,10 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	else if (Command == TEXT("use"))
 	{
 		TickUse();
+	}
+	else if (Command == TEXT("crank"))
+	{
+		TickCrank();
 	}
 	else if (Command == TEXT("wait") || Command == TEXT("ride") || Command == TEXT("still"))
 	{
@@ -567,7 +840,10 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		}
 		else if (Phase == 0 && bArrived)
 		{
-			if (FVector::Dist2D(Mover->GetMovingMesh()->GetComponentLocation(), Location) > 300.0 || FMath::Abs(Mover->GetMovingMesh()->GetComponentLocation().Z - FeetZ()) > 30.0)
+			// Platforms are up to 8 m wide
+			const FBoxSphereBounds Platform = Mover->GetMovingMesh()->Bounds;
+			const FVector FromMiddle = (Location - Platform.Origin).GetAbs();
+			if (FromMiddle.X > Platform.BoxExtent.X || FromMiddle.Y > Platform.BoxExtent.Y || FMath::Abs(Mover->GetMovingMesh()->GetComponentLocation().Z - FeetZ()) > 30.0)
 			{
 				Fail(TEXT("the player is not on it"));
 			}
@@ -607,9 +883,9 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			Next();
 		}
 	}
-	else if (Command == TEXT("power"))
+	else if (Command == TEXT("power") || Command == TEXT("send"))
 	{
-		// For parts that begin behind a mechanism of an earlier part
+		// For parts that begin behind a mechanism of an earlier part. In one go it has been used long ago, and this changes nothing
 		IStratumSwitchable* Switchable = Cast<IStratumSwitchable>(FindLabel(Args[1]));
 		if (!Switchable)
 		{
@@ -617,9 +893,101 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		}
 		else
 		{
-			Switchable->ApplyAction(EStratumControlAction::PowerOn);
+			// A relay waits for several signals. These come from nobody it knows, so each one counts.
+			const AStratumRelay* Relay = Cast<AStratumRelay>(FindLabel(Args[1]));
+			const int32 Signals = Relay ? FMath::Max(Relay->Needed - Relay->GetCount(), 1) : 1;
+			for (int32 Index = 0; Index < Signals; ++Index)
+			{
+				Switchable->ApplyAction(Command == TEXT("send") ? EStratumControlAction::MoveToEnd : EStratumControlAction::PowerOn);
+			}
 		}
 		Next();
+	}
+	else if (Command == TEXT("turn"))
+	{
+		const AStratumTurntable* Table = Cast<AStratumTurntable>(FindLabel(Args[1]));
+		const int32 Stop = static_cast<int32>(Arg(2));
+		if (!Table || !Table->Stops.IsValidIndex(Stop))
+		{
+			Fail(TEXT("no such turntable or stop"));
+			Next();
+		}
+		else if (Table->IsAtStop(Stop))
+		{
+			Next();
+		}
+		else if (Elapsed > 360.0 / FMath::Max(Table->Speed, 0.1f) + 2.0 * Table->RampTime + 5.0)
+		{
+			Fail(FString::Printf(TEXT("it is %s stop %d"), Table->IsTurning() ? TEXT("on the way to") : TEXT("at"), Table->GetStop()));
+			Next();
+		}
+	}
+	else if (Command == TEXT("carrier"))
+	{
+		const AStratumCarrierLine* Carriers = Cast<AStratumCarrierLine>(FindLabel(Args[1]));
+		const FVector Point(Arg(2), Arg(3), Arg(4));
+		const float Wait = Carriers ? Carriers->GetTimeUntilCarrierAt(Point, Args.IsValidIndex(5) ? Arg(5) : 20.f) : -1.f;
+		if (Wait < 0.f)
+		{
+			Fail(Carriers ? TEXT("no carrier ever gets there") : TEXT("no such line"));
+			Next();
+			return;
+		}
+		if (Phase == 0 && (Wait > 0.f || Carriers->PauseAt.IsEmpty()))
+		{
+			Phase = 1;
+			Deadline = Time + Wait + 5.0;
+		}
+		if (Phase == 1 && Wait <= 0.f)
+		{
+			Next();
+		}
+		else if (Phase == 1 ? Time > Deadline : Elapsed > Carriers->PauseTime + 60.0)
+		{
+			Fail(TEXT("the carrier does not come"));
+			Next();
+		}
+	}
+	else if (Command == TEXT("gone") || Command == TEXT("open") || Command == TEXT("ready"))
+	{
+		const AActor* Actor = FindLabel(Args[1]);
+		const AStratumDrifter* Drifter = Cast<AStratumDrifter>(Actor);
+		const AStratumMover* Mover = Cast<AStratumMover>(Actor);
+		const AStratumBlinds* Blinds = Cast<AStratumBlinds>(Actor);
+		const AStratumLoadArea* Area = Cast<AStratumLoadArea>(Actor);
+		const bool bGone = Command == TEXT("gone");
+		const bool bOpen = Command == TEXT("open");
+		const double Limit = bGone ? 180.0 : 60.0;
+		if (bGone ? !Drifter && !Mover : bOpen ? !Blinds : !Area)
+		{
+			Fail(TEXT("no such actor"));
+			Next();
+		}
+		else if (bGone ? (Drifter ? Drifter->HasLeft() : Mover->IsGone()) : bOpen ? Blinds->IsOpen() : Area->IsReady())
+		{
+			Note(FString::Printf(TEXT("%s is %s after %.1f s"), *Args[1], *Command, Elapsed));
+			Next();
+		}
+		else if (Elapsed > Limit)
+		{
+			Fail(TEXT("it takes too long"));
+			Next();
+		}
+	}
+	else if (Command == TEXT("view"))
+	{
+		// The camera follows one frame later.
+		if (Elapsed > 0.1)
+		{
+			FVector Eyes;
+			FRotator Rotation;
+			GetWorld()->GetFirstPlayerController()->GetPlayerViewPoint(Eyes, Rotation);
+			if (FMath::Abs(FMath::FindDeltaAngleDegrees(Rotation.Yaw, Arg(1))) > Arg(2))
+			{
+				Fail(FString::Printf(TEXT("the player looks at %.0f degrees"), Rotation.Yaw));
+			}
+			Next();
+		}
 	}
 	else if (Command == TEXT("train"))
 	{
@@ -818,6 +1186,36 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			Next();
 		}
 	}
+	else if (Command == TEXT("hands"))
+	{
+		// Pitch, yaw and roll of both hands, then where they are: ahead, to the side, up. The left one is mirrored. Only for the VR pawn, for pictures.
+		const FVector Place(Arg(4), Arg(5), Arg(6));
+		GetHand(false)->SetRelativeLocationAndRotation(Place, FRotator(Arg(1), Arg(2), Arg(3)));
+		GetHand(true)->SetRelativeLocationAndRotation(Place * FVector(1, -1, 1), FRotator(Arg(1), -Arg(2), -Arg(3)));
+		Next();
+	}
+	else if (Command == TEXT("dump"))
+	{
+		// Everything that is drawn or shines around the player, to compare two ways that lead to the same spot
+		TArray<FString> Seen;
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+		{
+			It->ForEachComponent<USceneComponent>(false, [&](const USceneComponent* Part)
+			{
+				const bool bDrawn = Part->IsA<UPrimitiveComponent>() || Part->IsA<ULightComponentBase>();
+				if (bDrawn && Part->IsRegistered() && Part->IsVisible() && !It->IsHidden()
+					&& FMath::Sqrt(Part->Bounds.ComputeSquaredDistanceFromBoxToPoint(GetPlayer(GetWorld())->GetActorLocation())) < 6000.0)
+				{
+					const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Part);
+					Seen.Add(FString::Printf(TEXT("%s | %s | %s | at %s | half %s"), *Stratum::GetLabel(*It), *Part->GetName(),
+						Mesh ? *GetNameSafe(Mesh->GetStaticMesh()) : *Part->GetClass()->GetName(), *Part->Bounds.Origin.ToCompactString(), *Part->Bounds.BoxExtent.ToCompactString()));
+				}
+			});
+		}
+		Seen.Sort();
+		FFileHelper::SaveStringArrayToFile(Seen, *(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label + TEXT("_") + Args[1] + TEXT(".dump")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+		Next();
+	}
 	else if (Command == TEXT("act"))
 	{
 		// Phase 0 moves, 1 is after the jump, 2 waits until the picture is done
@@ -851,7 +1249,11 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		if (Phase == 0)
 		{
 			Phase = 1;
-			Press(Set->Lamp);
+			// Whoever comes a long way may have it on already
+			if (Player->IsLampOn() != (Arg(1) > 0.0))
+			{
+				Press(Set->Lamp);
+			}
 		}
 		else if (Elapsed > 0.3)
 		{
@@ -974,8 +1376,20 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	}
 	else if (Command == TEXT("place"))
 	{
+		// Nobody can walk to a place that is not loaded, but this command goes there anyway: held up until there is a floor. Where there is none, the player falls, as before
+		const FVector Feet(Target(1), Arg(3));
 		PutAt(Target(1), Arg(3));
-		Next();
+		if (Phase == 0)
+		{
+			Phase = 1;
+			PhaseStart = Time;
+		}
+		FHitResult Floor;
+		const FCollisionQueryParams Ignore(SCENE_QUERY_STAT(StratumRoutePlace), false, Player);
+		if (Time - PhaseStart > 10.0 || GetWorld()->LineTraceSingleByChannel(Floor, Feet + FVector(0.0, 0.0, 50.0), Feet - FVector(0.0, 0.0, 300.0), ECC_Pawn, Ignore))
+		{
+			Next();
+		}
 	}
 	else if (Command == TEXT("at"))
 	{
@@ -990,6 +1404,29 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		}
 		CheckFloor(3);
 		Next();
+	}
+	else if (Command == TEXT("press"))
+	{
+		// All keys in the same frame, on the same way as from the keyboard. The report says what they did to the window
+		UGameViewportClient* Client = GetWorld()->GetGameViewport();
+		if (Phase == 0)
+		{
+			Phase = 1;
+			Note(FString::Printf(TEXT("window before: mode %d, %d x %d"), static_cast<int32>(GSystemResolution.WindowMode), GSystemResolution.ResX, GSystemResolution.ResY));
+			for (int32 Index = 1; Index < Args.Num(); ++Index)
+			{
+				for (const EInputEvent Event : { IE_Pressed, IE_Released })
+				{
+					Client->InputKey(FInputKeyEventArgs(Client->Viewport, FInputDeviceId::CreateFromInternalId(0), FKey(*Args[Index]), Event, FPlatformTime::Cycles64()));
+				}
+			}
+			Note(FString::Printf(TEXT("pressed, screenshot %s"), FScreenshotRequest::IsScreenshotRequested() ? TEXT("requested") : TEXT("not requested")));
+		}
+		else if (Elapsed > 1.0)
+		{
+			Note(FString::Printf(TEXT("window after: mode %d, %d x %d"), static_cast<int32>(GSystemResolution.WindowMode), GSystemResolution.ResX, GSystemResolution.ResY));
+			Next();
+		}
 	}
 	else if (Command == TEXT("sleep"))
 	{

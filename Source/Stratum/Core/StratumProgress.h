@@ -6,10 +6,12 @@
 
 class APawn;
 class AStratumLightSphere;
+class AStratumLoadArea;
 class UStratumSaveGame;
 
 /**
  * The last light sphere, saving and loading. Works only on maps with at least one light sphere.
+ * At the start of any map the picture stays black until the places around the player are loaded, see AStratumLoadArea.
  * -StratumNewGame ignores the existing save, -StratumNoSave and the benchmark neither read nor write one.
  */
 UCLASS()
@@ -39,6 +41,15 @@ public:
 
 	void AddFall() { ++Falls; }
 
+	/**
+	 * Requests every place that somebody at this point needs and holds it until ReleasePlaces. True once all of them are ready, and at once if there are none.
+	 * To be asked again and again until then. After 20 s it is always true: a hole in the world is better than darkness that never ends.
+	 */
+	bool PreparePlaces(const FVector& Location);
+
+	/** The player stands there now, so from here on the zones of the places decide. */
+	void ReleasePlaces();
+
 	/** False until the save is loaded and the player stands where they left off. Spheres wait for it. */
 	bool IsReady() const { return bReady; }
 
@@ -51,14 +62,51 @@ public:
 
 private:
 	void TryStart();
-	/** -StratumStart=<label of a light sphere>: a test begins there, with the lamp and without touching the save. Not in shipping builds. */
+	/** Reads the save, but changes nothing in the world yet. */
+	void ReadSave();
+	/** The sphere where this session begins. Null for a new game. */
+	const AStratumLightSphere* FindStartSphere() const;
+	/** Before the first picture: the player already is where they will stand, in the dark if something there is not loaded. */
+	void HoldPlayer();
+	/** Ends HoldPlayer once everything is there. False until then. */
+	bool ShowPlayer();
+	APawn* GetPlayer() const;
+	/** Position of the body and view direction. */
+	FTransform GetRespawnAt(const AStratumLightSphere& Sphere) const;
+
+	/**
+	 * -StratumStart=<label of a light sphere>: a test begins there, with the lamp and without touching the save,
+	 * unless -StratumSaveSlot names another one. Not in shipping builds.
+	 * What the player did before is what the sphere says in Before. Without that, everything that can have power gets it.
+	 */
 	bool StartAtSphere();
+	void ApplyBefore(const AStratumLightSphere& Sphere);
 	void ApplySave(const UStratumSaveGame& Save);
 	void PlacePlayer(APawn& Pawn) const;
 	void WriteSave();
 	void OnSaved(const FString& SlotName, const int32 UserIndex, bool bSuccess);
 	void Restart();
 	FString GetSlot() const;
+
+	/** Read before the first picture, applied when all actors have begun to play. */
+	UPROPERTY(Transient)
+	TObjectPtr<UStratumSaveGame> SaveToApply;
+
+	/** What PreparePlaces holds, for whom, and how long somebody has been waiting in the dark for it. In real time. */
+	TArray<TWeakObjectPtr<AStratumLoadArea>> Places;
+	FVector PlacesFor = FVector::ZeroVector;
+	bool bPreparing = false;
+	bool bGaveUp = false;
+	double LastAsked = 0.0;
+	double WaitedFor = 0.0;
+	FTimerHandle PlacesTimer;
+
+	/** Where the player begins. Remembered, because in VR the body can move with the head meanwhile. */
+	TOptional<FVector> StartsAt;
+	bool bPlaced = false;
+	bool bShown = false;
+	/** The benchmark and the view check move the player and the camera themselves. */
+	bool bCameraTest = false;
 
 	TWeakObjectPtr<AStratumLightSphere> LastSphere;
 	/** From the sessions before this one. */

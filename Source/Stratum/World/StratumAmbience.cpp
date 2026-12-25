@@ -18,6 +18,7 @@ namespace
 	constexpr float AmbienceWindVolume = 0.5f;
 	constexpr float AmbienceOpenWindVolume = 0.45f;
 	constexpr float AmbienceRumbleVolume = 0.35f;
+	constexpr float AmbienceDuckSpeed = 2.f;            // higher is faster, about 1.5 s until nearly there
 }
 
 bool UStratumAmbience::ShouldCreateSubsystem(UObject* Outer) const
@@ -35,6 +36,7 @@ void UStratumAmbience::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		WindDirections[i] = FRotator(0.0, i * 360.0 / NumWinds, 0.0).Vector();
 	}
+	Stratum::SetSurroundingsDuck(1.f);
 	Stratum::PreloadSounds();
 }
 
@@ -64,6 +66,7 @@ void UStratumAmbience::Tick(float DeltaTime)
 		Stratum::ApplyMasterVolume(World, Stratum::GetMasterVolume());
 	}
 
+	UpdateDuck(DeltaTime);
 	if (!Holder)
 	{
 		CreateLoops();
@@ -82,6 +85,39 @@ void UStratumAmbience::Tick(float DeltaTime)
 	UpdateCreaks(Listener, DeltaTime);
 }
 
+void UStratumAmbience::Duck(float Amount, float Seconds)
+{
+	if (Amount > 0.f && Seconds > 0.f)
+	{
+		Ducks.Add({ FMath::Min(Amount, 1.f), GetWorld()->GetTimeSeconds() + Seconds });
+	}
+}
+
+void UStratumAmbience::UpdateDuck(float DeltaTime)
+{
+	if (Ducks.IsEmpty() && DuckAmount == 0.f)
+	{
+		return;
+	}
+	const double Now = GetWorld()->GetTimeSeconds();
+	Ducks.RemoveAll([Now](const FDuck& Entry) { return Entry.Until <= Now; });
+	float Target = 0.f;
+	for (const FDuck& Entry : Ducks)
+	{
+		Target = FMath::Max(Target, Entry.Amount);
+	}
+	const float Before = DuckAmount;
+	DuckAmount = FMath::FInterpTo(DuckAmount, Target, DeltaTime, AmbienceDuckSpeed);
+	if (FMath::Abs(DuckAmount - Target) < 0.005f)
+	{
+		DuckAmount = Target;
+	}
+	if (DuckAmount != Before)
+	{
+		Stratum::SetSurroundingsDuck(1.f - DuckAmount);
+	}
+}
+
 void UStratumAmbience::CreateLoops()
 {
 	FActorSpawnParameters Params;
@@ -98,13 +134,13 @@ void UStratumAmbience::CreateLoops()
 	// The same sound three times would add up to one place, so each plays at its own speed and from its own point in time
 	for (int32 i = 0; i < NumWinds; ++i)
 	{
-		UAudioComponent* Wind = Stratum::SpawnLoop(TEXT("Wind_Loop"), Root, 0.f, AmbienceLoopRadius, false);
-		Wind->SetPitchMultiplier(0.9f + 0.11f * i);
-		Wind->Play(i * 2.3f);
-		Winds.Add(Wind);
+		UAudioComponent* Blow = Stratum::SpawnLoop(TEXT("Wind_Loop"), Root, 0.f, AmbienceLoopRadius, false, EStratumSoundCategory::Surroundings);
+		Blow->SetPitchMultiplier(0.9f + 0.11f * i);
+		Blow->Play(i * 2.3f);
+		Winds.Add(Blow);
 	}
-	OpenWind = Stratum::SpawnLoop(TEXT("Wind_Open_Loop"), Root, 0.f, AmbienceLoopRadius);
-	Rumble = Stratum::SpawnLoop(TEXT("Rumble_Loop"), Root, 0.f, AmbienceLoopRadius);
+	OpenWind = Stratum::SpawnLoop(TEXT("Wind_Open_Loop"), Root, 0.f, AmbienceLoopRadius, true, EStratumSoundCategory::Surroundings);
+	Rumble = Stratum::SpawnLoop(TEXT("Rumble_Loop"), Root, 0.f, AmbienceLoopRadius, true, EStratumSoundCategory::Surroundings);
 }
 
 void UStratumAmbience::TraceNext(const FVector& Listener, const AActor* Ignore)
@@ -140,7 +176,7 @@ void UStratumAmbience::UpdateLoops(const FVector& Listener, float DeltaTime)
 	Openness = FMath::FInterpTo(Openness, Target, DeltaTime, 2.5f);
 
 	// Thin air and nothing in the way: the wind gets stronger towards the top of the route
-	const float Height = FMath::Lerp(0.7f, 1.25f, FMath::SmoothStep(-5000.f, 10000.f, static_cast<float>(Listener.Z)));
+	const float Height = FMath::Lerp(0.7f, 1.25f, FMath::SmoothStep(-5000.f, 10000.f, static_cast<float>(Listener.Z))) * Wind;
 
 	for (int32 i = 0; i < Winds.Num(); ++i)
 	{
@@ -165,7 +201,7 @@ void UStratumAmbience::UpdateLoops(const FVector& Listener, float DeltaTime)
 		OpenDirection = FMath::VInterpTo(OpenDirection, Mean.GetSafeNormal(), DeltaTime, 2.f);
 	}
 	Drive(OpenWind, Listener + OpenDirection.GetSafeNormal() * AmbienceSourceDistance, AmbienceOpenWindVolume * FMath::Square(Openness) * Height, DeltaTime);
-	Drive(Rumble, Listener - FVector::UpVector * AmbienceSourceDistance, AmbienceRumbleVolume * FMath::Square(Openness), DeltaTime);
+	Drive(Rumble, Listener - FVector::UpVector * AmbienceSourceDistance, AmbienceRumbleVolume * FMath::Square(Openness) * Wind, DeltaTime);
 }
 
 void UStratumAmbience::Drive(UAudioComponent* Loop, const FVector& Location, float Volume, float DeltaTime) const
@@ -185,7 +221,7 @@ void UStratumAmbience::Drive(UAudioComponent* Loop, const FVector& Location, flo
 void UStratumAmbience::UpdateCreaks(const FVector& Listener, float DeltaTime)
 {
 	// The structure works now and then, somewhere far away. Only the time in the open counts.
-	CreakTimer -= DeltaTime * Openness;
+	CreakTimer -= DeltaTime * Openness * Wind;
 	if (CreakTimer > 0.f)
 	{
 		return;
@@ -193,5 +229,5 @@ void UStratumAmbience::UpdateCreaks(const FVector& Listener, float DeltaTime)
 	CreakTimer = FMath::FRandRange(25.f, 70.f);
 	const FVector Direction = FRotator(FMath::FRandRange(-50.0, 30.0), FMath::FRandRange(0.0, 360.0), 0.0).Vector();
 	Stratum::PlaySound(GetWorld(), TEXT("Creak"), Listener + Direction * FMath::FRandRange(3500.0, 8000.0),
-		FMath::FRandRange(0.6f, 1.f), FMath::FRandRange(0.75f, 1.05f), AmbienceLoopRadius, 3);
+		FMath::FRandRange(0.6f, 1.f), FMath::FRandRange(0.75f, 1.05f), AmbienceLoopRadius, 3, EStratumSoundCategory::Surroundings);
 }

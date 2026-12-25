@@ -4,27 +4,25 @@
 #include "Core/StratumSettings.h"
 #include "Core/StratumUserSettings.h"
 #include "Dev/StratumPlaytest.h"
-#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
-#include "EnhancedInputSubsystems.h"
 #include "EnhancedPlayerInput.h"
 #include "GameFramework/PlayerController.h"
 #include "InputActionValue.h"
 #include "InputCoreTypes.h"
-#include "InputKeyEventArgs.h"
 #include "Interaction/StratumInteractorComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
-#include "Misc/Paths.h"
 #include "Player/StratumCharacterBase.h"
 #include "Player/StratumInputSet.h"
 #include "Stratum.h"
 #include "UI/SStratumMenu.h"
+#include "UI/StratumKeyBindings.h"
 #include "UI/StratumMenuModel.h"
 #include "UI/StratumMenuSurface.h"
-#include "UnrealClient.h"
+#include "UI/StratumMenuTest.h"
+#include "UI/StratumVideoMode.h"
 #include "World/StratumSound.h"
 
 namespace StratumMenuInput
@@ -49,8 +47,11 @@ bool UStratumMenu::ShouldCreateSubsystem(UObject* Outer) const
 void UStratumMenu::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
-	Stratum::SetMasterVolume(UStratumUserSettings::Get()->MasterVolume);
-	bTesting = FParse::Param(FCommandLine::Get(), TEXT("StratumMenuTest"));
+	UStratumUserSettings::Get()->ApplyVolumes();
+	if (FParse::Param(FCommandLine::Get(), TEXT("StratumMenuTest")))
+	{
+		Test = MakeShared<FStratumMenuTest>(*this);
+	}
 }
 
 void UStratumMenu::OnWorldEndPlay(UWorld& InWorld)
@@ -76,7 +77,7 @@ void UStratumMenu::Tick(float DeltaTime)
 		bToggle = false;
 		if (!IsOpen())
 		{
-			Open(EStratumMenuPage::Settings);
+			Open(EStratumMenuPage::General);
 		}
 		else if (!IsTooEarly())
 		{
@@ -95,6 +96,7 @@ void UStratumMenu::Tick(float DeltaTime)
 	if (IsOpen())
 	{
 		UpdateStick();
+		Model->Tick(GetWorld()->GetRealTimeSeconds());
 		if (!Surface->Tick(*Controller) || Player->IsRecovering() || After != EAfter::Nothing)
 		{
 			Close();
@@ -102,9 +104,9 @@ void UStratumMenu::Tick(float DeltaTime)
 	}
 	Stick = FVector2D::ZeroVector;
 
-	if (bTesting)
+	if (Test.IsValid() && !Test->Tick(DeltaTime))
 	{
-		TickTest(DeltaTime);
+		Test.Reset();
 	}
 
 	if (After != EAfter::Nothing && !IsOpen())
@@ -157,7 +159,8 @@ void UStratumMenu::FindPlayer()
 		MenuHandle = Body->OnMenu.AddUObject(this, &UStratumMenu::OnMenuKey);
 		EscapeInput = NewObject<UInputComponent>(PC, NAME_None, RF_Transient);
 		EscapeInput->RegisterComponent();
-		EscapeInput->BindKey(EKeys::Escape, IE_Pressed, this, &UStratumMenu::OnMenuKey);
+		// This component gets the key before MenuInput and keeps it, because enhanced components have a lower priority.
+		EscapeInput->BindKey(EKeys::Escape, IE_Pressed, this, &UStratumMenu::OnEscape);
 		PC->PushInputComponent(EscapeInput);
 	}
 }
@@ -215,8 +218,21 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 		Click();
 		Stratum::Track(this, TEXT("Setting"), FString::Printf(TEXT("%s: %s"), *Entry.Label.ToString(), *Entry.GetValueText().ToString()));
 	};
+	Actions.KeysChanged = [this]
+	{
+		bKeysChanged = true;
+		Click();
+		Stratum::Track(this, TEXT("Setting"), TEXT("keys"));
+	};
+	Actions.VideoKept = [this] { bChanged = true; };
 	FStratumMenuFacts Facts;
 	Facts.bHands = NewSurface->HasHands();
+	if (!Facts.bHands)
+	{
+		Keys = MakeShared<FStratumKeyBindings>(*Controller);
+		Facts.Keys = Keys;
+		Facts.Video = MakeShared<FStratumVideoMode>();
+	}
 	if (const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>())
 	{
 		Facts.PlayTime = Progress->GetPlayTime();
@@ -224,12 +240,14 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 		Facts.Note = EndingNote;
 	}
 	Model = MakeShared<FStratumMenuModel>(MoveTemp(Actions), Page, Facts);
+	Model->Tick(GetWorld()->GetRealTimeSeconds());
 	Model->SetLocked(Page == EStratumMenuPage::Ending);
 	Widget = SNew(SStratumMenu, Model.ToSharedRef());
 	Surface = NewSurface;
 	State = EState::Opening;
 	SwitchedAt = GetWorld()->GetRealTimeSeconds();
 	bChanged = false;
+	bKeysChanged = false;
 	bStickHeld = false;
 
 	// The body stops now. It keeps its input until the sticks are released, so that it also notices the release.
@@ -279,9 +297,9 @@ void UStratumMenu::TakeInput()
 
 	// The enhanced class hides the functions for plain keys, but handles them like any other component.
 	UInputComponent& KeyInput = *MenuInput;
-	const auto Bind = [this, &KeyInput](std::initializer_list<FKey> Keys, void (UStratumMenu::*Function)(), bool bRepeat)
+	const auto Bind = [this, &KeyInput](std::initializer_list<FKey> Names, void (UStratumMenu::*Function)(), bool bRepeat)
 	{
-		for (const FKey& Key : Keys)
+		for (const FKey& Key : Names)
 		{
 			KeyInput.BindKey(Key, IE_Pressed, this, Function);
 			if (bRepeat)
@@ -294,8 +312,12 @@ void UStratumMenu::TakeInput()
 	Bind({ EKeys::Down, EKeys::Gamepad_DPad_Down }, &UStratumMenu::OnDown, true);
 	Bind({ EKeys::Left, EKeys::Gamepad_DPad_Left }, &UStratumMenu::OnLeft, true);
 	Bind({ EKeys::Right, EKeys::Gamepad_DPad_Right }, &UStratumMenu::OnRight, true);
+	Bind({ EKeys::PageDown, EKeys::Gamepad_RightShoulder }, &UStratumMenu::OnNextTab, false);
+	Bind({ EKeys::PageUp, EKeys::Gamepad_LeftShoulder }, &UStratumMenu::OnPreviousTab, false);
 	Bind({ EKeys::Enter, EKeys::SpaceBar, EKeys::E, EKeys::Gamepad_FaceButton_Bottom }, &UStratumMenu::OnAccept, false);
 	Bind({ EKeys::Gamepad_FaceButton_Right }, &UStratumMenu::OnMenuKey, false);
+	// Only listens, so the keys still go to whoever else wants them. Escape never gets here, see OnEscape.
+	KeyInput.BindKey(EKeys::AnyKey, IE_Pressed, this, &UStratumMenu::OnAnyKey).bConsumeInput = false;
 
 	// The actions cover the sticks and buttons of every kind of controller. Interact is left out, because it is also the mouse button.
 	if (const UStratumInputSet* Set = UStratumSettings::GetInputSet())
@@ -304,6 +326,8 @@ void UStratumMenu::TakeInput()
 		MenuInput->BindAction(Set->Turn, ETriggerEvent::Triggered, this, &UStratumMenu::OnTurn);
 		MenuInput->BindAction(Set->InteractLeft, ETriggerEvent::Started, this, &UStratumMenu::OnLeftHand);
 		MenuInput->BindAction(Set->InteractRight, ETriggerEvent::Started, this, &UStratumMenu::OnRightHand);
+		MenuInput->BindAction(Set->InteractLeft, ETriggerEvent::Completed, this, &UStratumMenu::OnLeftHandUp);
+		MenuInput->BindAction(Set->InteractRight, ETriggerEvent::Completed, this, &UStratumMenu::OnRightHandUp);
 		if (Set->Menu)
 		{
 			MenuInput->BindAction(Set->Menu, ETriggerEvent::Started, this, &UStratumMenu::OnMenuKey);
@@ -319,6 +343,8 @@ void UStratumMenu::Close()
 	{
 		return;
 	}
+	// A new resolution that nobody confirmed goes back, whatever closes the menu.
+	Model->Finish();
 	State = EState::Closed;
 
 	if (APlayerController* PC = Controller.Get())
@@ -340,11 +366,20 @@ void UStratumMenu::Close()
 	Widget.Reset();
 	Model.Reset();
 
-	if (bChanged && !bTesting)
+	if (!Test.IsValid())
 	{
-		UStratumUserSettings::Get()->SaveSettings();
+		if (bChanged)
+		{
+			UStratumUserSettings::Get()->SaveSettings();
+		}
+		if (bKeysChanged && Keys.IsValid())
+		{
+			Keys->Save();
+		}
 	}
 	bChanged = false;
+	bKeysChanged = false;
+	Keys.Reset();
 	Stratum::Track(this, TEXT("Menu"), TEXT("closed"));
 }
 
@@ -369,10 +404,9 @@ void UStratumMenu::GiveInputBack()
 
 void UStratumMenu::CloseThen(EAfter What)
 {
-	if (bTesting)
+	if (Test.IsValid())
 	{
-		UE_LOG(LogStratum, Error, TEXT("MenuTest: an action was run that must not run in the test"));
-		++TestFails;
+		Test->Fail(TEXT("an action was run that must not run in the test"));
 		return;
 	}
 	After = What;
@@ -380,15 +414,31 @@ void UStratumMenu::CloseThen(EAfter What)
 
 void UStratumMenu::Click() const
 {
+	if (!Controller.IsValid())
+	{
+		// The menu closes because the player is gone.
+		return;
+	}
 	FVector Eyes;
 	FRotator View;
 	Controller->GetPlayerViewPoint(Eyes, View);
 	Stratum::PlaySound(this, TEXT("Button"), Eyes, 0.35f, 1.f, 1000.f);
 }
 
+bool UStratumMenu::IsForPage() const
+{
+	return Model.IsValid() && !Model->IsTakingKeys();
+}
+
 void UStratumMenu::OnMenuKey()
 {
-	if (IsOpen() && Model->IsCareful())
+	// Two different keys can call this in one frame, and on the card two calls are a choice.
+	if (MenuKeyFrame == GFrameCounter || (IsOpen() && !IsForPage()))
+	{
+		return;
+	}
+	MenuKeyFrame = GFrameCounter;
+	if (IsOpen() && (Model->IsCareful() || Model->GetQuestion()))
 	{
 		Model->Leave();
 	}
@@ -398,29 +448,80 @@ void UStratumMenu::OnMenuKey()
 	}
 }
 
+void UStratumMenu::OnEscape()
+{
+	if (IsOpen() && Model->IsTakingKeys())
+	{
+		Model->TakeKey(EKeys::Escape);
+	}
+	else
+	{
+		OnMenuKey();
+	}
+}
+
 void UStratumMenu::OnUp()
 {
-	Model->Move(-1);
+	if (IsForPage())
+	{
+		Model->Move(-1);
+	}
 }
 
 void UStratumMenu::OnDown()
 {
-	Model->Move(1);
+	if (IsForPage())
+	{
+		Model->Move(1);
+	}
 }
 
 void UStratumMenu::OnLeft()
 {
-	Model->Change(-1);
+	if (IsForPage())
+	{
+		Model->Change(-1);
+	}
 }
 
 void UStratumMenu::OnRight()
 {
-	Model->Change(1);
+	if (IsForPage())
+	{
+		Model->Change(1);
+	}
 }
 
 void UStratumMenu::OnAccept()
 {
-	Model->Accept();
+	if (IsForPage())
+	{
+		Model->Accept();
+	}
+}
+
+void UStratumMenu::OnNextTab()
+{
+	if (IsForPage())
+	{
+		Model->MoveTab(1);
+	}
+}
+
+void UStratumMenu::OnPreviousTab()
+{
+	if (IsForPage())
+	{
+		Model->MoveTab(-1);
+	}
+}
+
+void UStratumMenu::OnAnyKey(FKey Key)
+{
+	if (Model.IsValid())
+	{
+		Model->TakeKey(Key);
+	}
 }
 
 void UStratumMenu::OnMove(const FInputActionValue& Value)
@@ -443,6 +544,16 @@ void UStratumMenu::OnRightHand()
 	Press(false);
 }
 
+void UStratumMenu::OnLeftHandUp()
+{
+	Surface->Release(true);
+}
+
+void UStratumMenu::OnRightHandUp()
+{
+	Surface->Release(false);
+}
+
 void UStratumMenu::Press(bool bLeft)
 {
 	// A hand that points nowhere confirms what the stick selected. Not on the card, where it is most likely a mistake.
@@ -462,7 +573,8 @@ void UStratumMenu::UpdateStick()
 		bStickHeld = false;
 		return;
 	}
-	bStickHeld |= Model->IsLocked();
+	// While a key is asked for, the stick does nothing. Afterwards it first has to be released.
+	bStickHeld |= Model->IsLocked() || Model->IsTakingKeys();
 	if (State != EState::Open || bStickHeld || Size.GetMax() < StickPush)
 	{
 		return;
@@ -481,240 +593,9 @@ void UStratumMenu::UpdateStick()
 	{
 		Model->Move(-Direction.Y);
 	}
-	else if (bNew || Model->GetSelectedEntry().IsOption())
+	else if (bNew || (Model->GetSelectedEntry() && Model->GetSelectedEntry()->IsOption() && !Model->GetQuestion()))
 	{
-		// Holding the stick must not confirm an action twice.
+		// Holding the stick must not confirm an action twice or rush through the pages.
 		Model->Change(Direction.X);
 	}
-}
-
-// --- Test --------------------------------------------------------------------
-
-void UStratumMenu::PressKey(const FKey& Key) const
-{
-	Controller->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Pressed, 1.f));
-	Controller->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Released, 0.f));
-}
-
-void UStratumMenu::PushStick(double Y) const
-{
-	const UStratumInputSet* Set = UStratumSettings::GetInputSet();
-	UEnhancedInputLocalPlayerSubsystem* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(Controller->GetLocalPlayer());
-	if (Set && Input)
-	{
-		Input->InjectInputVectorForAction(Set->Move, FVector(0.0, Y, 0.0), {}, {});
-	}
-}
-
-void UStratumMenu::TickTest(float DeltaTime)
-{
-	constexpr double StartTime = 3.0;
-	constexpr double StepTime = 0.12;
-	TestTime += DeltaTime;
-
-	if (TestStep == INDEX_NONE)
-	{
-		if (TestTime < StartTime)
-		{
-			return;
-		}
-		StartTest();
-		TestStep = 0;
-		TestStepAt = TestTime;
-	}
-	if (TestPush != 0.0)
-	{
-		PushStick(TestPush);
-	}
-	TestFurthest = FMath::Max(TestFurthest, FVector::Dist2D(TestPlace, Player->GetActorLocation()));
-
-	if (TestStep > 1 && TestStep < TestCloseStep && State != EState::Open)
-	{
-		UE_LOG(LogStratum, Error, TEXT("MenuTest: the menu closed by itself"));
-		++TestFails;
-		TestSteps.Reset();
-	}
-
-	if (TestTime >= TestStepAt && TestSteps.IsValidIndex(TestStep))
-	{
-		// A step can ask for more time by moving TestStepAt itself, or end the test by emptying the list. So it runs as a copy.
-		TestStepAt = TestTime + StepTime;
-		const TFunction<void()> Step = TestSteps[TestStep++];
-		Step();
-	}
-	else if (!TestSteps.IsValidIndex(TestStep))
-	{
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: finished with %d failures"), TestFails);
-		bTesting = false;
-		if (FParse::Param(FCommandLine::Get(), TEXT("StratumMenuTestQuit")))
-		{
-			FPlatformMisc::RequestExit(false);
-		}
-	}
-}
-
-void UStratumMenu::StartTest()
-{
-	/** Values of the option that is being tested. */
-	struct FValues
-	{
-		double Old = 0.0;
-		double New = 0.0;
-		FString OldText;
-		FString NewText;
-		FKey Back;
-		bool bTeleport = false;
-	};
-	const TSharedRef<FValues> Values = MakeShared<FValues>();
-
-	const auto Check = [this](bool bOk)
-	{
-		TestFails += bOk ? 0 : 1;
-		return bOk ? TEXT("OK") : TEXT("FAILED");
-	};
-	const auto Wait = [this](double Seconds) { TestStepAt = TestTime + Seconds; };
-
-	TestSteps.Add([this, Wait]
-	{
-		Player->OnMenu.Broadcast();
-		Wait(1.0);
-	});
-	TestSteps.Add([this, Check, Wait]
-	{
-		const bool bOpen = State == EState::Open;
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: opened on %s, %s"), Surface.IsValid() ? Surface->GetName() : TEXT("nothing"), Check(bOpen));
-		if (!bOpen)
-		{
-			TestSteps.Reset();
-			return;
-		}
-		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("MenuTest") / FString(Surface->GetName()) + TEXT(".png"), true, false);
-		Wait(0.5);
-	});
-
-	// The stick has to move the selection and not the body.
-	TestSteps.Add([this, Wait]
-	{
-		TestPlace = Player->GetActorLocation();
-		TestFurthest = 0.0;
-		TestPush = -1.0;
-		Wait(0.25);
-	});
-	TestSteps.Add([this, Check, Wait]
-	{
-		TestPush = 0.0;
-		const bool bMoved = Model->GetSelected() != 0;
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: stick selects '%s', %s. The body moved %.0f cm, %s"), *Model->GetSelectedEntry().Label.ToString(), Check(bMoved),
-			TestFurthest, Check(TestFurthest < 20.0));
-		Model->Select(0);
-		Wait(0.3);
-	});
-
-	// This model only tells how many entries there are and of which kind.
-	FStratumMenuActions NoActions;
-	NoActions.Continue = NoActions.StartOver = NoActions.Quit = [] {};
-	const FStratumMenuModel Plan(NoActions);
-	for (int32 Index = 0; Index < Plan.GetEntries().Num(); ++Index)
-	{
-		const FStratumMenuEntry& Planned = Plan.GetEntries()[Index];
-		if (Planned.IsHeading())
-		{
-			continue;
-		}
-		if (!Planned.IsOption())
-		{
-			TestSteps.Add([this, Index, Check]
-			{
-				UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' is an action and is not run, %s"), *Model->GetSelectedEntry().Label.ToString(), Check(Model->GetSelected() == Index));
-				PressKey(EKeys::Down);
-			});
-			continue;
-		}
-
-		TestSteps.Add([this, Values]
-		{
-			const FStratumMenuEntry& Entry = Model->GetSelectedEntry();
-			Values->Old = Entry.IsOption() ? Entry.Get() : 0.0;
-			Values->OldText = Entry.GetValueText().ToString();
-			Values->Back = EKeys::Left;
-			PressKey(EKeys::Right);
-		});
-		TestSteps.Add([this, Values]
-		{
-			// At the end of a scale there is only the way back.
-			const FStratumMenuEntry& Entry = Model->GetSelectedEntry();
-			if (Entry.IsOption() && Entry.Get() == Values->Old)
-			{
-				Values->Back = EKeys::Right;
-				PressKey(EKeys::Left);
-			}
-		});
-		TestSteps.Add([this, Values]
-		{
-			const FStratumMenuEntry& Entry = Model->GetSelectedEntry();
-			Values->New = Entry.IsOption() ? Entry.Get() : 0.0;
-			Values->NewText = Entry.GetValueText().ToString();
-			PressKey(Values->Back);
-		});
-		TestSteps.Add([this, Index, Values, Check]
-		{
-			const FStratumMenuEntry& Entry = Model->GetSelectedEntry();
-			const bool bRight = Model->GetSelected() == Index && Entry.IsOption();
-			UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' %s -> %s -> %s, %s"), *Entry.Label.ToString(), *Values->OldText, *Values->NewText,
-				*Entry.GetValueText().ToString(), Check(bRight && Values->New != Values->Old && Entry.GetValueText().ToString() == Values->OldText));
-			if (bRight)
-			{
-				// The file may hold a number between two steps.
-				Entry.Set(Values->Old);
-			}
-			PressKey(EKeys::Down);
-		});
-	}
-
-	// The other pages, for the pictures and to see that the way back works.
-	for (const EStratumMenuPage Page : { EStratumMenuPage::Controls, EStratumMenuPage::Ending })
-	{
-		TestSteps.Add([this, Page, Wait]
-		{
-			Model->ShowPage(Page);
-			Wait(0.5);
-		});
-		TestSteps.Add([this, Page, Check, Wait]
-		{
-			UE_LOG(LogStratum, Display, TEXT("MenuTest: page '%s' starts at '%s', %s"), *Model->GetTitle().ToString(), *Model->GetSelectedEntry().Label.ToString(),
-				Check(Model->GetPage() == Page && Model->GetSelectedEntry().IsAction()));
-			FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("MenuTest") / FString(Surface->GetName())
-				+ (Page == EStratumMenuPage::Controls ? TEXT("_Controls.png") : TEXT("_Ending.png")), true, false);
-			Wait(0.5);
-		});
-	}
-	TestSteps.Add([this] { Model->ShowPage(EStratumMenuPage::Controls); });
-	TestSteps.Add([this] { PressKey(EKeys::Enter); });
-	TestSteps.Add([this, Check]
-	{
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: back from the controls, %s"), Check(Model->GetPage() == EStratumMenuPage::Settings));
-	});
-
-	TestCloseStep = TestSteps.Num();
-	TestSteps.Add([this, Wait]
-	{
-		PressKey(EKeys::Escape);
-		Wait(0.5);
-	});
-	TestSteps.Add([this, Values, Check, Wait]
-	{
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: closed with Escape, %s. The body listens again, %s"), Check(!IsOpen()), Check(Player->InputEnabled()));
-		Values->bTeleport = UStratumUserSettings::Get()->bTeleportMovement;
-		UStratumUserSettings::Get()->bTeleportMovement = false;
-		TestPlace = Player->GetActorLocation();
-		TestFurthest = 0.0;
-		TestPush = 1.0;
-		Wait(0.8);
-	});
-	TestSteps.Add([this, Values, Check]
-	{
-		TestPush = 0.0;
-		UStratumUserSettings::Get()->bTeleportMovement = Values->bTeleport;
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: walked %.0f cm after closing, movement %s"), TestFurthest, Check(TestFurthest > 30.0));
-	});
 }

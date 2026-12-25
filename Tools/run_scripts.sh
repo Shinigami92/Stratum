@@ -5,6 +5,9 @@ cd "$(dirname "$0")/.."
 root="$(cygpath -m "$PWD")"
 scripts="$1"; shift
 log="Rebuild_${scripts//+/_}.log"     # one per call, so independent scripts can run at the same time
+[ ${#log} -gt 120 ] && log="${log:0:100}_${#log}.log"     # Windows allows 260 characters for the whole path
+# Whoever sits at the PC keeps the main monitor
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tools/second_screen.ps1 -Seconds 60 > /dev/null 2>&1 &
 timeout "${LIMIT:-600}" "/e/Epic Games/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" \
 	-ExecutePythonScript="$root/Tools/Editor/run.py" -Scripts="$scripts" "$@" -unattended -nosplash -nosound -log="$log" > /dev/null 2>&1
 echo "exit code $?"

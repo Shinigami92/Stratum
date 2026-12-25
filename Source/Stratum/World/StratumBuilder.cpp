@@ -85,7 +85,14 @@ void AStratumBuilder::BeginPlay()
 void AStratumBuilder::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	Show(GetWorld()->GetTimeSeconds());
+
+	// An area hides only components, see AStratumLoadArea, and a machine would show itself again. Costs nothing while nobody sees it.
+	const bool bShown = Placed->GetVisibleFlag();
+	SetActorHiddenInGame(!bShown);
+	if (bShown)
+	{
+		Show(GetWorld()->GetTimeSeconds());
+	}
 }
 
 void AStratumBuilder::SetUp()

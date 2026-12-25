@@ -25,6 +25,9 @@ namespace StratumMaglev
 	constexpr double JumpDistance = 300.0;
 	constexpr double RespawnTolerance = 150.0;
 
+	/** A light sphere this near belongs to the station. */
+	constexpr double StationReach = 10000.0;
+
 #if !UE_BUILD_SHIPPING
 	TAutoConsoleVariable<float> CVarShow(TEXT("stratum.MaglevShow"), -1.f,
 		TEXT("0 to 1 holds every maglev train at this part of its way, with the player inside, for pictures and frame times. -1 lets it go."));
@@ -374,6 +377,14 @@ void AStratumMaglev::WatchPassenger()
 	if (Sphere != LastSphere.Get())
 	{
 		LastSphere = Sphere;
+		// Whoever walks all the way back after the end finds the train at the station it once left from. Nobody could call it.
+		const FVector Other = GetActorLocation() + GetActorTransform().TransformVectorNoScale((StationB.Placed - StationA.Placed) * (bCabinB ? -1.0 : 1.0));
+		if (bRealPlaces && Sphere && Phase == EPhase::Standing && !IsPassengerIn(Cabin)
+			&& FVector::DistSquared(Sphere->GetActorLocation(), Other) < FMath::Square(StratumMaglev::StationReach))
+		{
+			UE_LOG(LogStratum, Log, TEXT("%s waits at station %s, the player walked there"), *GetName(), bAtB ? TEXT("A") : TEXT("B"));
+			StandAt(!bAtB);
+		}
 		bSphereAtB = bAtB;
 	}
 
@@ -586,7 +597,8 @@ void AStratumMaglev::UpdateEnd(bool bB, double Dock, double ToMouth, bool bAtOnc
 	{
 		Request(bB, false);
 	}
-	if (End.NumShown > 0)
+	// Also once when it is hidden: its sounds go on, and they must not lie around the station where the train stands
+	if (End.NumShown > 0 || bAtOnce)
 	{
 		End.Holder.SetRelativeLocation(FVector(Dock, 0.0, 0.0));
 	}

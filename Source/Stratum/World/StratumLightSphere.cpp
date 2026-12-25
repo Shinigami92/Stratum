@@ -10,11 +10,18 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Mechanisms/StratumControl.h"
 #include "Stratum.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/StratumLightRow.h"
 #include "World/StratumSound.h"
+
+const FStratumLaterView* FStratumLaterView::Find(const TArray<FStratumLaterView>& Views)
+{
+	const int32 Index = Views.FindLastByPredicate([](const FStratumLaterView& View) { return View.After && View.After->IsUsed(); });
+	return Views.IsValidIndex(Index) ? &Views[Index] : nullptr;
+}
 
 AStratumLightSphere::AStratumLightSphere()
 {
@@ -59,7 +66,10 @@ void AStratumLightSphere::BeginPlay()
 
 FTransform AStratumLightSphere::GetRespawnFeet() const
 {
-	return FTransform(FRotator(0.0, GetActorRotation().Yaw + RespawnYaw, 0.0), GetActorTransform().TransformPosition(RespawnOffset));
+	const FStratumLaterView* Later = FStratumLaterView::Find(LaterViews);
+	const float Yaw = Later ? Later->Yaw : RespawnYaw;
+	const FVector Offset = Later && Later->bUseOffset ? Later->Offset : RespawnOffset;
+	return FTransform(FRotator(0.0, GetActorRotation().Yaw + Yaw, 0.0), GetActorTransform().TransformPosition(Offset));
 }
 
 void AStratumLightSphere::CheckPlayer()

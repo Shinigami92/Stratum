@@ -3,10 +3,28 @@
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumProgress.h"
 #include "Dev/StratumPlaytest.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "Mechanisms/StratumMover.h"
 #include "Stratum.h"
 #include "TimerManager.h"
 #include "World/StratumSound.h"
+
+TArray<FStratumControlEffect> FStratumControlEffect::GetWaiting(const TArray<FStratumControlEffect>& All, int32 Waiting)
+{
+	TArray<FStratumControlEffect> Late = All.FilterByPredicate([](const FStratumControlEffect& Effect) { return Effect.Delay > 0.f; });
+	Late.StableSort([](const FStratumControlEffect& A, const FStratumControlEffect& B) { return A.Delay < B.Delay; });
+	Late.RemoveAt(0, FMath::Clamp(Late.Num() - Waiting, 0, Late.Num()));
+
+	// Not all at the same time: two of them may act on the same thing, and then the last one counts.
+	constexpr float First = 1.f;
+	constexpr float Between = 0.002f;
+	for (int32 i = 0; i < Late.Num(); ++i)
+	{
+		Late[i].Delay = First + Between * i;
+	}
+	return Late;
+}
 
 AStratumControl::AStratumControl()
 {
@@ -20,9 +38,22 @@ AStratumControl::AStratumControl()
 #endif
 }
 
+void AStratumControl::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// The mesh may carry other values in its defaults, from materials that use them for something else.
+	SetHighlight(0.f);
+	SetLamp(0.f);
+
+	// Receivers don't tell when their power changes, so the lamp asks. Not before all of them are ready, and not all lamps in the same frame.
+	constexpr float Interval = 0.25f;
+	GetWorldTimerManager().SetTimer(LampTimer, this, &AStratumControl::UpdateLamp, Interval, true, FMath::FRandRange(0.1f, 0.1f + Interval));
+}
+
 bool AStratumControl::CanInteract(const FStratumInteraction& Interaction) const
 {
-	return !(bOnce && bUsed);
+	return !IsSpent() && !IsBusy();
 }
 
 void AStratumControl::AddFocus()
@@ -52,7 +83,7 @@ void AStratumControl::EndInteract(const FStratumInteraction& Interaction)
 
 bool AStratumControl::Trigger()
 {
-	if (bOnce && bUsed)
+	if (IsSpent())
 	{
 		// The second hand came too late.
 		return false;
@@ -63,7 +94,15 @@ bool AStratumControl::Trigger()
 	}
 
 	bool bWorked = Target && RunEffect(Target, Action);
-	for (const FStratumControlEffect& Effect : Effects)
+	bWorked |= RunEffects(Effects);
+	Answer(bWorked);
+	return bWorked;
+}
+
+bool AStratumControl::RunEffects(const TArray<FStratumControlEffect>& What)
+{
+	bool bWorked = false;
+	for (const FStratumControlEffect& Effect : What)
 	{
 		if (Effect.Delay <= 0.f)
 		{
@@ -72,22 +111,26 @@ bool AStratumControl::Trigger()
 		}
 
 		// What happens later can't be known yet, so what is possible now decides.
-		const IStratumSwitchable* Switchable = Cast<IStratumSwitchable>(Effect.Target.Get());
-		bWorked |= Switchable && Switchable->CanApply(Effect.Action);
+		bWorked |= IStratumSwitchable::CanSend(this, Effect.Target, Effect.Action);
 		++PendingEffects;
 		FTimerHandle Later;
 		GetWorldTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(this,
-			[this, Receiver = TWeakObjectPtr<AActor>(Effect.Target.Get()), What = Effect.Action]
+			[this, Receiver = TWeakObjectPtr<AActor>(Effect.Target.Get()), Then = Effect.Action]
 			{
-				RunEffect(Receiver.Get(), What);
+				RunEffect(Receiver.Get(), Then);
+				--PendingEffects;
 				UpdateHighlight();
-				if (--PendingEffects == 0 && bOnce)
+				if (PendingEffects == 0 && KeepsState())
 				{
 					UStratumProgress::RequestSave(this);
 				}
 			}), Effect.Delay, false);
 	}
+	return bWorked;
+}
 
+void AStratumControl::Answer(bool bWorked)
+{
 	const FVector Location = Mesh->GetComponentLocation();
 	if (bWorked)
 	{
@@ -97,7 +140,7 @@ bool AStratumControl::Trigger()
 			Stratum::PlaySound(this, *WorkedSound.ToString(), Location, 1.f, 1.f, 1500.f);
 		}
 		Stratum::Track(this, TEXT("Control"), Stratum::GetLabel(this));
-		if (bOnce)
+		if (KeepsState())
 		{
 			UStratumProgress::RequestSave(this);
 		}
@@ -108,35 +151,62 @@ bool AStratumControl::Trigger()
 		Stratum::Track(this, TEXT("ControlDenied"), Stratum::GetLabel(this));
 		Flicker();
 	}
-	return bWorked;
 }
 
 bool AStratumControl::RunEffect(AActor* Receiver, EStratumControlAction What)
 {
-	IStratumSwitchable* Switchable = Cast<IStratumSwitchable>(Receiver);
-	if (!Switchable)
+	if (!Cast<IStratumSwitchable>(Receiver))
 	{
 		UE_LOG(LogStratum, Warning, TEXT("%s has an effect on %s, which can't be switched"), *GetName(), *GetNameSafe(Receiver));
 		return false;
 	}
-	return Switchable->ApplyAction(What);
+	return IStratumSwitchable::Send(this, Receiver, What);
 }
 
 bool AStratumControl::HasPower() const
 {
-	if (Target && Target->CanApply(Action))
+	return IStratumSwitchable::CanSend(this, Target, Action) || CanRun(Effects);
+}
+
+bool AStratumControl::CanRun(const TArray<FStratumControlEffect>& What) const
+{
+	return What.ContainsByPredicate([this](const FStratumControlEffect& Effect) { return IStratumSwitchable::CanSend(this, Effect.Target, Effect.Action); });
+}
+
+bool AStratumControl::Includes(const TArray<FStratumControlEffect>& What, const AActor* Receiver)
+{
+	return What.ContainsByPredicate([Receiver](const FStratumControlEffect& Effect) { return Effect.Target.Get() == Receiver; });
+}
+
+bool AStratumControl::ActsOn(const AActor* Receiver) const
+{
+	return Receiver && (Target.Get() == Receiver || Includes(Effects, Receiver));
+}
+
+bool AStratumControl::IsHandAt(const FStratumInteraction& Interaction, const UPrimitiveComponent& Part, float Grasp)
+{
+	constexpr float EyeRadius = 15.f;
+	if (!Interaction.Source)
 	{
-		return true;
+		return false;
 	}
-	for (const FStratumControlEffect& Effect : Effects)
+
+	const FVector Location = Interaction.Source->GetComponentLocation();
+	if (Part.Bounds.GetBox().ComputeSquaredDistanceToPoint(Location) > FMath::Square(Grasp))
 	{
-		const IStratumSwitchable* Switchable = Cast<IStratumSwitchable>(Effect.Target.Get());
-		if (Switchable && Switchable->CanApply(Effect.Action))
-		{
-			return true;
-		}
+		return false;
 	}
-	return false;
+
+	// Somebody may stand right in front of it and look at it. Whatever sits at the eyes can't pull.
+	const APlayerController* PC = Interaction.Pawn ? Interaction.Pawn->GetController<APlayerController>() : nullptr;
+	if (PC)
+	{
+		FVector Eyes;
+		FRotator Rotation;
+		PC->GetPlayerViewPoint(Eyes, Rotation);
+		return FVector::DistSquared(Eyes, Location) > FMath::Square(EyeRadius);
+	}
+	return true;
 }
 
 void AStratumControl::UpdateHighlight()
@@ -146,18 +216,28 @@ void AStratumControl::UpdateHighlight()
 	{
 		return;
 	}
-	if (bOnce && bUsed)
-	{
-		SetHighlight(1.f);
-		return;
-	}
-	const bool bAlive = (PressCount > 0 || FocusCount > 0) && HasPower();
+	const bool bAlive = (PressCount > 0 || FocusCount > 0) && !IsSpent() && !IsBusy() && HasPower();
 	SetHighlight(!bAlive ? 0.f : PressCount > 0 ? 1.f : 0.4f);
 }
 
 void AStratumControl::SetHighlight(float Value)
 {
 	Mesh->SetCustomPrimitiveDataFloat(HighlightDataIndex, Value);
+}
+
+void AStratumControl::UpdateLamp()
+{
+	const bool bOn = !IsSpent() && !IsBusy() && HasPower();
+	if (bOn != bLampOn)
+	{
+		bLampOn = bOn;
+		SetLamp(bOn ? 1.f : 0.f);
+	}
+}
+
+void AStratumControl::SetLamp(float Value)
+{
+	Mesh->SetCustomPrimitiveDataFloat(LampDataIndex, Value);
 }
 
 void AStratumControl::Flicker()
@@ -173,12 +253,18 @@ void AStratumControl::Flicker()
 
 void AStratumControl::SaveState(FStratumActorState& Out) const
 {
-	// Until the last effect ran the control counts as unused. Otherwise quitting too early would lose the rest for good.
-	Out.bOn = bUsed && PendingEffects == 0;
+	// Whoever quits before the last effect ran gets the rest of them after loading.
+	Out.bOn = bUsed;
+	Out.Count = PendingEffects;
 }
 
 void AStratumControl::LoadState(const FStratumActorState& In)
 {
 	bUsed = In.bOn;
+	if (In.Count > 0)
+	{
+		// They count as waiting again, so the next save is right too.
+		RunEffects(FStratumControlEffect::GetWaiting(GetLastEffects(), In.Count));
+	}
 	UpdateHighlight();
 }

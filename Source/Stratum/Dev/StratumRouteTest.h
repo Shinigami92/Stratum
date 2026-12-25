@@ -13,22 +13,33 @@ class USceneComponent;
  * Plays the demo without a person. Runs only with -StratumRoute=<Label>, then quits.
  * Reads Tools/demo_route.txt (or -StratumRouteFile=<path below the project>), written by Tools/Editor/build_demo.py, and presses
  * the same input actions a player would. Works with the flat pawn and, with -StratumPawn=VR, with the VR pawn without a headset.
- * Writes Saved/RouteTests/<Label>.txt and screenshots next to it. -StratumRouteShots=0 skips the pictures.
+ * Writes Saved/RouteTests/<Label>.txt and screenshots next to it. -StratumRouteShots=0 skips the pictures, -StratumControlShots takes one more of every lever, button and wheel.
  *
  * Commands, one per line, positions in cm:
  *   walk x y [floor]                 straight there. With a floor height, the feet have to be at it (40 cm tolerance)
  *   jump x0 y0 x1 y1 floor           walk to x0/y0, jump there, land at x1/y1
+ *   drop x0 y0 x1 y1 floor           walk to x0/y0, then over the edge without a jump, slowly enough to land at x1/y1
  *   climb x y z0 z1 yaw              up a ladder at x/y, which faces the climber with this yaw
- *   use <label>                      point at a control and press it
- *   wait <label> <0|1>               until a mover arrived at its start or end
+ *   use <label>                      point at a control and press it. A lever that can go back up has to reach its other side
+ *   crank <label> [part]             point at a crank and hold it until it is all the way round, or only this part of it (0 to 1). In VR the hand turns the wheel
+ *   wait <label> <0|1>               until a mover arrived at its start or end, also if a crank drives it. 0.5: until it is half way
  *   still <label>                    a mover must not move
  *   ride <label> progress shot yaw pitch
  *   arrive <label> <0|1>             until something that moves by itself (CyclePause) gets to its start or end
- *   power <label>                    gives power to a mechanism, for parts that begin behind the lever that does it
+ *   turn <label> <stop>              until a turntable stands at this stop, counted from 0
+ *   carrier <label> x y z [tolerance]     until the pivot of a carrier of this line is at the point (20 cm), then goes on at once.
+ *                                    If the line has pauses, it waits for one that arrives, so there is the whole pause to step on it
+ *   gone <label>                     until a drifter has left, or a mover is hidden at its end
+ *   open <label>                     until blinds are open
+ *   ready <label>                    until the places of a load area are loaded
+ *   power <label>                    gives power to a mechanism, for parts that begin behind the lever that does it.
+ *                                    Anything that can be switched: movers, turntables, carrier lines, blinds, lamps. A relay gets all its signals
+ *   send <label>                     lets something move to its end, for parts that begin behind the lever that calls it
  *   train <label> <part>             until a maglev train has passed this part of its way, in either direction. 0 and 1: stands at that station, doors open
  *   expect <label>                   a light sphere must be awake and be the place to return to
  *   blocked x y [jump]               walk there, but something has to be in the way, also when jumping
  *   at x y floor                     the player has to be there now
+ *   view yaw tolerance               the player has to look in this direction now, for example after a fall
  *   fall x y [label]                 walk there and fall, the player has to come back to the last sphere, or to the place of this fall zone
  *   teleport x y <0|1> floor         VR only: teleport there. 0 means it has to be refused
  *   act name right forward seconds yaw pitch [jump after]     moves without turning, then takes a picture while still moving.
@@ -36,7 +47,9 @@ class USceneComponent;
  *   card name                        the card at the end of the demo has to open and to ignore all input for 2 s, also what is held
  *                                    beyond that. Takes a picture and closes it
  *   sprint x y [floor]               like walk, with the sprint button held
- *   lamp <0|1>                       press the lamp button. The lamp has to be on or off afterwards
+ *   stray x y floor seconds seed     put the player there, then wander at random: walk, sprint, jump, fall, press what is in reach.
+ *                                    Fails if the player cannot get away from a spot or falls without end. Tools/run_stray.sh does this everywhere
+ *   lamp <0|1>                       press the lamp button if the lamp is not on (1) or off (0) yet. It has to be afterwards
  *   record name seconds              writes what can be heard to a wav file. Needs real time, see Tools/run_sound_check.sh
  *   place x y floor                  put the player there without walking
  *   part x y floor                   a part starts here. -StratumRoutePart=<number> plays only that part, so parts can run side by side
@@ -72,9 +85,15 @@ private:
 	void Shot(const FString& Name) const;
 	void CheckFloor(int32 Index);
 
-	bool TickWalk(const FVector2D& Point, float Tolerance);
+	bool TickWalk(const FVector2D& Point, float Tolerance, float Amount = 1.f);
 	void TickClimb(float DeltaTime);
+	void TickStray();
 	void TickUse();
+	void TickCrank();
+	/** Points at something from the flat camera, or with the right hand 25 cm in front of it. */
+	void AimAt(const FVector& Point, const FVector& Out) const;
+	void CheckFocus(const AActor* Control);
+	void RestHand() const;
 
 	FString Label;
 	TArray<FString> Lines;
@@ -85,7 +104,11 @@ private:
 	int32 Fails = 0;
 	bool bVR = false;
 	bool bShots = true;
+	bool bControlShots = false;
 	bool bFlicker = false;
+	/** -StratumRouteFilm=<seconds>: what the player sees while walking, a picture every so often. Not in the time of the other pictures. */
+	double FilmEvery = 0.0;
+	double NextFilm = 0.0;
 	float NearPlane = 10.f;
 	double Time = 0.0;
 	double StepStart = 0.0;
@@ -94,10 +117,26 @@ private:
 	double BestDistance = 0.0;
 	double WalkedDistance = 0.0;
 	double TopSpeed = 0.0;
+	/** How far the stick is pushed over an edge, so that the body lands on the target and not behind it. */
+	float DropPace = 1.f;
 	double LowestZ = 0.0;
 	double HighestZ = 0.0;
 	bool bLeftHolds = false;
 	bool bWasRecovering = false;
+	bool bWasUsed = false;
+	/** When to give up, for steps that know how long they may take. */
+	double Deadline = 0.0;
 	FVector LastLocation = FVector::ZeroVector;
 	FVector Mark = FVector::ZeroVector;
+
+	// Wandering at random
+	FRandomStream Stray;
+	float StrayYaw = 0.f;
+	double StrayTurn = 0.0;
+	double StrayJump = 0.0;
+	double StrayPress = 0.0;
+	double StrayGrounded = 0.0;
+	double StrayBack = 0.0;
+	bool bStraySprints = false;
+	int32 StrayFalls = 0;
 };

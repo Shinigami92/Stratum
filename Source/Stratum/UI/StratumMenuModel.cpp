@@ -1,220 +1,113 @@
 #include "UI/StratumMenuModel.h"
 
-#include "Core/StratumUserSettings.h"
-#include "World/StratumSound.h"
+#include "UI/StratumKeyBindings.h"
+#include "UI/StratumMenuPages.h"
+#include "UI/StratumVideoMode.h"
 
 #define LOCTEXT_NAMESPACE "StratumMenu"
 
-namespace StratumMenuSettings
+namespace StratumMenuModel
 {
-	template <typename T>
-	TFunction<double()> Read(T UStratumUserSettings::* Field)
-	{
-		return [Field] { return static_cast<double>(UStratumUserSettings::Get()->*Field); };
-	}
-
-	/** Shows that 0 is the middle. */
-	static FText Signed(double Value)
-	{
-		FNumberFormattingOptions Options;
-		Options.AlwaysSign = Value != 0.0;
-		return FText::AsNumber(FMath::RoundToInt32(Value), &Options);
-	}
-
-	template <typename T>
-	TFunction<void(double)> Write(T UStratumUserSettings::* Field)
-	{
-		return [Field](double Value) { UStratumUserSettings::Get()->*Field = static_cast<T>(Value); };
-	}
-}
-
-FStratumMenuEntry& FStratumMenuModel::AddOption(const FText& Label, TFunction<double()> Get, TFunction<void(double)> Set, TArray<double> Values, TFunction<FText(double)> Format)
-{
-	FStratumMenuEntry& Entry = Entries.AddDefaulted_GetRef();
-	Entry.Label = Label;
-	Entry.Get = MoveTemp(Get);
-	Entry.Set = MoveTemp(Set);
-	Entry.Values = MoveTemp(Values);
-	Entry.Format = MoveTemp(Format);
-	return Entry;
-}
-
-void FStratumMenuModel::AddHeading(const FText& Label)
-{
-	Entries.AddDefaulted_GetRef().Label = Label;
-}
-
-FStratumMenuEntry& FStratumMenuModel::AddAction(const FText& Label, TFunction<void()> Run)
-{
-	FStratumMenuEntry& Entry = Entries.AddDefaulted_GetRef();
-	Entry.Label = Label;
-	Entry.Run = MoveTemp(Run);
-	return Entry;
-}
-
-void FStratumMenuModel::AddFact(const FText& Label, const FText& Fact)
-{
-	FStratumMenuEntry& Entry = Entries.AddDefaulted_GetRef();
-	Entry.Label = Label;
-	Entry.Fact = Fact;
-}
-
-void FStratumMenuModel::AddNote(const FText& Text)
-{
-	FStratumMenuEntry& Entry = Entries.AddDefaulted_GetRef();
-	Entry.Label = Text;
-	Entry.bNote = true;
+	/** After this time a new resolution goes back by itself. */
+	constexpr double VideoTime = 15.0;
+	/** Nobody has to know which button cancels, waiting is enough. */
+	constexpr double KeyTime = 8.0;
+	/** The press that opened the question, or the second half of a double click, is not an answer. */
+	constexpr double KeyDelay = 0.2;
+	constexpr double Same = 0.0001;
 }
 
 FStratumMenuModel::FStratumMenuModel(FStratumMenuActions InActions, EStratumMenuPage InPage, const FStratumMenuFacts& InFacts)
 	: Actions(MoveTemp(InActions))
 	, Facts(InFacts)
 {
+	if (InPage != EStratumMenuPage::Ending)
+	{
+		Tabs = { EStratumMenuPage::General, EStratumMenuPage::Graphics, EStratumMenuPage::Gameplay, EStratumMenuPage::Controls, EStratumMenuPage::Sound };
+		if (Facts.bHands)
+		{
+			Tabs.Add(EStratumMenuPage::Comfort);
+		}
+	}
 	ShowPage(InPage);
 }
 
+void FStratumMenuModel::Tick(double NewTime)
+{
+	Time = NewTime;
+	bKeyTaken = false;
+	if (Question.IsSet() && Question->Until > 0.0 && Time >= Question->Until)
+	{
+		Answer(Question->Fallback);
+	}
+}
+
+// --- Pages -------------------------------------------------------------------
+
 void FStratumMenuModel::ShowPage(EStratumMenuPage NewPage)
 {
+	EndDrag();
 	Page = NewPage;
-	Entries.Reset();
 	Confirming = INDEX_NONE;
-	switch (Page)
-	{
-	case EStratumMenuPage::Controls:	AddControls(); break;
-	case EStratumMenuPage::Ending:		AddEnding(); break;
-	default:							AddSettings(); break;
-	}
-	Selected = FMath::Max(Entries.IndexOfByPredicate([](const FStratumMenuEntry& Entry) { return !Entry.IsHeading(); }), 0);
+	bOnTabs = false;
+	bOnGamepad = false;
+	Entries = StratumMenuPages::Make(Page, *this);
+	Selected = FMath::Max(Entries.IndexOfByPredicate([](const FStratumMenuEntry& Entry) { return Entry.IsSelectable(); }), 0);
 	if (OnPage)
 	{
 		OnPage();
 	}
 }
 
-FText FStratumMenuModel::GetTitle() const
+FText FStratumMenuModel::GetPageName(EStratumMenuPage Which)
 {
-	switch (Page)
+	switch (Which)
 	{
-	case EStratumMenuPage::Controls:	return LOCTEXT("ControlsTitle", "Controls");
-	case EStratumMenuPage::Ending:		return LOCTEXT("EndingTitle", "End of the demo");
-	default:							return LOCTEXT("Title", "Settings");
+	case EStratumMenuPage::Graphics:	return LOCTEXT("Graphics", "Graphics");
+	case EStratumMenuPage::Gameplay:	return LOCTEXT("Gameplay", "Gameplay");
+	case EStratumMenuPage::Controls:	return LOCTEXT("Controls", "Controls");
+	case EStratumMenuPage::Sound:		return LOCTEXT("Sound", "Sound");
+	case EStratumMenuPage::Comfort:		return LOCTEXT("Comfort", "Comfort");
+	case EStratumMenuPage::Ending:		return LOCTEXT("EndingTitle", "Back at the first door");
+	default:							return LOCTEXT("General", "General");
 	}
 }
 
-void FStratumMenuModel::AddEnding()
+void FStratumMenuModel::MoveTab(int32 Direction)
 {
-	if (!Facts.Note.IsEmpty())
+	if (bLocked || Question.IsSet() || Tabs.IsEmpty())
 	{
-		AddNote(Facts.Note);
-	}
-	AddNote(LOCTEXT("EndingMore", "The way on is not built yet. Thank you for playing."));
-	const int32 Seconds = FMath::RoundToInt32(Facts.PlayTime);
-	AddHeading(LOCTEXT("EndingFacts", "This time"));
-	AddFact(LOCTEXT("PlayTime", "Time"), FText::FromString(FString::Printf(TEXT("%d:%02d"), Seconds / 60, Seconds % 60)));
-	AddFact(LOCTEXT("Falls", "Falls"), FText::AsNumber(Facts.Falls));
-	AddHeading(FText::GetEmpty());
-	AddAction(LOCTEXT("KeepExploring", "Keep exploring"), Actions.Continue).Confirm = LOCTEXT("KeepExploringConfirm", "Back to the game? Press again");
-	AddAction(LOCTEXT("StartOver", "Start over"), Actions.StartOver).Confirm = LOCTEXT("StartOverConfirm", "Lose all progress? Press again");
-	AddAction(LOCTEXT("Quit", "Quit"), Actions.Quit).Confirm = LOCTEXT("QuitConfirm", "Leave the game? Press again");
-}
-
-void FStratumMenuModel::AddControls()
-{
-	// Has to match Tools/Editor/create_input.py. The names fit Quest-style controllers and the Steam Frame:
-	// there B, X and Y all do the same, and the menu button is called View.
-	AddAction(LOCTEXT("Back", "Back"), [this] { ShowPage(EStratumMenuPage::Settings); });
-	if (Facts.bHands)
-	{
-		AddHeading(LOCTEXT("LeftHand", "Left controller"));
-		AddFact(LOCTEXT("Walk", "Walk, or aim a teleport"), LOCTEXT("Stick", "Stick"));
-		AddFact(LOCTEXT("SprintHands", "Sprint"), LOCTEXT("StickPress", "Press the stick"));
-		AddFact(LOCTEXT("MenuHands", "This menu"), LOCTEXT("ButtonMenu", "Menu or View"));
-		AddHeading(LOCTEXT("RightHand", "Right controller"));
-		AddFact(LOCTEXT("TurnHands", "Turn"), LOCTEXT("Stick", "Stick"));
-		AddFact(LOCTEXT("JumpHands", "Jump, let go of a ladder"), LOCTEXT("ButtonA", "A"));
-		AddFact(LOCTEXT("LampHands", "Lamp, once found"), LOCTEXT("ButtonB", "B"));
-		AddHeading(LOCTEXT("BothHands", "Both"));
-		AddFact(LOCTEXT("UseHands", "Use, take, pull"), LOCTEXT("Trigger", "Trigger or grip"));
-		AddFact(LOCTEXT("PassLamp", "Lamp to the other hand"), LOCTEXT("PassLampHow", "Take it over"));
-		AddFact(LOCTEXT("ClimbHands", "Climb"), LOCTEXT("Rungs", "Grab the rungs"));
 		return;
 	}
-	AddHeading(LOCTEXT("KeysAndPad", "Keyboard and mouse  |  gamepad"));
-	AddFact(LOCTEXT("WalkKeys", "Walk"), LOCTEXT("WalkKeysAre", "W A S D  |  left stick"));
-	AddFact(LOCTEXT("LookKeys", "Look"), LOCTEXT("LookKeysAre", "Mouse  |  right stick"));
-	AddFact(LOCTEXT("SprintKeys", "Sprint, hold or tap"), LOCTEXT("SprintKeysAre", "Left Shift  |  press left stick"));
-	AddFact(LOCTEXT("JumpKeys", "Jump, let go of a ladder"), LOCTEXT("JumpKeysAre", "Space  |  B"));
-	AddFact(LOCTEXT("UseKeys", "Use, take"), LOCTEXT("UseKeysAre", "E or left mouse button  |  A"));
-	AddFact(LOCTEXT("LampKeys", "Lamp, once found"), LOCTEXT("LampKeysAre", "F  |  Y"));
-	AddFact(LOCTEXT("ClimbKeys", "Climb"), LOCTEXT("ClimbKeysAre", "Walk against a ladder"));
-	AddFact(LOCTEXT("MenuKeys", "This menu"), LOCTEXT("MenuKeysAre", "Tab or Esc  |  Menu"));
+	const bool bStay = bOnTabs;
+	ShowPage(Tabs[(Tabs.IndexOfByKey(Page) + Direction + Tabs.Num()) % Tabs.Num()]);
+	bOnTabs = bStay;
 }
 
-void FStratumMenuModel::AddSettings()
+FText FStratumMenuModel::GetHelp() const
 {
-	using namespace StratumMenuSettings;
-	const auto OnOff = [](double Value) { return Value > 0.0 ? LOCTEXT("On", "On") : LOCTEXT("Off", "Off"); };
-	const auto Degrees = [](double Value) { return FText::Format(LOCTEXT("Degrees", "{0}\u00B0"), FText::AsNumber(FMath::RoundToInt32(Value))); };
-
-	AddAction(LOCTEXT("Continue", "Continue"), Actions.Continue);
-	AddAction(LOCTEXT("Controls", "Controls"), [this] { ShowPage(EStratumMenuPage::Controls); });
-
-	AddHeading(LOCTEXT("Comfort", "Comfort (VR)"));
-	AddOption(LOCTEXT("Movement", "Movement"), Read(&UStratumUserSettings::bTeleportMovement), Write(&UStratumUserSettings::bTeleportMovement), { 0.0, 1.0 },
-		[](double Value) { return Value > 0.0 ? LOCTEXT("Teleport", "Teleport") : LOCTEXT("Smooth", "Smooth"); }).bWraps = true;
-	AddOption(LOCTEXT("Turning", "Turning"), Read(&UStratumUserSettings::bSnapTurn), Write(&UStratumUserSettings::bSnapTurn), { 1.0, 0.0 },
-		[](double Value) { return Value > 0.0 ? LOCTEXT("Steps", "In steps") : LOCTEXT("Smooth", "Smooth"); }).bWraps = true;
-	AddOption(LOCTEXT("SnapAngle", "Step size"), Read(&UStratumUserSettings::SnapTurnDegrees), Write(&UStratumUserSettings::SnapTurnDegrees), { 15.0, 30.0, 45.0, 60.0, 90.0 }, Degrees)
-		.IsIdle = [] { return !UStratumUserSettings::Get()->bSnapTurn; };
-	AddOption(LOCTEXT("TurnSpeed", "Turning speed"), Read(&UStratumUserSettings::SmoothTurnDegreesPerSecond), Write(&UStratumUserSettings::SmoothTurnDegreesPerSecond), { 45.0, 60.0, 90.0, 120.0, 150.0, 180.0 },
-		[](double Value) { return FText::Format(LOCTEXT("DegreesPerSecond", "{0}\u00B0/s"), FText::AsNumber(FMath::RoundToInt32(Value))); })
-		.IsIdle = [] { return UStratumUserSettings::Get()->bSnapTurn; };
-	AddOption(LOCTEXT("Vignette", "Vignette (dark edges)"), Read(&UStratumUserSettings::Vignette), Write(&UStratumUserSettings::Vignette),
-		{ static_cast<double>(EStratumVignette::Off), static_cast<double>(EStratumVignette::WhileMoving), static_cast<double>(EStratumVignette::Always) },
-		[](double Value)
-		{
-			switch (static_cast<EStratumVignette>(Value))
-			{
-			case EStratumVignette::WhileMoving:	return LOCTEXT("WhileMoving", "While moving");
-			case EStratumVignette::Always:		return LOCTEXT("Always", "Always");
-			default:							return LOCTEXT("Off", "Off");
-			}
-		}).bWraps = true;
-	AddOption(LOCTEXT("Height", "Height, for sitting"), Read(&UStratumUserSettings::HeightOffset), Write(&UStratumUserSettings::HeightOffset),
-		{ -60.0, -50.0, -40.0, -30.0, -20.0, -10.0, 0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0 },
-		[](double Value) { return FText::Format(LOCTEXT("Centimeters", "{0} cm"), Signed(Value)); });
-	AddOption(LOCTEXT("LampHand", "Lamp in"), Read(&UStratumUserSettings::bLampInLeftHand), Write(&UStratumUserSettings::bLampInLeftHand), { 0.0, 1.0 },
-		[](double Value) { return Value > 0.0 ? LOCTEXT("LampLeft", "Left hand") : LOCTEXT("LampRight", "Right hand"); }).bWraps = true;
-	AddOption(LOCTEXT("LampAngle", "Lamp angle"), Read(&UStratumUserSettings::LampAngle), Write(&UStratumUserSettings::LampAngle),
-		{ -40.0, -30.0, -20.0, -10.0, 0.0, 10.0, 20.0, 30.0, 40.0 },
-		[](double Value) { return FText::Format(LOCTEXT("Degrees", "{0}\u00B0"), Signed(Value)); });
-	AddOption(LOCTEXT("Body", "Visible body"), Read(&UStratumUserSettings::bBodyInVR), Write(&UStratumUserSettings::bBodyInVR), { 0.0, 1.0 }, OnOff).bWraps = true;
-
-	AddHeading(LOCTEXT("Flat", "Flat screen"));
-	AddOption(LOCTEXT("LookSensitivity", "Look sensitivity"), Read(&UStratumUserSettings::LookSensitivity), Write(&UStratumUserSettings::LookSensitivity), { 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0 },
-		[](double Value) { return FText::AsPercent(Value); });
-	AddOption(LOCTEXT("InvertLook", "Invert up and down"), Read(&UStratumUserSettings::bInvertLook), Write(&UStratumUserSettings::bInvertLook), { 0.0, 1.0 }, OnOff).bWraps = true;
-
-	AddOption(LOCTEXT("Edges", "Edge smoothing"), Read(&UStratumUserSettings::FlatEdgeSamples), Write(&UStratumUserSettings::FlatEdgeSamples), { 2.0, 4.0, 8.0 },
-		[](double Value) { return FText::Format(LOCTEXT("Samples", "{0}x"), FText::AsNumber(FMath::RoundToInt32(Value))); });
-
-	AddHeading(LOCTEXT("Sound", "Sound"));
-	AddOption(LOCTEXT("Volume", "Volume"), Read(&UStratumUserSettings::MasterVolume),
-		[](double Value)
-		{
-			const float Loudness = static_cast<float>(Value);
-			UStratumUserSettings::Get()->MasterVolume = Loudness;
-			Stratum::SetMasterVolume(Loudness);
-		},
-		{ 0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0 }, [](double Value) { return FText::AsPercent(Value); });
-
-	AddHeading(LOCTEXT("Game", "Game"));
-	AddAction(LOCTEXT("StartOver", "Start over"), Actions.StartOver).Confirm = LOCTEXT("StartOverConfirm", "Lose all progress? Press again");
-	AddAction(LOCTEXT("Quit", "Quit"), Actions.Quit).Confirm = LOCTEXT("QuitConfirm", "Leave the game? Press again");
+	if (bLocked)
+	{
+		return FText::GetEmpty();
+	}
+	if (bOnTabs)
+	{
+		return Facts.bHands ? LOCTEXT("TabsHelpHands", "Left and right open the other pages.")
+			: LOCTEXT("TabsHelp", "Left and right open the other pages. Page Up and Page Down, or LB and RB, do that from anywhere.");
+	}
+	const FStratumMenuEntry* Entry = GetSelectedEntry();
+	return Entry ? Entry->Help : FText::GetEmpty();
 }
+
+// --- Lines -------------------------------------------------------------------
 
 void FStratumMenuModel::Leave()
 {
+	if (Question.IsSet())
+	{
+		Answer(Question->Fallback);
+		return;
+	}
 	if (!IsCareful())
 	{
 		Actions.Continue();
@@ -227,22 +120,58 @@ void FStratumMenuModel::Leave()
 
 void FStratumMenuModel::Select(int32 Index)
 {
-	if (!bLocked && Entries.IsValidIndex(Index) && !Entries[Index].IsHeading() && Index != Selected)
+	if (!bLocked && !Question.IsSet() && Entries.IsValidIndex(Index) && Entries[Index].IsSelectable() && (Index != Selected || bOnTabs))
 	{
 		Selected = Index;
 		Confirming = INDEX_NONE;
+		bOnTabs = false;
+	}
+}
+
+void FStratumMenuModel::SelectColumn(bool bGamepad)
+{
+	const FStratumMenuEntry* Entry = GetSelectedEntry();
+	if (!bLocked && !Question.IsSet() && Entry && Entry->Kind == EStratumMenuKind::Keys)
+	{
+		bOnGamepad = bGamepad;
 	}
 }
 
 void FStratumMenuModel::Move(int32 Direction)
 {
-	int32 Index = Selected;
+	if (bLocked)
+	{
+		return;
+	}
+	if (Question.IsSet())
+	{
+		SelectAnswer(Question->Selected + Direction);
+		return;
+	}
+
+	// From the tabs into the page, at the end where the selection comes from.
+	int32 Index = bOnTabs ? (Direction > 0 ? -1 : Entries.Num()) : Selected;
 	do
 	{
-		Index = (Index + Direction + Entries.Num()) % Entries.Num();
+		Index += Direction;
 	}
-	while (Entries[Index].IsHeading() && Index != Selected);
-	Select(Index);
+	while (Entries.IsValidIndex(Index) && !Entries[Index].IsSelectable());
+
+	if (Entries.IsValidIndex(Index))
+	{
+		Select(Index);
+	}
+	else if (!Tabs.IsEmpty())
+	{
+		bOnTabs = true;
+		Confirming = INDEX_NONE;
+	}
+	else
+	{
+		// Without tabs, the last line is above the first one.
+		const auto IsSelectable = [](const FStratumMenuEntry& Entry) { return Entry.IsSelectable(); };
+		Select(Direction > 0 ? Entries.IndexOfByPredicate(IsSelectable) : Entries.FindLastByPredicate(IsSelectable));
+	}
 }
 
 void FStratumMenuModel::Change(int32 Direction)
@@ -251,9 +180,23 @@ void FStratumMenuModel::Change(int32 Direction)
 	{
 		return;
 	}
-	if (Entries[Selected].IsOption())
+	if (Question.IsSet())
 	{
-		Step(Direction, Entries[Selected].bWraps);
+		SelectAnswer(Question->Selected + Direction);
+		return;
+	}
+	const FStratumMenuEntry* Entry = GetSelectedEntry();
+	if (!Entry)
+	{
+		MoveTab(Direction);
+	}
+	else if (Entry->IsOption())
+	{
+		Step(Direction, Entry->bWraps);
+	}
+	else if (Entry->Kind == EStratumMenuKind::Keys)
+	{
+		bOnGamepad = Direction > 0;
 	}
 	else if (Direction > 0 && !IsCareful())
 	{
@@ -271,12 +214,33 @@ void FStratumMenuModel::Accept()
 	{
 		return;
 	}
-	const FStratumMenuEntry& Entry = Entries[Selected];
-	if (Entry.IsOption())
+	if (Question.IsSet())
+	{
+		Answer(Question->Selected);
+		return;
+	}
+	const FStratumMenuEntry* Entry = GetSelectedEntry();
+	if (!Entry)
+	{
+		Move(1);
+	}
+	else if (Entry->Kind == EStratumMenuKind::Choice)
 	{
 		Step(1, true);
 	}
-	else if (!Entry.Confirm.IsEmpty() && Confirming != Selected)
+	else if (Entry->Kind == EStratumMenuKind::Keys)
+	{
+		const FName Mapping = IsOnGamepad() ? Entry->Gamepad : Entry->Keyboard;
+		if (!Mapping.IsNone())
+		{
+			AskForKey(Mapping);
+		}
+	}
+	else if (!Entry->IsAction() || Entry->IsDimmed())
+	{
+		return;
+	}
+	else if (!Entry->Confirm.IsEmpty() && Confirming != Selected)
 	{
 		Confirming = Selected;
 	}
@@ -284,36 +248,257 @@ void FStratumMenuModel::Accept()
 	{
 		Confirming = INDEX_NONE;
 		// The action may close the menu and with it this model.
-		const TFunction<void()> Run = Entry.Run;
+		const TFunction<void()> Run = Entry->Run;
 		Run();
 	}
 }
 
+bool FStratumMenuModel::SetValue(const FStratumMenuEntry& Entry, double Value) const
+{
+	if (FMath::IsNearlyEqual(Value, Entry.Get(), StratumMenuModel::Same))
+	{
+		return false;
+	}
+	Entry.Set(Value);
+	return true;
+}
+
 void FStratumMenuModel::Step(int32 Direction, bool bWrap)
 {
+	EndDrag();
 	const FStratumMenuEntry& Entry = Entries[Selected];
-
-	// The config file can hold any number, so start at the closest one.
 	const double Old = Entry.Get();
-	int32 Index = 0;
-	for (int32 i = 1; i < Entry.Values.Num(); ++i)
+	double New = Old;
+	if (Entry.Kind == EStratumMenuKind::Slider)
 	{
-		if (FMath::Abs(Entry.Values[i] - Old) < FMath::Abs(Entry.Values[Index] - Old))
-		{
-			Index = i;
-		}
+		// Dragging or the config file can leave it between two steps. Then the next step is the closest one in this direction.
+		const double Steps = (Old - Entry.Min) / Entry.KeyStep;
+		const double Next = Direction > 0 ? FMath::FloorToDouble(Steps + 0.001) + 1.0 : FMath::CeilToDouble(Steps - 0.001) - 1.0;
+		New = FMath::Clamp(Entry.Min + Next * Entry.KeyStep, Entry.Min, Entry.Max);
 	}
-	Index += Direction;
-	Index = bWrap ? (Index + Entry.Values.Num()) % Entry.Values.Num() : FMath::Clamp(Index, 0, Entry.Values.Num() - 1);
+	else
+	{
+		int32 Index = 0;
+		for (int32 i = 1; i < Entry.Values.Num(); ++i)
+		{
+			if (FMath::Abs(Entry.Values[i] - Old) < FMath::Abs(Entry.Values[Index] - Old))
+			{
+				Index = i;
+			}
+		}
+		Index += Direction;
+		New = Entry.Values[bWrap ? (Index + Entry.Values.Num()) % Entry.Values.Num() : FMath::Clamp(Index, 0, Entry.Values.Num() - 1)];
+	}
+	if (SetValue(Entry, New) && Actions.Changed)
+	{
+		Actions.Changed(Entry);
+	}
+}
 
-	if (!FMath::IsNearlyEqual(Entry.Values[Index], Old, 0.001))
+void FStratumMenuModel::Drag(int32 Index, double Part)
+{
+	if (bLocked || Question.IsSet() || !Entries.IsValidIndex(Index) || Entries[Index].Kind != EStratumMenuKind::Slider)
 	{
-		Entry.Set(Entry.Values[Index]);
-		if (Actions.Changed)
+		return;
+	}
+	const FStratumMenuEntry& Entry = Entries[Index];
+	const double Value = Entry.Min + FMath::Clamp(Part, 0.0, 1.0) * (Entry.Max - Entry.Min);
+	if (SetValue(Entry, FMath::Clamp(Entry.Min + FMath::GridSnap(Value - Entry.Min, Entry.DragStep), Entry.Min, Entry.Max)))
+	{
+		Dragged = Index;
+	}
+}
+
+void FStratumMenuModel::EndDrag()
+{
+	if (Entries.IsValidIndex(Dragged) && Actions.Changed)
+	{
+		Actions.Changed(Entries[Dragged]);
+	}
+	Dragged = INDEX_NONE;
+}
+
+void FStratumMenuModel::SetDefaults()
+{
+	for (const FStratumMenuEntry& Entry : Entries)
+	{
+		if (Entry.IsOption() && Entry.Default.IsSet())
 		{
-			Actions.Changed(Entry);
+			SetValue(Entry, Entry.Default.GetValue());
 		}
 	}
+	if (Page == EStratumMenuPage::Controls && Facts.Keys.IsValid())
+	{
+		Facts.Keys->ResetAll();
+		if (Actions.KeysChanged)
+		{
+			Actions.KeysChanged();
+		}
+	}
+}
+
+void FStratumMenuModel::Finish()
+{
+	EndDrag();
+	if (Question.IsSet())
+	{
+		Answer(Question->Fallback);
+	}
+}
+
+// --- Questions ---------------------------------------------------------------
+
+int32 FStratumMenuModel::GetSecondsLeft() const
+{
+	return Question.IsSet() && Question->Until > 0.0 ? FMath::Max(FMath::CeilToInt32(Question->Until - Time), 0) : 0;
+}
+
+void FStratumMenuModel::Ask(FStratumMenuQuestion&& NewQuestion, double Seconds)
+{
+	EndDrag();
+	Question = MoveTemp(NewQuestion);
+	Question->OpenedAt = Time;
+	Question->Until = Seconds > 0.0 ? Time + Seconds : 0.0;
+	Confirming = INDEX_NONE;
+	if (OnQuestion)
+	{
+		OnQuestion();
+	}
+}
+
+void FStratumMenuModel::SelectAnswer(int32 Index)
+{
+	if (Question.IsSet() && Question->Answers.IsValidIndex(Index))
+	{
+		Question->Selected = Index;
+	}
+}
+
+void FStratumMenuModel::Answer(int32 Index)
+{
+	if (!Question.IsSet() || !Question->Answers.IsValidIndex(Index))
+	{
+		return;
+	}
+	// The answer can ask the next question.
+	const TFunction<void()> Run = Question->Answers[Index].Run;
+	Question.Reset();
+	if (Run)
+	{
+		Run();
+	}
+	if (OnQuestion)
+	{
+		OnQuestion();
+	}
+}
+
+void FStratumMenuModel::TryVideoMode()
+{
+	if (!Facts.Video.IsValid() || !Facts.Video->IsChanged())
+	{
+		return;
+	}
+	Facts.Video->Use();
+
+	FStratumMenuQuestion Keep;
+	Keep.Title = LOCTEXT("KeepTitle", "Keep this picture?");
+	Keep.Text = LOCTEXT("KeepText", "Without an answer it goes back by itself.");
+	Keep.Answers.Add({ LOCTEXT("GoBack", "Go back"), [this] { Facts.Video->GoBack(); } });
+	Keep.Answers.Add({ LOCTEXT("Keep", "Keep"), [this]
+	{
+		Facts.Video->Keep();
+		if (Actions.VideoKept)
+		{
+			Actions.VideoKept();
+		}
+	} });
+	Ask(MoveTemp(Keep), StratumMenuModel::VideoTime);
+}
+
+void FStratumMenuModel::AskForKey(FName Mapping)
+{
+	FStratumMenuQuestion Press;
+	Press.Title = FStratumKeyBindings::GetLabel(Mapping);
+	Press.Text = FStratumKeyBindings::IsGamepad(Mapping) ? LOCTEXT("PressPad", "Press the new button on the gamepad. To cancel, press Esc or wait.") : LOCTEXT("PressKey", "Press the new key or mouse button. Esc cancels.");
+	Press.Answers.Add({ LOCTEXT("Cancel", "Cancel"), nullptr });
+	Press.KeyFor = Mapping;
+	Ask(MoveTemp(Press), StratumMenuModel::KeyTime);
+}
+
+void FStratumMenuModel::TakeKey(const FKey& Key)
+{
+	if (!Question.IsSet() || Question->KeyFor.IsNone())
+	{
+		return;
+	}
+	if (Key == EKeys::Escape)
+	{
+		bKeyTaken = true;
+		Answer(Question->Fallback);
+		return;
+	}
+	if (!Facts.Keys.IsValid() || Time - Question->OpenedAt < StratumMenuModel::KeyDelay)
+	{
+		return;
+	}
+	const FName Mapping = Question->KeyFor;
+	if (Key.IsGamepadKey() != FStratumKeyBindings::IsGamepad(Mapping))
+	{
+		// The other device. That was not meant, or a stick is not quite in the middle.
+		return;
+	}
+	if (!FStratumKeyBindings::CanUse(Key, Mapping))
+	{
+		Question->Text = FText::Format(LOCTEXT("CantUse", "{0} can't be used for this. Press another one."), FStratumKeyBindings::GetKeyText(Key));
+		if (OnQuestion)
+		{
+			OnQuestion();
+		}
+		return;
+	}
+
+	bKeyTaken = true;
+	const FName Other = Facts.Keys->FindOther(Key, Mapping);
+	if (!Other.IsNone())
+	{
+		OfferSwap(Mapping, Other, Key);
+		return;
+	}
+	Facts.Keys->SetKey(Mapping, Key);
+	Answer(Question->Fallback);
+	if (Actions.KeysChanged)
+	{
+		Actions.KeysChanged();
+	}
+}
+
+void FStratumMenuModel::OfferSwap(FName Mapping, FName Other, const FKey& Key)
+{
+	const FKey Mine = Facts.Keys->GetKey(Mapping);
+	FStratumMenuQuestion Swap;
+	Swap.Title = LOCTEXT("SwapTitle", "This key is already in use");
+	Swap.Answers.Add({ LOCTEXT("Cancel", "Cancel"), nullptr });
+	if (FStratumKeyBindings::CanUse(Mine, Other))
+	{
+		Swap.Text = FText::Format(LOCTEXT("SwapText", "{0} is the key for \"{1}\". Swap them? Then \"{1}\" is on {2}."),
+			FStratumKeyBindings::GetKeyText(Key), FStratumKeyBindings::GetLabel(Other), FStratumKeyBindings::GetKeyText(Mine));
+		Swap.Answers.Add({ LOCTEXT("Swap", "Swap"), [this, Mapping, Other]
+		{
+			Facts.Keys->Swap(Mapping, Other);
+			if (Actions.KeysChanged)
+			{
+				Actions.KeysChanged();
+			}
+		} });
+	}
+	else
+	{
+		// Nobody may lose the menu.
+		Swap.Text = FText::Format(LOCTEXT("NoSwapText", "{0} is the key for \"{1}\", which can't use {2} instead."),
+			FStratumKeyBindings::GetKeyText(Key), FStratumKeyBindings::GetLabel(Other), FStratumKeyBindings::GetKeyText(Mine));
+	}
+	Ask(MoveTemp(Swap));
 }
 
 #undef LOCTEXT_NAMESPACE

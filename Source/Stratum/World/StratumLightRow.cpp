@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Stratum.h"
 #include "TimerManager.h"
+#include "World/StratumLoadArea.h"
 #include "World/StratumSound.h"
 
 AStratumLightRow::AStratumLightRow()
@@ -50,7 +51,7 @@ void AStratumLightRow::BeginPlay()
 	LampInstances->ClearInstances();
 	if (!LampMesh || Lamps.IsEmpty())
 	{
-		UE_LOG(LogStratum, Warning, TEXT("%s has no lamps or no mesh"), *GetName());
+		UE_LOG(LogStratum, Warning, TEXT("%s has no lamps or no mesh"), *GetActorNameOrLabel());
 	}
 }
 
@@ -128,6 +129,7 @@ void AStratumLightRow::ShowLamp(int32 Index)
 	Light->SetCastShadows(false);
 	Light->RegisterComponent();
 	AddInstanceComponent(Light);
+	AStratumLoadArea::Include(*Light);
 }
 
 void AStratumLightRow::Thud(const FVector& Location)

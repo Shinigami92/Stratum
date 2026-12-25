@@ -106,6 +106,14 @@ namespace
 		virtual bool Tick(const APlayerController& PC) override { return Panel.IsValid() && Panel->UpdatePointing(PC); }
 		virtual bool Press(bool bLeft) override { return Panel.IsValid() && Panel->Press(bLeft); }
 
+		virtual void Release(bool bLeft) override
+		{
+			if (Panel.IsValid())
+			{
+				Panel->Release(bLeft);
+			}
+		}
+
 	private:
 		TWeakObjectPtr<AStratumMenuPanel> Panel;
 	};

@@ -53,10 +53,10 @@ private:
 	void Move(const FInputActionValue& Value);
 	void LookDelta(const FInputActionValue& Value);
 	void LookRate(const FInputActionValue& Value);
-	/** Applies the player's sensitivity and up/down settings. */
-	static FVector2D AdjustLook(const FVector2D& Axis);
-	/** Passes the edge smoothing of the player settings on to the renderer. */
-	void UpdateEdges();
+	/** Applies the player's sensitivity for this device and the up/down setting. */
+	static FVector2D AdjustLook(const FVector2D& Axis, float Sensitivity);
+	/** Passes the field of view on to the camera and the edge smoothing on to the renderer. */
+	void UpdateView();
 	int32 EdgeSamples = 0;
 
 	void BeginInteract();

@@ -10,7 +10,7 @@ class AStratumMover;
 class UBoxComponent;
 
 /**
- * The end of the demo: the player stands in this box while the door is open, if there is one.
+ * The end of the game: the player stands in this box while the door is open, if there is one.
  * A moment later a card says so. It is shown once, and the game can go on afterwards.
  */
 UCLASS()
@@ -20,6 +20,10 @@ class STRATUM_API AStratumEnding : public AActor, public IStratumSaveable
 
 public:
 	AStratumEnding();
+
+	/** For a map with several endings, of which only one is the real one for now. The others do nothing. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ending")
+	bool bEnabled = true;
 
 	/** Has to be at its end position. For a place that the player passes early on, when the door is still closed. Without a door it doesn't matter when. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ending")

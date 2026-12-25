@@ -4,6 +4,8 @@
 #include "UObject/Interface.h"
 #include "StratumSwitchable.generated.h"
 
+class AActor;
+
 UENUM(BlueprintType)
 enum class EStratumControlAction : uint8
 {
@@ -11,7 +13,9 @@ enum class EStratumControlAction : uint8
 	MoveToStart,
 	MoveToEnd,
 	PowerOn,
-	PowerOff
+	PowerOff,
+	/** To where it stood at the beginning, for movers with a stop on their way. */
+	MoveToRest
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
@@ -31,4 +35,14 @@ public:
 
 	/** False if the action would do nothing now. Controls without anything to do stay dark. */
 	virtual bool CanApply(EStratumControlAction Action) const { return true; }
+
+	/** Same as ApplyAction, but the receiver can see who asks, see GetSender. False if the receiver can't be switched at all. */
+	static bool Send(const AActor* Sender, AActor* Receiver, EStratumControlAction Action);
+
+	/** Same as CanApply, with the sender. */
+	static bool CanSend(const AActor* Sender, const AActor* Receiver, EStratumControlAction Action);
+
+protected:
+	/** Who is asking, only during ApplyAction and CanApply. Null if the call did not come through Send or CanSend. */
+	static const AActor* GetSender();
 };

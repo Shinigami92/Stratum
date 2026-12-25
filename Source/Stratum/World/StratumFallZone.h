@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "World/StratumLightSphere.h"
 #include "StratumFallZone.generated.h"
 
 class APawn;
@@ -33,6 +34,10 @@ public:
 	/** Where the player looks afterwards, in the world. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Falling", meta = (Units = "deg"))
 	float ReturnYaw = 0.f;
+
+	/** Other views and places for later, in the world like ReturnYaw and ReturnLocation. The last one whose control was used wins. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Falling")
+	TArray<FStratumLaterView> LaterViews;
 
 	bool Contains(const FVector& Location) const;
 

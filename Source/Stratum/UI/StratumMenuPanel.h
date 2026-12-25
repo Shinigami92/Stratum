@@ -29,6 +29,9 @@ public:
 	/** Presses what this hand points at. Returns false if it points somewhere else. */
 	bool Press(bool bLeft);
 
+	/** Lets go of a slider that this hand pulls. */
+	void Release(bool bLeft);
+
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
@@ -49,13 +52,15 @@ private:
 		TWeakObjectPtr<USceneComponent> Pointer;
 		/** Where it points on the panel, 0 to 1 from the top left. */
 		TOptional<FVector2D> Aim;
+		/** The same, but also set next to the panel, so that a slider can be pulled to its end without care. */
+		TOptional<FVector2D> WideAim;
 	};
 
 	/** Puts the panel in this direction from the eyes. */
 	void PlaceAt(const FVector& Eyes, const FRotator& Heading);
 	/** Brings the panel back in front of eyes that turned away. */
 	void Follow(const FVector& Eyes, const FRotator& View);
-	/** Where the ray meets the panel. */
+	/** Where the ray meets the panel, or the plane around it. */
 	bool FindAim(const FVector& Start, const FVector& Direction, FVector2D& OutAim, double& OutDistance) const;
 	void UpdateHand(FHand& Hand, UStaticMeshComponent& Beam);
 

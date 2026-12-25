@@ -19,6 +19,19 @@ OPTIONS = unreal.GeometryScriptPrimitiveOptions()
 
 # --- Materials ---------------------------------------------------------------
 
+# Handles and buttons can be found in the dark, but have to keep their form there: the glow comes from above and a bit from one side, as if it was
+# light. Under the hand (Amount 0.4) mostly the rim gets bright, pressed (1.0) everything
+CONTROL = '''
+float form = 0.18 + 0.82 * saturate(0.62 * (0.5 + 0.5 * Normal.z) + 0.38 * (0.5 + 0.5 * dot(Normal, float3(0.83, 0.55, 0.0))));
+form *= form;
+float rim = pow(1.0 - saturate(dot(Normal, View)), 2.2);
+float rest = 0.12 * form;
+float near = 0.20 * form + 1.5 * rim;
+float held = 0.90 * form + 1.5 * rim;
+return Color * (Amount < 0.4 ? lerp(rest, near, Amount / 0.4) : lerp(near, held, (Amount - 0.4) / 0.6));
+'''
+
+
 def custom(node, code, output, outputs=(), preamble='', **inputs):
     """HLSL node. `inputs` maps names to (expression, output name)."""
     n = node(unreal.MaterialExpressionCustom, -500, 900)
@@ -353,12 +366,10 @@ def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None
         # Driven by AStratumControl through custom primitive data 0.
         amount = node(unreal.MaterialExpressionScalarParameter, -600, 650, parameter_name='Highlight', default_value=0.0,
                       use_custom_primitive_data=True, primitive_data_index=0)
-        level = node(unreal.MaterialExpressionLinearInterpolate, -400, 650, const_a=0.15, const_b=4.0)
-        mel.connect_material_expressions(amount, '', level, 'Alpha')
-        glow = node(unreal.MaterialExpressionMultiply, -200, 600)
-        mel.connect_material_expressions(node(unreal.MaterialExpressionConstant3Vector, -400, 520, constant=unreal.LinearColor(*highlight, 1)), '', glow, 'A')
-        mel.connect_material_expressions(level, '', glow, 'B')
-        mel.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+        shaded = custom(node, CONTROL, unreal.CustomMaterialOutputType.CMOT_FLOAT3, Amount=(amount, ''),
+                        Color=(node(unreal.MaterialExpressionConstant3Vector, -800, 520, constant=unreal.LinearColor(*highlight, 1)), ''),
+                        Normal=(node(unreal.MaterialExpressionVertexNormalWS, -800, 700), ''), View=(node(unreal.MaterialExpressionCameraVectorWS, -800, 800), ''))
+        mel.connect_material_property(shaded, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
     mel.recompile_material(mat)
     lib.save_loaded_asset(mat)
@@ -455,6 +466,63 @@ def haze_material(name):
     mel.connect_material_expressions(color, '', glow, 'A')
     mel.connect_material_expressions(amount, '', glow, 'B')
     mel.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(mat)
+    lib.save_loaded_asset(mat)
+    return mat
+
+
+WALL_LIGHT = """
+// The wall behind this pixel of the card, in the directions of the lamp: X out of the wall, Y along the lamp, Z up. From the depth, so its real relief is lit
+float3 ray = -Toward;
+float along = (SceneZ - PixZ) / max(dot(ray, ResolvedView.ViewForward), 0.05);
+float3 look = float3(dot(ray, normalize(AxisX)), dot(ray, normalize(AxisY)), dot(ray, normalize(AxisZ)));
+float3 p = float3(0.0, Card.y, Card.z) + along * look;
+float3 n = cross(ddx(p), ddy(p));
+n = normalize(dot(n, look) > 0.0 ? -n : n + float3(1e-5, 0.0, 0.0));
+float cell = length(ddx(p)) + length(ddy(p));        // how much wall one pixel covers
+n = normalize(lerp(n, float3(1.0, 0.0, 0.0), saturate((cell - 25.0) / 60.0)));        // far away the relief is finer than a pixel
+// A soft light in front of the lamp for the whole wall, and the lamp itself for what is right behind it
+float3 wide = float3(OUT, clamp(p.y, -450.0, 450.0), -60.0) - p;
+float3 close = float3(150.0, clamp(p.y, -480.0, 480.0), -20.0) - p;
+float2 aside = wide.yz;
+float light = saturate(0.08 + 0.92 * dot(n, normalize(wide))) * 0.8 / (1.0 + dot(aside, aside) / (0.36 * OUT * OUT))        // a long tail instead of an edge
+            + CORE * saturate(0.15 + 0.85 * dot(n, normalize(close))) * 40000.0 / (dot(close, close) + 15000.0);
+float2 reach = float2(p.y / 1700.0, p.z / (p.z > 0.0 ? 1100.0 : 1900.0));
+float2 edge = float2(Card.y / 1700.0, Card.z / (Card.z > 0.0 ? 1100.0 : 1900.0));
+float fade = saturate(1.0 - dot(reach, reach));
+fade *= lerp(1.0, fade, 0.6) * saturate(4.0 - 4.0 * dot(edge, edge)) * saturate(1.0 + along / 20.0);
+float tone = Texture2DSampleLevel(Tone, ToneSampler, p.yz / 410.0, log2(max(PixZ, 100.0) / 260.0)).g;
+// Plates of the wall in a large scale, so that from afar it is a wall that is lit and not a cloud. Every lamp sees another part of the texture
+float large = Texture2DSampleLevel(Tone, ToneSampler, p.yz / float2(3900.0, 2700.0) + Instance * 7.3, log2(max(cell, 1.0) / 1.5)).g;
+float plates = frac(sin(dot(floor((p.yz + Instance * 9000.0) / float2(420.0, 260.0)), float2(12.9898, 78.233))) * 43758.5);
+plates = lerp(0.62, 1.2, plates);
+return COLOR * light * fade * lerp(1.0, 0.45 + 2.6 * tone, 0.7) * lerp(1.0, (0.3 + 3.2 * large) * plates, saturate((cell - 6.0) / 24.0)) * lerp(0.75, 1.1, Instance);
+"""
+
+
+def wall_light_material(name, color, out=600.0, core=1.6, tone='T_Concrete_BC'):
+    """The light of a large lamp on the wall behind it, without a light: for a card of 34 x 30 m, 120 behind the lamp (SM_Shaft_Glow). Several add up."""
+    mat, node = new_material(name, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, used_with_instanced_static_meshes=True,
+                             translucency_pass=unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF, use_translucency_vertex_fog=False)
+
+    def passed(source, y):
+        n = node(unreal.MaterialExpressionVertexInterpolator, -900, y)
+        mel.connect_material_expressions(source, '', n, '')
+        return n, ''
+
+    def axis(vector, y):
+        turn = node(unreal.MaterialExpressionTransform, -1100, y, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_INSTANCE,
+                    transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        mel.connect_material_expressions(node(unreal.MaterialExpressionConstant3Vector, -1300, y, constant=unreal.LinearColor(*vector)), '', turn, '')
+        return passed(turn, y)
+
+    light = custom(node, WALL_LIGHT.replace('COLOR', 'float3({:.4f}, {:.4f}, {:.4f})'.format(*color)).replace('OUT', f'{out:.1f}').replace('CORE', f'{core:.3f}'), unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+                   Card=passed(node(unreal.MaterialExpressionLocalPosition, -1100, 0), 0), AxisX=axis((1, 0, 0), 100), AxisY=axis((0, 1, 0), 200), AxisZ=axis((0, 0, 1), 300),
+                   Toward=(node(unreal.MaterialExpressionCameraVectorWS, -900, 400), ''), SceneZ=(node(unreal.MaterialExpressionSceneDepth, -900, 500), ''),
+                   PixZ=(node(unreal.MaterialExpressionPixelDepth, -900, 600), ''), Instance=(node(unreal.MaterialExpressionPerInstanceRandom, -900, 700), ''),
+                   Tone=(node(unreal.MaterialExpressionTextureObject, -900, 800, texture=lib.load_asset(f'/Game/Stratum/Textures/{tone}'),
+                              sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR), ''))
+    mel.connect_material_property(light, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(mat)
     lib.save_loaded_asset(mat)
     return mat
@@ -577,7 +645,7 @@ class Shape:
         def build(m, error):
             # A polygon with n sides is off by r * (1 - cos(pi / n)).
             n = next((n for n in (4, 6, 8, 12, 16) if n < sides and radius * (1 - math.cos(math.pi / n)) < error), sides)
-            prims.append_cylinder(m, OPTIONS, t, radius, length, n, 0, error == 0, CENTER)
+            prims.append_cylinder(m, OPTIONS, t, radius, length, n, 0, radius > 4 * error, CENTER)        # a hub without its ends would be a hole from afar
 
         self.parts.append((size or radius * 2, build))
         return self

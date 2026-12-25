@@ -3,6 +3,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SpotLightComponent.h"
+#include "Core/StratumGraphics.h"
 #include "Core/StratumUserSettings.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -50,7 +51,7 @@ AStratumFlatCharacter::AStratumFlatCharacter()
 	Camera->SetupAttachment(GetCapsuleComponent());
 	Camera->SetRelativeLocation(FVector(0.f, 0.f, 72.f));
 	Camera->bUsePawnControlRotation = true;
-	Camera->SetFieldOfView(90.f);
+	Camera->SetFieldOfView(StratumDefaults::FieldOfView);
 
 	Interactor = CreateDefaultSubobject<UStratumInteractorComponent>(TEXT("Interactor"));
 	Interactor->SetupAttachment(Camera);
@@ -63,12 +64,19 @@ AStratumFlatCharacter::AStratumFlatCharacter()
 void AStratumFlatCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	UpdateEdges();
+	UStratumGraphics::Follow(this, &UStratumUserSettings::FlatPicture);
+	UpdateView();
 }
 
-void AStratumFlatCharacter::UpdateEdges()
+void AStratumFlatCharacter::UpdateView()
 {
-	const int32 Wanted = UStratumUserSettings::Get()->FlatEdgeSamples;
+	const UStratumUserSettings* Settings = UStratumUserSettings::Get();
+	const float Angle = FMath::Clamp(Settings->FieldOfView, StratumDefaults::MinFieldOfView, StratumDefaults::MaxFieldOfView);
+	if (Angle != Camera->FieldOfView)
+	{
+		Camera->SetFieldOfView(Angle);
+	}
+	const int32 Wanted = Settings->FlatEdgeSamples;
 	if (Wanted == EdgeSamples)
 	{
 		return;
@@ -94,7 +102,10 @@ void AStratumFlatCharacter::BindInput(UEnhancedInputComponent& Input, const UStr
 	const APlayerController* PC = GetController<APlayerController>();
 	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = PC ? ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()) : nullptr)
 	{
-		Subsystem->AddMappingContext(Set.FlatContext, 0);
+		// Registered, so the player's own keys replace the ones in the asset.
+		FModifyContextOptions Options;
+		Options.bNotifyUserSettings = true;
+		Subsystem->AddMappingContext(Set.FlatContext, 0, Options);
 	}
 
 	Input.BindAction(Set.Move, ETriggerEvent::Triggered, this, &AStratumFlatCharacter::Move);
@@ -116,7 +127,7 @@ void AStratumFlatCharacter::Tick(float DeltaSeconds)
 		LookForLadder();
 	}
 	ClimbInput = FVector2D::ZeroVector;
-	UpdateEdges();
+	UpdateView();
 
 	FStratumBodyState State;
 	State.Eyes = Camera->GetComponentLocation();
@@ -137,22 +148,21 @@ void AStratumFlatCharacter::Move(const FInputActionValue& Value)
 	AddMovementInput(GetActorRightVector(), Axis.X);
 }
 
-FVector2D AStratumFlatCharacter::AdjustLook(const FVector2D& Axis)
+FVector2D AStratumFlatCharacter::AdjustLook(const FVector2D& Axis, float Sensitivity)
 {
-	const UStratumUserSettings* Settings = UStratumUserSettings::Get();
-	return Axis * Settings->LookSensitivity * FVector2D(1.0, Settings->bInvertLook ? -1.0 : 1.0);
+	return Axis * Sensitivity * FVector2D(1.0, UStratumUserSettings::Get()->bInvertLook ? -1.0 : 1.0);
 }
 
 void AStratumFlatCharacter::LookDelta(const FInputActionValue& Value)
 {
-	const FVector2D Axis = AdjustLook(Value.Get<FVector2D>());
+	const FVector2D Axis = AdjustLook(Value.Get<FVector2D>(), UStratumUserSettings::Get()->LookSensitivity);
 	AddControllerYawInput(Axis.X);
 	AddControllerPitchInput(Axis.Y);
 }
 
 void AStratumFlatCharacter::LookRate(const FInputActionValue& Value)
 {
-	const FVector2D Axis = AdjustLook(Value.Get<FVector2D>()) * LookRateDegrees * GetWorld()->GetDeltaSeconds();
+	const FVector2D Axis = AdjustLook(Value.Get<FVector2D>(), UStratumUserSettings::Get()->StickSensitivity) * LookRateDegrees * GetWorld()->GetDeltaSeconds();
 	if (APlayerController* PC = GetController<APlayerController>())
 	{
 		// Written directly, so the legacy input scales meant for the mouse don't apply.

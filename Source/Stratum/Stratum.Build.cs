@@ -22,7 +22,7 @@ public class Stratum : ModuleRules
 			"SlateCore"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "AudioMixer", "RenderCore", "RHI" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "AudioMixer", "GameplayTags", "RenderCore", "RHI" });
 
 		if (Target.bBuildEditor)
 		{

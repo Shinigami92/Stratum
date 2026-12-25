@@ -1,0 +1,699 @@
+{
+ "links": [
+  [
+   "Sphere_Mist",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Mist",
+   "later_views",
+   []
+  ],
+  [
+   "Sphere_Outpost",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Outpost",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Beacons"
+      },
+      "yaw": -180.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Beacons",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Beacons_Far"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Beacons"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Train"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 9.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Dock_Lamps"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Gangway"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 3.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Gate"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 4.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Horizon_Load"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 8.0
+     }
+    }
+   ]
+  ],
+  [
+   "Keeper_Mist_Door",
+   "door",
+   {
+    "L": "Mist_Door"
+   }
+  ],
+  [
+   "Keeper_Mist_Door",
+   "approach",
+   [
+    {
+     "L": "Near_Mist_Door"
+    }
+   ]
+  ],
+  [
+   "Keeper_Mist_Door",
+   "areas",
+   [
+    {
+     "L": "Area_mist"
+    },
+    {
+     "L": "Area_stacks"
+    }
+   ]
+  ],
+  [
+   "Mist_Machine_Seen",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Machine"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Machine_Plate"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Mist_Machine_Seen",
+   "leave_effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Machine"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Machine_Plate"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Mist_Machine_Seen",
+   "after",
+   []
+  ],
+  [
+   "Mist_Machine_Near",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Machine"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Machine_Plate"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Mist_Machine_Near",
+   "leave_effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Machine"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Machine_Plate"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Mist_Machine_Near",
+   "after",
+   []
+  ],
+  [
+   "Button_Mist_Hoist",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Hoist"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Mist_Hoist_Start",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Hoist"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Mist_Hoist_End",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Hoist"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Call_1",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Platform"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Platform"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 3.3
+     }
+    }
+   ]
+  ],
+  [
+   "Call_1",
+   "leave_effects",
+   []
+  ],
+  [
+   "Call_1",
+   "after",
+   []
+  ],
+  [
+   "Call_2",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Platform"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Platform"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 3.3
+     }
+    }
+   ]
+  ],
+  [
+   "Call_2",
+   "leave_effects",
+   []
+  ],
+  [
+   "Call_2",
+   "after",
+   []
+  ],
+  [
+   "Call_3",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Platform"
+      },
+      "action": {
+       "A": "MOVE_TO_REST"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Platform"
+      },
+      "action": {
+       "A": "MOVE_TO_REST"
+      },
+      "delay": 3.3
+     }
+    }
+   ]
+  ],
+  [
+   "Call_3",
+   "leave_effects",
+   []
+  ],
+  [
+   "Call_3",
+   "after",
+   [
+    {
+     "L": "Lever_Beacons"
+    }
+   ]
+  ],
+  [
+   "Leave_1",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Platform"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 2.5
+     }
+    }
+   ]
+  ],
+  [
+   "Leave_1",
+   "leave_effects",
+   []
+  ],
+  [
+   "Leave_1",
+   "after",
+   []
+  ],
+  [
+   "Leave_1_Later",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Platform"
+      },
+      "action": {
+       "A": "MOVE_TO_REST"
+      },
+      "delay": 2.7
+     }
+    }
+   ]
+  ],
+  [
+   "Leave_1_Later",
+   "leave_effects",
+   []
+  ],
+  [
+   "Leave_1_Later",
+   "after",
+   [
+    {
+     "L": "Lever_Beacons"
+    }
+   ]
+  ],
+  [
+   "Leave_2",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Platform"
+      },
+      "action": {
+       "A": "MOVE_TO_REST"
+      },
+      "delay": 2.5
+     }
+    }
+   ]
+  ],
+  [
+   "Leave_2",
+   "leave_effects",
+   []
+  ],
+  [
+   "Leave_2",
+   "after",
+   [
+    {
+     "L": "Lever_Beacons"
+    }
+   ]
+  ],
+  [
+   "Area_mountain",
+   "zones",
+   [
+    {
+     "L": "Zone_Mountain"
+    }
+   ]
+  ],
+  [
+   "Area_mist",
+   "zones",
+   [
+    {
+     "L": "Here_mist_0"
+    },
+    {
+     "L": "Here_mist_1"
+    },
+    {
+     "L": "Here_mist_2"
+    }
+   ]
+  ]
+ ],
+ "zones": [
+  "Here_mist_0",
+  "Here_mist_1",
+  "Here_mist_2"
+ ],
+ "without": {},
+ "route": [
+  "walk 994300 -42220 -34700",
+  "shot 01_FirstDock -90 6",
+  "walk 994240 -42500 -34700",
+  "expect Sphere_Mist",
+  "shot 01b_AToyTrain -111 -28",
+  "walk 994400 -43130 -34700",
+  "wait Mist_Platform 0",
+  "shot 02_ItCame -90 6",
+  "walk 994400 -44300 -34700",
+  "walk 994360 -45360 -34700",
+  "ride Mist_Platform 0.13 03_TheRide -118 3",
+  "ride Mist_Platform 0.47 04_TheDarkDock -52 3",
+  "ride Mist_Platform 0.8 05_TheOutpostComes -90 5",
+  "wait Mist_Platform 1",
+  "walk 994400 -70300 -34700",
+  "walk 993320 -70700 -34700",
+  "walk 992960 -71100 -34700",
+  "shot 06_AlongTheEdge -118 0",
+  "walk 993000 -72860 -34700",
+  "shot 07_SomebodyWaited -28 -14",
+  "walk 992960 -74980 -34700",
+  "walk 993320 -74980 -34700",
+  "walk 994220 -74980 -34200",
+  "walk 995240 -74980 -33700",
+  "walk 995260 -74500 -33700",
+  "walk 994160 -73860 -33700",
+  "expect Sphere_Outpost",
+  "walk 993293 -74242 -33700",
+  "shot 08_TheTrainWaits -138 0",
+  "use Lever_Beacons",
+  "sleep 6.5",
+  "shot 09_Beacons -152 2",
+  "sleep 14",
+  "shot 10_ItLeaves -164 1",
+  "sleep 14",
+  "shot 11_TheLastOfIt -176 1",
+  "gone Mist_Train",
+  "walk 993980 -72800 -33700",
+  "walk 994400 -71500 -33700",
+  "shot 12_TheGirder 90 -2",
+  "walk 994400 -70000 -33700",
+  "jump 994400 -67987 994400 -67618 -33700",
+  "jump 994400 -65867 994400 -65498 -33700",
+  "jump 994400 -65337 994400 -64968 -33700",
+  "walk 994400 -62520 -33700",
+  "walk 994225 -62490 -33700",
+  "walk 994225 -61650 -33700",
+  "walk 994400 -61620 -33700",
+  "jump 994400 -61097 994400 -60728 -33700",
+  "walk 994400 -58300 -33700",
+  "shot 13_FromTheGirder -220 -6",
+  "walk 995560 -58300 -33700",
+  "walk 995630 -58180 -33700",
+  "walk 995630 -57260 -34200",
+  "walk 995950 -57230 -34200",
+  "walk 995950 -58280 -34700",
+  "walk 996500 -58300 -34700",
+  "shot 13b_SomebodyPlayed 86 -20",
+  "walk 996550 -56500 -34700",
+  "wait Mist_Gate 1",
+  "sleep 52",
+  "still Mist_Platform",
+  "shot 14_ThirdDock -170 2",
+  "walk 998100 -56500 -34700",
+  "walk 999580 -56500 -34700",
+  "shot 15_TheLayers -78 5",
+  "walk 999590 -57800 -34700",
+  "shot 15b_TheirHouse -48 3",
+  "walk 999590 -59050 -34700",
+  "walk 999590 -60000 -34700",
+  "jump 999650 -60750 999650 -61130 -34700",
+  "walk 1000700 -61550 -34700",
+  "shot 16_BareFloors -120 13",
+  "shot 16b_TheMachine -152 -6",
+  "walk 1000300 -61240 -34700",
+  "walk 999480 -61240 -34700",
+  "walk 999480 -62660 -34700",
+  "walk 999550 -62785 -34700",
+  "walk 999550 -62865 -34700",
+  "use Button_Mist_Hoist",
+  "ride Mist_Hoist 0.72 16c_UpTheHoist 82 -20",
+  "wait Mist_Hoist 1",
+  "walk 999550 -63130 -33534",
+  "walk 999160 -63130 -33534",
+  "walk 999190 -63460 -33534",
+  "shot 16d_SetForThree -110 -7",
+  "walk 999220 -63790 -33534",
+  "shot 16e_WhatTheySaw -174 0",
+  "walk 999160 -63130 -33534",
+  "walk 999550 -63130 -33534",
+  "walk 999550 -62845 -33534",
+  "use Button_Mist_Hoist",
+  "wait Mist_Hoist 0",
+  "walk 999550 -63028 -34700",
+  "walk 999800 -63010 -34700",
+  "walk 1000330 -62910 -34700",
+  "walk 1000360 -62750 -34700",
+  "walk 1000640 -62745 -34700",
+  "walk 1001700 -62800 -34700",
+  "walk 1002880 -62800 -35200",
+  "shot 17_DeepInTheMist -58 6",
+  "walk 1003400 -65750 -35200",
+  "walk 1003305 -66250 -35200",
+  "walk 1003305 -69760 -35200",
+  "walk 1003650 -69760 -35200",
+  "walk 1004620 -69760 -34700",
+  "walk 1005640 -69760 -34200",
+  "walk 1005700 -69300 -34200",
+  "walk 1005550 -67800 -34200",
+  "shot 18_OverItAll -212 -4",
+  "walk 1006040 -67800 -34200",
+  "walk 1006960 -67800 -34700",
+  "wait Mist_Door 1",
+  "walk 1007380 -67800 -34700",
+  "sleep 0.5"
+ ]
+}

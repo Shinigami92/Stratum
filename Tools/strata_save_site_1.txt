@@ -1,0 +1,22 @@
+# written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_site -StratumNoEnding
+# from Sphere_Site
+part 991500 -28500 -38900
+expect Sphere_Site
+walk 992100 -28520 -38900
+shot 16a_TheGap 86 -2
+fall 992100 -28190 Fall_Rift_Site
+walk 991650 -28700 -38900
+walk 991460 -28970 -38900
+walk 990530 -28970 -38400
+walk 990440 -27750 -38400
+walk 990780 -27750 -38400
+shot 16b_TheCrane 0 -14
+use Lever_Site_Hook
+sleep 3.5
+shot 16c_FirstStone 2 -17
+sleep 15.10164835
+use Chain_Site_On
+sleep 0.8
+use Chain_Site_On
+sleep 2
+done

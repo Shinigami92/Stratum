@@ -1,0 +1,12 @@
+# Falls into the crack without a bottom in `drain`: back in front of it, looking at it, and the jump still works
+# from Sphere_Drain
+part 949840 21785 -46400
+walk 949840 21785 -46400
+walk 950033.5785 21896.5 -46400
+fall 950150 21964 Fall_Drain_Crack
+view 30 25
+shot after_the_fall 0 0
+walk 950004 21880 -46400
+jump 950004.9996 21880 950295.1181 22047.5 -46400
+walk 951505.666 22746.41016 -46400
+done

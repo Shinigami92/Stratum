@@ -1,0 +1,696 @@
+{
+ "links": [
+  [
+   "Sphere_Wheel",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Wheel",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Crank_Bridge"
+      },
+      "yaw": -6.0
+     }
+    }
+   ]
+  ],
+  [
+   "Crank_Bridge",
+   "effects",
+   []
+  ],
+  [
+   "Crank_Bridge",
+   "driven",
+   {
+    "L": "Bridge_Wheel"
+   }
+  ],
+  [
+   "Sphere_Hub",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Hub",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Crank_Wheel"
+      },
+      "yaw": 65.0
+     }
+    }
+   ]
+  ],
+  [
+   "Keeper_Wheel_Shortcut",
+   "door",
+   {
+    "L": "Wheel_Shortcut"
+   }
+  ],
+  [
+   "Keeper_Wheel_Shortcut",
+   "approach",
+   [
+    {
+     "L": "Near_Wheel_Shortcut"
+    }
+   ]
+  ],
+  [
+   "Keeper_Wheel_Shortcut",
+   "areas",
+   [
+    {
+     "L": "Area_wheel"
+    }
+   ]
+  ],
+  [
+   "Keeper_Wheel_Shortcut",
+   "needs",
+   {
+    "L": "Lever_Wheel_Gate"
+   }
+  ],
+  [
+   "Crank_Wheel",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Dust_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Dust_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.75
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Dust_2"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 1.1
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Dust_3"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 1.4499999999999997
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Dust_4"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 1.7999999999999998
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Main"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 2.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Pinion"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 2.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Buckets_North"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Sheave_North_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Sheave_North_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Paternoster_Wheel"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 7.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Paternoster_Chair"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 7.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Paternoster_Lamp"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 7.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Outside_Weight_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 5.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Outside_Weight_3"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 5.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Wheel_Shaft"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 7.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Wheel_Second"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 9.0
+     }
+    }
+   ]
+  ],
+  [
+   "Crank_Wheel",
+   "driven",
+   {
+    "L": "Wheel_Chain"
+   }
+  ],
+  [
+   "Lever_Wheel_Gate",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Buckets_South"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Sheave_South_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Sheave_South_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Wheel_Top"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 2.2
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Gate"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 3.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Gate_Weight_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 3.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Wheel_Gate_Weight_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 3.6
+     }
+    }
+   ]
+  ],
+  [
+   "Keeper_Wheel_Door",
+   "door",
+   {
+    "L": "Wheel_Door"
+   }
+  ],
+  [
+   "Keeper_Wheel_Door",
+   "approach",
+   [
+    {
+     "L": "Near_Wheel_Door"
+    }
+   ]
+  ],
+  [
+   "Keeper_Wheel_Door",
+   "areas",
+   [
+    {
+     "L": "Area_wheel"
+    },
+    {
+     "L": "Area_board"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Wheel_Below",
+   "zones",
+   [
+    {
+     "L": "Here_wheel_0"
+    },
+    {
+     "L": "Here_wheel_1"
+    },
+    {
+     "L": "Here_wheel_2"
+    },
+    {
+     "L": "Here_wheel_3"
+    },
+    {
+     "L": "Here_wheel_4"
+    },
+    {
+     "L": "Here_wheel_5"
+    },
+    {
+     "L": "Here_weights_0"
+    },
+    {
+     "L": "Here_descent_0"
+    }
+   ]
+  ],
+  [
+   "Area_wheel",
+   "zones",
+   [
+    {
+     "L": "Here_wheel_0"
+    },
+    {
+     "L": "Here_wheel_1"
+    },
+    {
+     "L": "Here_wheel_2"
+    },
+    {
+     "L": "Here_wheel_3"
+    },
+    {
+     "L": "Here_wheel_4"
+    },
+    {
+     "L": "Here_wheel_5"
+    },
+    {
+     "L": "Here_wheel_6"
+    },
+    {
+     "L": "Here_wheel_7"
+    },
+    {
+     "L": "Here_wheel_8"
+    }
+   ]
+  ]
+ ],
+ "zones": [
+  "Here_wheel_0",
+  "Here_wheel_1",
+  "Here_wheel_2",
+  "Here_wheel_3",
+  "Here_wheel_4",
+  "Here_wheel_5",
+  "Here_wheel_6",
+  "Here_wheel_7",
+  "Here_wheel_8"
+ ],
+ "without": {},
+ "route": [
+  "walk -14600 3100 -46800",
+  "walk -14600 3740 -46800",
+  "shot 01_Hall 90 8",
+  "walk -14600 4130 -46800",
+  "shot 02_BridgeMissing 90 -38",
+  "walk -14405.37944 3716.7963 -46800",
+  "walk -14067.6429 3761.260158 -46800",
+  "expect Sphere_Wheel",
+  "walk -13830.97178 3818.079868 -46800",
+  "walk -13247.38116 4059.811017 -46800",
+  "walk -12733.12561 4426.625937 -46800",
+  "shot 03_ToTheClamp 102 -32",
+  "walk -12665.36243 4503.608892 -46800",
+  "walk -12167.48951 5154.157246 -47300",
+  "walk -12101.23369 5270.20655 -47300",
+  "walk -12049.69499 5393.499038 -47300",
+  "walk -11840.18799 6165.578578 -47800",
+  "walk -11822.33448 6298.011681 -47800",
+  "walk -11820.84075 6431.634446 -47800",
+  "walk -11916.44502 7225.901292 -48300",
+  "walk -11949.60449 7355.352923 -48300",
+  "walk -11998.37413 7479.766733 -48300",
+  "walk -12385.10978 8180.077765 -48800",
+  "walk -12464.43341 8287.618622 -48800",
+  "walk -12556.33501 8384.630841 -48800",
+  "walk -13177.65089 8888.581802 -49300",
+  "walk -13358.62212 8897.703267 -49300",
+  "walk -13687.58618 8262.313993 -49300",
+  "walk -14040 8000 -49300",
+  "shot 04_Below 262 16",
+  "walk -14150 6500 -49300",
+  "walk -13960 5860 -49300",
+  "shot 05_Clamp 142 10",
+  "walk -14040 5055 -49300",
+  "crank Crank_Bridge",
+  "wait Bridge_Wheel 1",
+  "shot 06_BridgeUp 130 56",
+  "walk -14040 5290 -49300",
+  "walk -15185 5290 -49300",
+  "walk -15185 6860 -49300",
+  "walk -15240 7800 -49300",
+  "walk -15512.41382 8262.313993 -49300",
+  "walk -15841.37788 8897.703267 -49300",
+  "walk -16022.34911 8888.581802 -49300",
+  "walk -16643.66499 8384.630841 -48800",
+  "walk -16735.56659 8287.618622 -48800",
+  "walk -16814.89022 8180.077765 -48800",
+  "walk -17201.62587 7479.766733 -48300",
+  "walk -17250.39551 7355.352923 -48300",
+  "walk -17517.49579 7423.427488 -48300",
+  "shot 06b_GoodsLift 156 2",
+  "walk -17250.39551 7355.352923 -48300",
+  "walk -17283.55498 7225.901292 -48300",
+  "walk -17379.15925 6431.634446 -47800",
+  "walk -17377.66552 6298.011681 -47800",
+  "walk -17359.81201 6165.578578 -47800",
+  "walk -17150.30501 5393.499038 -47300",
+  "walk -17098.76631 5270.20655 -47300",
+  "walk -17032.51049 5154.157246 -47300",
+  "walk -16534.63757 4503.608892 -46800",
+  "walk -16466.87439 4426.625937 -46800",
+  "walk -15952.61884 4059.811017 -46800",
+  "walk -15369.02822 3818.079868 -46800",
+  "walk -14746.01732 3713.823598 -46800",
+  "walk -14600 3760 -46800",
+  "walk -14600 4180 -46800",
+  "shot 07_Bridge 90 4",
+  "walk -14600 5800 -46800",
+  "walk -14600 6360 -46800",
+  "shot 08_InTheHub 90 0",
+  "walk -14600 7220 -46800",
+  "walk -14710 7506 -46800",
+  "expect Sphere_Hub",
+  "walk -14600 7800 -46800",
+  "walk -14600 9220 -46800",
+  "shot 09_Funnel 284 20",
+  "walk -14794.62056 9283.2037 -46800",
+  "walk -15322.10514 9194.933055 -46800",
+  "walk -15823.0555 9007.635389 -46800",
+  "walk -16279.06391 8728.193073 -46800",
+  "walk -16673.37406 8366.874392 -46800",
+  "walk -16991.49677 7936.956229 -46800",
+  "walk -17221.74241 7454.2362 -46800",
+  "walk -17412 7130 -46800",
+  "crank Crank_Wheel",
+  "wait Wheel_Chain 1",
+  "sleep 1.2",
+  "shot 10_Dust -8 14",
+  "sleep 6",
+  "shot 11_WheelTurns -10 10",
+  "walk -17221.74241 7454.2362 -46800",
+  "walk -16939.89088 8019.542908 -46800",
+  "walk -16543.92665 8501.311865 -46800",
+  "walk -16050.845 8883.096472 -46800",
+  "walk -15485.27999 9145.822998 -46800",
+  "walk -14875.48692 9276.365782 -46800",
+  "walk -14251.93069 9268.202984 -46800",
+  "walk -13645.7638 9121.742412 -46800",
+  "shot 12_Paternoster -28 14",
+  "walk -13121.52525 8866.054188 -46800",
+  "walk -12627.17208 8472.82792 -46800",
+  "walk -12180.41744 8809.160069 -46800",
+  "walk -11790.70601 9034.160069 -46800",
+  "walk -11503.3855 8576.506351 -46800",
+  "carrier Paternoster_Wheel -11867.11617 8366.506351 -46800",
+  "walk -11858.45591 8371.506351",
+  "carrier Paternoster_Wheel -11867.11617 8366.506351 -45850",
+  "sleep 3",
+  "shot 13_FromTheCabin 210 -4",
+  "carrier Paternoster_Wheel -11867.11617 8366.506351 -44900",
+  "walk -11503.3855 8576.506351 -44900",
+  "walk -11790.70601 9034.160069 -44900",
+  "walk -12180.41744 8809.160069 -44900",
+  "walk -12627.17208 8472.82792 -44900",
+  "walk -13100.93409 8853.062134 -44900",
+  "walk -13645.7638 9121.742412 -44900",
+  "walk -14235.83192 9266.131163 -44900",
+  "walk -14843.16452 9279.383208 -44900",
+  "walk -15438.96918 9160.870293 -44900",
+  "walk -15995 8916.210877 -44900",
+  "walk -16484.89668 8557.00377 -44900",
+  "walk -16885.4342 8100.278257 -44900",
+  "shot 14_LedgeGone 240 -8",
+  "walk -17016.21088 7895 -44900",
+  "walk -17544.48637 8200 -44900",
+  "walk -18040 8300 -44900",
+  "walk -18900 8300 -44900",
+  "shot 15_Outside 182 4",
+  "walk -19040 8000 -44900",
+  "shot 16_TheCradle 262 4",
+  "walk -19145 7885 -44900",
+  "walk -19140 7650 -44900",
+  "crank Crank_Outside",
+  "wait Outside_Cradle 1",
+  "shot 17_Across 104 4",
+  "walk -19145 4700 -44900",
+  "walk -19040 3700 -44900",
+  "shot 18_AnotherWall 250 2",
+  "walk -18850 2470 -44900",
+  "expect Sphere_Lookout",
+  "walk -18775 1834 -44900",
+  "shot 19_Model 180 -14",
+  "walk -18750 1400 -44900",
+  "walk -18480 1400 -44900",
+  "shot 20_WeightsBelow -14 -36",
+  "walk -18630 1010 -44900",
+  "use Lever_Outside",
+  "wait Door_Outside 1",
+  "walk -18750 1400 -44900",
+  "walk -18775 1834 -44900",
+  "walk -18920 2470 -44900",
+  "walk -18930 3300 -44900",
+  "walk -16900 3300 -44900",
+  "walk -16551.32184 3838.732806 -44900",
+  "walk -16249.75392 4250.019554 -44900",
+  "shot 21_SecondLedge 120 4",
+  "walk -16078.47475 4133.945812 -44900",
+  "walk -15622.53842 3904.134985 -44900",
+  "walk -15132.3571 3761.260158 -44900",
+  "walk -14624.34703 3710.106235 -44900",
+  "walk -14115.52158 3752.386369 -44900",
+  "shot 22_LongLift 304 -4",
+  "walk -13810.76521 3801.027519 -44900",
+  "use Lever_Wheel_Gate",
+  "sleep 5",
+  "shot 23_GateOpens 104 15",
+  "walk -13600.15342 3895.31061 -44900",
+  "walk -13072.29861 4165.427565 -44900",
+  "walk -12613.44733 4540.992982 -44900",
+  "walk -12244.32509 5005.043242 -44900",
+  "walk -11981.60447 5536.618025 -44900",
+  "walk -11837.15209 6111.707048 -44900",
+  "walk -11820.61679 6743.164522 -44900",
+  "walk -11403.88531 6844.166975 -44900",
+  "walk -10814.98804 7184.166975 -44900",
+  "walk -11064.98804 7617.179677 -44900",
+  "wait Wheel_Shortcut 1",
+  "walk -11264.98804 7963.589838 -44900",
+  "walk -11503.3855 8576.506351 -44900",
+  "carrier Paternoster_Wheel -11867.11617 8366.506351 -44900",
+  "walk -11858.45591 8371.506351",
+  "carrier Paternoster_Wheel -11867.11617 8366.506351 -43950",
+  "carrier Paternoster_Wheel -11867.11617 8366.506351 -43000",
+  "walk -11503.3855 8576.506351 -43000",
+  "walk -11790.70601 9034.160069 -43000",
+  "walk -12180.41744 8809.160069 -43000",
+  "walk -12627.17208 8472.82792 -43000",
+  "walk -12979.83875 8771.382296 -43000",
+  "walk -13376.9445 9007.635389 -43000",
+  "shot 24_LookingBack 262 -30",
+  "walk -13645.7638 9121.742412 -43000",
+  "walk -14115.52158 9247.613631 -43000",
+  "walk -14600 9290 -43000",
+  "wait Wheel_Gate 1",
+  "walk -14600 9600 -43000",
+  "walk -14600 10040 -43000"
+ ]
+}

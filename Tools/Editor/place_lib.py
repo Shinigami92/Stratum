@@ -1,0 +1,892 @@
+"""One place of L_Strata, built by its own script. Based on map_lib.Map, whose helpers all work the same (block, turned, room, rail, add, haze, ...). Units are cm.
+
+    import place_lib
+    from place_lib import ACT, COLD, L, WARM
+    p = place_lib.Place('weights')                  # a name from strata.py
+    p.room('Hall', 0, 1000, -400, 400, 0, 500)      # own coordinates: origin at the entrance, +X leads in
+    p.here(-100, 1100, -500, 500, -100, 600)        # while the player is in here, this place and its neighbours are loaded
+    p.sphere('Sphere_Weights', 300, -390, 0, 90, view=0)
+    p.wall_lamp('Entrance', 500, 390, 280, -90)     # finds the wall by itself
+    p.lever('Lever_Weights', 990, 0, 125, 180, [(L('Row_Hall'), ACT.POWER_ON, 0.4)])
+    p.go('walk', 500, 0, 0)                         # the automatic player, see StratumRouteTest.h
+    RESULT = p.finish()
+
+What a place consists of:
+- Scenery (instances, meshes, lights, haze, sounds) goes into the data layer of the place and is only loaded while needed.
+- Mechanisms (movers, controls, spheres, rows of lights, zones) are always loaded. What is attached to a moving thing has to go through attach().
+- References between actors are written as L('label'), also to actors of other places. They are connected at the end, and again by strata_finish.py.
+- Labels are unique in the whole map. Those in docs/WORLD_PLAN.md are fixed, all others get the place in front: p.name_of('Door') -> 'Weights_Door'.
+"""
+import importlib
+import json
+import math
+import os
+import random
+import re
+import sys
+
+import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.append(HERE)
+import map_lib
+importlib.reload(map_lib)
+import strata
+importlib.reload(strata)
+from map_lib import CLIP, COLD, KIT, WARM, lib, quiet
+
+ACT = unreal.StratumControlAction
+LAYERS = '/Game/Stratum/Maps/Layers'
+LINKS = f'{HERE}/links'                 # written by every place: connections and route, read by strata_finish.py and strata_route.py
+SCENERY = (unreal.StratumInstancedMesh, unreal.StaticMeshActor, unreal.PointLight, unreal.SpotLight, unreal.StratumAmbientSound, unreal.StratumBuilder, unreal.StratumDrifter)
+
+
+class L(str):
+    """The actor with this label, wherever it is in the map."""
+
+
+def effect(target, action, delay=0.0):
+    return {'struct': 'StratumControlEffect', 'target': L(target), 'action': action, 'delay': float(delay)}
+
+
+def effects(rows):
+    """(label, action, delay) or finished effects"""
+    return [r if isinstance(r, dict) else effect(*r) for r in rows]
+
+
+def encode(value):
+    if isinstance(value, L):
+        return {'L': str(value)}
+    if isinstance(value, unreal.StratumControlAction):
+        return {'A': re.search(r'\.(\w+)', str(value)).group(1)}
+    if isinstance(value, dict):
+        return {'S': {k: encode(v) for k, v in value.items()}}
+    if isinstance(value, (list, tuple)):
+        return [encode(v) for v in value]
+    if isinstance(value, unreal.Vector):
+        return {'V': [value.x, value.y, value.z]}
+    return value
+
+
+def decode(value, find):
+    if isinstance(value, list):
+        return [decode(v, find) for v in value]
+    if isinstance(value, dict):
+        if 'L' in value:
+            return find(value['L'])
+        if 'A' in value:
+            return getattr(ACT, value['A'])
+        if 'V' in value:
+            return unreal.Vector(*value['V'])
+        fields = {k: decode(v, find) for k, v in value['S'].items()}
+        made = getattr(unreal, fields.pop('struct'))()
+        for k, v in fields.items():
+            made.set_editor_property(k, v)
+        return made
+    return value
+
+
+def connect(actors, links, problems):
+    """Sets everything written as L('label'). Returns what points to a label that is not in this map."""
+    missing = set()
+
+    def find(label):
+        if label not in actors:
+            missing.add(label)
+        return actors.get(label)
+
+    for owner, name, value in links:
+        a = actors.get(owner)
+        if not a:
+            problems.append(f'{owner} is gone, so its {name} was not set')
+            continue
+        a.modify(True)
+        made = decode(value, find)
+        if isinstance(made, list):
+            made = [v for v in made if v is not None]
+        try:
+            a.set_editor_property(name, made)
+        except Exception as error:
+            problems.append(f'{owner}.{name}: {str(error)[:160]}')
+    return missing
+
+
+def layer(name, problems):
+    """The runtime data layer of a place. Made when it is missing."""
+    path = f'{LAYERS}/DL_{name}'
+    asset = lib.load_asset(path) if lib.does_asset_exist(path) else None
+    if not asset:
+        asset = unreal.AssetToolsHelpers.get_asset_tools().create_asset(f'DL_{name}', LAYERS, unreal.DataLayerAsset, unreal.DataLayerFactory())
+        asset.set_editor_property('data_layer_type', unreal.DataLayerType.RUNTIME)
+        lib.save_loaded_asset(asset)
+    sub = unreal.get_editor_subsystem(unreal.DataLayerEditorSubsystem)
+    made = sub.get_data_layer_instance(asset)
+    if not made:
+        how = unreal.DataLayerCreationParameters()
+        how.set_editor_property('data_layer_asset', asset)
+        made = sub.create_data_layer_instance(how)
+    if not made:
+        problems.append(f'data layer {name} could not be made')
+        return asset, None
+    sub.set_data_layer_initial_runtime_state(made, unreal.DataLayerRuntimeState.UNLOADED)
+    return asset, made
+
+
+# The form of the railings, by place. Without an entry: three bars, as in the shaft
+RAILS = {'weights': 'heavy', 'wheel': 'heavy', 'outside': 'heavy', 'board': 'plate', 'line': 'light', 'drain': 'ropes', 'cistern': 'ropes', 'spiral': 'ropes', 'fans': 'ropes',
+         'seam': 'plate', 'builders': 'light', 'dawn': 'cross', 'mist': 'cross', 'stacks': 'cross', 'chain': 'ropes', 'blinds': 'broad', 'rise': 'broad'}
+
+
+class Place(map_lib.Map):
+    def __init__(self, name, flat_parts=None, seed=None):
+        info = strata.PLACES[name]
+        self.place, self.info = name, info
+        self.yaw = float(info['yaw'])
+        self.rng = random.Random(seed if seed is not None else name)    # an own generator for each place, so a change stays in its place
+        wanted = re.search(r'-PlaceMap=(\w+)', unreal.SystemLibrary.get_command_line())
+        self.map_name = wanted.group(1) if wanted else strata.MAP
+        super().__init__(self.map_name, f'P_{name}', flat_parts, tuple(100.0 * v for v in info['at']), None)
+        self.shared = True
+        self.existing = {label: a for label, a in self.existing.items() if a.actor_has_tag(self.tag)}    # not the views of other places
+        self.links, self.route, self.zones, self.lamps, self.attached, self.controls = [], [], [], [], set(), []
+        self.without = {}
+        self.asset, self.layer = layer(name, self.problems)
+        self.scenery, self.hung = [], []
+        self.floor = 0.0                        # where the automatic player stands, for go()
+
+    # --- Coordinates ---
+
+    def name_of(self, name):
+        return f'{self.place.capitalize()}_{name}'
+
+    def to_map(self, x, y, z):
+        return strata.to_map(self.place, x, y, z)
+
+    def spawn(self, kind, label, folder, x=0.0, y=0.0, z=0.0, yaw=0.0, pitch=0.0, scale=None, rotation=None):
+        a = math.radians(self.yaw)
+        c, s = round(math.cos(a), 12), round(math.sin(a), 12)
+        if rotation:
+            rotation = unreal.Rotator(roll=rotation.roll, pitch=rotation.pitch, yaw=rotation.yaw + self.yaw)
+        made = super().spawn(kind, label, folder, x * c - y * s, x * s + y * c, z, yaw + self.yaw, pitch, scale, rotation)
+        if kind in SCENERY and label not in self.attached:
+            self.scenery.append(made)
+        return made
+
+    def rows(self, group, rows):
+        """What the functions of round_place.py return."""
+        for row in rows:
+            self.add(group, *row)
+
+    def rail(self, group, x0, y0, x1, y1, z, post=200):
+        """A railing in the form of its stratum (RAILS). All of them are 110 high with the same invisible wall, so they feel the same."""
+        form = RAILS.get(self.place)
+        length = math.hypot(x1 - x0, y1 - y0)
+        if not form or length < 1:
+            return super().rail(group, x0, y0, x1, y1, z, post)
+        yaw = math.degrees(math.atan2(y1 - y0, x1 - x0))
+        ux, uy = (x1 - x0) / length, (y1 - y0) / length
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+
+        def bar(top, wide, thick):
+            self.turned(group, mx, my, z + top, length, wide, thick, yaw, collide=False)
+
+        def posts(every, long, wide, high):
+            n = max(1, round(length / every))
+            for i in range(n + 1):
+                self.turned(group, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z + high, long, wide, high, yaw, collide=False)
+            return n
+
+        def line(u0, h0, u1, h1, thick, aside=0.0):
+            """A thin one from a height at one spot of the railing to another height at another spot"""
+            u, long = (u0 + u1) / 2, math.hypot(u1 - u0, h1 - h0)
+            self.turned(group, x0 + ux * u - uy * aside, y0 + uy * u + ux * aside, z + (h0 + h1) / 2 + thick / 2, long, thick, thick, yaw,
+                        math.degrees(math.atan2(h1 - h0, u1 - u0)), collide=False)
+
+        if form == 'heavy':                         # iron for machines: thick bars, a plate at the feet
+            bar(110, 8, 7)
+            bar(66, 4, 10)
+            bar(16, 1.6, 15)
+            posts(170, 7, 6, 104)
+        elif form == 'plate':                       # sheet metal below, open above
+            bar(110, 6, 5)
+            bar(64, 1.4, 50)
+            posts(210, 5, 4.4, 106)
+        elif form == 'ropes':                       # two steel ropes that sag between posts
+            n = posts(250, 5.4, 5.4, 109)
+            for i in range(n + 1):
+                self.turned(group, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z + 110, 8, 8, 3, yaw, collide=False)
+            bay = length / n
+            for h, sag in ((101, 3.5), (55, 5.0)):
+                for i in range(n):
+                    line(i * bay, h, (i + 0.5) * bay, h - sag, 2.4)
+                    line((i + 0.5) * bay, h - sag, (i + 1) * bay, h, 2.4)
+        elif form == 'cross':                       # diagonals between two bars
+            bar(110, 5, 5)
+            bar(16, 4, 4)
+            n = posts(200, 4, 4.4, 107)
+            bay = length / n
+            for i in range(n):
+                line(i * bay + 3, 15, (i + 1) * bay - 3, 105, 2.4, 1.3)
+                line(i * bay + 3, 105, (i + 1) * bay - 3, 15, 2.4, -1.3)
+        elif form == 'light':                       # put up in a hurry: two tubes
+            bar(110, 5, 5)
+            bar(60, 4, 4)
+            posts(230, 4.6, 4.6, 108)
+        elif form == 'broad':                       # made for people who stood here and looked: a flat hand rail on blades
+            bar(110, 13, 4)
+            bar(95, 3, 3)
+            bar(30, 3, 3)
+            posts(290, 10, 2.4, 107)
+        else:
+            raise RuntimeError(f'no railing {form}')
+        self.turned(map_lib.CLIP, mx, my, z + 110, length, 10, 110, yaw)
+
+    def ledge(self, group, side, plane, u0, u1, z, wide=360, rails=(), thick=40, every=420, ends=True):
+        """A concrete ledge on a straight wall. `side`: '+x', '-x', '+y' or '-y', the way out of the wall. `plane`: x or y of the wall, `u0`, `u1`: from and to along it.
+        `rails`: parts (from, to) with a railing. It rests on corbels and has a curb, so that it doesn't read as a plain box."""
+        out = 1 if side[0] == '+' else -1
+        turned = side[1] == 'y'
+
+        def box(a0, a1, d0, d1, low, high, collide=True):
+            d0, d1 = sorted((plane + out * d0, plane + out * d1))
+            if turned:
+                self.block(group, a0, a1, d0, d1, low, high, collide)
+            else:
+                self.block(group, d0, d1, a0, a1, low, high, collide)
+
+        box(u0, u1, -20, wide, z - thick, z)
+        box(u0 + 6, u1 - 6, wide - 52, wide - 14, z - thick - 34, z - thick + 1)        # a beam below the edge
+        n = max(1, round((u1 - u0 - 80) / every))
+        for i in range(n + 1):
+            u = (u0 + u1) / 2 if n == 0 else u0 + 40 + (u1 - u0 - 80) * i / n
+            box(u - 22, u + 22, -10, wide - 60, z - thick - 60, z - thick + 1, False)
+            box(u - 17, u + 17, -10, wide * 0.55, z - thick - 118, z - thick - 59, False)
+            box(u - 12, u + 12, -10, wide * 0.25, z - thick - 190, z - thick - 117, False)
+        for a, b in rails:
+            d = plane + out * (wide - 9)
+            self.rail(f'{group}/Rail', *((a, d, b, d) if turned else (d, a, d, b)), z)
+
+    def cut_block(self, group, inside, width, deep, z0, z1, along='x'):
+        """Cuts a slit or window into the unturned SM_Block of `group` that contains the point `inside`: the block is replaced by the four around the hole."""
+        rows = self.batches[(group, 'SM_Block', True)]
+        for i, (x, y, z, yaw, pitch, roll, s) in enumerate(rows):
+            half = [50 * v for v in s]
+            if abs((yaw + 45) % 90 - 45) < 0.01 and not pitch and not roll:
+                if round(yaw / 90) % 2:
+                    half[0], half[1] = half[1], half[0]
+                if all(abs(v - m) <= h for v, m, h in zip(inside, (x, y, z), half)):
+                    break
+        else:
+            self.problems.append(f'no block of {group} at {inside} to cut a hole into')
+            return
+        rows.pop(i)
+        x0, x1, y0, y1, low, high = x - half[0], x + half[0], y - half[1], y + half[1], z - half[2], z + half[2]
+        if along == 'x':
+            a, b = inside[0] - width / 2, inside[0] + width / 2
+            for box in ((x0, a, y0, y1, low, high), (b, x1, y0, y1, low, high), (a, b, y0, y1, low, z0), (a, b, y0, y1, z1, high)):
+                self.block(group, *box)
+        else:
+            a, b = inside[1] - width / 2, inside[1] + width / 2
+            for box in ((x0, x1, y0, a, low, high), (x0, x1, b, y1, low, high), (x0, x1, a, b, low, z0), (x0, x1, a, b, z1, high)):
+                self.block(group, *box)
+
+    # --- Connections ---
+
+    def link(self, owner, **values):
+        """Properties that contain L('label'), set once everything is there."""
+        if owner in self.scenery:               # what points to a mechanism has to be loaded as long as that one
+            self.scenery.remove(owner)
+        for name, value in values.items():
+            self.links.append([owner if isinstance(owner, str) else owner.get_actor_label(), name, encode(value)])
+
+    def attach(self, a, mover, part='moving_mesh'):
+        """Hangs an actor on something that moves. It is always loaded then, like the mover. `mover`: the actor. Call it right after making `a`."""
+        a.root_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        a.root_component.attach_to(mover.get_editor_property(part), '', unreal.AttachLocation.KEEP_WORLD_POSITION)
+        if a in self.scenery:
+            self.scenery.remove(a)
+        self.hung.append(a)
+        return a
+
+    # --- Where the player is ---
+
+    def zone_box(self, kind, label, folder, x0, x1, y0, y1, z0, z1):
+        a = self.spawn(kind, label, f'{self.tag}/{folder}', (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+        a.set_editor_property('extent', unreal.Vector((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2))
+        return a
+
+    def here(self, x0, x1, y0, y1, z0, z1, name='', without=()):
+        """While the player is in one of these boxes, this place is loaded together with those of strata.needed_in(). They also name the part for the playtest summary.
+        All boxes together have to cover every spot where one can stand, fall or be brought back to, also the first meters of the next place."""
+        label = f'Here_{self.place}_{len(self.zones)}'
+        a = self.zone_box(unreal.StratumZone, label, 'Zones', x0, x1, y0, y1, z0, z1)
+        a.set_editor_property('zone_name', name or self.place)
+        self.zones.append(label)
+        if without:                                 # places that strata.needed_in() names, but that would be in the way when looked at from here
+            self.without[label] = list(without)
+        return a
+
+    def mood(self, label, x0, x1, y0, y1, z0, z1, like=None, blend=3.0, priority=0, fog_z=0.0, **more):
+        """Mist and light from everywhere while the player is in this box. `like`: a name from strata.MOODS, else that of the place. `more` overrides single values.
+        `fog_z`: height, in the coordinates of the place, where the mist is thickest."""
+        a = self.zone_box(unreal.StratumMood, f'Mood_{self.place}_{label}', 'Zones', x0, x1, y0, y1, z0, z1)
+        values = {**strata.MOODS[like or self.info['mood']], **more}
+        for key in ('fog_color', 'fog_glow'):
+            values[key] = unreal.LinearColor(*values[key], 1)
+        for key in ('ambient_color', 'sun_color'):
+            r, g, b = values[key]
+            values[key] = unreal.Color(r=r, g=g, b=b, a=255)
+        self.put(a, blend_time=float(blend), priority=int(priority), **{k: (float(v) if isinstance(v, (int, float)) else v) for k, v in values.items()})
+        self.put(a, fog_height_offset=float(fog_z - (z0 + z1) / 2))
+        return a
+
+    def fall_zone(self, label, x0, x1, y0, y1, z0, z1, back, yaw):
+        """A fall in this box leads to `back` (x, y, floor), looking along `yaw`, and not to the last sphere."""
+        a = self.zone_box(unreal.StratumFallZone, label, 'Zones', x0, x1, y0, y1, z0, z1)
+        self.put(a, return_location=unreal.Vector(*self.to_map(*back)), return_yaw=yaw + self.yaw)
+        return a
+
+    def ring_of_blocks(self, group, x, y, top, radius, wide, thick, n, skip=None, collide=False, first=0.0):
+        """A hoop of `n` straight blocks around a point, `wide` along the radius. `radius`: its middle. Every second one is a little thicker, so their faces don't flicker
+        where they overlap. `skip(angle)`: True leaves this one out."""
+        long = 2 * (radius + wide / 2) * math.tan(math.pi / n)
+        for i in range(n):
+            a = first + 360 / n * (i + 0.5)
+            if not (skip and skip(a)):
+                e = 0.7 * (i % 2)
+                self.turned(group, x + radius * math.cos(math.radians(a)), y + radius * math.sin(math.radians(a)), top + e, wide + 2 * e, long, thick + 2 * e, a, collide=collide)
+
+    # --- Lamps that find what they are fixed to ---
+
+    def wall_lamp(self, label, x, y, z, out, intensity=12, radius=1300, length=160, gap=0, color=WARM, light=True, dead=False, shadows=False, high=1.0, glow=0, slope=0.0):
+        """A strip of light on a wall. `out`: the direction from the wall towards the lamp. x and y may be up to 4 m away from the wall, it is found by a ray.
+        `gap`: cm between wall and lamp, with brackets. `slope`: turns the strip along the wall, 90 is upright. Without a `label` it gets no real light."""
+        self.lamps.append(dict(kind='wall', label=label, at=(x, y, z), out=out, intensity=intensity, radius=radius, length=length, gap=gap, color=color,
+                               light=light and not dead, dead=dead, shadows=shadows, high=high, glow=glow, slope=slope))
+
+    def ceiling_lamp(self, label, x, y, z, yaw=0.0, intensity=9, radius=1100, length=140, gap=0, color=WARM, light=True, dead=False, shadows=False, wide=1.0, glow=0):
+        """A strip below a ceiling up to 10 m above z. `yaw`: across its length. `gap`: hangs that much lower on two rods."""
+        self.lamps.append(dict(kind='ceiling', label=label, at=(x, y, z), out=yaw, intensity=intensity, radius=radius, length=length, gap=gap, color=color,
+                               light=light and not dead, dead=dead, shadows=shadows, high=wide, glow=glow, slope=0.0))
+
+    def post_lamp(self, label, x, y, floor, yaw=0.0, intensity=16, radius=1300, height=230, color=WARM, glow=0, shadows=False):
+        """A lamp on a pole that stands on the floor."""
+        a = math.radians(yaw)
+        # The bar over the strip is the trough here
+        self.housing((x, y, floor + height + 25 + 9.5), (0, 0, -1), (-math.sin(a), math.cos(a), 0), yaw, 140, 0.5, 0, 0.0, -90.0, tray=False)
+        return self.lamp(self.name_of(label), x, y, floor + height, intensity, radius, shadows, yaw, color, glow, 140, height)
+
+    def light_row(self, label, lamps, fix='wall', length=160, high=0.7, dead=True, **more):
+        """Lamps that come on one after another. Dark until a control gives power. lamps: (x, y, z, yaw) or (x, y, z, yaw, gap).
+        `fix`: 'wall' or 'ceiling' finds the surface as above, None leaves them where they are (then something has to hold them).
+        `more`: interval, thud, power_sound, max_lights, light_intensity, light_radius, light_color"""
+        x0, y0, z0 = lamps[0][:3]
+        r = self.spawn(unreal.StratumLightRow, label, f'{self.tag}/Light', x0, y0, z0)
+        r.set_editor_property('lamp_mesh', self.mesh('SM_LightStrip' if more.pop('cold', False) else 'SM_LightStrip_Warm'))
+        self.put(r, **{k: float(v) if k in ('interval', 'light_intensity', 'light_radius') else v for k, v in more.items()})
+        self.lamps.append(dict(kind='row', actor=r, label=label, lamps=[(*v, 0)[:5] for v in lamps], fix=fix, length=length, high=high, dead=dead))
+        return r
+
+    def solid(self, on, changed=[]):
+        """Everything of this place gets a collision for the rays of the lamps, and loses it again. Nothing of this is saved."""
+        if on:
+            # Meshes are compiled in the background after loading and have no collision until then. Asking for their size waits for it
+            meshes = {c.static_mesh for a in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()
+                      for c in a.get_components_by_class(unreal.StaticMeshComponent) if c.static_mesh}
+            for mesh in meshes:
+                unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).get_number_verts(mesh, 0)
+            for a in self.scenery + self.hung:
+                c = a.get_component_by_class(unreal.StaticMeshComponent)
+                used = c.static_mesh if c else None
+                if not used or a.get_actor_label().startswith('Haze_') or c.get_collision_profile_name() != 'NoCollision':
+                    continue
+                if any(s in used.get_name() for s in ('Steam', 'Dust', 'Sparks', 'Drops', 'Sphere', 'Far_', *(() if a in self.hung else ('LightStrip',)))):     # plates of buttons are made of dead strips
+                    continue
+                c.set_collision_profile_name('BlockAll')
+                changed.append(c)
+        else:
+            for c in changed:
+                c.set_collision_profile_name('NoCollision')
+            changed.clear()
+
+    def ray(self, start, end, ignore=()):
+        """Distance to the first surface between two points of the place, or None."""
+        world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+        hit = unreal.SystemLibrary.line_trace_single(world, unreal.Vector(*self.to_map(*start)), unreal.Vector(*self.to_map(*end)), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
+                                                     True, list(ignore), unreal.DrawDebugTrace.NONE, True)
+        return hit.to_tuple()[3] if hit else None
+
+    def hold(self, name, at, out, length, slope=0.0, upwards=False):
+        """Where the surface behind a lamp is, measured against `out` at the middle and both ends. The closest one counts, so nothing ends up in the wall. If there is a rib,
+        an edge or an opening, the lamp moves along the wall to the next even spot, up to 180 cm."""
+        a = math.radians(out)
+        o = (0.0, 0.0, -1.0) if upwards else (math.cos(a), math.sin(a), 0.0)        # away from the surface
+        s = math.radians(slope)
+        along = (-math.sin(a) * math.cos(s), math.cos(a) * math.cos(s), math.sin(s))
+        before, behind = (0.0, 1000.0) if upwards else (120.0, 420.0)
+
+        def measure(shift):
+            found = []
+            for t in (0.0, -0.5, 0.5, -0.25, 0.25):
+                q = [at[k] + along[k] * (length * t + shift) for k in range(3)]
+                d = self.ray([q[k] + o[k] * before for k in range(3)], [q[k] - o[k] * behind for k in range(3)])
+                found.append(None if d is None else before - d)         # positive: the surface is in front of `at`
+            return found
+
+        best = None
+        for shift in (0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180, -180):
+            found = measure(shift)
+            if None in found:
+                continue
+            uneven = max(found) - min(found)
+            if best is None or uneven < best[0] - 4:
+                best = (uneven, shift, found)
+            if uneven < 12:
+                break
+        if not best:
+            self.problems.append(f'{name}: nothing to fix it to at {[round(v) for v in at]}')
+            return None
+        uneven, shift, found = best
+        if uneven > 45:
+            self.problems.append(f'{name}: reaches over an edge at {[round(v) for v in at]}, surface at {[round(v) for v in found]}')
+        near = max(found)
+        return [at[k] + along[k] * shift + o[k] * near for k in range(3)], o, uneven
+
+    def fit_controls(self):
+        """Levers, buttons and wheels sit on the real surface: out of a wall that would swallow their plate. Those in front of nothing are reported."""
+        for a, label, at, yaw, plate in self.controls:
+            if not plate:
+                continue
+            t = math.radians(yaw)
+            o, along = (math.cos(t), math.sin(t)), (-math.sin(t), math.cos(t))
+            found = []
+            for side, up in ((0, 0), (-9, -13), (9, -13), (-9, 13), (9, 13), (0, 19), (0, -19)):
+                q = (at[0] + along[0] * side, at[1] + along[1] * side, at[2] + up)
+                d = self.ray((q[0] + o[0] * 40, q[1] + o[1] * 40, q[2]), (q[0] - o[0] * 30, q[1] - o[1] * 30, q[2]), [a, *a.get_attached_actors()])
+                found.append(None if d is None else 40 - d)              # positive: the surface is in front of the plate
+            near = max((d for d in found if d is not None), default=None)
+            if near is None or near < -4:
+                self.problems.append(f'{label}: nothing behind it, surface at {[d if d is None else round(d, 1) for d in found]}')
+            elif near > 1:
+                x, y, z = (at[0] + o[0] * near, at[1] + o[1] * near, at[2])
+                a.set_actor_location(unreal.Vector(*self.to_map(x, y, z)), False, False)
+                unreal.log(f'{label}: moved {near:.1f} cm out of the wall, surface at {[d if d is None else round(d, 1) for d in found]}')
+                if near > 20:
+                    self.problems.append(f'{label}: {near:.0f} cm of wall in front of it')
+
+    def place_lamps(self):
+        for d in self.lamps:
+            if d['kind'] == 'row':
+                self.place_row(d)
+                continue
+            label, length = d['label'], d['length']
+            found = self.hold(label or 'lamp', d['at'], d['out'], length, d['slope'], d['kind'] == 'ceiling')
+            if not found:
+                continue
+            at, o, uneven = found
+            mesh = 'SM_LightStrip_Dead' if d['dead'] else 'SM_LightStrip_Warm' if d['color'] == WARM else 'SM_LightStrip'
+            place = self.strip(mesh, at, o, d['out'], length, d['high'], max(d['gap'], 0), d['kind'] == 'ceiling', d['slope'], uneven, d['color'] == WARM or d['color'] == COLD)
+            if d['light'] and label:
+                away = 30 if d['kind'] == 'ceiling' else 28
+                self.lamp(self.name_of(label), *(place[k] + o[k] * away for k in range(3)), d['intensity'], d['radius'], d['shadows'], d['out'], d['color'], d['glow'], 0)
+
+    def strip(self, mesh, at, o, out, length, high, gap, ceiling, slope=0.0, uneven=0.0, glowing=True):
+        """One strip at a surface, and what holds it. Returns its middle."""
+        half = 12 * 0.6 if ceiling else 6
+        away = gap + half + 1.5
+        q = [at[k] + o[k] * away for k in range(3)]
+        if ceiling:
+            self.add('Light', mesh, *q, yaw=out, scale=(high, length / 400, 0.6))
+        else:
+            self.add('Light', mesh, *q, yaw=out, roll=slope, scale=(1, length / 400, high))
+        a, s = math.radians(out), math.radians(slope)
+        along = (-math.sin(a) * math.cos(s), math.cos(a) * math.cos(s), math.sin(s))
+        self.housing(at, o, along, out, length, high / 2 if ceiling else high, gap, slope, -90.0 if ceiling else 0.0)
+        if gap > 4 or uneven > 6:
+            deep = gap + uneven + 3
+            for t in (-0.32, 0.32):
+                e = [at[k] + along[k] * length * t + o[k] * (gap - deep / 2 + 1) for k in range(3)]
+                if ceiling:
+                    self.add('Light/Holders', 'SM_Block', *e, yaw=out, scale=(0.03, 0.03, deep / 100))
+                else:
+                    self.add('Light/Holders', 'SM_Block', *e, yaw=out, scale=(deep / 100, 0.05, 0.05))
+        return q
+
+    def housing(self, at, o, along, out, length, high, gap, slope=0.0, pitch=0.0, tray=True):
+        """What a strip of light sits in: a trough, two caps and straps over the glass, about every 55 cm, so that it is a lamp and not a glowing box. See build_kit_lamps.py."""
+        def part(name, t, wide=1.0, deep=1.0):
+            self.add('Light/Holders', f'SM_Lamp_{name}', *(at[k] + along[k] * t + o[k] * gap for k in range(3)), yaw=out, pitch=pitch, roll=slope, scale=(deep, wide, high + 0.05))
+
+        if tray:
+            part('Tray', 0, (length + 5) / 100)
+        for side in (-1, 1):
+            part('End', side * (length / 2 + 4.7))
+        panes = max(2, round(length / 55))
+        for i in range(1, panes):
+            part('Clip', length * (i / panes - 0.5), 1.0, 1.08)
+
+    def place_row(self, d):
+        r, (x0, y0, z0) = d['actor'], d['lamps'][0][:3]
+        placed = []
+        for x, y, z, yaw, gap in d['lamps']:
+            ceiling = d['fix'] == 'ceiling'
+            if d['fix']:
+                found = self.hold(d['label'], (x, y, z), yaw, d['length'], 0.0, ceiling)
+                if not found:
+                    continue
+                at, o, uneven = found
+            else:
+                a = math.radians(yaw)
+                at, o, uneven = (x, y, z), (math.cos(a), math.sin(a), 0.0), 0.0
+            if d['dead']:
+                q = self.strip('SM_LightStrip_Dead', at, o, yaw, d['length'], d['high'], gap, ceiling, 0.0, uneven)
+            else:
+                q = [at[k] + o[k] * (gap + 8) for k in range(3)]
+            # The lamp that glows lies around the dead one, a little larger
+            placed.append(unreal.Transform(location=[q[0] - x0, q[1] - y0, q[2] - z0], rotation=unreal.Rotator(yaw=yaw),
+                                           scale=[d['high'] + 0.06, d['length'] / 400 + 0.01, 0.66] if ceiling else [1.12, d['length'] / 400 + 0.01, d['high'] + 0.06]))
+        r.set_editor_property('lamps', placed)
+
+    def leaver(self, label, mesh, x, y, z, yaw, travel, speed, acceleration=60.0, **more):
+        """Something in the distance that waits for POWER_ON, then goes away for good by `travel` (in the coordinates of the place). Always loaded, so that it stays gone."""
+        t = math.radians(-yaw)
+        dx, dy, dz = travel
+        a = self.drifter(label, mesh, x, y, z, yaw, travel=(dx * math.cos(t) - dy * math.sin(t), dx * math.sin(t) + dy * math.cos(t), dz), speed=speed)
+        if a in self.scenery:
+            self.scenery.remove(a)
+        self.put(a, leaves=True, leave_acceleration=float(acceleration), **more)
+        return a
+
+    # --- Mechanisms ---
+
+    SOUNDS = {
+        'door': dict(loop_sound='Door_Loop', start_sound='None', stop_sound='Door_Stop', sound_radius=1500.0),
+        'lift': dict(loop_sound='Lift_Loop', start_sound='Lift_Start', stop_sound='Lift_Stop', sound_radius=3000.0),
+        'weight': dict(loop_sound='Weight_Loop', start_sound='Weight_Start', stop_sound='Weight_Stop', sound_radius=4500.0),
+        'cells': dict(loop_sound='Weight_Loop', start_sound='Cells_Move_Start', stop_sound='Cells_Move_Stop', sound_radius=6000.0),
+        'cabin': dict(loop_sound='Cable_Car_Loop', start_sound='Lift_Start', stop_sound='Lift_Stop', sound_radius=2500.0),
+        'wheel': dict(loop_sound='Wheel_Loop', start_sound='None', stop_sound='None', sound_radius=8000.0),
+        'fan': dict(loop_sound='Fan_Loop', start_sound='None', stop_sound='None', sound_radius=6000.0),
+        'blinds': dict(loop_sound='Blinds_Loop', start_sound='None', stop_sound='Blinds_Clack', sound_radius=6000.0),
+    }
+
+    def mover(self, label, mesh, x, y, z, offset, speed, yaw=0.0, sounds='lift', scale=None, **more):
+        """Something that moves from here by `offset` (in the coordinates of the place). `more`: powered, acceleration, slow_parts [(from, to, speed)], cycle_pause, cycle_shift, ..."""
+        a = self.spawn(unreal.StratumMover, label, f'{self.tag}/Mechanisms', x, y, z, yaw)
+        leaf = a.get_editor_property('moving_mesh')
+        leaf.set_static_mesh(self.mesh(mesh))
+        leaf.set_relative_scale3d(unreal.Vector(*(scale or (1, 1, 1))))
+        t = math.radians(-yaw)
+        dx, dy, dz = offset
+        slow = []
+        for start, end, pace in more.pop('slow_parts', ()):
+            part = unreal.StratumSlowPart()
+            for key, value in (('from', start), ('to', end), ('speed', pace)):
+                part.set_editor_property(key, float(value))
+            slow.append(part)
+        self.put(a, end_offset=unreal.Vector(dx * math.cos(t) - dy * math.sin(t), dx * math.sin(t) + dy * math.cos(t), dz), speed=float(speed), slow_parts=slow,
+                 **{**self.SOUNDS.get(sounds, {}), **more})
+        return a
+
+    def door(self, label, x, y, z, yaw=0.0, width=240, height=260, slide='up', opens='auto', areas=None, needs=None, stays=False, reach=450):
+        """A door in a wall. `yaw`: through it. It slides into the wall above or to the 'left' or 'right', which has to hide it.
+        opens='auto': by itself when the player comes and the places on both sides are loaded, `needs`: L(a control) that has to be used before.
+        opens='control': by a lever or button, or never."""
+        side = {'up': (0, 0, height - 4), 'left': (0, -(width - 4), 0), 'right': (0, width - 4, 0)}[slide]
+        t = math.radians(yaw)
+        offset = side[0] * math.cos(t) - side[1] * math.sin(t), side[0] * math.sin(t) + side[1] * math.cos(t), side[2]
+        d = self.mover(label, 'SM_Door', x, y, z, offset, 170, yaw, 'door', (1, (width + 8) / 300, (height + 6) / 350))
+        if opens == 'auto':
+            c, s = abs(round(math.cos(t), 6)), abs(round(math.sin(t), 6))
+            hx, hy = c * reach + s * (width / 2 + 200), s * reach + c * (width / 2 + 200)
+            near = self.zone_box(unreal.StratumZone, f'Near_{label}', 'Zones', x - hx, x + hx, y - hy, y + hy, z - 60, z + height + 100)
+            near.set_editor_property('zone_name', self.place)
+            keeper = self.spawn(unreal.StratumLoadDoor, f'Keeper_{label}', f'{self.tag}/Mechanisms', x, y, z)
+            self.put(keeper, stays_open=stays)
+            self.link(keeper, door=L(label), approach=[L(f'Near_{label}')], areas=[L(f'Area_{n}') for n in (areas or [self.place])], **({'needs': needs} if needs else {}))
+        return d
+
+    def control(self, kind, label, x, y, z, yaw, rows, **more):
+        """`rows`: effects as (L(label), action, delay)"""
+        a = self.spawn(kind, label, f'{self.tag}/Mechanisms', x, y, z, yaw)
+        self.put(a, **more)
+        self.link(a, effects=effects(rows))
+        self.controls.append((a, label, (x, y, z), yaw, not more.get('pull_down')))
+        return a
+
+    def styled(self, name):
+        """A control in the look of the stratum, see build_kit_controls.py. The shaft has the names without an ending."""
+        import surface_lib
+        stratum = surface_lib.stratum_of(self.place)
+        return name if stratum == 'shaft' else f'{name}_{stratum.capitalize()}'
+
+    def stand(self, group, x, y, floor, yaw, top=154, sunk=0, cable=None, wide=42):
+        """What a control in the middle of a room hangs on: a plate of steel on two legs with braces, a box between them, and a cable that goes into the floor.
+        (x, y): the front of the plate, where the control sits. `yaw` as for the control. `sunk`: how far the legs go below `floor`. `cable`: direction in which the cable
+        leaves along the floor, relative to `yaw`, and how far. One sees past it and through it."""
+        group = f'{group}/Iron'            # dark iron in every stratum, see flush()
+        def bar(back, aside, high, deep, broad, tall, pitch=0.0):
+            """`back`: middle, behind the front of the plate. `high`: its middle above the floor"""
+            a = math.radians(yaw)
+            self.add(group, 'SM_Bar', x - back * math.cos(a) - aside * math.sin(a), y - back * math.sin(a) + aside * math.cos(a), floor + high, yaw=yaw, pitch=pitch,
+                     scale=(deep / 100, broad / 100, tall / 100))
+
+        low = top - 66
+        a = math.radians(yaw)
+        self.add(group, 'SM_Bar', x - 1.5 * math.cos(a), y - 1.5 * math.sin(a), floor + (low + top) / 2, yaw=yaw, scale=(0.03, wide / 100, (top - low) / 100), collide=True)
+        for s in (-1, 1):
+            side = s * (wide / 2 - 7)
+            bar(6.5, side, (top - 6 - sunk) / 2, 7, 5, top - 6 + sunk)
+            bar(7, side, 3 - sunk, 15, 13, 6)
+            run, rise = 34, low - 12                                       # the brace, from the floor behind to right below the plate
+            bar(8 + run / 2, side, 6 + rise / 2, 4, 3.6, math.hypot(run, rise), pitch=-math.degrees(math.atan2(run, rise)))
+            bar(8 + run, side, 3 - sunk, 12, 11, 6)
+        bar(8, 0, low - 16, 9, wide - 20, 26)                              # where the wires come together
+        bar(8 + 34, 0, 9, 4, wide - 14, 4)
+        bar(9, 4, (low - 28 - sunk) / 2, 3, 3, low - 28 + sunk)
+        if cable:
+            turn, long = cable
+            b = math.radians(yaw + turn)
+            self.add(group, 'SM_Bar', x - 9 * math.cos(a) - 4 * math.sin(a) + long / 2 * math.cos(b), y - 9 * math.sin(a) + 4 * math.cos(a) + long / 2 * math.sin(b), floor + 1.5,
+                     yaw=yaw + turn, scale=(long / 100, 0.034, 0.034))
+        self.turned(map_lib.CLIP, x - 26 * math.cos(a), y - 26 * math.sin(a), floor + top, 46, wide + 6, top + sunk, yaw)
+
+    def duct(self, group, x0, y0, x1, y1, z, wide=57, missing=0.11):
+        """A duct for cables in a floor, between two points: two rails and covers of steel. Somebody took some of the covers off to follow the cables. For large empty floors.
+        It is flat enough to walk over and has no collision."""
+        r = random.Random(f'duct {x0:.0f} {y0:.0f} {x1:.0f} {y1:.0f}')     # its own, so nothing else in the place changes
+        long, turn = math.hypot(x1 - x0, y1 - y0), math.atan2(y1 - y0, x1 - x0)
+        yaw, c, s = math.degrees(turn), math.cos(turn), math.sin(turn)
+
+        def at(u, v):
+            return x0 + u * c - v * s, y0 + u * s + v * c
+
+        for side in (-1, 1):
+            self.add(group, 'SM_Bar', *at(long / 2, side * (wide / 2 + 2)), z + 0.5, yaw=yaw, scale=(long / 100, 0.035, 0.028))
+        for v in (-0.30, -0.07, 0.16, 0.32):
+            self.add(group, 'SM_Cable', *at(0, v * wide), z - 0.7, yaw=yaw, scale=(long / 1000, 0.24, 0.24))
+        n = max(1, round(long / 104))
+        for i in range(n):
+            u, kind = long / n * (i + 0.5), r.random()
+            size = long / n / 100 - 0.015, wide / 100, 0.012
+            if kind < missing:
+                continue
+            if kind < missing * 1.6:                # it lies beside the duct
+                self.add(group, 'SM_Bar', *at(u + r.uniform(-20, 20), r.choice((-1, 1)) * (wide + r.uniform(14, 28))), z + 0.7, yaw=yaw + r.uniform(-14, 14), scale=size)
+            else:
+                self.add(group, 'SM_Bar', *at(u, 0), z + 0.6 + r.uniform(0, 0.25), yaw=yaw + r.uniform(-0.4, 0.4), scale=size)
+
+    def button(self, label, x, y, z, yaw, rows, once=False):
+        """On a wall, `yaw` points out of it. z about 125 above the floor."""
+        a = self.control(unreal.StratumControl, label, x, y, z, yaw, rows, once=once)
+        a.get_editor_property('mesh').set_static_mesh(self.mesh(self.styled('SM_Button')))
+        return a
+
+    def lever(self, label, x, y, z, yaw, rows, back=None, once=True):
+        """`back`: effects when it goes up again. Then it can be used as often as one likes."""
+        a = self.control(unreal.StratumLever, label, x, y, z, yaw, rows, once=once and back is None)
+        a.get_editor_property('mesh').set_static_mesh(self.mesh(self.styled('SM_Lever_Base')))
+        a.get_editor_property('handle').set_static_mesh(self.mesh(self.styled('SM_Lever_Handle')))
+        if back is not None:
+            self.put(a, can_go_back=True)
+            self.link(a, back_effects=effects(back))
+        return a
+
+    def chain(self, label, x, y, z, yaw, rows, travel=35, up=300):
+        """A handle on a chain that is pulled down. (x, y, z): the handle, about 150 above the floor. `up`: length of the chain above it, to something that holds it."""
+        a = self.control(unreal.StratumLever, label, x, y, z, yaw, rows, once=True, pull_down=True, travel=float(travel))
+        a.get_editor_property('mesh').set_static_mesh(None)
+        a.get_editor_property('handle').set_static_mesh(self.mesh(self.styled('SM_Chain_Handle')))
+        self.add('Mechanisms', self.styled('SM_Chain_Sleeve'), x, y, z + 45, yaw=yaw)
+        n = max(1, round((up - 65) / 100))
+        for i in range(n):
+            self.add('Mechanisms', 'SM_Chain', x, y, z + 65 + (up - 65) / n * i, yaw=yaw, scale=(1, 1, (up - 65) / n / 100))
+        return a
+
+    def crank(self, label, x, y, z, yaw, driven=None, rows=(), turns=2.5, **more):
+        """A wheel to turn by hand, `driven`: L(a mover) that follows it. `rows` run once at the end."""
+        a = self.control(unreal.StratumCrank, label, x, y, z, yaw, rows, turns_needed=float(turns), **more)
+        a.get_editor_property('mesh').set_static_mesh(self.mesh(self.styled('SM_Crank_Base')))
+        a.get_editor_property('wheel').set_static_mesh(self.mesh(self.styled('SM_Crank_Wheel')))
+        if driven:
+            self.link(a, driven=driven)
+        return a
+
+    def turntable(self, label, mesh, x, y, z, stops, yaw=0.0, speed=9.0, **more):
+        a = self.spawn(unreal.StratumTurntable, label, f'{self.tag}/Mechanisms', x, y, z, yaw)
+        a.get_editor_property('moving_mesh').set_static_mesh(self.mesh(mesh))
+        self.put(a, stops=[float(s) for s in stops], speed=float(speed), **{**self.SOUNDS['weight'], **more})
+        return a
+
+    def carriers(self, label, mesh, path, number, speed=35.0, **more):
+        """Platforms on a closed way. `path`: points in the coordinates of the place. `pause_at`: distances along it where the line stops for `pause_time`."""
+        x, y, z = path[0]
+        a = self.spawn(unreal.StratumCarrierLine, label, f'{self.tag}/Mechanisms', x, y, z)
+        if 'pause_at' in more:
+            more['pause_at'] = [float(v) for v in more['pause_at']]
+        self.put(a, carrier_mesh=self.mesh(mesh), path=[unreal.Vector(px - x, py - y, pz - z) for px, py, pz in path], num_carriers=int(number), speed=float(speed), **more)
+        return a
+
+    def trigger(self, label, x0, x1, y0, y1, z0, z1, rows=(), leave=(), once=True, after=(), look_at=None, **more):
+        """Does its `rows` when the player comes into the box, and `leave` when they leave it. `after`: labels of controls that have to be used before.
+        `look_at`: label of the actor the player should see at that moment (look_angle, look_patience)."""
+        a = self.zone_box(unreal.StratumTrigger, label, 'Mechanisms', x0, x1, y0, y1, z0, z1)
+        self.put(a, once=once, **more)
+        self.link(a, effects=effects(rows), leave_effects=effects(leave), after=[L(v) for v in after], **({'look_at': L(look_at)} if look_at else {}))
+        return a
+
+    def relay(self, label, x, y, z, needed, rows, lamps=(), **more):
+        """Does its `rows` after `needed` different controls sent it POWER_ON. `lamps`: labels of rows of light, one per signal."""
+        a = self.spawn(unreal.StratumRelay, label, f'{self.tag}/Mechanisms', x, y, z)
+        self.put(a, needed=int(needed), **more)
+        self.link(a, effects=effects(rows), lamps=[L(v) for v in lamps])
+        return a
+
+    def lift(self, label, x, y, z, height, yaw=0.0, speed=300, calls=(), inside=(0, 218, 0), mesh='SM_Lift', plate=True, **more):
+        """A platform of 5 x 5 m, open towards its own -X and +X, that goes from z to z + height (also below 0). `inside`: x, y, yaw of its button, in its own directions.
+        `calls`: (x, y, yaw, 'start' or 'end') buttons on walls that call it. `plate`: what the button sits on, only for SM_Lift."""
+        far = abs(float(height))                    # the edge of the floor one leaves or arrives at passes close to the head, so slowly
+        more['slow_parts'] = [*more.get('slow_parts', ()), (0.0, 230.0, 95.0), (far - 230.0, far, 95.0)]
+        a = self.mover(label, mesh, x, y, z, (0, 0, height), speed, yaw, 'lift', **more)
+        t = math.radians(yaw)
+        ix, iy, turn = inside
+        b = self.button(f'Button_{label}', x + ix * math.cos(t) - iy * math.sin(t), y + ix * math.sin(t) + iy * math.cos(t), z + 125, yaw + turn - 90 if iy else yaw + turn, [(L(label), ACT.TOGGLE, 0)])
+        self.attach(b, a)
+        if plate and mesh == 'SM_Lift' and iy:
+            for name, away, up, scale in (('Plate', 8.5, 122, (1.25, 0.1, 2.4)), ('Post', 11, 47, (0.7, 0.05, 3.9))):
+                jy = iy + math.copysign(away, iy)
+                self.attach(self.single(f'{label}_{name}', 'SM_LightStrip_Dead', x + ix * math.cos(t) - jy * math.sin(t), y + ix * math.sin(t) + jy * math.cos(t), z + up,
+                                        yaw=yaw + 90, scale=scale), a)
+        for i, (cx, cy, cyaw, end) in enumerate(calls):
+            self.button(f'Button_{label}_{end.capitalize()}{i if i > 1 else ""}', cx, cy, (z if end == 'start' else z + height) + 125, cyaw,
+                        [(L(label), ACT.MOVE_TO_START if end == 'start' else ACT.MOVE_TO_END, 0)])
+        return a
+
+    def ladder(self, label, x, y, z, yaw, height):
+        """At its foot, `yaw` points away from the wall towards the climber. The ledge lies at z + height behind it."""
+        a = self.spawn(unreal.StratumLadder, label, f'{self.tag}/Mechanisms', x, y, z, yaw)
+        self.put(a, height=float(height), segment_mesh=self.mesh('SM_Ladder'))
+        a.rebuild()
+        return a
+
+    def sphere(self, label, x, y, z, yaw, view, later=(), touch=300, lamps=(), stand=150, power=None):
+        """A light sphere in its housing on a wall. z is the floor, `yaw` points out of the wall. `view`: where the player looks after a fall and after loading, in the
+        coordinates of the place: the way on. `later`: (L(control), view) once that control was used. `lamps`: rows of light that wake up with it."""
+        self.add('Sockets', 'SM_SphereSocket', x, y, z, yaw=yaw, collide=True)
+        t = math.radians(yaw)
+        a = self.spawn(unreal.StratumLightSphere, label, f'{self.tag}/Mechanisms', x + 45 * math.cos(t), y + 45 * math.sin(t), z + 120, yaw)
+        a.get_editor_property('sphere').set_material(0, lib.load_asset(f'{KIT}/M_Sphere'))
+        self.put(a, touch_distance=float(touch), respawn_offset=unreal.Vector(stand, 0, -120), respawn_yaw=float((view - yaw + 180) % 360 - 180))
+        self.link(a, lights=[L(v) for v in lamps],
+                  later_views=[{'struct': 'StratumLaterView', 'after': after, 'yaw': float((v - yaw + 180) % 360 - 180)} for after, v in later])
+        return a
+
+    def ending(self, label, x0, x1, y0, y1, z0, z1, note, delay=8.0, control=None, long_delay=90.0):
+        """The card at the end of what is finished. Only the one of the last finished stage is on, strata_finish.py decides."""
+        a = self.zone_box(unreal.StratumEnding, label, 'Mechanisms', x0, x1, y0, y1, z0, z1)
+        self.put(a, delay=float(delay), long_delay=float(long_delay), note=note)
+        if control:
+            self.link(a, control=control)
+        return a
+
+    # --- The automatic player ---
+
+    def go(self, command, *values, more=''):
+        """A line for Tools/strata_route.txt, places in own coordinates. `expect <sphere>` also is where one part of the test ends and the next one begins."""
+        v = list(values)
+        turn = self.yaw
+        if command in ('walk', 'sprint', 'part', 'place', 'at', 'climb', 'fall', 'blocked') and len(v) > 1 and not isinstance(v[0], str):
+            z = v[2] if len(v) > 2 and not isinstance(v[2], str) else None
+            x, y, h = self.to_map(v[0], v[1], z or 0)
+            v[:2] = [x, y]
+            if z is not None:
+                self.floor = z if command != 'climb' else v[3]
+                v[2] = h
+            if command == 'climb':
+                v[3] += self.offset[2]
+                v[4] += turn
+        elif command == 'jump':
+            # A jump always starts with 450 cm/s and rises 70 cm. Down to a lower floor it carries far, so the automatic player walks over the edge there
+            down = self.floor - v[4]
+            carry = 450 * (math.sqrt(2 * 70 / 980) + math.sqrt(2 * max(70 + down, 0) / 980))
+            if down > 90 and carry - math.dist(v[0:2], v[2:4]) > 130:
+                command = 'drop'
+            self.floor = v[4]
+            (x0, y0, h), (x1, y1, _) = self.to_map(v[0], v[1], v[4]), self.to_map(v[2], v[3], 0)
+            v[:5] = [x0, y0, x1, y1, h]
+        elif command == 'shot':
+            v[1] += turn
+        elif command == 'view':
+            v[0] += turn
+        elif command == 'ride':
+            v[3] += turn
+        elif command == 'carrier':
+            v[1:4] = self.to_map(*v[1:4])
+        self.route.append(' '.join([command, *(t if isinstance(t, str) else f'{t:.10g}' for t in v)]) + more)
+
+    def light_area(self, light, zones):
+        """Lets a light with shadows shine only while the player is in one of these zones. Else its shadows are drawn right through the walls into the next hall, up to 0.7 ms in stereo.
+        The zones are names (Here_<place>_<number>, in the order of p.here), also those of other places from which one looks at what it lights."""
+        label = light.get_actor_label()
+        light.tags = [*light.tags, f'Light_{label}']
+        a = self.spawn(unreal.StratumLoadArea, f'Area_Light_{label}', f'{self.tag}/Mechanisms')
+        self.put(a, far_tag=f'Light_{label}')
+        self.link(a, zones=[L(z) for z in zones])
+
+    # --- End ---
+
+    def finish(self):
+        moved, rest = self.prevent_flicker()
+        self.flush()
+        lamps, self.batches = self.lamps, {}
+        if lamps or self.controls:
+            self.solid(True)
+            self.place_lamps()
+            self.fit_controls()
+            self.solid(False)
+            held, left = self.prevent_flicker()
+            self.flush_more()
+            moved, rest = moved + held, rest + left
+        self.areas()
+        stale = [a for label, a in self.existing.items() if label not in self.used]
+        names = sorted(a.get_actor_label() for a in stale)
+        if stale:
+            self.actors.destroy_actors(stale)
+        sub = unreal.get_editor_subsystem(unreal.DataLayerEditorSubsystem)
+        if self.layer:
+            sub.add_actors_to_data_layer(self.scenery, self.layer)
+            others = [a for a in self.actors.get_all_level_actors() if a.actor_has_tag(self.tag) and a not in self.scenery]
+            sub.remove_actors_from_data_layer(others, self.layer)
+        actors = {a.get_actor_label(): a for a in self.actors.get_all_level_actors()}
+        missing = connect(actors, self.links, self.problems)
+        os.makedirs(LINKS, exist_ok=True)
+        with open(f'{LINKS}/{self.place}.json', 'w', encoding='utf-8', newline='\n') as f:
+            json.dump({'links': self.links, 'zones': self.zones, 'without': self.without, 'route': self.route}, f, indent=1)
+        self.levels.save_current_level()
+        lib.save_directory('/Game/Stratum/Maps', only_if_is_dirty=True)
+        triangles = sum(self.mesh(name).get_num_triangles(0) * k for name, k in self.counts.items() if self.mesh(name))
+        return {'problems': self.problems, 'coplanar_faces_moved': moved, 'coplanar_faces_left': rest[:20], 'stale': len(stale), 'stale names': names[:12], 'actors': len(self.used),
+                'elsewhere': sorted(missing), 'route_lines': len(self.route), 'triangles_lod0': triangles, 'instances': self.counts}
+
+    def flush(self):
+        super().flush()
+        ours = {f'{group}_{name}{"" if collide else "_NC"}'.replace('/', '_') for group, name, collide in self.batches if group.endswith('/Iron')}
+        path = f'{KIT}/M_Builders_Iron_Box'
+        iron = lib.load_asset(path) if ours and lib.does_asset_exist(path) else None
+        if ours and not iron:
+            self.problems.append(f'{path} is missing, run build_kit_builders.py')
+        for a in self.scenery if iron else ():
+            if str(a.get_actor_label()) in ours:           # the skins leave alone what has a material of its own
+                a.get_editor_property('instances').set_material(0, iron)
+
+    def flush_more(self):
+        """The lamps come after everything else, into groups of their own."""
+        self.batches = {(f'Fixed/{group}', name, collide): rows for (group, name, collide), rows in self.batches.items()}
+        self.flush()
+
+    def areas(self):
+        """The load area of this place. Its zones are those of every place that needs this one, strata_finish.py adds the ones of the others."""
+        a = self.spawn(unreal.StratumLoadArea, f'Area_{self.place}', f'{self.tag}/Mechanisms')
+        self.put(a, data_layer=self.asset, far_tag=self.tag if self.place == 'drain' else 'None')      # `drain`: else its mechanisms would stand beside the train on the bridge
+        self.link(a, zones=[L(z) for z in self.zones])

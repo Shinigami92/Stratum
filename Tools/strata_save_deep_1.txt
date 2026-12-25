@@ -1,0 +1,16 @@
+# Saving below the long lift, first run: MAP=L_Strata Tools/run_save_check.sh strata_save_deep
+part -10400 -4000 -4800
+ready Area_descent
+power Relay_Winch
+sleep 3
+walk -11050 -4000 -4800
+walk -11520 -4000 -4800
+use Button_Lift_Descent
+sleep 30
+sleep 30
+wait Lift_Descent 1
+walk -12040 -4000 -50000
+walk -12020 -4200 -50000
+expect Sphere_Deep
+sleep 2
+done

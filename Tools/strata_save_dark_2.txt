@@ -1,0 +1,14 @@
+# Second run: the player stands at the sphere, the lids are open, the lamps are on and the way goes on to the crane
+at -226 190 -4000
+expect Sphere_Dark
+wait Lid_Power_1 1
+shot loaded_dark 90 45
+walk -212.98 -149.13 -4000
+walk 0 -300 -4000
+walk 0 -520 -4000
+walk 12.27 -613.17 -4000
+walk 48.23 -700 -4000
+walk 105.44 -774.56 -4000
+walk 180 -831.77 -4000
+shot loaded_passage 0 0
+done

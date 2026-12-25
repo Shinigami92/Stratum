@@ -1,0 +1,92 @@
+# written by make_save_tests.py, do not edit. Run 2: MAP=L_Strata Tools/run_save_check.sh strata_save_mist -StratumNoEnding
+expect Sphere_Outpost
+shot loaded_mist 0 0
+wait Mist_Gate 1
+walk 993293 -74242 -33700
+shot 08_TheTrainWaits -138 0
+sleep 6.5
+shot 09_Beacons -152 2
+sleep 14
+shot 10_ItLeaves -164 1
+sleep 14
+shot 11_TheLastOfIt -176 1
+gone Mist_Train
+walk 993980 -72800 -33700
+walk 994400 -71500 -33700
+shot 12_TheGirder 90 -2
+walk 994400 -70000 -33700
+jump 994400 -67987 994400 -67618 -33700
+jump 994400 -65867 994400 -65498 -33700
+jump 994400 -65337 994400 -64968 -33700
+walk 994400 -62520 -33700
+walk 994225 -62490 -33700
+walk 994225 -61650 -33700
+walk 994400 -61620 -33700
+jump 994400 -61097 994400 -60728 -33700
+walk 994400 -58300 -33700
+shot 13_FromTheGirder -220 -6
+walk 995560 -58300 -33700
+walk 995630 -58180 -33700
+walk 995630 -57260 -34200
+walk 995950 -57230 -34200
+walk 995950 -58280 -34700
+walk 996500 -58300 -34700
+shot 13b_SomebodyPlayed 86 -20
+walk 996550 -56500 -34700
+wait Mist_Gate 1
+sleep 52
+still Mist_Platform
+shot 14_ThirdDock -170 2
+walk 998100 -56500 -34700
+walk 999580 -56500 -34700
+shot 15_TheLayers -78 5
+walk 999590 -57800 -34700
+shot 15b_TheirHouse -48 3
+walk 999590 -59050 -34700
+walk 999590 -60000 -34700
+jump 999650 -60750 999650 -61130 -34700
+walk 1000700 -61550 -34700
+shot 16_BareFloors -120 13
+shot 16b_TheMachine -152 -6
+walk 1000300 -61240 -34700
+walk 999480 -61240 -34700
+walk 999480 -62660 -34700
+walk 999550 -62785 -34700
+walk 999550 -62865 -34700
+use Button_Mist_Hoist
+ride Mist_Hoist 0.72 16c_UpTheHoist 82 -20
+wait Mist_Hoist 1
+walk 999550 -63130 -33534
+walk 999160 -63130 -33534
+walk 999190 -63460 -33534
+shot 16d_SetForThree -110 -7
+walk 999220 -63790 -33534
+shot 16e_WhatTheySaw -174 0
+walk 999160 -63130 -33534
+walk 999550 -63130 -33534
+walk 999550 -62845 -33534
+use Button_Mist_Hoist
+wait Mist_Hoist 0
+walk 999550 -63028 -34700
+walk 999800 -63010 -34700
+walk 1000330 -62910 -34700
+walk 1000360 -62750 -34700
+walk 1000640 -62745 -34700
+walk 1001700 -62800 -34700
+walk 1002880 -62800 -35200
+shot 17_DeepInTheMist -58 6
+walk 1003400 -65750 -35200
+walk 1003305 -66250 -35200
+walk 1003305 -69760 -35200
+walk 1003650 -69760 -35200
+walk 1004620 -69760 -34700
+walk 1005640 -69760 -34200
+walk 1005700 -69300 -34200
+walk 1005550 -67800 -34200
+shot 18_OverItAll -212 -4
+walk 1006040 -67800 -34200
+walk 1006960 -67800 -34700
+wait Mist_Door 1
+walk 1007380 -67800 -34700
+sleep 0.5
+done

@@ -1,0 +1,10 @@
+# Loaded at Sphere_Hub: the cradle has to be at the balcony again, or nobody could reach its crank any more
+place -18900 8300 -44900
+sleep 1
+wait Outside_Cradle 0
+walk -19145 7885 -44900
+walk -19140 7650 -44900
+crank Crank_Outside
+wait Outside_Cradle 1
+walk -19145 4700 -44900
+done

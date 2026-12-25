@@ -1,0 +1,335 @@
+#include "World/StratumAtmosphere.h"
+
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SceneComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/Engine.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/SkyLight.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/TextureCube.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInterface.h"
+#include "Stratum.h"
+#include "UObject/ConstructorHelpers.h"
+#include "World/StratumAmbience.h"
+
+namespace
+{
+	/**
+	 * A blend is written to the engine in this many steps and not in every frame: each change of the fog takes it out of the scene and puts it in again.
+	 * That is cheap, but not free, and nobody sees steps of less than two percent.
+	 */
+	constexpr int32 BlendSteps = 60;
+
+	/** Seconds between two searches for the mood around the player. */
+	constexpr float MoodInterval = 0.1f;
+
+	/** Whoever moves further than this in one frame was put somewhere else. */
+	constexpr double MoodJump = 3000.0;
+
+	/** At 0 the engine would take the light out of the scene and put it back later. This is dark enough. */
+	constexpr float DarkestSun = 0.0001f;
+
+#if !UE_BUILD_SHIPPING
+	TAutoConsoleVariable<int32> CVarMoodBlend(TEXT("stratum.MoodBlend"), 1,
+		TEXT("0: mist and light of a place are there at once when the camera gets there, for pictures and frame times."));
+#endif
+
+	bool IsBlendOff()
+	{
+#if UE_BUILD_SHIPPING
+		return false;
+#else
+		return CVarMoodBlend.GetValueOnGameThread() == 0;
+#endif
+	}
+}
+
+AStratumAtmosphere::AStratumAtmosphere()
+{
+	// A specified cubemap is worked out once at the start. Afterwards only brightness and color change, which costs nothing.
+	static ConstructorHelpers::FObjectFinder<UTextureCube> GrayCube(TEXT("/Engine/EngineResources/GrayTextureCube.GrayTextureCube"));
+
+	PrimaryActorTick.bCanEverTick = true;
+
+	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(Root);
+	Root->SetMobility(EComponentMobility::Movable);
+
+	const FStratumLook Look = GetDefault<AStratumMood>()->GetLook();
+
+	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
+	Fog->SetupAttachment(Root);
+	Fog->SetMobility(EComponentMobility::Movable);
+	Fog->FogDensity = Look.FogDensity;
+	Fog->FogHeightFalloff = Look.FogHeightFalloff;
+	Fog->FogInscatteringLuminance = Look.FogColor;
+	Fog->DirectionalInscatteringLuminance = Look.FogGlow;
+	Fog->DirectionalInscatteringExponent = 5.f;
+	Fog->DirectionalInscatteringStartDistance = 3000.f;
+	Fog->FogMaxOpacity = Look.FogMaxOpacity;
+
+	Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Ambient"));
+	Ambient->SetupAttachment(Root);
+	Ambient->SetMobility(EComponentMobility::Movable);
+	Ambient->SourceType = SLS_SpecifiedCubemap;
+	Ambient->Cubemap = GrayCube.Object;
+	Ambient->Intensity = Look.AmbientIntensity;
+	Ambient->LightColor = Look.AmbientColor.ToFColor(true);
+
+	// It shines through walls, because in stereo its shadows would be missing in the right eye.
+	Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
+	Sun->SetupAttachment(Root);
+	Sun->SetMobility(EComponentMobility::Movable);
+	Sun->SetRelativeRotation(Look.SunRotation);
+	Sun->Intensity = Look.SunIntensity;
+	Sun->LightColor = Look.SunColor.ToFColor(true);
+	Sun->SetCastShadows(false);
+
+#if WITH_EDITORONLY_DATA
+	bIsSpatiallyLoaded = false;
+#endif
+}
+
+void AStratumAtmosphere::BeginPlay()
+{
+	Super::BeginPlay();
+	if (TActorIterator<AExponentialHeightFog>(GetWorld()) || TActorIterator<ASkyLight>(GetWorld()) || TActorIterator<ADirectionalLight>(GetWorld()))
+	{
+		UE_LOG(LogStratum, Warning, TEXT("%s: this map has another fog, sky light or directional light. They get in the way of each other."), *GetName());
+	}
+	FindOthers();
+	CollectMoods();
+	Shown = ReadLook();
+
+	// Before the first picture
+	Follow(0.f);
+}
+
+void AStratumAtmosphere::FindOthers()
+{
+	for (TActorIterator<APostProcessVolume> It(GetWorld()); It && !PostProcess; ++It)
+	{
+		if (It->bUnbound && It->bEnabled)
+		{
+			PostProcess = *It;
+		}
+	}
+	for (TActorIterator<AStaticMeshActor> It(GetWorld()); It && !Backdrop; ++It)
+	{
+		const UStaticMeshComponent* Mesh = It->GetStaticMeshComponent();
+		const UMaterialInterface* Material = Mesh ? Mesh->GetMaterial(0) : nullptr;
+		if (Material && Material->GetName().StartsWith(TEXT("M_Backdrop")))
+		{
+			Backdrop = *It;
+		}
+	}
+}
+
+void AStratumAtmosphere::CollectMoods()
+{
+	Moods.Reset();
+	for (TActorIterator<AStratumMood> It(GetWorld()); It; ++It)
+	{
+		Moods.Add(*It);
+	}
+	Moods.Sort([](const TWeakObjectPtr<const AStratumMood>& A, const TWeakObjectPtr<const AStratumMood>& B)
+	{
+		return A->Priority != B->Priority ? A->Priority > B->Priority : A->GetVolume() < B->GetVolume();
+	});
+}
+
+const AStratumMood* AStratumAtmosphere::FindMood(const FVector& Location) const
+{
+	for (const TWeakObjectPtr<const AStratumMood>& Mood : Moods)
+	{
+		if (Mood.IsValid() && Mood->Contains(Location))
+		{
+			return Mood.Get();
+		}
+	}
+	return nullptr;
+}
+
+bool AStratumAtmosphere::GetEyes(FVector& Out) const
+{
+	// The camera and not the body, so that cameras of benchmarks get what belongs to their place
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!PC)
+	{
+		return false;
+	}
+	FRotator Rotation;
+	PC->GetPlayerViewPoint(Out, Rotation);
+	return true;
+}
+
+void AStratumAtmosphere::Snap(const UObject* WorldContext)
+{
+	const UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(WorldContext, EGetWorldErrorMode::ReturnNull) : nullptr;
+	if (World)
+	{
+		for (TActorIterator<AStratumAtmosphere> It(World); It; ++It)
+		{
+			It->bSnap = true;
+		}
+	}
+}
+
+void AStratumAtmosphere::ShowMood(AStratumMood* Mood)
+{
+	if (Mood)
+	{
+		FindOthers();
+		Enter(*Mood, true, 0.0);
+	}
+}
+
+void AStratumAtmosphere::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Follow(DeltaSeconds);
+}
+
+void AStratumAtmosphere::Follow(float DeltaSeconds)
+{
+	FVector Eyes;
+	if (!GetEyes(Eyes))
+	{
+		return;
+	}
+	const bool bAtOnce = bSnap || FVector::DistSquared(Eyes, LastEyes) > FMath::Square(MoodJump);
+	LastEyes = Eyes;
+	NextLook -= DeltaSeconds;
+	if (bAtOnce || NextLook <= 0.f)
+	{
+		NextLook = MoodInterval;
+		bSnap = false;
+		const AStratumMood* Mood = FindMood(Eyes);
+		if (!Mood)
+		{
+			// Between two boxes it stays as it is
+			Mood = Current.Get();
+		}
+		if (Mood && (bAtOnce || Mood != Current.Get()))
+		{
+			Enter(*Mood, bAtOnce || IsBlendOff(), Eyes.Z);
+		}
+	}
+	Blend(DeltaSeconds);
+}
+
+void AStratumAtmosphere::Enter(const AStratumMood& Mood, bool bAtOnce, double Height)
+{
+	Current = &Mood;
+	To = Mood.GetLook();
+	bBlending = !bAtOnce && Mood.BlendTime > 0.f;
+	if (!bBlending)
+	{
+		Shown = To;
+		Apply(Shown);
+		return;
+	}
+	// Two layers of mist at different heights have nothing in between. Seen from the player they have: then only the density differs.
+	From = Shown;
+	From.MeasureFogAt(Height);
+	To.MeasureFogAt(Height);
+	BlendTime = Mood.BlendTime;
+	Blended = 0.f;
+	StepsDone = 0;
+}
+
+void AStratumAtmosphere::Blend(float DeltaSeconds)
+{
+	if (!bBlending)
+	{
+		return;
+	}
+	Blended += DeltaSeconds;
+	const float Part = FMath::Min(Blended / BlendTime, 1.f);
+	const int32 Step = FMath::FloorToInt32(Part * BlendSteps);
+	if (Step == StepsDone)
+	{
+		return;
+	}
+	StepsDone = Step;
+	bBlending = Part < 1.f;
+	Shown = bBlending ? FStratumLook::Blend(From, To, FMath::SmoothStep(0.f, 1.f, Part)) : To;
+	Apply(Shown);
+}
+
+FStratumLook AStratumAtmosphere::ReadLook() const
+{
+	FStratumLook Look;
+	Look.FogDensity = Fog->FogDensity;
+	Look.FogHeightFalloff = Fog->FogHeightFalloff;
+	Look.FogZ = Fog->GetComponentLocation().Z;
+	Look.FogColor = Fog->FogInscatteringLuminance;
+	Look.FogGlow = Fog->DirectionalInscatteringLuminance;
+	Look.FogMaxOpacity = Fog->FogMaxOpacity;
+	Look.FogStartDistance = Fog->StartDistance;
+	Look.SecondFogDensity = Fog->SecondFogData.FogDensity;
+	Look.SecondFogHeightFalloff = Fog->SecondFogData.FogHeightFalloff;
+	Look.SecondFogZ = Look.FogZ + Fog->SecondFogData.FogHeightOffset;
+	Look.AmbientIntensity = Ambient->Intensity;
+	Look.AmbientColor = FLinearColor(Ambient->LightColor);
+	Look.SunIntensity = Sun->Intensity;
+	Look.SunColor = FLinearColor(Sun->LightColor);
+	Look.SunRotation = Sun->GetComponentQuat();
+	Look.Exposure = PostProcess ? PostProcess->Settings.AutoExposureBias : 0.f;
+	return Look;
+}
+
+void AStratumAtmosphere::Apply(const FStratumLook& Look)
+{
+	// All of this together is one change for the renderer. None of it needs a new sky light or touches a mesh, except the backdrop.
+	Fog->SetFogDensity(Look.FogDensity);
+	Fog->SetFogHeightFalloff(Look.FogHeightFalloff);
+	Fog->SetFogInscatteringColor(Look.FogColor);
+	Fog->SetDirectionalInscatteringColor(Look.FogGlow);
+	Fog->SetFogMaxOpacity(Look.FogMaxOpacity);
+	Fog->SetStartDistance(Look.FogStartDistance);
+	FExponentialHeightFogData Second;
+	Second.FogDensity = Look.SecondFogDensity;
+	Second.FogHeightFalloff = Look.SecondFogHeightFalloff;
+	Second.FogHeightOffset = static_cast<float>(Look.SecondFogZ - Look.FogZ);
+	Fog->SetSecondFogData(Second);
+	FVector FogPlace = Fog->GetComponentLocation();
+	if (FogPlace.Z != Look.FogZ)
+	{
+		FogPlace.Z = Look.FogZ;
+		Fog->SetWorldLocation(FogPlace);
+	}
+
+	Ambient->SetIntensity(Look.AmbientIntensity);
+	Ambient->SetLightColor(Look.AmbientColor);
+
+	Sun->SetIntensity(FMath::Max(Look.SunIntensity, DarkestSun));
+	Sun->SetLightColor(Look.SunColor);
+	Sun->SetWorldRotation(Look.SunRotation);
+
+	if (PostProcess)
+	{
+		PostProcess->Settings.bOverride_AutoExposureBias = true;
+		PostProcess->Settings.AutoExposureBias = Look.Exposure;
+	}
+	if (UStaticMeshComponent* Mesh = Backdrop ? Backdrop->GetStaticMeshComponent() : nullptr)
+	{
+		Mesh->SetCustomPrimitiveDataVector3(0, FVector(Look.BackdropTint.R, Look.BackdropTint.G, Look.BackdropTint.B));
+	}
+
+	// Not there in the editor
+	const UWorld* World = GetWorld();
+	if (UStratumAmbience* Ambience = World ? World->GetSubsystem<UStratumAmbience>() : nullptr)
+	{
+		Ambience->SetWind(Look.Wind);
+	}
+}

@@ -1,0 +1,440 @@
+{
+ "links": [
+  [
+   "Sphere_Dawn",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Dawn",
+   "later_views",
+   []
+  ],
+  [
+   "Sphere_Roofs",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Roofs",
+   "later_views",
+   []
+  ],
+  [
+   "Button_Dawn_Cage",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Cage"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Dawn_Cage_Start",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Cage"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Dawn_Cage_End",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Cage"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Plate",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Cage"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Level"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.8
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Set"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 1.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Hook"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 1.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Crane"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 7.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Hook"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 30.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Dust_West"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 45.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Dust_East"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 45.75
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Cable",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Car_1"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Floor_1"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Load_1"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Car_2"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Floor_2"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Load_2"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    }
+   ]
+  ],
+  [
+   "Area_Dawn_Crane",
+   "zones",
+   [
+    {
+     "L": "Here_dawn_0"
+    },
+    {
+     "L": "Here_mist_0"
+    },
+    {
+     "L": "Here_mist_1"
+    },
+    {
+     "L": "Here_mist_2"
+    },
+    {
+     "L": "Here_stacks_0"
+    },
+    {
+     "L": "Here_stacks_1"
+    }
+   ]
+  ],
+  [
+   "Area_horizon",
+   "zones",
+   [
+    {
+     "L": "Zone_Horizon"
+    },
+    {
+     "L": "Zone_Horizon_2"
+    },
+    {
+     "L": "Zone_Horizon_West"
+    },
+    {
+     "L": "Zone_Horizon_Roofs"
+    }
+   ]
+  ],
+  [
+   "Area_dawn",
+   "zones",
+   [
+    {
+     "L": "Here_dawn_0"
+    }
+   ]
+  ]
+ ],
+ "zones": [
+  "Here_dawn_0"
+ ],
+ "without": {},
+ "route": [
+  "walk 994400 -30100 -38200",
+  "walk 994400 -30340 -38200",
+  "shot 01_FirstFlight -90 16",
+  "walk 994400 -31350 -37700",
+  "walk 994400 -32360 -37200",
+  "walk 994340 -32560 -37200",
+  "shot 02_DripRoom -84 3",
+  "walk 994240 -32720 -37200",
+  "walk 994240 -33980 -37195",
+  "shot 03_DripBack 78 4",
+  "walk 993860 -34130 -37200",
+  "walk 993800 -34370 -37200",
+  "shot 04_SecondFlight -96 14",
+  "walk 993800 -35300 -36700",
+  "walk 993800 -36220 -36200",
+  "walk 993920 -36520 -36200",
+  "shot 05_LastRoof -48 18",
+  "walk 994700 -36480 -36200",
+  "walk 995530 -36500 -36200",
+  "walk 995530 -37520 -35700",
+  "shot 06_ThePlateNobodyLaid -138 10",
+  "walk 995530 -38540 -35200",
+  "walk 995300 -38620 -35200",
+  "shot 07_LastFlight -180 22",
+  "walk 994640 -38620 -34850",
+  "shot 08_Rising -180 6",
+  "walk 994340 -38620 -34700",
+  "expect Sphere_Dawn",
+  "shot 09_FirstHorizon -180 2",
+  "walk 992900 -38620 -34700",
+  "walk 991920 -38400 -34700",
+  "shot 10_Spyglass -178 -3",
+  "shot 11_LookingBack 7 6",
+  "walk 991840 -39000 -34700",
+  "shot 12_AlongTheRoofs -128 -2",
+  "walk 992200 -39660 -34700",
+  "walk 992200 -39980 -34700",
+  "shot 13_Canyon -84 -24",
+  "walk 992200 -39700 -34700",
+  "walk 991914 -39730 -34700",
+  "walk 991910 -40040 -34700",
+  "shot 14_OverTheRoofs -208 -12",
+  "walk 991800 -40040 -34730",
+  "walk 991010 -40040 -35200",
+  "walk 990900 -40020 -35200",
+  "shot 15_FirstHouse 102 -5",
+  "walk 991000 -39280 -35200",
+  "jump 991000 -39186 991000 -38840 -35260",
+  "walk 990970 -38240 -35260",
+  "walk 990980 -37760 -35260",
+  "shot 16_TheAttic 102 -7",
+  "fall 990980 -37470 Fall_Dawn_H2",
+  "jump 990985 -37632 990985 -37280 -35420",
+  "walk 990840 -37060 -35420",
+  "walk 990710 -36920 -35420",
+  "walk 990710 -36750 -35417.4",
+  "shot 17_Kites 88 1",
+  "walk 990710 -36000 -35417.4",
+  "walk 990710 -35760 -35417.4",
+  "walk 990710 -35480 -35418",
+  "walk 990710 -35200 -35460",
+  "shot 18_Garden 124 -5",
+  "walk 990480 -35000 -35460",
+  "shot 19_CutLine -194 -7",
+  "walk 990280 -34560 -35460",
+  "walk 990100 -34500 -35460",
+  "walk 990000 -34500 -35445",
+  "walk 989480 -34500 -35445",
+  "shot 20_TheOtherSide -46 12",
+  "walk 989340 -34500 -35480",
+  "walk 989020 -34460 -35480",
+  "expect Sphere_Roofs",
+  "walk 989100 -34800 -35480",
+  "jump 989100 -35262 989100 -35630 -35500",
+  "walk 988980 -35760 -35500",
+  "walk 988705 -35800 -35500",
+  "walk 988705 -36140 -35500",
+  "walk 988705 -36360 -35340",
+  "walk 988680 -36780 -35340",
+  "shot 21_SecondRow -84 -5",
+  "jump 988680 -36966 988680 -37320 -35400",
+  "walk 988660 -38220 -35400",
+  "jump 988660 -38666 988660 -39030 -35520",
+  "walk 988710 -39420 -35520",
+  "walk 988920 -40240 -35520",
+  "walk 989220 -40640 -35520",
+  "shot 22_AroundTheCorner -2 4",
+  "jump 989418 -40680 989770 -40680 -35560",
+  "walk 990700 -40700 -35560",
+  "walk 991540 -40700 -35560",
+  "shot 23_BelowTheBridge 8 14",
+  "jump 991748 -40700 992110 -40700 -35580",
+  "walk 992500 -40670 -35580",
+  "walk 992900 -40520 -35580",
+  "walk 993280 -40410 -35580",
+  "walk 993465.7494 -40267.78261 -35580",
+  "shot 24_TheLever -12.5664908 12",
+  "walk 993614.1081 -40300.85362 -35580",
+  "use Lever_Plate",
+  "walk 993630 -40450 -35580",
+  "walk 993900 -40440 -35580",
+  "walk 994550 -40420 -35580",
+  "walk 994800 -40420 -35580",
+  "walk 994959.3805 -40355.7724 -35580",
+  "walk 995189.3805 -40355.7724 -35558",
+  "use Button_Dawn_Cage",
+  "wait Dawn_Cage 1",
+  "walk 995179.3805 -40132.7724 -34700",
+  "walk 995179.3805 -39660 -34700",
+  "shot 25_ItTurns -222 34",
+  "walk 994550 -39130 -34700",
+  "walk 993200 -39050 -34700",
+  "walk 992750 -39400 -34700",
+  "turn Dawn_Crane 1",
+  "shot 26_ItComesDown -126 31",
+  "wait Dawn_Hook 0",
+  "wait Dawn_Dust_West 1",
+  "walk 992200 -39660 -34700",
+  "walk 992200 -39980 -34700",
+  "walk 992200 -40400 -34700",
+  "shot 27_ThePlate -12 12",
+  "walk 992200 -41400 -34700",
+  "walk 994400 -41400 -34700",
+  "shot 28_WayOn -90 2",
+  "walk 994400 -41780 -34700"
+ ]
+}

@@ -1,0 +1,53 @@
+# written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_ring -StratumNoEnding
+# from Sphere_Rise
+part 1087600 -61720 11000
+walk 1087600 -61720 11000
+walk 1087600 -61400 11000
+walk 1087600 -61120 11000
+walk 1087885 -60996 11000
+use Lever_Dark
+sleep 14
+shot 01_Dark 172 0
+train Ring_Train 1
+walk 12600 8180 11000
+walk 12600 7800 11000
+wait Ring_Door 1
+walk 12600 7210 11000
+expect Sphere_Ring
+shot 02_Pipe -90 4
+walk 12580 5920 11000
+shot 03_ThroughTheRing -165 -20
+jump 12600 5365 12600 4955 11000
+walk 12600 3250 11000
+shot 04_BackAcross 92 6
+walk 12350 3180 11000
+jump 12260 3180 11882 3180 11000
+walk 11600 3180 11000
+walk 11600 2800 11000
+walk 11600 2350 11000
+shot 05_Well -125 18
+walk 11600 2220 11000
+walk 11600 1260 11500
+walk 10500 1250 12000
+walk 10500 2350 12500
+walk 10090 2350 12500
+walk 9818 2308 12500
+shot 07_Gantry -178 -44
+walk 10500 2350 12500
+walk 11600 2350 13000
+walk 11600 3540 13000
+walk 11600 4620 13500
+shot 09_Hall 32 6
+walk 11880 4790 13500
+walk 12045 4786 13500
+walk 12358 4786 13508
+shot 10_Hole 58 -75
+walk 12045 4786 13500
+walk 11860 4860 13500
+walk 11600 6500 13500
+walk 11600 7200 13500
+walk 10480 7150 13500
+crank Crank_Ring
+wait Ring_Shutter 1
+sleep 12
+done

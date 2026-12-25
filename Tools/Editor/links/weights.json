@@ -1,0 +1,608 @@
+{
+ "links": [
+  [
+   "Button_Weight_Lift_Low",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weight_Lift"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Sphere_Pit",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Pit",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Weights"
+      },
+      "yaw": 55.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Weight_Lift_Top",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weight_Lift"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Weights_Hoist",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Hoist"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Weights_Hoist_End",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Hoist"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Weights_Hoist_Start",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Hoist"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Weight_Lift",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weight_Lift"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Weights",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Claw_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.1
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Claw_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.1
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Claw_2"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.1
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Claw_3"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.1
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Load"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Load_Step"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Strike"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Jolt_0"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Jolt_1"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Jolt_2"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Ring"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Dust"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Push"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Push_Back"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Dust_Away"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Rope"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 1.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Clamp_Wheel"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 2.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Bolt"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 3.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weight_Lift"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 14.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Gate"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 14.0
+     }
+    }
+   ]
+  ],
+  [
+   "Keeper_Weights_Door",
+   "door",
+   {
+    "L": "Weights_Door"
+   }
+  ],
+  [
+   "Keeper_Weights_Door",
+   "approach",
+   [
+    {
+     "L": "Near_Weights_Door"
+    }
+   ]
+  ],
+  [
+   "Keeper_Weights_Door",
+   "areas",
+   [
+    {
+     "L": "Area_weights"
+    },
+    {
+     "L": "Area_wheel"
+    }
+   ]
+  ],
+  [
+   "Keeper_Weights_Door",
+   "needs",
+   {
+    "L": "Lever_Weights"
+   }
+  ],
+  [
+   "Sphere_Weights",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Weights",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Weights"
+      },
+      "yaw": 10.0
+     }
+    }
+   ]
+  ],
+  [
+   "Area_Light_Weights_High",
+   "zones",
+   [
+    {
+     "L": "Here_weights_0"
+    },
+    {
+     "L": "Here_weights_1"
+    },
+    {
+     "L": "Here_weights_2"
+    },
+    {
+     "L": "Here_wheel_0"
+    },
+    {
+     "L": "Here_wheel_7"
+    }
+   ]
+  ],
+  [
+   "Sound_Weights_Works",
+   "door",
+   {
+    "L": "Weights_Claw_0"
+   }
+  ],
+  [
+   "Sound_Weights_Chains",
+   "door",
+   {
+    "L": "Weights_Claw_0"
+   }
+  ],
+  [
+   "Sound_Weights_Slot",
+   "door",
+   {
+    "L": "Weights_Claw_0"
+   }
+  ],
+  [
+   "Sound_Weights_Deep",
+   "door",
+   {
+    "L": "Weights_Claw_0"
+   }
+  ],
+  [
+   "Area_weights",
+   "zones",
+   [
+    {
+     "L": "Here_weights_0"
+    },
+    {
+     "L": "Here_weights_1"
+    },
+    {
+     "L": "Here_weights_2"
+    }
+   ]
+  ]
+ ],
+ "zones": [
+  "Here_weights_0",
+  "Here_weights_1",
+  "Here_weights_2"
+ ],
+ "without": {},
+ "route": [
+  "walk -12900 -4000 -50000",
+  "walk -13840 -4000 -50000",
+  "shot 01_Slit 180 0",
+  "walk -13860 -4330 -50000",
+  "walk -14320 -4330 -50000",
+  "shot 02_FirstView 118 4",
+  "walk -14400 -3880 -50000",
+  "expect Sphere_Weights",
+  "walk -14800 -3830 -50000",
+  "arrive Weights_Load_Step 1",
+  "shot 03_LoadUp 108 12",
+  "walk -14400 -3680 -50000",
+  "walk -14400 -2810 -50500",
+  "walk -14400 -2580 -50500",
+  "walk -14400 -1710 -51000",
+  "walk -14430 -1600 -51000",
+  "walk -15150 -1600 -51000",
+  "shot 04_Weight1 176 14",
+  "walk -16100 -1600 -51000",
+  "arrive Weight_1 0",
+  "jump -16218 -1600 -16480 -1600 -51000",
+  "walk -16740 -1600",
+  "arrive Weight_1 1",
+  "jump -16776 -1600 -17040 -1600 -50200",
+  "walk -17240 -1400 -50200",
+  "shot 05_Slanted 102 8",
+  "walk -17240 -1240 -50200",
+  "arrive Weight_2 0",
+  "jump -17240 -1184 -17240 -880 -50200",
+  "walk -17240 -700",
+  "ride Weight_2 0.6 06_OnTheWall 380 0",
+  "arrive Weight_2 1",
+  "jump -17590 -256 -17590 60 -49400",
+  "walk -17590 400 -49400",
+  "walk -17200 500 -49400",
+  "walk -15650 500 -49400",
+  "arrive Weights_Load_Step 0",
+  "shot 07_Strike 272 8",
+  "walk -14240 500 -49400",
+  "walk -13890 480 -49400",
+  "walk -13890 -450 -49400",
+  "shot 08_Window 180 0",
+  "walk -13890 -1950 -49400",
+  "walk -13985 -2120 -49400",
+  "walk -13990 -2340 -49400",
+  "walk -13040 -2340 -48900",
+  "walk -13060 -2050 -48900",
+  "walk -13060 -1700 -48900",
+  "shot 09_Gallery 102 -6",
+  "walk -13060 980 -48900",
+  "walk -13220 1180 -48900",
+  "walk -13950 1080 -48900",
+  "walk -14410 1060 -48900",
+  "shot 10_Pit 218 -24",
+  "walk -14400 1360 -48900",
+  "expect Sphere_Pit",
+  "arrive Weight_3 0",
+  "jump -14526 1360 -14850 1360 -48900",
+  "walk -15140 1360",
+  "arrive Weight_3 1",
+  "jump -15182 1360 -15590 1360 -48100",
+  "walk -15870 1360",
+  "ride Weight_4 0.5 11_AboveThePit 208 -36",
+  "arrive Weight_4 1",
+  "jump -15936 1360 -16260 1360 -47300",
+  "walk -16320 1700 -47300",
+  "walk -16320 2215 -47300",
+  "walk -17045 2215 -47300",
+  "walk -17045 2545 -47300",
+  "walk -15990 2545 -46800",
+  "walk -15800 2250 -46800",
+  "walk -15226 2150 -46800",
+  "shot 12_Slot 83 -18",
+  "use Lever_Weights",
+  "sleep 4.5",
+  "walk -15700 2190 -46800",
+  "walk -15890 2085 -46800",
+  "arrive Weight_4 0",
+  "shot 13_Quiet 277 -33",
+  "walk -15700 2190 -46800",
+  "walk -15340 2170 -46800",
+  "walk -15340 1960 -46800",
+  "walk -15340 240 -46800",
+  "shot 14_LookingBack 82 -20",
+  "walk -15340 -50 -46800",
+  "walk -15268 -300 -46800",
+  "use Button_Weight_Lift",
+  "walk -15420 -300",
+  "ride Weight_Lift 0.55 15_Down 122 2",
+  "wait Weight_Lift 1",
+  "walk -15500 -700 -50000",
+  "walk -15600 -1000 -50000",
+  "walk -15600 -4250 -50000",
+  "shot 16_FromTheLedge 90 6",
+  "walk -15600 -1000 -50000",
+  "walk -15500 -700 -50000",
+  "walk -15268 -300 -50000",
+  "use Button_Weight_Lift",
+  "wait Weight_Lift 0",
+  "walk -15340 -50 -46800",
+  "walk -15340 2100 -46800",
+  "walk -14600 2130 -46800",
+  "walk -14600 2560 -46800"
+ ]
+}

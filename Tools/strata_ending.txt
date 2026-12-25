@@ -1,0 +1,55 @@
+# The end card of the last finished stage: Tools/run_strata.sh E ending
+# from Sphere_Ring
+part 4650 9100 9000
+walk 4650 7862 9000
+use Lever_Ring
+sleep 45
+walk 4650 9448 9000
+walk 4280 9440 9000
+walk 3965 9270 9000
+wait Lift_Home 1
+walk 3720 9330 9000
+use Button_Lift_Home
+walk 3600 9100
+wait Lift_Home 0
+walk 3540 9270 -30
+walk 3230 9270 -30
+walk 3100 9420 -30
+walk 3000 9810 -30
+walk 1480 9810 -30
+walk 560 9810 470
+walk -640 9810 418
+walk -1700 9810 478
+walk -2100 9850 478
+walk -3500 9810 478
+walk -5200 9810 478
+walk -5268 9600 480
+walk -6298 9120 480
+walk -6714 8911 480
+walk -7117 8678 480
+walk -7506 8423 480
+walk -7879 8145 480
+walk -8235 7846 480
+walk -8574 7526 480
+walk -8893 7188 480
+walk -9192 6831 480
+walk -9470 6458 480
+walk -9560 6330 480
+walk -9400 6120 480
+walk -9423 5994 476
+walk -9235 5522 428
+walk -9047 5050 381
+walk -8859 4578 334
+walk -8671 4106 286
+walk -8490 3632 239
+walk -8432 3129 191
+walk -8535 2634 144
+walk -8791 2198 96
+walk -9173 1866 49
+walk -9640 1672 2
+walk -9815 1680 0
+jump -9815 1545 -9815 1220 0
+walk -9815 880 0
+walk -9830 440 0
+card 33_Card
+done

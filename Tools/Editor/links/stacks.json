@@ -1,0 +1,2156 @@
+{
+ "links": [
+  [
+   "Lever_Cable",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Car_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Floor_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Load_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Car_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Floor_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Load_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Cable"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Row_Cable"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.7000000000000002
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Row_Cable"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Row_Pier"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Row_Hut"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Dawn_Hut_Door"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 4.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Car_1"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Floor_1"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Load_1"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Car_2"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Floor_2"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Load_2"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Cable",
+   "back_effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Car_1"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Floor_1"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Load_1"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Car_2"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Floor_2"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cable_Load_2"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 8.5
+     }
+    }
+   ]
+  ],
+  [
+   "Keeper_Stacks_Door",
+   "door",
+   {
+    "L": "Stacks_Door"
+   }
+  ],
+  [
+   "Keeper_Stacks_Door",
+   "approach",
+   [
+    {
+     "L": "Near_Stacks_Door"
+    }
+   ]
+  ],
+  [
+   "Keeper_Stacks_Door",
+   "areas",
+   [
+    {
+     "L": "Area_stacks"
+    },
+    {
+     "L": "Area_chain"
+    }
+   ]
+  ],
+  [
+   "Lever_Column",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Column"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.7
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Column"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 7.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Dust_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.8
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Dust_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 1.7000000000000002
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Dust_2"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 2.6
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_01",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_01"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_01",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_01",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_02",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_02"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_02",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_02",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_03",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_03"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_03",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_03",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_04",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_04"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_04",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_04",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_05",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_05"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_05",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_05",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_06",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_06"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_06",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_06",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_07",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_07"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_07",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_07",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_08",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_08"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_08",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_08",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_09",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_09"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_09",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_09",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_10",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_10"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_10",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_10",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_11",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_11"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_11",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_11",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_12",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_12"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_12",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_12",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_13",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_13"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_13",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_13",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_14",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_14"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_14",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_14",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_15",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_15"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_15",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_15",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_16",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_16"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_16",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_16",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_17",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_17"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_17",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_17",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_17b",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_17b"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_17b",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_17b",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_17c",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_17c"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_17c",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_17c",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_18",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_18"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_18",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_18",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_19",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_19"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_19",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_19",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_20",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_20"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_20",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_20",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_21",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_21"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_21",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_21",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_22",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_22"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_22",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_22",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_23",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_23"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_23",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_23",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_Ahead",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Ahead"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.2
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_Ahead",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_Ahead",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_Ahead",
+   "look_at",
+   {
+    "L": "Stacks_Row_Ahead"
+   }
+  ],
+  [
+   "Stacks_Notice_Out_1",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_Out_1",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_1",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_2",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_Out_2",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_2",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_3",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_3"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_Out_3",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_3",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_4",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_4"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_Out_4",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_4",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_5",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_5"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_Out_5",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_5",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_6",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_6"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_Out_6",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_6",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_7",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_7"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_Out_7",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_7",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_8",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_8"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_Out_8",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_Out_8",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_In_1",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_In_1",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_In_1",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_In_2",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_In_2",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_In_2",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_In_3",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_3"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_In_3",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_In_3",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_In_4",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_4"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_In_4",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_In_4",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_In_5",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_5"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_In_5",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_In_5",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_In_6",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_6"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_In_6",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_In_6",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_In_7",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_7"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_In_7",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_In_7",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_In_8",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_8"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_In_8",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_In_8",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_In_9",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_9"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_In_9",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_In_9",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Notice_In_10",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_10"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_In_10",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_In_10",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Second_Line",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.912
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_3"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 2.824
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_4"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.7359999999999998
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_5"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.648
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_6"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 5.56
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_7"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 6.4719999999999995
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Out_8"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 7.3839999999999995
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.912
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_3"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 2.824
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_4"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.7359999999999998
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_5"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.648
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_6"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 5.56
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_7"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 6.4719999999999995
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_8"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 7.3839999999999995
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_9"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 8.296
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_In_10"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 9.207999999999998
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Second_Line",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Second_Line",
+   "after",
+   []
+  ],
+  [
+   "Stacks_Second_Line",
+   "look_at",
+   {
+    "L": "Stacks_Row_In_4"
+   }
+  ],
+  [
+   "Stacks_Notice_Roof",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Stacks_Row_Roof"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Stacks_Notice_Roof",
+   "leave_effects",
+   []
+  ],
+  [
+   "Stacks_Notice_Roof",
+   "after",
+   []
+  ],
+  [
+   "Sphere_Stacks",
+   "lights",
+   [
+    {
+     "L": "Stacks_Row_18"
+    }
+   ]
+  ],
+  [
+   "Sphere_Stacks",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Column"
+      },
+      "yaw": 50.0
+     }
+    }
+   ]
+  ],
+  [
+   "Sphere_Roof",
+   "lights",
+   [
+    {
+     "L": "Stacks_Row_Roof"
+    }
+   ]
+  ],
+  [
+   "Sphere_Roof",
+   "later_views",
+   []
+  ],
+  [
+   "Area_stacks",
+   "zones",
+   [
+    {
+     "L": "Here_stacks_0"
+    },
+    {
+     "L": "Here_stacks_1"
+    }
+   ]
+  ]
+ ],
+ "zones": [
+  "Here_stacks_0",
+  "Here_stacks_1"
+ ],
+ "without": {},
+ "route": [
+  "walk 1007460 -67800 -34700",
+  "walk 1007850 -67800 -34700",
+  "shot 01_Entry 0 0",
+  "walk 1008150 -67800 -34700",
+  "walk 1008150 -68360 -34700",
+  "shot 02_Cut -14 6",
+  "walk 1008800 -68400 -34700",
+  "shot 02_CutDown -64 -46",
+  "walk 1009050 -68360 -34700",
+  "walk 1009050 -68100 -34700",
+  "walk 1009650 -68100 -34700",
+  "shot 03_ThroughTheCells 90 2",
+  "walk 1009950 -68100 -34700",
+  "walk 1009950 -68360 -34700",
+  "walk 1010550 -68360 -34700",
+  "shot 04_FallenRow -90 10",
+  "walk 1010550 -68800 -34593",
+  "walk 1010550 -69440 -34403",
+  "walk 1010550 -69600 -34400",
+  "walk 1010550 -69900 -34400",
+  "walk 1010690 -69900 -34400",
+  "walk 1011300 -69900 -34100",
+  "walk 1011450 -69900 -34100",
+  "walk 1011450 -69600 -34100",
+  "walk 1011450 -69516 -34100",
+  "shot 05_Balcony 88 -11",
+  "walk 1011310 -69600 -34100",
+  "walk 1010700 -69600 -33800",
+  "walk 1010550 -69600 -33800",
+  "walk 1010550 -69350 -33800",
+  "shot 06_AboveTheTrail 120 -30",
+  "walk 1009550 -69350 -33800",
+  "walk 1009350 -69300 -33800",
+  "walk 1009350 -69175 -33800",
+  "jump 1009350 -69170 1009350 -68785 -33800",
+  "shot 07_AfterTheJump -20 16",
+  "walk 1009350 -68100 -33800",
+  "walk 1009650 -68100 -33800",
+  "walk 1009790 -68100 -33800",
+  "walk 1010400 -68100 -33500",
+  "walk 1010550 -68100 -33500",
+  "walk 1010550 -68368 -33500",
+  "walk 1010700 -68368 -33500",
+  "walk 1011300 -68368 -33200",
+  "walk 1011480 -68360 -33200",
+  "sleep 2.5",
+  "shot 08_LampsAhead -38 12",
+  "walk 1011750 -68360 -33200",
+  "shot 09_Armchair 62 -4",
+  "walk 1012050 -68400 -33200",
+  "walk 1012050 -68700 -33200",
+  "shot 10_Across 0 4",
+  "walk 1012050 -69600 -33200",
+  "walk 1012190 -69600 -33200",
+  "walk 1012800 -69600 -32900",
+  "walk 1012950 -69600 -32900",
+  "walk 1012950 -69345 -32900",
+  "walk 1013625 -69345 -32900",
+  "walk 1013850 -69345 -33000",
+  "walk 1013850 -68880 -33000",
+  "shot 11_SlidOut 28 -8",
+  "jump 1013850 -68866 1013850 -68440 -33200",
+  "walk 1014150 -68420 -33200",
+  "walk 1014450 -68420 -33200",
+  "expect Sphere_Stacks",
+  "shot 12_Column -25 8",
+  "walk 1014860 -68390 -33200",
+  "use Lever_Column",
+  "sleep 3",
+  "shot 13_ColumnMoves -52 6",
+  "wait Stacks_Column 1",
+  "walk 1015100 -68390 -33200",
+  "walk 1015350 -68475 -33200",
+  "shot 14_Doorway -90 2",
+  "walk 1015350 -68850 -33200",
+  "walk 1015350 -69300 -33200",
+  "walk 1015350 -69900 -33200",
+  "walk 1015350 -70160 -33200",
+  "shot 15_Tree -60 10",
+  "walk 1015018 -70160 -33200",
+  "walk 1015018 -70640 -33200",
+  "walk 1015018 -71250 -32900",
+  "walk 1015018 -71732 -32900",
+  "shot 16_TreeFromBelow 40 24",
+  "walk 1015490 -71732 -32900",
+  "walk 1016100 -71732 -32600",
+  "walk 1016582 -71732 -32600",
+  "walk 1016582 -71260 -32600",
+  "walk 1016582 -70650 -32300",
+  "walk 1016582 -70200 -32300",
+  "shot 17_TreeFromAbove 210 -28",
+  "walk 1017150 -70200 -32300",
+  "walk 1017750 -70200 -32300",
+  "walk 1018060 -70200 -32300",
+  "shot 18_Hollow -8 12",
+  "walk 1018018 -70550 -32300",
+  "walk 1018018 -71090 -32300",
+  "walk 1018018 -71700 -32000",
+  "walk 1018018 -72350 -32000",
+  "shot 19_AcrossTheHollow 62 2",
+  "walk 1018780 -72350 -32000",
+  "jump 1018785 -72350 1019140 -72350 -32000",
+  "walk 1019550 -72330 -32000",
+  "climb 1019550 -72428 -32000 -31400 90",
+  "walk 1019550 -72600 -31400",
+  "walk 1020150 -72600 -31400",
+  "walk 1020150 -72300 -31400",
+  "walk 1020590 -72300 -31400",
+  "walk 1022137 -72300 -30800",
+  "walk 1022300 -72300 -30800",
+  "shot 20_BackAlongTheWall 200 -14",
+  "walk 1022375 -72300 -30800",
+  "jump 1022380 -72300 1022765 -72300 -30800",
+  "walk 1022850 -72300 -30800",
+  "climb 1022850 -72428 -30800 -30200 90",
+  "walk 1022850 -72600 -30200",
+  "walk 1023150 -72600 -30200",
+  "walk 1023150 -72332 -30200",
+  "walk 1023290 -72332 -30200",
+  "walk 1023900 -72332 -29900",
+  "walk 1024100 -72332 -29900",
+  "walk 1024700 -72332 -29600",
+  "walk 1024800 -72332 -29600",
+  "walk 1025400 -72332 -29300",
+  "walk 1025850 -72260 -29300",
+  "expect Sphere_Roof",
+  "walk 1025600 -71800 -29300",
+  "walk 1025560 -69900 -29300",
+  "sleep 1",
+  "shot 21_OwnTrail 192 -13",
+  "sleep 14",
+  "shot 22_SecondLine 200 -12",
+  "place 1018060 -70200 -32300",
+  "walk 1017450 -70200 -32300",
+  "walk 1017450 -71100 -32300",
+  "shot 23_Inside -90 4",
+  "walk 1017450 -71240 -32300",
+  "walk 1017450 -71850 -32000",
+  "walk 1017450 -72140 -32000",
+  "walk 1017450 -72750 -31700",
+  "walk 1017450 -72900 -31700",
+  "walk 1017590 -72900 -31700",
+  "walk 1018200 -72900 -31400",
+  "walk 1018650 -72900 -31400",
+  "shot 24_Window 75 -8",
+  "walk 1018790 -72900 -31400",
+  "walk 1019400 -72900 -31100",
+  "walk 1019850 -72900 -31100",
+  "walk 1019850 -73005 -31100",
+  "shot 25_Chimney -84 -58",
+  "walk 1019850 -72900 -31100",
+  "walk 1019990 -72900 -31100",
+  "walk 1020600 -72900 -30800",
+  "walk 1021050 -72900 -30800",
+  "walk 1021190 -72900 -30800",
+  "walk 1021800 -72900 -30500",
+  "walk 1022250 -72900 -30500",
+  "walk 1022390 -72900 -30500",
+  "walk 1023000 -72900 -30200",
+  "walk 1023450 -72900 -30200",
+  "walk 1023590 -72900 -30200",
+  "walk 1024200 -72900 -29900",
+  "walk 1024350 -72900 -29900",
+  "walk 1024490 -72900 -29900",
+  "walk 1025100 -72900 -29600",
+  "walk 1025250 -72900 -29600",
+  "walk 1025250 -73200 -29600",
+  "walk 1025390 -73200 -29600",
+  "walk 1026000 -73200 -29300",
+  "walk 1026150 -73200 -29300",
+  "walk 1026150 -72900 -29300",
+  "walk 1026150 -72300 -29300",
+  "walk 1026150 -69900 -29300",
+  "walk 1027700 -69600 -29300",
+  "shot 26_HangingStair 12 -8",
+  "walk 1028090 -69600 -29300",
+  "walk 1028700 -69600 -29600",
+  "walk 1028930 -69600 -29600",
+  "walk 1028930 -69460 -29600",
+  "walk 1028930 -68860 -29900",
+  "walk 1028930 -68690 -29900",
+  "walk 1029160 -68690 -29900",
+  "walk 1029760 -68690 -30200",
+  "walk 1029930 -68690 -30200",
+  "shot 27_LookingBackUp 170 26",
+  "walk 1030134.041 -68681.36746 -30200",
+  "walk 1030893.298 -68318.06722 -30200",
+  "jump 1030893.298 -68318.06722 1031232.98 -68155.53095 -30200",
+  "walk 1031921.877 -67825.89763 -30200",
+  "shot 28_WholeMountain 176 9",
+  "walk 1032150 -67800 -30200",
+  "walk 1033050 -67800 -30200",
+  "wait Stacks_Door 1",
+  "shot 29_Exit 0 0",
+  "walk 1033460 -67800 -30200"
+ ]
+}

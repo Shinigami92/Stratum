@@ -1,0 +1,61 @@
+# written by make_save_tests.py, do not edit. Run 2: MAP=L_Strata Tools/run_save_check.sh strata_save_fans -StratumNoEnding
+expect Sphere_Axle
+shot loaded_fans 0 0
+wait Fans_Gate_1_Pier 0
+wait Fans_Gate_2_Left_Pier 0
+wait Fans_Air 1
+wait Fans_Door 1
+walk 971600 -750 -47600
+walk 971360 -800 -47600
+walk 971200 -950 -47600
+walk 971065 -921 -47600
+shot 12_StillAir -78 4
+sleep 1.2
+shot 13_DustFalls -79 6
+walk 971200 -940 -47600
+walk 971360 -860 -47600
+sleep 8
+shot 14_Wind -90 4
+turn Fans_Grate_Left 1
+sleep 5
+shot 14_GrateOpen 90 -14
+turn Fans_Flap_1 1
+wait Fans_Air 1
+walk 971400 -460 -47600
+shot 15_LookingBack 90 -10
+walk 971400 500 -48100
+walk 971400 1640 -48600
+walk 971460 2600 -49030
+walk 971560 2950 -49030
+walk 971460 3300 -49030
+walk 971440 4200 -49030
+walk 971560 4870 -49030
+walk 971560 5250 -49030
+walk 971530 5850 -49030
+walk 971530 7750 -49030
+walk 971570 8370 -49030
+walk 971440 8580 -49030
+walk 971440 9340 -49030
+walk 971490 9700 -49030
+walk 971510 10950 -49030
+walk 971900 12150 -48842.43557
+walk 972300 12150 -48611.49546
+walk 972290 12000 -48600
+place 971400 -600 -47600
+walk 971400 -1040 -47600
+walk 971400 -2100 -47771
+walk 971400 -2760 -47780
+shot 16_InTheAxle -28 4
+walk 971400 -3390 -47780
+walk 971400 -4100 -47780
+shot 17_FanFromBehind 90 6
+walk 971400 -4560 -47780
+walk 971340 -5050 -47497
+shot 17_WallThatGrows -178 1
+walk 971400 -5590 -47200
+shot 18_Louvers 90 -14
+shot 18_WindowFromAbove -218 -10
+walk 971400 -6400 -47200
+wait Fans_Door 1
+walk 971400 -6790 -47200
+done

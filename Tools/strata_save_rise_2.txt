@@ -1,0 +1,28 @@
+# written by make_save_tests.py, do not edit. Run 2: MAP=L_Strata Tools/run_save_check.sh strata_save_rise -StratumNoEnding
+expect Sphere_Rise
+shot loaded_rise 0 0
+wait Rise_Town 0
+wait Rise_Gate_Pier 0
+shot 12_TheQuay -70 12
+walk 1087240 -65920 11000
+walk 1087190 -65770 11000
+walk 1086240 -65770 11500
+walk 1086020 -65800 11500
+sleep 7
+shot 13_ItLeaves -52 -16
+walk 1085700 -65740 11500
+wait Rise_Door_Drums 1
+walk 1085700 -65300 11500
+shot 14_Drums 42 8
+walk 1085600 -64320 11500
+shot 14b_WhereICameFrom 180 -12
+walk 1085700 -63740 11500
+walk 1087300 -63740 11500
+shot 15_BetweenThem 38 4
+walk 1089112.5 -63740 11500
+walk 1089112.5 -62640 11000
+walk 1089112.5 -62160 11000
+shot 16_TheTrain 176 2
+walk 1087600 -62160 11000
+walk 1087600 -61800 11000
+done

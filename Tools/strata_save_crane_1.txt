@@ -1,0 +1,99 @@
+# written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_crane -StratumNoEnding
+# from Sphere_Dark
+part -1000 -3971.019058 -4000
+walk -1000 -3971.019058 -4000
+walk -988.5840943 -4232.486286 -4000
+walk -954.423259 -4491.963591 -4000
+walk -897.7774789 -4747.476193 -4000
+walk -819.0778624 -4997.079488 -4000
+walk -599.487894 -5600.397967 -4000
+walk -520.7882775 -5850.001262 -4000
+walk -464.1424973 -6105.513864 -4000
+walk -429.9816621 -6364.991169 -4000
+walk -418.5657563 -6626.458397 -4000
+shot 01_Gantry -85 6
+walk -418.5657563 -7437.477455 -4000
+expect Sphere_Crane
+walk -418.5657563 -7700 -4000
+walk -358.5657563 -8630 -4000
+walk -218.5657563 -8630 -4000
+use Lever_Crane
+sleep 2.5
+shot 02_Ride 60 12
+wait Gantry 1
+walk 5000 -8630 -4000
+walk 5000 -9400 -4000
+shot 03_HallDoor -90 5
+walk 5000 -10250 -4000
+shot 04_Winch -90 -5
+walk 6300 -10355 -4000
+expect Sphere_Engine
+walk 3500 -10400 -4000
+walk 3500 -10885 -4000
+walk 4480 -10885 -4500
+walk 4480 -11260 -4500
+walk 4050 -11330 -4500
+walk 4050 -12250 -4500
+walk 4660 -12430 -4500
+use Lever_Brake
+wait Brake_1 1
+walk 4180 -12330 -4500
+shot 05_Brake 36 22
+walk 4050 -12250 -4500
+walk 4050 -11330 -4500
+walk 4480 -11260 -4500
+walk 4480 -10885 -4500
+walk 3500 -10885 -4000
+walk 3500 -10400 -4000
+walk 6320 -10450 -4000
+walk 6320 -10820 -4000
+walk 6320 -11780 -3500
+walk 6100 -12430 -3500
+walk 5400 -12430 -3500
+jump 5215 -12430 4810 -12430 -3500
+walk 3570 -12430 -3500
+walk 3540 -12300 -3500
+use Lever_Descent
+sleep 3.6
+walk 3700 -12350 -3500
+shot 06b_Plan 123 6
+walk 3540 -12300 -3500
+sleep 1.4
+shot 06_WinchTurns 25 -10
+walk 3565 -11320 -3500
+drop 3600 -11280 3600 -11110 -3750
+drop 3600 -11050 3600 -10900 -4000
+walk 3560 -10400 -4000
+walk 5000 -10380 -4000
+walk 5000 -8630 -4000
+walk 5200 -8630 -4000
+use Lever_Crane
+sleep 10.5
+shot 07_NarrowPart 150 4
+sleep 5
+shot 08_LongRide 90 10
+wait Gantry 0
+walk -5600 -8630 -4000
+walk -5600 -9400 -4000
+shot 09_LoftDoor -90 5
+walk -5600 -10400 -4000
+shot 10_Loft 212 -10
+walk -5600 -11100 -4000
+walk -5860 -11100 -4000
+walk -6750 -11100 -4500
+walk -7260 -11100 -4500
+walk -7260 -10540 -4500
+shot 11_Wheel -20 8
+walk -6100 -10540 -4500
+walk -6100 -10290 -4500
+walk -7040 -10290 -4000
+walk -7300 -10600 -4000
+expect Sphere_Loft
+walk -7212 -10620 -4000
+use Chain_Loft
+wait Loft_Shutter_1 1
+walk -7330 -10560 -4000
+shot 12_Shutters 42 22
+wait Loft_Gate 1
+sleep 12
+done

@@ -1,0 +1,1346 @@
+{
+ "links": [
+  [
+   "Lever_Dark",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Train"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_A"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 9.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_B"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 9.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 9.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 9.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 23.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 23.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_2"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 37.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_2"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 37.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_3"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 51.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_3"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 51.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_4"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 65.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_4"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 65.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_5"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 79.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_5"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 79.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Dark_B",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Train"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_A"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 9.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_B"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 9.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 9.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 9.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 23.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 23.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_2"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 37.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_2"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 37.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_3"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 51.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_3"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 51.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_4"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 65.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_4"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 65.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_A_5"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 79.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Ride_Relay_B_5"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 79.0
+     }
+    }
+   ]
+  ],
+  [
+   "Keeper_Ring_Door_A",
+   "door",
+   {
+    "L": "Ring_Door_A"
+   }
+  ],
+  [
+   "Keeper_Ring_Door_A",
+   "approach",
+   [
+    {
+     "L": "Near_Ring_Door_A"
+    }
+   ]
+  ],
+  [
+   "Keeper_Ring_Door_A",
+   "areas",
+   [
+    {
+     "L": "Area_rise"
+    },
+    {
+     "L": "Area_ring"
+    }
+   ]
+  ],
+  [
+   "Keeper_Ring_Door",
+   "door",
+   {
+    "L": "Ring_Door"
+   }
+  ],
+  [
+   "Keeper_Ring_Door",
+   "approach",
+   [
+    {
+     "L": "Near_Ring_Door"
+    }
+   ]
+  ],
+  [
+   "Keeper_Ring_Door",
+   "areas",
+   [
+    {
+     "L": "Area_ring"
+    },
+    {
+     "L": "Area_shaft"
+    },
+    {
+     "L": "Area_rim"
+    },
+    {
+     "L": "Area_power"
+    },
+    {
+     "L": "Area_crane"
+    }
+   ]
+  ],
+  [
+   "Crank_Ring",
+   "effects",
+   []
+  ],
+  [
+   "Crank_Ring",
+   "driven",
+   {
+    "L": "Ring_Shutter"
+   }
+  ],
+  [
+   "Button_Ring_Lift",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Lift"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Ring_Lift_Start",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Lift"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Ring_Lift_End",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Lift"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Ring_Arrival",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_New_Hatch"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_New_Truss"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_New_Wall"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_New_Wall_Sides"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_New_Wall_Lamps"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_New_Posts"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_New_Lamps"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Way_Pipe"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Way_Bridge"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Way_Ribs"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Way_Out"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_New_Bridge"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_New_Lining"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Round_A"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Round_B"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Plank_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Plank_2"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Ring_Arrival",
+   "leave_effects",
+   []
+  ],
+  [
+   "Ring_Arrival",
+   "after",
+   []
+  ],
+  [
+   "Sphere_Ring",
+   "lights",
+   [
+    {
+     "L": "Ring_New_Hatch"
+    },
+    {
+     "L": "Ring_New_Truss"
+    },
+    {
+     "L": "Ring_New_Wall"
+    },
+    {
+     "L": "Ring_New_Wall_Sides"
+    },
+    {
+     "L": "Ring_New_Wall_Lamps"
+    },
+    {
+     "L": "Ring_New_Posts"
+    },
+    {
+     "L": "Ring_New_Lamps"
+    },
+    {
+     "L": "Ring_Way_Pipe"
+    },
+    {
+     "L": "Ring_Way_Bridge"
+    },
+    {
+     "L": "Ring_Way_Ribs"
+    },
+    {
+     "L": "Ring_Way_Out"
+    }
+   ]
+  ],
+  [
+   "Sphere_Ring",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Crank_Ring"
+      },
+      "yaw": -73.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Lift_Home",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Lift_Home"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Lift_Home_Start",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Lift_Home"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Lift_Home_End",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Lift_Home"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Ring",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Music"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Wreath"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Wreath_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Down_Left"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Down_Left_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Down_Right"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Down_Right_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Around"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 14.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Around_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 14.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Amber"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 19.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Amber_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 19.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Teal"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 24.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Teal_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 24.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Arc_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 29.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Arc_Lamps"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 29.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Sparks"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 29.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Pale"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 34.8
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Pale_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 34.8
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Home"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 35.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Last"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 40.2
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Ring_Last_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 40.2
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Home_Flame"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_Home_Stool"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Lift_Home"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 43.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Lift_Home_Lamp"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 43.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Lift_Home"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 44.4
+     }
+    }
+   ]
+  ],
+  [
+   "Ending_6",
+   "control",
+   {
+    "L": "Lever_Ring"
+   }
+  ],
+  [
+   "Ending_6",
+   "door",
+   {
+    "L": "Ring_Home_Stool"
+   }
+  ],
+  [
+   "Area_ring",
+   "zones",
+   [
+    {
+     "L": "Here_ring_0"
+    },
+    {
+     "L": "Here_ring_1"
+    },
+    {
+     "L": "Here_ring_2"
+    },
+    {
+     "L": "Here_ring_3"
+    },
+    {
+     "L": "Here_ring_4"
+    },
+    {
+     "L": "Here_ring_5"
+    }
+   ]
+  ]
+ ],
+ "zones": [
+  "Here_ring_0",
+  "Here_ring_1",
+  "Here_ring_2",
+  "Here_ring_3",
+  "Here_ring_4",
+  "Here_ring_5"
+ ],
+ "without": {},
+ "route": [
+  "walk 1087600 -61720 11000",
+  "walk 1087600 -61400 11000",
+  "walk 1087600 -61120 11000",
+  "walk 1087885 -60996 11000",
+  "use Lever_Dark",
+  "sleep 14",
+  "shot 01_Dark 172 0",
+  "train Ring_Train 1",
+  "walk 12600 8180 11000",
+  "walk 12600 7800 11000",
+  "wait Ring_Door 1",
+  "walk 12600 7210 11000",
+  "expect Sphere_Ring",
+  "shot 02_Pipe -90 4",
+  "walk 12580 5920 11000",
+  "shot 03_ThroughTheRing -165 -20",
+  "jump 12600 5365 12600 4955 11000",
+  "walk 12600 3250 11000",
+  "shot 04_BackAcross 92 6",
+  "walk 12350 3180 11000",
+  "jump 12260 3180 11882 3180 11000",
+  "walk 11600 3180 11000",
+  "walk 11600 2800 11000",
+  "walk 11600 2350 11000",
+  "shot 05_Well -125 18",
+  "walk 11600 2220 11000",
+  "walk 11600 1260 11500",
+  "walk 10500 1250 12000",
+  "walk 10500 2350 12500",
+  "walk 10090 2350 12500",
+  "walk 9818 2308 12500",
+  "shot 07_Gantry -178 -44",
+  "walk 10500 2350 12500",
+  "walk 11600 2350 13000",
+  "walk 11600 3540 13000",
+  "walk 11600 4620 13500",
+  "shot 09_Hall 32 6",
+  "walk 11880 4790 13500",
+  "walk 12045 4786 13500",
+  "walk 12358 4786 13508",
+  "shot 10_Hole 58 -75",
+  "walk 12045 4786 13500",
+  "walk 11860 4860 13500",
+  "walk 11600 6500 13500",
+  "walk 11600 7200 13500",
+  "walk 10480 7150 13500",
+  "crank Crank_Ring",
+  "wait Ring_Shutter 1",
+  "walk 10530 7540 13500",
+  "walk 9640 7540 13500",
+  "shot 12_TheBridgeIsWhole 171 -35",
+  "walk 9730 7840 13500",
+  "jump 9730 8845 9730 9220 13400",
+  "walk 9730 9730 13400",
+  "shot 13_Corner -140 -14",
+  "drop 8580 9730 8330 9730 13200",
+  "walk 7680 9730 13200",
+  "walk 7680 9050 13200",
+  "shot 14_AroundThePillar -110 -40",
+  "walk 6800 9050 13200",
+  "walk 6800 9730 13200",
+  "walk 6640 9730 13200",
+  "jump 6535 9730 6150 9730 13120",
+  "walk 5300 9600 13120",
+  "walk 5300 9700 13120",
+  "use Button_Ring_Lift",
+  "ride Ring_Lift 0.45 15_Down -52 -14",
+  "wait Ring_Lift 1",
+  "walk 4860 9600 9000",
+  "walk 4650 9418 9000",
+  "walk 4650 8078 9000",
+  "shot 16_Before -32 -22",
+  "walk 4650 7862 9000",
+  "shot 17_BeforeDown -88 -44",
+  "use Lever_Ring",
+  "sleep 11",
+  "shot 18_LampsDown -32 -30",
+  "sleep 11",
+  "shot 19_Amber -82 -44",
+  "sleep 21",
+  "shot 20_Answers -112 -45",
+  "shot 21_Pale -146 -44",
+  "shot 22_FirstDoor -153 -30",
+  "walk 4650 9448 9000",
+  "walk 4280 9440 9000",
+  "walk 3965 9270 9000",
+  "sleep 12",
+  "shot 23_ItComes 184 -58",
+  "wait Lift_Home 1",
+  "walk 3720 9330 9000",
+  "use Button_Lift_Home",
+  "walk 3600 9100",
+  "sleep 5",
+  "shot 24_Down -118 -34",
+  "sleep 5",
+  "shot 25_TheWholeShaft -150 -16",
+  "sleep 5",
+  "shot 26_TheWayHome 176 -10",
+  "wait Lift_Home 0",
+  "walk 3540 9270 -30",
+  "walk 3230 9270 -30",
+  "shot 27_TheChairAgain 180 -6",
+  "walk 3100 9420 -30",
+  "walk 3000 9810 -30",
+  "walk 1480 9810 -30",
+  "walk 560 9810 470",
+  "walk -640 9810 418",
+  "walk -1700 9810 478",
+  "walk -2100 9850 478",
+  "walk -3500 9810 478",
+  "walk -5200 9810 478",
+  "walk -5268.084655 9600.2376 480",
+  "walk -6298.018679 9119.971477 480",
+  "walk -6713.875543 8911.120311 480",
+  "walk -7116.885228 8678.442561 480",
+  "shot 28_TheBridge 222 -4",
+  "walk -7505.684076 8422.725535 480",
+  "walk -7878.956516 8144.8345 480",
+  "walk -8235.43951 7845.709751 480",
+  "walk -8573.926835 7526.363431 480",
+  "walk -8893.273155 7187.876106 480",
+  "walk -9192.397905 6831.393111 480",
+  "walk -9470.28894 6458.120672 480",
+  "walk -9560 6330 480",
+  "walk -9400 6120 480",
+  "walk -9422.80257 5994.257071 475.8972721",
+  "shot 29_AroundTheTank -64 -4",
+  "walk -9234.851268 5522.267465 428.4575449",
+  "walk -9046.899966 5050.277859 381.0178177",
+  "walk -8858.948663 4578.288252 333.5780905",
+  "walk -8670.997361 4106.298646 286.1383633",
+  "walk -8490.497442 3631.627184 238.698636",
+  "shot 30_Below -20 4",
+  "walk -8431.595085 3129.24675 191.2589088",
+  "walk -8535.492502 2634.210474 143.8191816",
+  "walk -8791.405184 2197.902913 96.37945442",
+  "walk -9172.769502 1865.612611 48.93972721",
+  "walk -9640 1671.831161 1.5",
+  "walk -9815 1680 0",
+  "jump -9815 1545 -9815 1220 0",
+  "walk -9815 880 0",
+  "walk -9830 440 0",
+  "shot 31_TwoStools 52 -26",
+  "shot 32_TheRing 14 28"
+ ]
+}

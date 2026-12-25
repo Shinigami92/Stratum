@@ -1,0 +1,77 @@
+# written by make_save_tests.py, do not edit. Run 2: MAP=L_Strata Tools/run_save_check.sh strata_save_push -StratumNoEnding
+expect Sphere_Yard
+shot loaded_line 0 -11
+sleep 3
+wait Line_Row_1 1
+wait Line_Row_2 1
+wait Line_Row_3 0
+wait Line_Crane 1
+wait Line_Door_Home 1
+wait Line_Grille_End_L 1
+wait Line_Door_Porch 1
+gone Line_Drop_0
+gone Line_Drop_5
+walk -11200 22050 -45200
+walk -11180 21615 -45200
+walk -11180 20500 -45800
+walk -10700 20300 -45800
+walk -10700 19400 -45800
+walk -9905 19400 -45800
+walk -9905 20300 -45800
+walk -9300 20300 -45800
+walk -9070 20300 -45800
+walk -8780 20300 -45800
+walk -8355 20300 -45800
+walk -8355 22150 -45800
+turn Line_Drawbridge 1
+walk -8355 23100 -45800
+walk -8355 23900 -45800
+walk -8200 23900 -45800
+walk -6900 23900 -45800
+walk -6600 23700 -45800
+walk -5250 23700 -45800
+walk -4100 23900 -45800
+walk -3500 24300 -45800
+walk -3500 24612 -45800
+walk -4480 24612 -45300
+walk -4700 24560 -45300
+shot 08_LampWagon -100 -22
+walk -7060 24600 -45300
+walk -7060 23900 -45300
+walk -7420 23900 -45300
+walk -7420 24840 -45800
+walk -7420 25380 -45800
+walk -6120 25380 -45800
+walk -5220 25380 -45800
+sleep 1
+shot 09_StationBay 38 3
+walk -4320 25380 -45800
+walk -3420 25380 -45800
+sleep 2.5
+walk -3420 25700 -45800
+walk -3130 25800 -45800
+use Lever_Train
+walk -3420 25766 -45800
+train Line_Train 0.1906
+shot 10_Works 90 4
+train Line_Train 0.7023
+sleep 0.5
+walk 939205 24380 -44900
+train Line_Train 0.7529
+walk 938970 24516 -44900
+train Line_Train 0.8793
+shot 12_TowerBeside 90 6
+train Line_Train 1
+walk 938970 24120 -44900
+walk 938970 23710 -44900
+shot 13_Vault -72 -10
+walk 938970 23000 -45200
+walk 940100 22760 -45200
+walk 940450 22130 -45200
+shot 14_VaultBack 160 8
+walk 940990 22000 -45200
+walk 941110 22040 -45200
+expect Sphere_Line
+wait Line_Door 1
+walk 941350 22000 -45200
+done

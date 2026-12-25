@@ -1,0 +1,35 @@
+# written by make_save_tests.py, do not edit. Run 2: MAP=L_Strata Tools/run_save_check.sh strata_save_towers -StratumNoEnding
+expect Sphere_Outside
+shot loaded_blinds 0 0
+wait Blinds_Door_Out 1
+wait Blinds_Door_In 1
+walk 1083300 -65680 -27700
+walk 1083687 -65720 -27700
+shot 15_Balcony 22 -2
+walk 1083690 -65180 -27700
+sleep 24
+shot 16_LightArrives 24 -4
+sleep 26
+shot 17_Spreading 26 -4
+sleep 26
+shot 18_BeyondTheEdge 26 16
+shot 19_Machines 40 -10
+walk 1083300 -65680 -27700
+shot 20_LookingBack -166 24
+walk 1082800 -65680 -27700
+walk 1082450 -65600 -27700
+walk 1082450 -64600 -28200
+walk 1082800 -64520 -28200
+walk 1082800 -65900 -28200
+walk 1082550 -66100 -28200
+wait Blinds_Door_In 1
+walk 1082020 -66100 -28200
+walk 1081880 -66550 -28200
+walk 1081880 -67450 -28200
+walk 1081960 -67800 -28200
+shot 21_ToThePier 0 2
+walk 1082900 -67800 -28200
+walk 1084000 -67800 -28200
+shot 22_HallFromOutside 176 14
+walk 1085540 -67800 -28200
+done

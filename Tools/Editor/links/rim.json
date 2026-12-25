@@ -1,0 +1,453 @@
+{
+ "links": [
+  [
+   "Sphere_Rim",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Rim",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Ring"
+      },
+      "yaw": -90.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Tank",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Tank_Ramp"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.5
+     }
+    }
+   ]
+  ],
+  [
+   "Sphere_Tank",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Tank",
+   "later_views",
+   []
+  ],
+  [
+   "Sphere_Break",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Break",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Ring"
+      },
+      "yaw": -46.0
+     }
+    }
+   ]
+  ],
+  [
+   "Sphere_Balcony",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Balcony",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Hoist"
+      },
+      "yaw": 90.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Ring"
+      },
+      "yaw": -90.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Hoist",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Hoist_Gangway"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Hoist_Weight"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Hoist_Sheave_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Hoist_Sheave_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.6
+     }
+    }
+   ]
+  ],
+  [
+   "Sphere_Gangway",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Gangway",
+   "later_views",
+   []
+  ],
+  [
+   "Sphere_Pier",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Pier",
+   "later_views",
+   []
+  ],
+  [
+   "Area_Light_Haze_Rim_Tank_Window",
+   "zones",
+   [
+    {
+     "L": "Here_rim_1"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Rim_Hoist_Climb",
+   "zones",
+   [
+    {
+     "L": "Here_rim_3"
+    },
+    {
+     "L": "Here_rim_4"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Rim_Old_1",
+   "zones",
+   [
+    {
+     "L": "Here_rim_2"
+    },
+    {
+     "L": "Here_rim_3"
+    },
+    {
+     "L": "Here_rim_4"
+    }
+   ]
+  ],
+  [
+   "Area_Light_rim_Tank",
+   "zones",
+   [
+    {
+     "L": "Here_rim_0"
+    },
+    {
+     "L": "Here_rim_1"
+    },
+    {
+     "L": "Here_rim_2"
+    }
+   ]
+  ],
+  [
+   "Area_Light_rim_Hoist",
+   "zones",
+   [
+    {
+     "L": "Here_rim_3"
+    },
+    {
+     "L": "Here_rim_4"
+    }
+   ]
+  ],
+  [
+   "Area_Light_rim_Old",
+   "zones",
+   [
+    {
+     "L": "Here_rim_3"
+    }
+   ]
+  ],
+  [
+   "Area_rim",
+   "zones",
+   [
+    {
+     "L": "Here_rim_0"
+    },
+    {
+     "L": "Here_rim_1"
+    },
+    {
+     "L": "Here_rim_2"
+    },
+    {
+     "L": "Here_rim_3"
+    },
+    {
+     "L": "Here_rim_4"
+    },
+    {
+     "L": "Here_rim_5"
+    }
+   ]
+  ]
+ ],
+ "zones": [
+  "Here_rim_0",
+  "Here_rim_1",
+  "Here_rim_2",
+  "Here_rim_3",
+  "Here_rim_4",
+  "Here_rim_5"
+ ],
+ "without": {},
+ "route": [
+  "walk -9815 500 0",
+  "shot 01_FirstView 13 22",
+  "shot 02_Short -110 0",
+  "walk -9815 880 0",
+  "expect Sphere_Rim",
+  "shot 03_Tank 90 6",
+  "jump -9815 1270 -9815 1600 0",
+  "walk -9815 2010 0",
+  "walk -9841.943802 2173.092391 0",
+  "walk -10036.26058 2161.632931 0",
+  "walk -10229.30463 2186.619329 0",
+  "walk -10414.30028 2247.174583 0",
+  "walk -10584.75432 2341.173251 0",
+  "walk -10734.68395 2465.316054 0",
+  "expect Sphere_Tank",
+  "shot 04_InTheTank 45 12",
+  "shot 05_Hole 45 -28",
+  "walk -10856.26711 2611.50392 0",
+  "walk -10949.17373 2777.400628 0",
+  "walk -11010.29235 2957.450267 0",
+  "walk -11037.57609 3145.622941 0",
+  "walk -11039.78147 3346.131756 0",
+  "walk -11047.44225 3273.244297 0",
+  "climb -11050 3220 0 500 90",
+  "walk -11033.30825 3091.394927 500",
+  "walk -10998.7509 2913.612787 500",
+  "walk -10933.84701 2744.532378 500",
+  "walk -10905.2314 2698.222043 500",
+  "walk -10826.58775 2577.121451 500",
+  "walk -10718.97141 2455.483307 500",
+  "walk -10623.05237 2342.441986 500",
+  "walk -10489.45353 2259.768517 500",
+  "use Lever_Tank",
+  "shot 06_Ramp 60 15",
+  "wait Tank_Ramp 1",
+  "walk -10355.70095 2222.719674 500",
+  "walk -10158.20832 2172.104029 500",
+  "walk -10045.63702 2903.491547 665.2173913",
+  "shot 07_OnTheRamp -15 8",
+  "walk -9893.51363 3891.853057 936.9565217",
+  "walk -9843.312912 4218.012356 1000",
+  "walk -9815 4640 1000",
+  "shot 08_Drops 60 -8",
+  "drop -9815 4760 -9815 5040 880",
+  "drop -9815 5260 -9815 5580 700",
+  "drop -9815 5810 -9815 6140 480",
+  "walk -9815 6500 480",
+  "expect Sphere_Break",
+  "walk -9600 6330 480",
+  "shot 09_Bridge 45 0",
+  "walk -9470.28894 6458.120672 480",
+  "walk -9192.397905 6831.393111 480",
+  "walk -8893.273155 7187.876106 480",
+  "walk -8305.226258 7795.064007 480",
+  "shot 10_Broken 40 -20",
+  "walk -8291.084122 7809.206143 480",
+  "drop -8262.799851 7837.490414 -8045.356169 7969.886881 330",
+  "walk -7907.468169 8085.588651 330",
+  "drop -7846.184614 8137.01166 -7669.994392 8284.85281 100",
+  "walk -7570.797854 8368.088589 100",
+  "climb -7520.238921 8410.512571 100 480 220",
+  "walk -7116.885228 8678.442561 480",
+  "walk -6713.875543 8911.120311 480",
+  "walk -6298.018679 9119.971477 480",
+  "walk -5268.084655 9600.2376 480",
+  "walk -5200 9810 478",
+  "shot 11_BackToTheTank 218 4",
+  "walk -3500 9810 478",
+  "walk -2100 9850 478",
+  "jump -1220 9810 -860 9810 418",
+  "jump -340 9810 40 9810 470",
+  "walk 560 9810 470",
+  "shot 12_Stair 0 -12",
+  "walk 1480 9810 -30",
+  "walk 3000 9810 -30",
+  "expect Sphere_Balcony",
+  "walk 3080 9200 -30",
+  "shot 13_Ring -31 45",
+  "shot 14_Pillar -110 -10",
+  "walk 3130 9270 -30",
+  "shot 14b_DeadPlatform 4 8",
+  "walk 3620 9290 -30",
+  "use Button_Lift_Home",
+  "still Lift_Home",
+  "shot 14c_RailsUp 100 68",
+  "walk 3250 9270 -30",
+  "walk 3000 9810 -30",
+  "walk 3200 9810 -30",
+  "shot 15_GangwayUp 0 28",
+  "walk 1640 9810 -30",
+  "walk 1640 10290 -30",
+  "shot 16_Hoist 38 4",
+  "walk 1640 10720 -30",
+  "walk 3000 10720 -30",
+  "shot 17_Weight 100 -10",
+  "walk 3000 11980 -30",
+  "walk 4320 12380 -30",
+  "walk 4320 13300 -30",
+  "walk 3300 13300 -30",
+  "walk 2990 13300 -30",
+  "shot 18_Behind 108 6",
+  "walk 2960 13700 -30",
+  "walk 3131 13830 -30",
+  "walk 3930 13830 -30",
+  "walk 3930 14600 -30",
+  "shot 18b_Teeth 135 12",
+  "walk 3930 16330 -30",
+  "walk 2610 16330 -30",
+  "shot 18c_BehindTheWheel -100 14",
+  "jump 2600 16330 2230 16330 -30",
+  "walk 950 16330 -30",
+  "walk 950 13830 -30",
+  "walk 2120 13830 -30",
+  "walk 2120 13300 -30",
+  "walk 1930 13300 -30",
+  "walk 860 13300 610",
+  "walk 720 13300 610",
+  "walk 720 11900 610",
+  "walk 1100 11900 610",
+  "shot 19_Gallery -14 -14",
+  "walk 3460 11930 610",
+  "walk 3545 11790 610",
+  "use Lever_Hoist",
+  "sleep 3",
+  "shot 20_Rises -165 0",
+  "wait Hoist_Weight 1",
+  "wait Hoist_Gangway 1",
+  "shot 21_Window -80 0",
+  "walk 3460 11930 610",
+  "walk 3000 11870 610",
+  "walk 3000 11300 610",
+  "shot 22_OnTheWeight -60 -24",
+  "walk 3000 10720 610",
+  "walk 3170 10720 610",
+  "walk 3170 10290 610",
+  "walk 2980 10290 610",
+  "walk 1886 10290 -30",
+  "walk 1640 10290 -30",
+  "walk 1640 9810 -30",
+  "walk 3200 9810 -30",
+  "shot 23_GangwayDown 0 0",
+  "walk 4660 9810 -30",
+  "expect Sphere_Gangway",
+  "walk 5600 9810 -30",
+  "walk 5600 10300 -30",
+  "walk 5990 10345 -30",
+  "shot 24_Old 48 -24",
+  "walk 6150 10300 -30",
+  "drop 6215 10320 6560 10380 -255",
+  "walk 6700 10790 -255",
+  "drop 6700 10825 6700 11160 -495",
+  "walk 6120 11250 -495",
+  "shot 25_OldDeep 236 -24",
+  "drop 5995 11250 5620 11250 -735",
+  "walk 5300 11000 -735",
+  "drop 5300 10935 5300 10600 -980",
+  "walk 5450 10300 -980",
+  "walk 5450 9810 -980",
+  "shot 26_Out -120 5",
+  "walk 4760 9810 -980",
+  "walk 3800 9810 -1480",
+  "jump 2740 9810 2370 9810 -1630",
+  "jump 1340 9810 950 9810 -1810",
+  "walk 180 9810 -1810",
+  "walk -800 9810 -2310",
+  "walk -1300 9810 -2400",
+  "walk -1760 9760 -2400",
+  "expect Sphere_Pier",
+  "walk -1500 9400 -2400",
+  "shot 27_Pier -90 6",
+  "walk -1500 5400 -2400"
+ ]
+}

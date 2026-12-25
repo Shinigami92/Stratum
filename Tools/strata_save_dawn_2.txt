@@ -1,0 +1,64 @@
+# written by make_save_tests.py, do not edit. Run 2: MAP=L_Strata Tools/run_save_check.sh strata_save_dawn -StratumNoEnding
+expect Sphere_Roofs
+shot loaded_dawn 0 0
+turn Dawn_Crane 1
+wait Dawn_Hook 0
+wait Dawn_Set 1
+wait Dawn_Cage 1
+walk 989100 -34800 -35480
+jump 989100 -35262 989100 -35630 -35500
+walk 988980 -35760 -35500
+walk 988705 -35800 -35500
+walk 988705 -36140 -35500
+walk 988705 -36360 -35340
+walk 988680 -36780 -35340
+shot 21_SecondRow -84 -5
+jump 988680 -36966 988680 -37320 -35400
+walk 988660 -38220 -35400
+jump 988660 -38666 988660 -39030 -35520
+walk 988710 -39420 -35520
+walk 988920 -40240 -35520
+walk 989220 -40640 -35520
+shot 22_AroundTheCorner -2 4
+jump 989418 -40680 989770 -40680 -35560
+walk 990700 -40700 -35560
+walk 991540 -40700 -35560
+shot 23_BelowTheBridge 8 14
+jump 991748 -40700 992110 -40700 -35580
+walk 992500 -40670 -35580
+walk 992900 -40520 -35580
+walk 993280 -40410 -35580
+walk 993465.7494 -40267.78261 -35580
+shot 24_TheLever -12.5664908 12
+walk 993614.1081 -40300.85362 -35580
+walk 993630 -40450 -35580
+walk 993900 -40440 -35580
+walk 994550 -40420 -35580
+walk 994800 -40420 -35580
+walk 994959.3805 -40355.7724 -35580
+walk 994885 -40580 -35580
+use Button_Dawn_Cage_Start
+wait Dawn_Cage 0
+walk 994959.3805 -40355.7724 -35580
+walk 995189.3805 -40355.7724 -35558
+use Button_Dawn_Cage
+wait Dawn_Cage 1
+walk 995179.3805 -40132.7724 -34700
+walk 995179.3805 -39660 -34700
+shot 25_ItTurns -222 34
+walk 994550 -39130 -34700
+walk 993200 -39050 -34700
+walk 992750 -39400 -34700
+turn Dawn_Crane 1
+shot 26_ItComesDown -126 31
+wait Dawn_Hook 0
+wait Dawn_Dust_West 1
+walk 992200 -39660 -34700
+walk 992200 -39980 -34700
+walk 992200 -40400 -34700
+shot 27_ThePlate -12 12
+walk 992200 -41400 -34700
+walk 994400 -41400 -34700
+shot 28_WayOn -90 2
+walk 994400 -41780 -34700
+done

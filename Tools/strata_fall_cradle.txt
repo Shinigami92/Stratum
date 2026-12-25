@@ -1,0 +1,22 @@
+# Falls off the moving cradle of `outside`: back at a safe place, the cradle comes back by itself and works again
+# from Sphere_Hub
+part -18900 8300 -44900
+walk -18900 8300 -44900
+walk -19145 7885 -44900
+walk -19140 7650 -44900
+power Outside_Cradle
+send Outside_Cradle
+wait Outside_Cradle 0.5
+fall -19700 6200 Fall_Outside_Out
+shot after_the_fall 0 0
+place -18900 8300 -44900
+wait Outside_Cradle 0
+walk -19145 7885 -44900
+walk -19140 7650 -44900
+crank Crank_Outside
+wait Outside_Cradle 1
+walk -19145 4700 -44900
+walk -19040 3700 -44900
+walk -18850 2470 -44900
+expect Sphere_Lookout
+done

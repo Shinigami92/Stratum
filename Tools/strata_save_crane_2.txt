@@ -1,0 +1,48 @@
+# written by make_save_tests.py, do not edit. Run 2: MAP=L_Strata Tools/run_save_check.sh strata_save_crane -StratumNoEnding
+expect Sphere_Loft
+shot loaded_crane 0 0
+wait Gantry 0
+wait Brake_1 1
+wait Loft_Shutter_1 1
+wait Loft_Gate 1
+walk -7212 -10620 -4000
+wait Loft_Shutter_1 1
+walk -7330 -10560 -4000
+shot 12_Shutters 42 22
+wait Loft_Gate 1
+walk -7320 -10300 -4000
+walk -7320 -9810 -4000
+walk -7700 -9810 -4000
+jump -7860 -9810 -8230 -9810 -4000
+walk -8700 -9810 -4000
+walk -9810 -9500 -4000
+shot 13_West 85 0
+jump -9810 -8330 -9810 -7980 -4060
+walk -9810 -7080 -4060
+walk -9810 -6120 -4560
+walk -9810 -5200 -4800
+walk -9780 -4000 -4800
+shot 14_LobbyDoor 180 5
+walk -10400 -4000 -4800
+shot 15_Lobby 172 2
+walk -10410 -3300 -4800
+walk -10370 -2900 -4800
+walk -10370 -1500 -4800
+walk -10800 -1430 -4800
+use Button_Lift_Short
+wait Lift_Short 1
+walk -10230 -1500 0
+use Button_Short
+wait Door_Short 1
+walk -9820 -1500 0
+shot 16_FirstLedge 60 10
+walk -10230 -1500 0
+walk -10800 -1430 0
+use Button_Lift_Short
+wait Lift_Short 0
+walk -10370 -1500 -4800
+walk -10370 -2900 -4800
+walk -10410 -3300 -4800
+walk -10500 -4000 -4800
+walk -10800 -4000 -4800
+done

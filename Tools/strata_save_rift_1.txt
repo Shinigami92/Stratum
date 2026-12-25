@@ -1,0 +1,35 @@
+# written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_rift -StratumNoEnding
+# from Sphere_Plug
+part 977400 -26000 -45200
+walk 977400 -26000 -45200
+shot 01_Notch -78 6
+walk 977120 -26330 -45200
+shot 02_TheCrack -16 2
+walk 977070 -26100 -45200
+walk 975650 -26100 -45200
+shot 03_Window -90 -4
+walk 973980 -26100 -45200
+walk 973400 -26420 -45200
+expect Sphere_Rift
+shot 04_Station -82 4
+walk 973500 -27500 -45200
+carrier Builders_Ride 973500 -27850 -45200
+walk 973500 -27850
+sleep 14
+shot 05_ItComes 10 5
+carrier Builders_Ride 977900 -27850 -45200
+shot 06_GapCloses 28 0
+carrier Builders_Ride 977900 -27850 -45200
+walk 977900 -28220 -45200
+walk 978100 -28600 -45200
+wait Builders_Great 1
+shot 07_Closed 98 3
+walk 978450 -29070 -45200
+walk 980100 -29100 -45200
+jump 980368 -29100 980750 -29100 -45170
+walk 981600 -29100 -45170
+walk 982600 -29100 -45170
+shot 08_MissingBlock 20 -10
+wait Builders_Step 1
+sleep 12
+done

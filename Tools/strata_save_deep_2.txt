@@ -1,0 +1,14 @@
+# Second run: the player stands at the sphere below, everything above is not loaded. The lift is still there and takes them up again to a hall that has to be there
+expect Sphere_Deep
+shot loaded_deep 180 0
+wait Lift_Descent 1
+walk -12000 -4000 -50000
+walk -11520 -4000 -50000
+use Button_Lift_Descent
+ride Lift_Descent 0.5 loaded_lift 0 0
+wait Lift_Descent 0
+walk -11520 -4000 -4800
+walk -11050 -4000 -4800
+walk -10400 -4000 -4800
+shot loaded_lobby 0 0
+done

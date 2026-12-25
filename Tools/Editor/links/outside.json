@@ -1,0 +1,199 @@
+{
+ "links": [
+  [
+   "Button_Cradle_Out",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Outside_Cradle"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Cradle_Back",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Outside_Cradle"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Crank_Outside",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Outside_Cradle"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Outside_Latch"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.1
+     }
+    }
+   ]
+  ],
+  [
+   "Crank_Outside",
+   "driven",
+   {
+    "L": "Outside_Cradle"
+   }
+  ],
+  [
+   "Trigger_Cradle_Back",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Outside_Cradle"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Outside_Cradle"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.05
+     }
+    }
+   ]
+  ],
+  [
+   "Trigger_Cradle_Back",
+   "leave_effects",
+   []
+  ],
+  [
+   "Trigger_Cradle_Back",
+   "after",
+   []
+  ],
+  [
+   "Sphere_Lookout",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Lookout",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Outside"
+      },
+      "yaw": -135.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Outside",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Outside"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.1
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Door_Outside"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 2.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Hoist"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Hoist_Gate"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.6
+     }
+    }
+   ]
+  ],
+  [
+   "Area_outside",
+   "zones",
+   []
+  ]
+ ],
+ "zones": [],
+ "without": {},
+ "route": []
+}

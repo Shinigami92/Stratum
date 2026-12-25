@@ -1,0 +1,56 @@
+# written by make_save_tests.py, do not edit. Run 2: MAP=L_Strata Tools/run_save_check.sh strata_save_site -StratumNoEnding
+expect Sphere_Site
+sleep 1
+walk 992100 -28520 -38900
+walk 991650 -28700 -38900
+walk 991460 -28970 -38900
+walk 990530 -28970 -38400
+walk 990440 -27750 -38400
+walk 990780 -27750 -38400
+shot loaded_site 0 -14
+sleep 0.8
+use Chain_Site_On
+sleep 0.8
+use Chain_Site_On
+sleep 0.8
+use Chain_Site_On
+sleep 0.8
+use Lever_Site_Hook
+sleep 20.67857143
+use Chain_Site_On
+sleep 0.8
+use Lever_Site_Hook
+sleep 8.225274725
+shot 16d_Built 2 -19
+walk 990440 -27750 -38400
+walk 990530 -28970 -38400
+walk 991460 -28970 -38900
+walk 991650 -28700 -38900
+walk 992100 -28520 -38900
+walk 992100 -28170 -38890
+jump 992100 -28092 992100 -27760 -38845
+shot 16e_OnMyStones 86 6
+jump 992100 -27682 992100 -27350 -38795
+jump 992100 -27272 992100 -27100 -38738
+walk 992100 -26850 -38738
+walk 992160 -26400 -38738
+walk 992340 -26275 -38738
+walk 993300 -26275 -38238
+walk 993450 -26500 -38238
+walk 993400 -27050 -38238
+wait Builders_House 0.55
+shot 16f_HouseComes -153 12
+wait Builders_House 1
+shot 16g_HouseStands -153 -8
+walk 993450 -26400 -38238
+shot 17_BackAcross -84 2
+jump 993450 -27528 993450 -27920 -38238
+walk 993450 -29000 -38238
+walk 993560 -29000 -38238
+walk 994260 -29000 -38200
+walk 994400 -29000 -38200
+shot 18_Door -90 4
+walk 994400 -29500 -38200
+wait Builders_Door 1
+walk 994400 -29780 -38200
+done

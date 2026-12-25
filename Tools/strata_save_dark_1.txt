@@ -1,0 +1,13 @@
+# Saving at the bottom of the pillar, first run: MAP=L_Strata Tools/run_save_check.sh strata_save_dark
+part 2900 0 -3060
+sleep 2
+walk 3310 0 -3060
+use Lever_Power
+sleep 12
+wait Lid_Power_1 1
+walk 2900 0 -3060
+place -252 212 -4000
+walk -180 180 -4000
+expect Sphere_Dark
+sleep 2
+done

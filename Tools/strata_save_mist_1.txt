@@ -1,0 +1,65 @@
+# written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_mist -StratumNoEnding
+# from Sphere_Roofs
+part 994300 -42220 -34700
+walk 994300 -42220 -34700
+shot 01_FirstDock -90 6
+walk 994240 -42500 -34700
+expect Sphere_Mist
+shot 01b_AToyTrain -111 -28
+walk 994400 -43130 -34700
+wait Mist_Platform 0
+shot 02_ItCame -90 6
+walk 994400 -44300 -34700
+walk 994360 -45360 -34700
+ride Mist_Platform 0.13 03_TheRide -118 3
+ride Mist_Platform 0.47 04_TheDarkDock -52 3
+ride Mist_Platform 0.8 05_TheOutpostComes -90 5
+wait Mist_Platform 1
+walk 994400 -70300 -34700
+walk 993320 -70700 -34700
+walk 992960 -71100 -34700
+shot 06_AlongTheEdge -118 0
+walk 993000 -72860 -34700
+shot 07_SomebodyWaited -28 -14
+walk 992960 -74980 -34700
+walk 993320 -74980 -34700
+walk 994220 -74980 -34200
+walk 995240 -74980 -33700
+walk 995260 -74500 -33700
+walk 994160 -73860 -33700
+expect Sphere_Outpost
+walk 993293 -74242 -33700
+shot 08_TheTrainWaits -138 0
+use Lever_Beacons
+sleep 6.5
+shot 09_Beacons -152 2
+sleep 14
+shot 10_ItLeaves -164 1
+sleep 14
+shot 11_TheLastOfIt -176 1
+gone Mist_Train
+walk 993980 -72800 -33700
+walk 994400 -71500 -33700
+shot 12_TheGirder 90 -2
+walk 994400 -70000 -33700
+jump 994400 -67987 994400 -67618 -33700
+jump 994400 -65867 994400 -65498 -33700
+jump 994400 -65337 994400 -64968 -33700
+walk 994400 -62520 -33700
+walk 994225 -62490 -33700
+walk 994225 -61650 -33700
+walk 994400 -61620 -33700
+jump 994400 -61097 994400 -60728 -33700
+walk 994400 -58300 -33700
+shot 13_FromTheGirder -220 -6
+walk 995560 -58300 -33700
+walk 995630 -58180 -33700
+walk 995630 -57260 -34200
+walk 995950 -57230 -34200
+walk 995950 -58280 -34700
+walk 996500 -58300 -34700
+shot 13b_SomebodyPlayed 86 -20
+walk 996550 -56500 -34700
+wait Mist_Gate 1
+sleep 12
+done

@@ -1,0 +1,238 @@
+"""The space without end beside the first two strata: two layers 850 m apart, what stands and hangs between them, and what is still being built. Units are cm, most numbers
+below are meters (M). Own +X looks to -X of the map, away from everything that can be reached.
+
+It has no way and no zones. It is loaded with `descent`, `wheel` and `board` (`keep` in strata.py) and seen from the outer wall of place_outside.py (V8) and from two places here, in own meters:
+- V1, the long lift, second opening:       (-85, 100, 59), 34 degrees to every side of (1, 0, 0). One looks down on the tower that grows
+- V2, the window in the wall of `board`:   (-45, -119, -112), up to 70 degrees to the sides and straight up. There the blocks are set at the height of the eyes
+So both see the same tower, and the second time one stands 170 m deeper.
+
+- The tower that grows stands at 1 km in front of the light, out of a canyon in the lower layer. A second one grows down from the upper layer, on its left.
+- Nothing has a top or a foot that can be seen, and behind the farthest thing there is always one more.
+- What gives the shapes is the mist (mood `deep` in strata.py) and the haze behind them. The meshes come from build_kit_deep.py, which holds the light on their edges.
+"""
+import importlib
+import math
+import os
+import sys
+
+import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.append(HERE)
+import place_lib
+importlib.reload(place_lib)
+
+p = place_lib.Place('deep', seed=5150)
+r = p.rng
+
+# --- Numbers ----------------------------------------------------------------------------------------------------------
+
+M = 100.0
+K = 0.5                                     # everything is half as large as in the big space of the old map, because it is half as far away
+UPPER, LOWER, NEXT = 420, -430, 900         # underside of the upper layer, surface of the lower one, underside of the layer after the next
+FOOT = -900                                 # nothing deeper than this can be seen through the mist
+FAR_END, SIDE = 3060, 1500                  # the layers end here, that far to both sides
+TOWER = 1000, 20, -290                      # what grows upwards. Its four posts stand 145 m around it
+HANGING = 1350, -280, 400                   # what grows downwards, its three posts 195 m around it
+
+# Openings of the layers as outlines from above. Nothing may read as a floor or a lid
+CANYON = [(780, -100), (800, 90), (900, 230), (1100, 270), (1300, 200), (1450, 290), (1750, 380), (2050, 260), (2000, 30), (1650, 10), (1450, -120), (1230, -210), (1000, -230), (850, -190)]
+LOWER_HOLES = [CANYON, [(1500, 520), (1800, 560), (1900, 780), (1600, 860), (1420, 700)], [(450, -520), (700, -600), (780, -820), (520, -900), (380, -700)]]
+HOLE = [(1190, 120), (1200, 280), (1330, 360), (1480, 480), (1750, 490), (1900, 380), (1910, 150), (1780, -20), (1540, -80), (1320, -40)]
+UPPER_HOLES = [HOLE, [(420, -80), (640, -120), (760, 60), (600, 180), (430, 120)]]
+
+# Glow in the middle of each volume, linear color
+HORIZON, ABOVE, VEIL, BEAM = (0.14, 0.20, 0.27), (0.17, 0.235, 0.30), (0.05, 0.072, 0.097), (0.13, 0.185, 0.24)
+DEPTH, MIST, BESIDE, SECOND = (0.085, 0.125, 0.16), (0.05, 0.072, 0.098), (0.055, 0.079, 0.108), (0.25, 0.24, 0.205)
+
+# Machines: seconds one of them needs for a block and back, and blocks that are there at the start. Below 40 s they look like toys
+GROW_UP, GROW_DOWN = (48.0, 24), (60.0, 12)
+
+TRUNKS, MASSES, CEILINGS, GROUNDS = ('Trunk_A', 'Trunk_B', 'Trunk_C'), ('Mass_A', 'Mass_B'), ('Ceiling_A', 'Ceiling_B'), ('Ground_A', 'Ground_B')
+TALL = 400                                  # of a segment of a tower
+
+
+# --- Helpers, all in meters -----------------------------------------------------------------------------------------------
+
+def far(group, name, x, y, z, yaw=0.0, pitch=0.0, roll=0.0, scale=(1, 1, 1)):
+    p.add(f'Far/{group}', f'SM_Deep_Far_{name}', x * M, y * M, z * M, yaw=yaw, pitch=pitch, roll=roll, scale=scale)
+
+
+def inside(shape, x, y):
+    """Whether a point lies in an outline."""
+    found = False
+    for (x0, y0), (x1, y1) in zip(shape, shape[1:] + shape[:1]):
+        if (y0 > y) != (y1 > y) and x < x0 + (x1 - x0) * (y - y0) / (y1 - y0):
+            found = not found
+    return found
+
+
+def layer(group, z, holes, up, size=500):
+    """A layer of large pieces, smaller ones around the openings. `up`: whether its ragged side points up."""
+    def cell(x, y, a):
+        hits = [any(inside(h, x + a * i / 4, y + a * k / 4) for h in holes) for i in range(5) for k in range(5)]
+        if all(hits):
+            return
+        if any(hits) and a > 200:
+            for i in (0, 1):
+                for k in (0, 1):
+                    cell(x + i * a / 2, y + k * a / 2, a / 2)
+            return
+        if sum(hits) > 12:
+            return
+        s, loose, shift = a / 1000 * r.uniform(1.0, 1.05), 0.06 * a if any(hits) else 0.0, r.uniform(-9, 9)
+        if up:              # terraces, or it reads as one floor
+            shift -= r.choice((0, 0, 30, 65, 120))
+        # Around an opening every piece ends at another place and height
+        far(group, r.choice(GROUNDS if up else CEILINGS), x + a / 2 + r.uniform(-loose, loose), y + a / 2 + r.uniform(-loose, loose), z + shift * (2.0 if loose else 1.0),
+            yaw=90 * r.randrange(4) + (r.uniform(-5, 5) if loose else r.uniform(-1, 1)), roll=180 if up else 0, scale=(s, s, K * r.uniform(0.92, 1.08) * (0.8 if a < size else 1.0)))
+
+    for i in range(math.ceil((FAR_END - 60) / size)):
+        for k in range(round(2 * SIDE / size)):
+            cell(60 + i * size, -SIDE + k * size, size)
+
+
+def tower(group, x, y, z0, z1, s, kinds=(0, 1, 2), masses=3):
+    """Segments on top of each other from z0 to z1, never quite in line, with masses that grew on it. `s` 1 is about 240 m wide."""
+    n = max(1, round((z1 - z0) / (TALL * s)))
+    parts = [r.uniform(0.85, 1.15) for _ in range(n)]
+    z = z0
+    for part in parts:
+        tall, wide = (z1 - z0) * part / sum(parts), s * r.uniform(0.86, 1.12)
+        far(group, TRUNKS[r.choice(kinds)], x + 9 * s * r.uniform(-1, 1), y + 9 * s * r.uniform(-1, 1), z, yaw=90 * r.randrange(4) + r.uniform(-4, 4), scale=(wide, wide, tall / TALL))
+        z += tall
+    for i in range(masses):
+        a, m = r.uniform(0, math.tau), s * r.uniform(0.55, 1.0)
+        far('Masses', r.choice(MASSES), x + 90 * s * math.cos(a), y + 90 * s * math.sin(a), z0 + (z1 - z0) * (i + r.random()) / masses, yaw=r.uniform(0, 360), scale=(m, m, m * r.uniform(0.8, 1.6)))
+
+
+def root(x, y, z, s, n):
+    """Where a tower meets a layer it gets wider."""
+    for i in range(n):
+        a, m = math.radians(360 / n * i + r.uniform(-30, 30)), s * r.uniform(0.7, 1.15)
+        far('Masses', r.choice(MASSES), x + 95 * s * math.cos(a), y + 95 * s * math.sin(a), z + r.uniform(-20, 30), yaw=r.uniform(0, 360), scale=(m, m, m * r.uniform(0.7, 1.3)))
+
+
+def line(group, name, a, b, wide=K, high=K):
+    """A mesh of 1000 m along +X, stretched from one point to another."""
+    d = [b[k] - a[k] for k in range(3)]
+    far(group, name, *a, yaw=math.degrees(math.atan2(d[1], d[0])), pitch=math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]))), scale=(math.dist(a, b) / 1000, wide, high))
+
+
+def post(x, y, z0, z1, wide):
+    far('Posts', 'Block', x, y, (z0 + z1) / 2, scale=(wide, wide, z1 - z0))
+
+
+def block(x, y, z, sx, sy, sz):
+    """A place for a block and its scale, from the sizes of the old map in cm. x and y are its middle, z its bottom."""
+    return x * K, y * K, z * K, sx * K / 8000, sy * K / 8000, sz * K / 5000       # size of Brick
+
+
+def builder(label, x, y, z, rotation, radius, angles, below, steps, timing, machine, clearance, reach):
+    """`steps`: blocks from bottom to top, in the actor's own directions. `radius`, `angles`: its posts, `below`: where the blocks come from, out of sight. Lengths of the old map."""
+    posts = [(radius * K * math.cos(math.radians(a)), radius * K * math.sin(math.radians(a)), below * K) for a in angles]
+    order = []
+    for step in steps:      # inside a step, every machine takes what is closest to it
+        rest = list(step)
+        while rest:
+            px, py, _ = posts[len(order) % len(posts)]
+            order.append(min(rest, key=lambda q: math.hypot(q[0] - px, q[1] - py)))
+            rest.remove(order[-1])
+    b = p.spawn(unreal.StratumBuilder, label, f'{p.tag}/Far', x * M, y * M, z * M, rotation=rotation)
+    p.put(b, block_mesh=p.mesh('SM_Deep_Far_Brick'), climber_mesh=p.mesh('SM_Deep_Far_Climber'), arm_mesh=p.mesh('SM_Deep_Far_Arm'), lamp_mesh=p.mesh('SM_LightStrip'),
+          lamp=unreal.Transform(location=[-6700, 300, 12700], rotation=unreal.Rotator(), scale=[40, 5, 40]),
+          blocks=[unreal.Transform(location=list(q[:3]), rotation=unreal.Rotator(), scale=list(q[3:])) for q in order], posts=[unreal.Vector(*q) for q in posts],
+          cycle=timing[0], placed_at_start=timing[1], clearance=clearance * K, rest_reach=reach * K, machine_scale=machine * K)
+    return [(q[0] / M, q[1] / M) for q in posts]
+
+
+# --- The layers ---------------------------------------------------------------------------------------------------------------
+
+layer('Upper', UPPER, UPPER_HOLES, False)
+layer('Lower', LOWER, LOWER_HOLES, True)
+for i, (x, y, z) in enumerate(((1450, -420, 0), (1700, 760, 30), (2550, 120, 60))):       # the next one, seen only through the hole
+    far('Next', CEILINGS[i % 2], x, y, NEXT + z, yaw=90 * i + 3, scale=(0.9, 0.9, 0.4))
+tower('Next', 2250, 330, 480, NEXT + 20, 0.55, masses=2)
+far('Upper', 'Ceiling_B', 1235, -70, UPPER - 45, yaw=24, pitch=-13, roll=9, scale=(0.2, 0.24, 0.3))      # a plate that broke at the edge of the hole and hangs down
+
+# --- Towers ----------------------------------------------------------------------------------------------------------------------
+
+for x, y, s, kinds, masses in (
+        (640, -330, 0.45, (0, 2), 5), (760, 560, 0.5, (0, 2), 6),               # the two dark ones in front
+        (380, -820, 0.6, (1, 2), 4), (500, 880, 0.6, (2, 0), 4), (1000, -1050, 0.6, (0,), 3), (1900, -1200, 0.8, (1, 2), 3), (1100, 1350, 0.7, (0, 1), 3), (2200, 1250, 0.8, (2,), 3),   # only seen from the window
+        (1250, 470, 0.5, (1,), 4), (1900, -620, 0.6, (0, 2), 3), (2300, 480, 0.7, (2, 0), 3), (2700, -480, 0.7, (1, 0), 2)):
+    tower('Towers', x, y, FOOT, UPPER + 25, s, kinds, masses)
+    root(x, y, UPPER - 8, s, 2)
+    root(x, y, LOWER + 10, s * 0.9, 3)
+    far('Masses', 'Roots', x, y, UPPER, yaw=r.uniform(0, 360), scale=(s, s, s * r.uniform(0.9, 1.3)))
+for x, y, top, s in ((1370, -10, -500, 0.26), (1720, 200, -470, 0.35), (1640, 690, -400, 0.3)):      # never got as high as the player
+    tower('Towers', x, y, FOOT, top, s, masses=1)
+for x, y, s, long in ((830, -150, 0.35, 0.35), (1000, 420, 0.5, 0.45), (2150, -200, 0.8, 0.55), (560, 330, 0.3, 0.3), (330, -300, 0.35, 0.4), (1750, 800, 0.7, 0.6)):
+    far('Hanging', 'Hanging', x, y, UPPER + 10, yaw=r.uniform(0, 360), scale=(s, s, long))
+
+# --- Bridges and hoses --------------------------------------------------------------------------------------------------------------
+
+BRIDGES = (((765, 520, -30), (1010, 190, -42), 0.5), ((1250, 450, 165), (1900, -600, 150), 0.6), ((2300, 460, -110), (2700, -460, -95), 0.8))     # the first one ends in the open, in front of the tower
+for a, b, wide in BRIDGES:
+    line('Bridges', 'Bridge', a, b, wide, wide)
+line('Bridges', 'Bridge', (1230, -260, -590), (1310, 250, -600), 0.4, 0.4)          # deep in the canyon
+far('Bridges', 'Frame', 1330, 240, LOWER - 10, yaw=70, scale=(0.4, 0.4, 0.45))
+for a, b, wide, sag in (((640, -330, 260), (1900, -620, 235), 0.6, 0.65), ((760, 560, 245), (1250, 470, 240), 0.6, 0.6)):
+    line('Hoses', 'Hoses', a, b, wide, sag)
+
+# --- What is still being built ---------------------------------------------------------------------------------------------------------
+
+u, steps = r.uniform, []
+for i in range(12):                                                     # columns, something between them, a plate on top. 600 m in the end
+    up, wide, deep = i * 10000, u(7000, 12500), u(7000, 11500)
+    columns = [(-wide, -deep), (wide, -deep), (wide, deep), (-wide, deep), (u(-3000, 3000), u(-3000, 3000))]
+    steps.append([block(*q, up, u(2200, 4200), 2600, 10050) for q in columns if r.random() < 0.85])
+    steps.append([block(u(-6000, 6000), u(-6000, 6000), up + 50, *r.choice(((9500, 7000, 7600), (15000, 2000, 9000), (2200, 13500, 9300), (12000, 9000, 4000)))) for _ in range(r.choice((1, 1, 2)))])
+    steps.append([block(u(-6500, 6500), u(-5000, 5000), up + 10000, u(16000, 33000), u(16000, 28000), u(1500, 3400))])
+x, y, z = TOWER
+for px, py in builder('Deep_Tower', x, y, z, unreal.Rotator(), 29000, (38, 130, 222, 310), -68000, steps, GROW_UP, 1.2, 9000, 23000):
+    post(x + px, y + py, FOOT, UPPER + 25, 10.5)
+tower('Towers', x, y, FOOT, z - 2, 0.5, masses=0)                       # what it stands on
+
+steps = []
+for i in range(12):                                                     # it gets thinner on its way down
+    on, w = i * 10000, 17000 * (1.0 - 0.045 * i)
+    steps.append([block(u(-3000, 3000), u(-3000, 3000), on, w * u(0.7, 1.3), w * u(0.7, 1.3), 10050)])
+    steps.append([block(cx * w * 0.8, cy * w * 0.8, on + u(0, 2500), w * u(0.3, 0.7), w * u(0.3, 0.7), u(6000, 19000)) for cx, cy in ((-1, 0), (0, 1), (1, 0), (0, -1)) if r.random() < 0.7])
+x, y, z = HANGING
+for px, py in builder('Deep_Hanging', x, y, z, unreal.Rotator(roll=180), 39000, (70, 190, 310), -15000, steps, GROW_DOWN, 1.5, 15000, 27000):
+    post(x + px, y - py, LOWER - 80, UPPER + 60, 13)                    # it stands on its head, so its y is turned around
+
+# --- Lamps --------------------------------------------------------------------------------------------------------------------------------
+# Many small cold ones show how large the towers are, smaller than two pixels they would glitter. A few warm ones only where somebody could stand
+
+for x, y, z, size, rows, columns, gap in ((580, -356, 62, 0.45, 6, 4, 11), (582, -330, -128, 0.45, 4, 5, 11), (696, 545, 128, 0.5, 7, 3, 13), (698, 572, -62, 0.5, 3, 5, 13), (1186, 452, 42, 0.65, 6, 4, 15),
+                                          (1826, -650, 92, 0.95, 5, 4, 22), (2216, 455, 60, 1.2, 4, 4, 26)):
+    for i in range(rows):
+        for k in range(columns):
+            if r.random() < 0.5:
+                p.add('Far/Lights', 'SM_LightStrip', x * M, (y + k * gap) * M, (z + i * gap * 1.4) * M, scale=(120 * size, 1.4 * size * r.choice((1, 1, 1.8)), 5.5 * size))
+warm = [(576, -318, 104), (574, -350, 12), (688, 548, 96), (686, 580, -92), (1178, 480, 21)]
+for (a, b, wide), parts in zip(BRIDGES, ((0.22, 0.5, 0.93), (0.3, 0.72), (0.4,))):
+    warm += [tuple(a[k] + (b[k] - a[k]) * t + (30 * wide if k == 2 else 0) for k in range(3)) for t in parts]
+for x, y, z in warm:
+    s = max(0.5, x / 1500)                  # the same size to the eye
+    p.add('Far/Lights', 'SM_LightStrip_Warm', x * M, y * M, z * M, scale=(30 * s, 1.8 * s, 14 * s))
+
+# --- Haze: what all of it stands in front of ------------------------------------------------------------------------------------------------
+
+for label, at, size, color, more in (
+        ('Glow', (2800, 60, -40), (700, 1700, 460), HORIZON, {}),
+        ('Above', (2350, 230, 690), (560, 900, 260), ABOVE, {}),
+        ('Beam', (1530, 220, 90), (190, 210, 560), BEAM, dict(top=1.0, pitch=14)),              # falls through the hole, behind the tower
+        ('Veil', (1500, 150, 0), (430, 560, 520), VEIL, dict(top=0.6, pitch=8)),
+        ('Depth', (1350, 20, -640), (760, 420, 200), DEPTH, {}),
+        ('Depth_Side', (1650, 690, -640), (330, 330, 190), [0.9 * v for v in DEPTH], {}),
+        ('Mist', (1250, 60, LOWER + 5), (850, 950, 75), MIST, dict(noise=0.45, size=3.0)),
+        ('Side', (2250, -1560, -10), (760, 1150, 640), [0.6 * v for v in BESIDE], dict(noise=0.35, size=2.5)),      # wide and with wisps, or it is a round spot from the wheel
+        ('Second', (2520, 745, -15), (300, 215, 175), SECOND, {})):                             # another shade on purpose. Hidden behind a tower in the first view
+    p.haze(f'Deep_{label}', *(v * M for v in at), *(v * M for v in size), color, **more)
+tower('Second', 2440, 770, FOOT, 20, 0.22, masses=1)                    # a faint shape in it, or it looks like a lamp on a last wall
+
+RESULT = p.finish()

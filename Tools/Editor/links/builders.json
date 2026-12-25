@@ -1,0 +1,593 @@
+{
+ "links": [
+  [
+   "Sphere_Rift",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Rift",
+   "later_views",
+   []
+  ],
+  [
+   "Builders_Ride_Board",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Ride"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Ride_Cage"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Ride_Lamp"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Builders_Ride_Board",
+   "leave_effects",
+   []
+  ],
+  [
+   "Builders_Ride_Board",
+   "after",
+   []
+  ],
+  [
+   "Builders_Ride_Waits",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Ride"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 15.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Ride_Cage"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 15.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Ride_Lamp"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 15.0
+     }
+    }
+   ]
+  ],
+  [
+   "Builders_Ride_Waits",
+   "leave_effects",
+   []
+  ],
+  [
+   "Builders_Ride_Waits",
+   "after",
+   []
+  ],
+  [
+   "Builders_Close",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Great"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.3
+     }
+    }
+   ]
+  ],
+  [
+   "Builders_Close",
+   "leave_effects",
+   []
+  ],
+  [
+   "Builders_Close",
+   "after",
+   []
+  ],
+  [
+   "Builders_Step_Comes",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Step"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Builders_Step_Comes",
+   "leave_effects",
+   []
+  ],
+  [
+   "Builders_Step_Comes",
+   "after",
+   []
+  ],
+  [
+   "Button_Builders_Lift",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Lift"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Builders_Lift_Start",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Lift"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Builders_Lift_End",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Lift"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Sphere_Yard_2",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Yard_2",
+   "later_views",
+   []
+  ],
+  [
+   "Button_Builders_Diagonal",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Diagonal"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Builders_Diagonal_Start",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Diagonal"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Builders_Diagonal_End",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Diagonal"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Sphere_Site",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Site",
+   "later_views",
+   []
+  ],
+  [
+   "Chain_Site_Back",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Crane"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Chain_Site_On",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Crane"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Site_Hook",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Crane"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Builders_Site_Done",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_Crane"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.6
+     }
+    }
+   ]
+  ],
+  [
+   "Builders_Site_Done",
+   "leave_effects",
+   []
+  ],
+  [
+   "Builders_Site_Done",
+   "after",
+   []
+  ],
+  [
+   "Builders_House_Comes",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Builders_House"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 5.0
+     }
+    }
+   ]
+  ],
+  [
+   "Builders_House_Comes",
+   "leave_effects",
+   []
+  ],
+  [
+   "Builders_House_Comes",
+   "after",
+   []
+  ],
+  [
+   "Builders_House_Comes",
+   "look_at",
+   {
+    "L": "Builders_Crane"
+   }
+  ],
+  [
+   "Keeper_Builders_Door",
+   "door",
+   {
+    "L": "Builders_Door"
+   }
+  ],
+  [
+   "Keeper_Builders_Door",
+   "approach",
+   [
+    {
+     "L": "Near_Builders_Door"
+    }
+   ]
+  ],
+  [
+   "Keeper_Builders_Door",
+   "areas",
+   [
+    {
+     "L": "Area_builders"
+    },
+    {
+     "L": "Area_dawn"
+    }
+   ]
+  ],
+  [
+   "Area_builders",
+   "zones",
+   [
+    {
+     "L": "Here_builders_0"
+    }
+   ]
+  ]
+ ],
+ "zones": [
+  "Here_builders_0"
+ ],
+ "without": {},
+ "route": [
+  "walk 977400 -26000 -45200",
+  "shot 01_Notch -78 6",
+  "walk 977120 -26330 -45200",
+  "shot 02_TheCrack -16 2",
+  "walk 977070 -26100 -45200",
+  "walk 975650 -26100 -45200",
+  "shot 03_Window -90 -4",
+  "walk 973980 -26100 -45200",
+  "walk 973400 -26420 -45200",
+  "expect Sphere_Rift",
+  "shot 04_Station -82 4",
+  "walk 973500 -27500 -45200",
+  "carrier Builders_Ride 973500 -27850 -45200",
+  "walk 973500 -27850",
+  "sleep 14",
+  "shot 05_ItComes 10 5",
+  "carrier Builders_Ride 977900 -27850 -45200",
+  "shot 06_GapCloses 28 0",
+  "carrier Builders_Ride 977900 -27850 -45200",
+  "walk 977900 -28220 -45200",
+  "walk 978100 -28600 -45200",
+  "wait Builders_Great 1",
+  "shot 07_Closed 98 3",
+  "walk 978450 -29070 -45200",
+  "walk 980100 -29100 -45200",
+  "jump 980368 -29100 980750 -29100 -45170",
+  "walk 981600 -29100 -45170",
+  "walk 982600 -29100 -45170",
+  "shot 08_MissingBlock 20 -10",
+  "wait Builders_Step 1",
+  "walk 984000 -29100 -45170",
+  "walk 986200 -29090 -45170",
+  "walk 986200 -28676 -45170",
+  "walk 986365 -28676 -45170",
+  "use Button_Builders_Lift",
+  "ride Builders_Lift 0.6 09_UpThePier -190 -12",
+  "wait Builders_Lift 1",
+  "walk 986200 -28676 -42570",
+  "walk 986200 -28280 -42570",
+  "walk 986200 -27780 -42570",
+  "expect Sphere_Yard_2",
+  "shot 10_Yard -189 7",
+  "walk 985300 -27600 -42570",
+  "walk 985300 -27184 -42570",
+  "walk 985465 -27184 -42570",
+  "use Button_Builders_Diagonal",
+  "ride Builders_Diagonal 0.55 11_OverEverything -33 -25",
+  "wait Builders_Diagonal 1",
+  "walk 981400 -27184 -39900",
+  "walk 981400 -26700 -39900",
+  "walk 981800 -26280 -39900",
+  "shot 12_WestLedge -8 3",
+  "walk 983200 -26270 -39900",
+  "jump 983368 -26270 983760 -26270 -39860",
+  "walk 986700 -26280 -39860",
+  "walk 987100 -26360 -39860",
+  "shot 13_Crossing -86 4",
+  "jump 987100 -26668 987100 -27060 -39830",
+  "jump 987100 -27538 987100 -27930 -39860",
+  "jump 987100 -28408 987100 -28800 -39900",
+  "walk 987300 -29000 -39900",
+  "shot 14_LookingBack 125 -14",
+  "walk 988100 -29090 -39900",
+  "walk 988540 -29130 -39900",
+  "walk 989500 -29130 -39400",
+  "walk 989900 -28800 -39400",
+  "shot 15_FarTower 10 2",
+  "walk 990540 -28500 -39400",
+  "walk 991500 -28500 -38900",
+  "expect Sphere_Site",
+  "walk 992100 -28520 -38900",
+  "shot 16a_TheGap 86 -2",
+  "fall 992100 -28190 Fall_Rift_Site",
+  "walk 991650 -28700 -38900",
+  "walk 991460 -28970 -38900",
+  "walk 990530 -28970 -38400",
+  "walk 990440 -27750 -38400",
+  "walk 990780 -27750 -38400",
+  "shot 16b_TheCrane 0 -14",
+  "use Lever_Site_Hook",
+  "sleep 3.5",
+  "shot 16c_FirstStone 2 -17",
+  "sleep 15.10164835",
+  "use Chain_Site_On",
+  "sleep 0.8",
+  "use Chain_Site_On",
+  "sleep 0.8",
+  "use Chain_Site_On",
+  "sleep 0.8",
+  "use Chain_Site_On",
+  "sleep 0.8",
+  "use Chain_Site_On",
+  "sleep 0.8",
+  "use Lever_Site_Hook",
+  "sleep 20.67857143",
+  "use Chain_Site_On",
+  "sleep 0.8",
+  "use Lever_Site_Hook",
+  "sleep 8.225274725",
+  "shot 16d_Built 2 -19",
+  "walk 990440 -27750 -38400",
+  "walk 990530 -28970 -38400",
+  "walk 991460 -28970 -38900",
+  "walk 991650 -28700 -38900",
+  "walk 992100 -28520 -38900",
+  "walk 992100 -28170 -38890",
+  "jump 992100 -28092 992100 -27760 -38845",
+  "shot 16e_OnMyStones 86 6",
+  "jump 992100 -27682 992100 -27350 -38795",
+  "jump 992100 -27272 992100 -27100 -38738",
+  "walk 992100 -26850 -38738",
+  "walk 992160 -26400 -38738",
+  "walk 992340 -26275 -38738",
+  "walk 993300 -26275 -38238",
+  "walk 993450 -26500 -38238",
+  "walk 993400 -27050 -38238",
+  "wait Builders_House 0.55",
+  "shot 16f_HouseComes -153 12",
+  "wait Builders_House 1",
+  "shot 16g_HouseStands -153 -8",
+  "walk 993450 -26400 -38238",
+  "shot 17_BackAcross -84 2",
+  "jump 993450 -27528 993450 -27920 -38238",
+  "walk 993450 -29000 -38238",
+  "walk 993560 -29000 -38238",
+  "walk 994260 -29000 -38200",
+  "walk 994400 -29000 -38200",
+  "shot 18_Door -90 4",
+  "walk 994400 -29500 -38200",
+  "wait Builders_Door 1",
+  "walk 994400 -29780 -38200"
+ ]
+}

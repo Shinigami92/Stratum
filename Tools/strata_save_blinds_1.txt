@@ -1,0 +1,74 @@
+# written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_blinds -StratumNoEnding
+# from Sphere_Hollow
+part 1076650 -67800 -28200
+walk 1076650 -67800 -28200
+shot 01_Cellar 8 14
+walk 1076920 -67320 -28200
+walk 1077450 -67260 -28200
+walk 1077460 -68280 -28200
+walk 1078000 -68340 -28200
+walk 1078450 -67600 -28200
+walk 1078460 -67260 -28200
+walk 1079040 -67260 -28200
+shot 02_CellarLow -30 4
+walk 1079160 -67565 -28200
+walk 1079700 -67570 -28200
+walk 1080260 -67800 -28200
+shot 03_Slit 0 -4
+walk 1080160 -68200 -28200
+walk 1080160 -69700 -28200
+walk 1080160 -69975 -28200
+walk 1079700 -69975 -28200
+walk 1078930 -69975 -27800
+walk 1078110 -69975 -27400
+walk 1077290 -69975 -27000
+walk 1077260 -69650 -27000
+walk 1077340 -68810 -27000
+expect Sphere_Center
+shot 04_Hall 6 -8
+walk 1077700 -68000 -27000
+walk 1077700 -67100 -27000
+shot 05_ScreensWake -28 -12
+walk 1077900 -66400 -27000
+walk 1078160 -66400 -27000
+walk 1078920 -66400 -27400
+walk 1078900 -67300 -27400
+walk 1078900 -68700 -27400
+walk 1078960 -69390 -27400
+shot 06_LevelThree 34 4
+walk 1079350 -69400 -27400
+walk 1080800 -69400 -27400
+walk 1081530 -69400 -27400
+crank Blinds_Crank_0
+wait Blinds_Bolt_0 1
+shot 07_FirstBolt 52 8
+walk 1081590 -69070 -27400
+walk 1080800 -69070 -27800
+walk 1080360 -69070 -27800
+walk 1080000 -69000 -27800
+walk 1080000 -67500 -27800
+shot 08_LevelTwo 180 24
+walk 1080000 -66500 -27800
+walk 1080100 -66200 -27800
+walk 1081530 -66200 -27800
+crank Blinds_Crank_1
+wait Blinds_Post 1
+shot 09_LeverComesUp -102 -20
+walk 1081590 -66530 -27800
+walk 1080800 -66530 -28200
+walk 1080900 -67400 -28200
+walk 1081260 -67800 -28200
+shot 10_Closed 0 12
+use Lever_Blinds
+sleep 5
+shot 11_Opening 4 14
+open Blinds_Window
+sleep 0.5
+shot 12_Open 8 6
+walk 1081350 -68220 -28200
+walk 1081880 -68220 -28200
+walk 1081900 -69100 -28200
+walk 1082020 -69500 -28200
+wait Blinds_Door_Out 1
+sleep 12
+done

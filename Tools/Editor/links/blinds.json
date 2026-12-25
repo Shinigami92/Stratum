@@ -1,0 +1,1795 @@
+{
+ "links": [
+  [
+   "Blinds_Crank_0",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Relay"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Hall_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_front_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_front_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_front_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.8
+     }
+    }
+   ]
+  ],
+  [
+   "Blinds_Crank_0",
+   "driven",
+   {
+    "L": "Blinds_Bolt_0"
+   }
+  ],
+  [
+   "Blinds_Crank_1",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Relay"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Hall_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.6
+     }
+    }
+   ]
+  ],
+  [
+   "Blinds_Crank_1",
+   "driven",
+   {
+    "L": "Blinds_Bolt_1"
+   }
+  ],
+  [
+   "Blinds_Relay",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Cover"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.8
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Post"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 4.2
+     }
+    }
+   ]
+  ],
+  [
+   "Blinds_Relay",
+   "lamps",
+   [
+    {
+     "L": "Row_Bolt_0"
+    },
+    {
+     "L": "Row_Bolt_1"
+    }
+   ]
+  ],
+  [
+   "Blinds_Fold_Far_Ground",
+   "target",
+   {
+    "L": "Blinds_Far_Ground"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Roads",
+   "target",
+   {
+    "L": "Blinds_Far_Roads"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Towns",
+   "target",
+   {
+    "L": "Blinds_Far_Towns"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Roads_Cold",
+   "target",
+   {
+    "L": "Blinds_Far_Roads_Cold"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Towns_Cold",
+   "target",
+   {
+    "L": "Blinds_Far_Towns_Cold"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Lights",
+   "target",
+   {
+    "L": "Blinds_Far_Lights"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Runs",
+   "target",
+   {
+    "L": "Blinds_Far_Runs"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Sky",
+   "target",
+   {
+    "L": "Blinds_Far_Sky"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Towers",
+   "target",
+   {
+    "L": "Blinds_Far_Towers"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Threads",
+   "target",
+   {
+    "L": "Blinds_Far_Threads"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Lamps",
+   "target",
+   {
+    "L": "Blinds_Far_Lamps"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Cage",
+   "target",
+   {
+    "L": "Blinds_Far_Cage"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Wall",
+   "target",
+   {
+    "L": "Blinds_Far_Wall"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Machines",
+   "target",
+   {
+    "L": "Blinds_Far_Machines"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Veil",
+   "target",
+   {
+    "L": "Blinds_Far_Veil"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_0",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_0"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_Lamps_0",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_0"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_1",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_1"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_Lamps_1",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_1"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_2",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_2"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_Lamps_2",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_2"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_3",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_3"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_Lamps_3",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_3"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_4",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_4"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_Lamps_4",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_4"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_5",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_5"
+   }
+  ],
+  [
+   "Blinds_Fold_Far_Arm_Lamps_5",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_5"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Ground",
+   "target",
+   {
+    "L": "Blinds_Far_Ground"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Roads",
+   "target",
+   {
+    "L": "Blinds_Far_Roads"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Towns",
+   "target",
+   {
+    "L": "Blinds_Far_Towns"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Roads_Cold",
+   "target",
+   {
+    "L": "Blinds_Far_Roads_Cold"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Towns_Cold",
+   "target",
+   {
+    "L": "Blinds_Far_Towns_Cold"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Lights",
+   "target",
+   {
+    "L": "Blinds_Far_Lights"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Runs",
+   "target",
+   {
+    "L": "Blinds_Far_Runs"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Arm_Lamps_0",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_0"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Arm_Lamps_1",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_1"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Arm_Lamps_2",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_2"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Arm_Lamps_3",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_3"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Arm_Lamps_4",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_4"
+   }
+  ],
+  [
+   "Blinds_Wake_Far_Arm_Lamps_5",
+   "target",
+   {
+    "L": "Blinds_Far_Arm_Lamps_5"
+   }
+  ],
+  [
+   "Blinds_Groan_0",
+   "target",
+   {
+    "L": "Blinds_Far_Wall"
+   }
+  ],
+  [
+   "Blinds_Groan_1",
+   "target",
+   {
+    "L": "Blinds_Far_Wall"
+   }
+  ],
+  [
+   "Lever_Blinds",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Ground"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Roads"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Towns"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Roads_Cold"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Towns_Cold"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Lights"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Runs"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Sky"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Towers"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Threads"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Lamps"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Cage"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Wall"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Machines"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Veil"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_Lamps_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_Lamps_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_Lamps_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_3"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_Lamps_3"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_4"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_Lamps_4"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_5"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Fold_Far_Arm_Lamps_5"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Window"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Out"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 13.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Globe"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Post"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 3.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Towers",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Music"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Hall_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_last_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_last_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.7
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_last_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Ground"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Roads"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Towns"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Roads_Cold"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Towns_Cold"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Lights"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Runs"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Arm_Lamps_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Arm_Lamps_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Arm_Lamps_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Arm_Lamps_3"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Arm_Lamps_4"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Wake_Far_Arm_Lamps_5"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Groan_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 70.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Groan_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 76.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Drive_Arm_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 70.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Drive_Arm_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 71.2
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Drive_Arm_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 72.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Drive_Arm_3"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 72.80000000000001
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Drive_Arm_4"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 73.60000000000001
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Drive_Arm_5"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 74.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Blinds_Gate"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 2.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_In"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Pier"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 5.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Carrier_Rise"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 96.0
+     }
+    }
+   ]
+  ],
+  [
+   "Sphere_Center",
+   "lights",
+   [
+    {
+     "L": "Row_Screens_4a_2"
+    }
+   ]
+  ],
+  [
+   "Sphere_Center",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Blinds"
+      },
+      "yaw": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Sphere_Outside",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Outside",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Towers"
+      },
+      "yaw": 70.0
+     }
+    }
+   ]
+  ],
+  [
+   "Blinds_Screens_4a",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_4a_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.25
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_4a_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    }
+   ]
+  ],
+  [
+   "Blinds_Screens_4a",
+   "leave_effects",
+   []
+  ],
+  [
+   "Blinds_Screens_4a",
+   "after",
+   []
+  ],
+  [
+   "Blinds_Screens_4b",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_4b_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.25
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_4b_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    }
+   ]
+  ],
+  [
+   "Blinds_Screens_4b",
+   "leave_effects",
+   []
+  ],
+  [
+   "Blinds_Screens_4b",
+   "after",
+   []
+  ],
+  [
+   "Blinds_Screens_3a",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_3a_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_3a_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.25
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_3a_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    }
+   ]
+  ],
+  [
+   "Blinds_Screens_3a",
+   "leave_effects",
+   []
+  ],
+  [
+   "Blinds_Screens_3a",
+   "after",
+   []
+  ],
+  [
+   "Blinds_Screens_3b",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_3b_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_3b_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.25
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_3b_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    }
+   ]
+  ],
+  [
+   "Blinds_Screens_3b",
+   "leave_effects",
+   []
+  ],
+  [
+   "Blinds_Screens_3b",
+   "after",
+   []
+  ],
+  [
+   "Blinds_Screens_2a",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_2a_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_2a_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    }
+   ]
+  ],
+  [
+   "Blinds_Screens_2a",
+   "leave_effects",
+   []
+  ],
+  [
+   "Blinds_Screens_2a",
+   "after",
+   []
+  ],
+  [
+   "Blinds_Screens_2b",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_2b_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_2b_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.25
+     }
+    }
+   ]
+  ],
+  [
+   "Blinds_Screens_2b",
+   "leave_effects",
+   []
+  ],
+  [
+   "Blinds_Screens_2b",
+   "after",
+   []
+  ],
+  [
+   "Blinds_Screens_1",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_1_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_1_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.25
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Screens_1_2"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    }
+   ]
+  ],
+  [
+   "Blinds_Screens_1",
+   "leave_effects",
+   []
+  ],
+  [
+   "Blinds_Screens_1",
+   "after",
+   []
+  ],
+  [
+   "Keeper_Blinds_Door_Out",
+   "door",
+   {
+    "L": "Blinds_Door_Out"
+   }
+  ],
+  [
+   "Keeper_Blinds_Door_Out",
+   "approach",
+   [
+    {
+     "L": "Near_Blinds_Door_Out"
+    }
+   ]
+  ],
+  [
+   "Keeper_Blinds_Door_Out",
+   "areas",
+   [
+    {
+     "L": "Area_blinds"
+    }
+   ]
+  ],
+  [
+   "Keeper_Blinds_Door_Out",
+   "needs",
+   {
+    "L": "Lever_Blinds"
+   }
+  ],
+  [
+   "Keeper_Blinds_Door_In",
+   "door",
+   {
+    "L": "Blinds_Door_In"
+   }
+  ],
+  [
+   "Keeper_Blinds_Door_In",
+   "approach",
+   [
+    {
+     "L": "Near_Blinds_Door_In"
+    }
+   ]
+  ],
+  [
+   "Keeper_Blinds_Door_In",
+   "areas",
+   [
+    {
+     "L": "Area_blinds"
+    }
+   ]
+  ],
+  [
+   "Keeper_Blinds_Door_In",
+   "needs",
+   {
+    "L": "Lever_Towers"
+   }
+  ],
+  [
+   "Area_blinds",
+   "zones",
+   [
+    {
+     "L": "Here_blinds_0"
+    },
+    {
+     "L": "Here_blinds_1"
+    },
+    {
+     "L": "Here_blinds_2"
+    }
+   ]
+  ],
+  [
+   "Area_planet",
+   "zones",
+   [
+    {
+     "L": "Here_blinds_0"
+    },
+    {
+     "L": "Here_blinds_1"
+    },
+    {
+     "L": "Here_blinds_2"
+    },
+    {
+     "L": "Here_rise_0"
+    },
+    {
+     "L": "Here_rise_1"
+    },
+    {
+     "L": "Zone_Planet_0"
+    },
+    {
+     "L": "Zone_Planet_1"
+    },
+    {
+     "L": "Zone_Planet_2"
+    },
+    {
+     "L": "Zone_Planet_3"
+    }
+   ]
+  ]
+ ],
+ "zones": [
+  "Here_blinds_0",
+  "Here_blinds_1",
+  "Here_blinds_2"
+ ],
+ "without": {},
+ "route": [
+  "walk 1076650 -67800 -28200",
+  "shot 01_Cellar 8 14",
+  "walk 1076920 -67320 -28200",
+  "walk 1077450 -67260 -28200",
+  "walk 1077460 -68280 -28200",
+  "walk 1078000 -68340 -28200",
+  "walk 1078450 -67600 -28200",
+  "walk 1078460 -67260 -28200",
+  "walk 1079040 -67260 -28200",
+  "shot 02_CellarLow -30 4",
+  "walk 1079160 -67565 -28200",
+  "walk 1079700 -67570 -28200",
+  "walk 1080260 -67800 -28200",
+  "shot 03_Slit 0 -4",
+  "walk 1080160 -68200 -28200",
+  "walk 1080160 -69700 -28200",
+  "walk 1080160 -69975 -28200",
+  "walk 1079700 -69975 -28200",
+  "walk 1078930 -69975 -27800",
+  "walk 1078110 -69975 -27400",
+  "walk 1077290 -69975 -27000",
+  "walk 1077260 -69650 -27000",
+  "walk 1077340 -68810 -27000",
+  "expect Sphere_Center",
+  "shot 04_Hall 6 -8",
+  "walk 1077700 -68000 -27000",
+  "walk 1077700 -67100 -27000",
+  "shot 05_ScreensWake -28 -12",
+  "walk 1077900 -66400 -27000",
+  "walk 1078160 -66400 -27000",
+  "walk 1078920 -66400 -27400",
+  "walk 1078900 -67300 -27400",
+  "walk 1078900 -68700 -27400",
+  "walk 1078960 -69390 -27400",
+  "shot 06_LevelThree 34 4",
+  "walk 1079350 -69400 -27400",
+  "walk 1080800 -69400 -27400",
+  "walk 1081530 -69400 -27400",
+  "crank Blinds_Crank_0",
+  "wait Blinds_Bolt_0 1",
+  "shot 07_FirstBolt 52 8",
+  "walk 1081590 -69070 -27400",
+  "walk 1080800 -69070 -27800",
+  "walk 1080360 -69070 -27800",
+  "walk 1080000 -69000 -27800",
+  "walk 1080000 -67500 -27800",
+  "shot 08_LevelTwo 180 24",
+  "walk 1080000 -66500 -27800",
+  "walk 1080100 -66200 -27800",
+  "walk 1081530 -66200 -27800",
+  "crank Blinds_Crank_1",
+  "wait Blinds_Post 1",
+  "shot 09_LeverComesUp -102 -20",
+  "walk 1081590 -66530 -27800",
+  "walk 1080800 -66530 -28200",
+  "walk 1080900 -67400 -28200",
+  "walk 1081260 -67800 -28200",
+  "shot 10_Closed 0 12",
+  "use Lever_Blinds",
+  "sleep 5",
+  "shot 11_Opening 4 14",
+  "open Blinds_Window",
+  "sleep 0.5",
+  "shot 12_Open 8 6",
+  "walk 1081350 -68220 -28200",
+  "walk 1081880 -68220 -28200",
+  "walk 1081900 -69100 -28200",
+  "walk 1082020 -69500 -28200",
+  "wait Blinds_Door_Out 1",
+  "walk 1082450 -69500 -28200",
+  "shot 13_Outside 24 2",
+  "walk 1082450 -70450 -28200",
+  "walk 1082450 -71400 -27700",
+  "walk 1082800 -71450 -27700",
+  "walk 1082800 -70400 -27200",
+  "walk 1082450 -70350 -27200",
+  "walk 1082450 -71400 -26700",
+  "walk 1082800 -71450 -26700",
+  "walk 1082800 -69380 -26700",
+  "walk 1082430 -69380 -26700",
+  "walk 1082430 -68700 -26700",
+  "shot 14_Across 40 -6",
+  "jump 1082430 -68390 1082430 -68050 -26740",
+  "walk 1082430 -67700 -26740",
+  "jump 1082430 -67270 1082430 -66920 -26700",
+  "walk 1082440 -65550 -26700",
+  "walk 1082450 -64600 -27200",
+  "walk 1082800 -64520 -27200",
+  "walk 1082800 -65600 -27700",
+  "walk 1082660 -65680 -27700",
+  "expect Sphere_Outside",
+  "walk 1083300 -65680 -27700",
+  "walk 1083687 -65720 -27700",
+  "shot 15_Balcony 22 -2",
+  "use Lever_Towers",
+  "walk 1083690 -65180 -27700",
+  "sleep 24",
+  "shot 16_LightArrives 24 -4",
+  "sleep 26",
+  "shot 17_Spreading 26 -4",
+  "sleep 26",
+  "shot 18_BeyondTheEdge 26 16",
+  "shot 19_Machines 40 -10",
+  "walk 1083300 -65680 -27700",
+  "shot 20_LookingBack -166 24",
+  "walk 1082800 -65680 -27700",
+  "walk 1082450 -65600 -27700",
+  "walk 1082450 -64600 -28200",
+  "walk 1082800 -64520 -28200",
+  "walk 1082800 -65900 -28200",
+  "walk 1082550 -66100 -28200",
+  "wait Blinds_Door_In 1",
+  "walk 1082020 -66100 -28200",
+  "walk 1081880 -66550 -28200",
+  "walk 1081880 -67450 -28200",
+  "walk 1081960 -67800 -28200",
+  "shot 21_ToThePier 0 2",
+  "walk 1082900 -67800 -28200",
+  "walk 1084000 -67800 -28200",
+  "shot 22_HallFromOutside 176 14",
+  "walk 1085540 -67800 -28200"
+ ]
+}

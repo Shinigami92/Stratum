@@ -1,0 +1,74 @@
+# written by make_save_tests.py, do not edit. Run 2: MAP=L_Strata Tools/run_save_check.sh strata_save_board -StratumNoEnding
+expect Sphere_Board
+shot loaded_board 0 0
+wait Board_Bridge 1
+wait Board_Slide_B 1
+shot 07_SwitchPlate 132 2
+walk -15980 13310 -47050
+sleep 1.5
+shot 08_PowerForTheBridge 110 -4
+wait Board_Bridge 1
+wait Board_Slide_B 1
+walk -16290 13320 -47050
+walk -16300 14500 -47082
+walk -16300 15430 -47050
+walk -16240 15760 -47050
+shot 09_PlumbBob 38 6
+walk -16380 16200 -47050
+walk -16350 16600 -47050
+use Lever_B2
+sleep 1.5
+shot 10_PowerForTheLift 54 4
+wait Board_Bridge 0
+walk -15500 16680 -47050
+walk -15320 17100 -47050
+walk -15338.26859 18100 -47050
+walk -15338.26859 18500 -47050
+use Button_Board_Lift
+ride Board_Lift 0.55 11_LeaningLift 210 -18
+wait Board_Lift 1
+walk -13236.71361 18100 -43410
+walk -13100 17550 -43410
+expect Sphere_Supply
+walk -13100 16800 -43410
+shot 12_LastLever 200 -10
+use Lever_Supply
+walk -13160 16640 -43410
+wait Board_Gate_R 1
+wait Board_Bridge 1
+shot 13_AllThree 190 -42
+walk -13180 15700 -43410
+drop -13200 15490 -13200 15280 -43630
+drop -13310 15175 -13520 15175 -43850
+walk -13585 15450 -43850
+walk -13585 16370 -44350
+walk -13560 17000 -44350
+walk -13600 17300 -44350
+walk -14700 17300 -44350
+shot 18_LookingBack 270 -12
+walk -15680 17300 -44350
+walk -15700 17480 -44350
+walk -15800 17760 -44350
+shot 18_WindowOpening 180 14
+wait Board_Load 0.5
+shot 18_Window 182 4
+shot 18_WindowLeft 138 2
+shot 18_WindowUp 190 36
+walk -15690 18100 -44350
+jump -15690 18270 -15690 18630 -44350
+walk -15700 19300 -44350
+walk -15710 19485 -44350
+walk -15580 19530 -44385.79572
+walk -15300 19600 -44547.45379
+walk -14110 19600 -45200
+walk -14150 19760 -45200
+walk -14200 20500 -45200
+shot 19_OpenGate 0 2
+walk -13700 20500 -45200
+walk -13200 20500 -45200
+walk -13200 21700 -45200
+walk -13180 22000 -45200
+walk -11900 22000 -45200
+wait Board_Door 1
+walk -11610 22000 -45200
+done

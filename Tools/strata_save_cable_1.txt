@@ -1,0 +1,26 @@
+# written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_cable -StratumNoEnding
+# from Sphere_Roof
+part 1025850 -72300 -29300
+expect Sphere_Roof
+walk 1026100 -71700 -29300
+walk 1026100 -69700 -29300
+walk 1026650 -69700 -29300
+shot L7_01_BehindTheRoof 100 -2
+walk 1026650 -68700 -29300
+walk 1026749.991 -68288.14681 -29300
+walk 1026609.239 -68160.51845 -29270
+shot L7_02_TheOtherEnd 137.7994134 1
+use Lever_Cable
+walk 1026643.076 -68056.21091 -29270
+walk 1026535.661 -67958.81033 -29270
+walk 1026271.108 -67702.72479 -29270
+walk 1026387.317 -67574.56678 -29270
+sleep 9
+carrier Cable_Car_1 1024217.966 -65587.23053 -29380.9843 60
+shot L7_03_TheTrailBehind -112 -9
+carrier Cable_Car_1 1016995.188 -59037.88084 -29501.92157 60
+shot L7_04_Close 171.7994134 2
+carrier Cable_Car_1 1016328.47 -58433.32548 -29640.47995 60
+shot L7_05_OverTheEdge 143.7994134 -12
+carrier Cable_Car_1 1016069.191 -58198.22062 -29737.07665 60
+done

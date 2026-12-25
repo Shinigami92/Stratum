@@ -1,0 +1,371 @@
+{
+ "links": [
+  [
+   "Trigger_Descent_Machine",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Descent_Machine"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Trigger_Descent_Machine",
+   "leave_effects",
+   []
+  ],
+  [
+   "Trigger_Descent_Machine",
+   "after",
+   []
+  ],
+  [
+   "Button_Lift_Descent",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Lift_Descent"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Lift_Descent_Start",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Lift_Descent"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Button_Lift_Descent_End",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Lift_Descent"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Gauge_Descent",
+   "mover",
+   {
+    "L": "Lift_Descent"
+   }
+  ],
+  [
+   "Keeper_Door_Works",
+   "door",
+   {
+    "L": "Door_Works"
+   }
+  ],
+  [
+   "Keeper_Door_Works",
+   "approach",
+   [
+    {
+     "L": "Near_Door_Works"
+    }
+   ]
+  ],
+  [
+   "Keeper_Door_Works",
+   "areas",
+   [
+    {
+     "L": "Area_descent"
+    },
+    {
+     "L": "Area_weights"
+    }
+   ]
+  ],
+  [
+   "Sphere_Deep",
+   "lights",
+   [
+    {
+     "L": "Row_Deep"
+    }
+   ]
+  ],
+  [
+   "Sphere_Deep",
+   "later_views",
+   []
+  ],
+  [
+   "Keeper_Door_Foot",
+   "door",
+   {
+    "L": "Door_Foot"
+   }
+  ],
+  [
+   "Keeper_Door_Foot",
+   "approach",
+   [
+    {
+     "L": "Near_Door_Foot"
+    }
+   ]
+  ],
+  [
+   "Keeper_Door_Foot",
+   "areas",
+   [
+    {
+     "L": "Area_descent"
+    },
+    {
+     "L": "Area_shaft"
+    },
+    {
+     "L": "Area_power"
+    }
+   ]
+  ],
+  [
+   "Keeper_Door_Foot",
+   "needs",
+   {
+    "L": "Lever_Supply"
+   }
+  ],
+  [
+   "Keeper_Door_Foot_Corner",
+   "door",
+   {
+    "L": "Door_Foot_Corner"
+   }
+  ],
+  [
+   "Keeper_Door_Foot_Corner",
+   "approach",
+   [
+    {
+     "L": "Near_Door_Foot_Corner"
+    }
+   ]
+  ],
+  [
+   "Keeper_Door_Foot_Corner",
+   "areas",
+   [
+    {
+     "L": "Area_board"
+    },
+    {
+     "L": "Area_descent"
+    },
+    {
+     "L": "Area_shaft"
+    },
+    {
+     "L": "Area_power"
+    },
+    {
+     "L": "Area_rim"
+    },
+    {
+     "L": "Area_crane"
+    }
+   ]
+  ],
+  [
+   "Trigger_Foot_Corner",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Foot"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Foot_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.24
+     }
+    }
+   ]
+  ],
+  [
+   "Trigger_Foot_Corner",
+   "leave_effects",
+   []
+  ],
+  [
+   "Trigger_Foot_Corner",
+   "after",
+   []
+  ],
+  [
+   "Trigger_Foot_Corner",
+   "look_at",
+   {
+    "L": "Row_Foot"
+   }
+  ],
+  [
+   "Trigger_Foot_Ledge",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Foot"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Foot_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.24
+     }
+    }
+   ]
+  ],
+  [
+   "Trigger_Foot_Ledge",
+   "leave_effects",
+   []
+  ],
+  [
+   "Trigger_Foot_Ledge",
+   "after",
+   []
+  ],
+  [
+   "Trigger_Foot_Ledge",
+   "look_at",
+   {
+    "L": "Row_Foot"
+   }
+  ],
+  [
+   "Sound_Descent_Below",
+   "door",
+   {
+    "L": "Weights_Claw_0"
+   }
+  ],
+  [
+   "Area_descent",
+   "zones",
+   [
+    {
+     "L": "Here_descent_0"
+    },
+    {
+     "L": "Here_descent_1"
+    },
+    {
+     "L": "Here_descent_2"
+    }
+   ]
+  ]
+ ],
+ "zones": [
+  "Here_descent_0",
+  "Here_descent_1",
+  "Here_descent_2"
+ ],
+ "without": {
+  "Here_descent_1": [
+   "cell",
+   "wheel",
+   "deep",
+   "weights"
+  ],
+  "Here_descent_2": [
+   "cell",
+   "wheel",
+   "deep",
+   "weights"
+  ]
+ },
+ "route": [
+  "power Relay_Winch",
+  "sleep 3",
+  "walk -10920 -4330 -4800",
+  "use Button_Lift_Descent_Start",
+  "walk -10920 -4060 -4800",
+  "walk -11520 -4000 -4800",
+  "shot 01_Lift 270 -10",
+  "use Button_Lift_Descent",
+  "ride Lift_Descent 0.166 02_Shaft 360 10",
+  "ride Lift_Descent 0.462 03_Machine 190 -4",
+  "ride Lift_Descent 0.494 03_Space 180 -4",
+  "ride Lift_Descent 0.506 03_SpaceLeft 134 -6",
+  "ride Lift_Descent 0.525 03_SpaceBelow 172 -18",
+  "ride Lift_Descent 0.861 04_Wheel 106.3 -8",
+  "wait Lift_Descent 1",
+  "shot 05_Arrival 180 -3",
+  "walk -12040 -4000 -50000",
+  "walk -12020 -4200 -50000",
+  "expect Sphere_Deep",
+  "walk -12160 -4000 -50000",
+  "shot 06_Hall 180 0"
+ ]
+}

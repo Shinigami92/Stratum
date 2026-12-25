@@ -1,0 +1,430 @@
+#include "UI/StratumMenuPages.h"
+
+#include "Core/StratumUserSettings.h"
+#include "UI/StratumKeyBindings.h"
+#include "UI/StratumMenuModel.h"
+#include "UI/StratumVideoMode.h"
+#include "World/StratumSound.h"
+
+#define LOCTEXT_NAMESPACE "StratumMenu"
+
+namespace StratumMenuPages
+{
+	/** Right end of the frame limit. Stands for no limit, which the engine calls 0. */
+	constexpr double NoLimit = 250.0;
+
+	// --- Text for values ---
+
+	static FText Whole(double Value) { return FText::AsNumber(FMath::RoundToInt32(Value)); }
+
+	/** Shows that 0 is the middle. */
+	static FText Signed(double Value)
+	{
+		FNumberFormattingOptions Options;
+		Options.AlwaysSign = FMath::RoundToInt32(Value) != 0;
+		return FText::AsNumber(FMath::RoundToInt32(Value), &Options);
+	}
+
+	static FText Percent(double Value) { return FText::AsPercent(FMath::RoundToDouble(Value) / 100.0); }
+	static FText Degrees(double Value) { return FText::Format(LOCTEXT("Degrees", "{0}\u00B0"), Whole(Value)); }
+	static FText OnOff(double Value) { return Value > 0.0 ? LOCTEXT("On", "On") : LOCTEXT("Off", "Off"); }
+
+	static FText Detail(double Value)
+	{
+		switch (static_cast<EStratumDetail>(FMath::RoundToInt32(Value)))
+		{
+		case EStratumDetail::Low:		return LOCTEXT("DetailLow", "Low");
+		case EStratumDetail::Medium:	return LOCTEXT("DetailMedium", "Medium");
+		case EStratumDetail::VeryHigh:	return LOCTEXT("DetailVeryHigh", "Very high");
+		default:						return LOCTEXT("DetailHigh", "High");
+		}
+	}
+
+	// --- Lines ---
+
+	/** Reads and writes one field of the player settings. Scale turns it into the number that the player sees. */
+	template <typename T>
+	void Connect(FStratumMenuEntry& Entry, T UStratumUserSettings::* Field, T Default, double Scale = 1.0)
+	{
+		Entry.Get = [Field, Scale] { return static_cast<double>(UStratumUserSettings::Get()->*Field) * Scale; };
+		Entry.Set = [Field, Scale](double Value) { UStratumUserSettings::Get()->*Field = static_cast<T>(Value / Scale); };
+		Entry.Default = static_cast<double>(Default) * Scale;
+	}
+
+	/** The same for the picture settings, of which screen and headset each have their own. */
+	template <typename T>
+	void Connect(FStratumMenuEntry& Entry, FStratumPicture UStratumUserSettings::* Picture, T FStratumPicture::* Field, T Default)
+	{
+		Entry.Get = [Picture, Field] { return static_cast<double>((UStratumUserSettings::Get()->*Picture).*Field); };
+		Entry.Set = [Picture, Field](double Value) { (UStratumUserSettings::Get()->*Picture).*Field = static_cast<T>(Value); };
+		Entry.Default = static_cast<double>(Default);
+	}
+
+	class FPage
+	{
+	public:
+		explicit FPage(FStratumMenuModel& InModel) : Model(InModel) {}
+
+		TArray<FStratumMenuEntry> Lines;
+		FStratumMenuModel& Model;
+
+		FStratumMenuEntry& Line(EStratumMenuKind Kind, const FText& Label)
+		{
+			FStratumMenuEntry& Entry = Lines.AddDefaulted_GetRef();
+			Entry.Kind = Kind;
+			Entry.Label = Label;
+			return Entry;
+		}
+
+		void Heading(const FText& Label) { Line(EStratumMenuKind::Heading, Label); }
+		void Note(const FText& Text) { Line(EStratumMenuKind::Note, Text); }
+		void Fact(const FText& Label, const FText& Value) { Line(EStratumMenuKind::Fact, Label).Fact = Value; }
+
+		FStratumMenuEntry& Action(const TCHAR* Name, const FText& Label, const FText& Help, TFunction<void()> Run, const FText& Confirm = FText::GetEmpty())
+		{
+			FStratumMenuEntry& Entry = Line(EStratumMenuKind::Action, Label);
+			Entry.Name = Name;
+			Entry.Help = Help;
+			Entry.Run = MoveTemp(Run);
+			Entry.Confirm = Confirm;
+			return Entry;
+		}
+
+		FStratumMenuEntry& Choice(const TCHAR* Name, const FText& Label, const FText& Help, TArray<double> Values, TFunction<FText(double)> Format)
+		{
+			FStratumMenuEntry& Entry = Line(EStratumMenuKind::Choice, Label);
+			Entry.Name = Name;
+			Entry.Help = Help;
+			// Two values, or some without an order, have no end to stop at.
+			Entry.bWraps = Values.Num() == 2;
+			Entry.Values = MoveTemp(Values);
+			Entry.Format = MoveTemp(Format);
+			return Entry;
+		}
+
+		FStratumMenuEntry& Slider(const TCHAR* Name, const FText& Label, const FText& Help, double Min, double Max, double KeyStep, double DragStep, TFunction<FText(double)> Format)
+		{
+			FStratumMenuEntry& Entry = Line(EStratumMenuKind::Slider, Label);
+			Entry.Name = Name;
+			Entry.Help = Help;
+			Entry.Min = Min;
+			Entry.Max = Max;
+			Entry.KeyStep = KeyStep;
+			Entry.DragStep = DragStep;
+			Entry.Format = MoveTemp(Format);
+			return Entry;
+		}
+
+		void Defaults()
+		{
+			Heading(FText::GetEmpty());
+			Action(TEXT("Defaults"), LOCTEXT("Defaults", "Back to defaults"), LOCTEXT("DefaultsHelp", "Sets everything on this page back to how it was at the first start."),
+				[Owner = &Model]
+				{
+					Owner->SetDefaults();
+					const FStratumMenuEntry* Entry = Owner->GetSelectedEntry();
+					if (Entry && Owner->GetActions().Changed)
+					{
+						Owner->GetActions().Changed(*Entry);
+					}
+				},
+				LOCTEXT("DefaultsConfirm", "Set this page back? Press again"));
+		}
+
+		FText Time() const
+		{
+			const int32 Seconds = FMath::RoundToInt32(Model.GetFacts().PlayTime);
+			return FText::FromString(FString::Printf(TEXT("%d:%02d"), Seconds / 60, Seconds % 60));
+		}
+
+		/** Also for pages that are only to read, because every page needs a line to select. */
+		void Continue()
+		{
+			Action(TEXT("Continue"), LOCTEXT("Continue", "Continue"), LOCTEXT("ContinueHelp", "Back to the game. Settings are saved when the menu closes."), Model.GetActions().Continue);
+		}
+
+		void StartOverAndQuit()
+		{
+			Action(TEXT("StartOver"), LOCTEXT("StartOver", "Start over"), LOCTEXT("StartOverHelp", "Begins again at the first corridor. The saved progress is lost."),
+				Model.GetActions().StartOver, LOCTEXT("StartOverConfirm", "Lose all progress? Press again"));
+			Action(TEXT("Quit"), LOCTEXT("Quit", "Quit"), LOCTEXT("QuitHelp", "Leaves the game. Progress is saved by itself, and the next start continues here."),
+				Model.GetActions().Quit, LOCTEXT("QuitConfirm", "Leave the game? Press again"));
+		}
+
+		void General();
+		void Graphics();
+		void Gameplay();
+		void Controls();
+		void Sound();
+		void Comfort();
+		void Ending();
+	};
+
+	void FPage::General()
+	{
+		Continue();
+		StartOverAndQuit();
+		Heading(LOCTEXT("SoFar", "So far"));
+		Fact(LOCTEXT("PlayTime", "Time"), Time());
+		Fact(LOCTEXT("Falls", "Falls"), FText::AsNumber(Model.GetFacts().Falls));
+	}
+
+	void FPage::Graphics()
+	{
+		const TSharedPtr<FStratumVideoMode> Video = Model.GetFacts().Video;
+		if (Video.IsValid())
+		{
+			// Only chosen here. Used by the action below, or every step on the way would switch the screen.
+			FStratumMenuEntry& Window = Choice(TEXT("WindowMode"), LOCTEXT("WindowMode", "Window"), LOCTEXT("WindowModeHelp", "Full screen, a borderless window as large as the desktop, or a normal window."),
+				{ static_cast<double>(EWindowMode::Fullscreen), static_cast<double>(EWindowMode::WindowedFullscreen), static_cast<double>(EWindowMode::Windowed) },
+				[](double Value)
+				{
+					switch (static_cast<EWindowMode::Type>(FMath::RoundToInt32(Value)))
+					{
+					case EWindowMode::Fullscreen:			return LOCTEXT("Fullscreen", "Full screen");
+					case EWindowMode::WindowedFullscreen:	return LOCTEXT("Borderless", "Borderless");
+					default:								return LOCTEXT("Windowed", "Window");
+					}
+				});
+			Window.Get = [Video] { return static_cast<double>(Video->GetMode()); };
+			Window.Set = [Video](double Value) { Video->SetMode(static_cast<EWindowMode::Type>(FMath::RoundToInt32(Value))); };
+			Window.IsIdle = [] { return !FStratumVideoMode::CanChange(); };
+			Window.bWraps = true;
+
+			TArray<double> Indices;
+			for (int32 Index = 0; Index < Video->GetSizes().Num(); ++Index)
+			{
+				Indices.Add(Index);
+			}
+			FStratumMenuEntry& Size = Choice(TEXT("Resolution"), LOCTEXT("Resolution", "Resolution"), LOCTEXT("ResolutionHelp", "Fewer pixels are faster and less sharp. A borderless window always uses the desktop."),
+				MoveTemp(Indices), [Video](double Value)
+				{
+					const TArray<FIntPoint>& Sizes = Video->GetSizes();
+					const FIntPoint& Shown = Sizes[FMath::Clamp(FMath::RoundToInt32(Value), 0, Sizes.Num() - 1)];
+					return FText::FromString(FString::Printf(TEXT("%d x %d"), Shown.X, Shown.Y));
+				});
+			Size.Get = [Video] { return static_cast<double>(Video->GetSize()); };
+			Size.Set = [Video](double Value) { Video->SetSize(FMath::RoundToInt32(Value)); };
+			Size.IsIdle = [Video] { return !Video->HasSize() || !FStratumVideoMode::CanChange(); };
+			Size.bWraps = false;
+
+			Action(TEXT("UseVideo"), LOCTEXT("UseVideo", "Use this window and resolution"), LOCTEXT("UseVideoHelp", "Goes back by itself after 15 seconds if you don't keep it."),
+				[Owner = &Model] { Owner->TryVideoMode(); })
+				.IsIdle = [Video] { return !Video->IsChanged() || !FStratumVideoMode::CanChange(); };
+
+			FStratumMenuEntry& VSync = Choice(TEXT("VSync"), LOCTEXT("VSync", "V-Sync"), LOCTEXT("VSyncHelp", "Stops the picture from tearing. The view reacts a little later."), { 0.0, 1.0 }, &OnOff);
+			VSync.Get = [] { return UStratumUserSettings::Get()->IsVSyncEnabled() ? 1.0 : 0.0; };
+			VSync.Set = [](double Value)
+			{
+				UStratumUserSettings::Get()->SetVSyncEnabled(Value > 0.0);
+				UStratumUserSettings::Get()->ApplyNonResolutionSettings();
+			};
+			VSync.Default = StratumDefaults::bVSync ? 1.0 : 0.0;
+
+			FStratumMenuEntry& Limit = Slider(TEXT("FrameLimit"), LOCTEXT("FrameLimit", "Frame limit"), LOCTEXT("FrameLimitHelp", "Pictures per second at most. A limit keeps the PC cooler and quieter."),
+				30.0, NoLimit, 10.0, 1.0, [](double Value) { return Value >= NoLimit ? LOCTEXT("NoLimit", "None") : Whole(Value); });
+			Limit.Get = []
+			{
+				const double Used = UStratumUserSettings::Get()->GetFrameRateLimit();
+				return Used <= 0.0 ? NoLimit : Used;
+			};
+			Limit.Set = [](double Value)
+			{
+				UStratumUserSettings::Get()->SetFrameRateLimit(Value >= NoLimit ? 0.f : static_cast<float>(Value));
+				UStratumUserSettings::Get()->ApplyNonResolutionSettings();
+			};
+			Limit.Default = StratumDefaults::FrameRateLimit > 0.f ? StratumDefaults::FrameRateLimit : NoLimit;
+		}
+
+		const bool bHands = Model.GetFacts().bHands;
+		FStratumPicture UStratumUserSettings::* const Picture = bHands ? &UStratumUserSettings::VRPicture : &UStratumUserSettings::FlatPicture;
+		const auto Level = [](EStratumDetail Value) { return static_cast<double>(Value); };
+
+		Connect(Slider(TEXT("Brightness"), LOCTEXT("Brightness", "Brightness"), LOCTEXT("BrightnessHelp", "Dark places are meant to be dark. Raise it only if you can't see the way with the lamp."),
+			50.0, 150.0, 5.0, 1.0, &Percent), Picture, &FStratumPicture::Brightness, StratumDefaults::Brightness);
+		if (!bHands)
+		{
+			Connect(Slider(TEXT("FieldOfView"), LOCTEXT("FieldOfView", "Field of view"), LOCTEXT("FieldOfViewHelp", "How much fits between the left and the right edge of the screen."),
+				StratumDefaults::MinFieldOfView, StratumDefaults::MaxFieldOfView, 2.0, 1.0, &Degrees), &UStratumUserSettings::FieldOfView, StratumDefaults::FieldOfView);
+			Connect(Choice(TEXT("Edges"), LOCTEXT("Edges", "Edge smoothing"), LOCTEXT("EdgesHelp", "More samples make outlines smoother and cost speed."),
+				{ 2.0, 4.0, 8.0 }, [](double Value) { return FText::Format(LOCTEXT("Samples", "{0}x"), Whole(Value)); }),
+				&UStratumUserSettings::FlatEdgeSamples, StratumDefaults::FlatEdgeSamples);
+		}
+		Connect(Choice(TEXT("Shadows"), LOCTEXT("Shadows", "Shadows"), LOCTEXT("ShadowsHelp", "Of your lamp and a few big lights. Medium is coarser and leaves out small things."),
+			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High) },
+			[](double Value) { return Value > 0.0 ? Detail(Value) : LOCTEXT("Off", "Off"); }), Picture, &FStratumPicture::Shadows, StratumDefaults::Detail);
+		Connect(Choice(TEXT("Particles"), LOCTEXT("Particles", "Mist and particles"), LOCTEXT("ParticlesHelp", "Medium has still mist. Low also leaves out dust, steam, drops and sparks."),
+			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High) }, &Detail),
+			Picture, &FStratumPicture::Particles, StratumDefaults::Detail);
+		Connect(Choice(TEXT("Distance"), LOCTEXT("Distance", "Detail in the distance"), LOCTEXT("DistanceHelp", "How far away things keep their full shape. Changing it takes a moment."),
+			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High), Level(EStratumDetail::VeryHigh) }, &Detail),
+			Picture, &FStratumPicture::Distance, StratumDefaults::Detail);
+		if (bHands)
+		{
+			Note(LOCTEXT("HeadsetResolution", "Resolution and refresh rate of the headset are set in SteamVR."));
+		}
+		Defaults();
+	}
+
+	void FPage::Gameplay()
+	{
+		if (Model.GetFacts().bHands)
+		{
+			Connect(Choice(TEXT("LampHand"), LOCTEXT("LampHand", "Lamp in"), LOCTEXT("LampHandHelp", "Taking the lamp over with the other hand changes this as well."),
+				{ 0.0, 1.0 }, [](double Value) { return Value > 0.0 ? LOCTEXT("LampLeft", "Left hand") : LOCTEXT("LampRight", "Right hand"); }),
+				&UStratumUserSettings::bLampInLeftHand, StratumDefaults::bLampInLeftHand);
+			Connect(Slider(TEXT("LampAngle"), LOCTEXT("LampAngle", "Lamp angle"), LOCTEXT("LampAngleHelp", "Tilts the light up or down, until it points where your hand does."),
+				-40.0, 40.0, 4.0, 1.0, [](double Value) { return FText::Format(LOCTEXT("Degrees", "{0}\u00B0"), Signed(Value)); }),
+				&UStratumUserSettings::LampAngle, StratumDefaults::LampAngle);
+			Connect(Choice(TEXT("Body"), LOCTEXT("Body", "Visible body"), LOCTEXT("BodyHelp", "Arms and legs are guessed from your head and hands, so they can look wrong."), { 0.0, 1.0 }, &OnOff),
+				&UStratumUserSettings::bBodyInVR, StratumDefaults::bBodyInVR);
+		}
+		else
+		{
+			Connect(Slider(TEXT("MouseSensitivity"), LOCTEXT("MouseSensitivity", "Mouse sensitivity"), LOCTEXT("MouseSensitivityHelp", "How far the view turns when you move the mouse."),
+				5.0, 300.0, 5.0, 1.0, &Percent), &UStratumUserSettings::LookSensitivity, StratumDefaults::LookSensitivity, 100.0);
+			Connect(Slider(TEXT("StickSensitivity"), LOCTEXT("StickSensitivity", "Stick sensitivity"), LOCTEXT("StickSensitivityHelp", "How fast the view turns with the right stick of the gamepad."),
+				5.0, 300.0, 5.0, 1.0, &Percent), &UStratumUserSettings::StickSensitivity, StratumDefaults::StickSensitivity, 100.0);
+			Connect(Choice(TEXT("InvertLook"), LOCTEXT("InvertLook", "Invert up and down"), LOCTEXT("InvertLookHelp", "Pulling the mouse or the stick back looks up."), { 0.0, 1.0 }, &OnOff),
+				&UStratumUserSettings::bInvertLook, StratumDefaults::bInvertLook);
+		}
+		Defaults();
+	}
+
+	void FPage::Controls()
+	{
+		if (Model.GetFacts().bHands)
+		{
+			// Has to match Tools/Editor/create_input.py. The names fit Quest-style controllers and the Steam Frame:
+			// there B, X and Y all do the same, and the menu button is called View.
+			Continue();
+			Heading(LOCTEXT("LeftHand", "Left controller"));
+			Fact(LOCTEXT("Walk", "Walk, or aim a teleport"), LOCTEXT("Stick", "Stick"));
+			Fact(LOCTEXT("SprintHands", "Sprint"), LOCTEXT("StickPress", "Press the stick"));
+			Fact(LOCTEXT("MenuHands", "This menu"), LOCTEXT("ButtonMenu", "Menu or View"));
+			Heading(LOCTEXT("RightHand", "Right controller"));
+			Fact(LOCTEXT("TurnHands", "Turn"), LOCTEXT("Stick", "Stick"));
+			Fact(LOCTEXT("JumpHands", "Jump, let go of a ladder"), LOCTEXT("ButtonA", "A"));
+			Fact(LOCTEXT("LampHands", "Lamp, once found"), LOCTEXT("ButtonB", "B"));
+			Heading(LOCTEXT("BothHands", "Both"));
+			Fact(LOCTEXT("UseHands", "Use, take, pull"), LOCTEXT("Trigger", "Trigger or grip"));
+			Fact(LOCTEXT("PassLamp", "Lamp to the other hand"), LOCTEXT("PassLampHow", "Take it over"));
+			Fact(LOCTEXT("ClimbHands", "Climb"), LOCTEXT("Rungs", "Grab the rungs"));
+			Note(LOCTEXT("HandsNote", "Other buttons can be chosen in SteamVR, under controller bindings."));
+			return;
+		}
+
+		const TSharedPtr<FStratumKeyBindings> Keys = Model.GetFacts().Keys;
+		if (!Keys.IsValid() || !Keys->IsAvailable())
+		{
+			Continue();
+			Note(LOCTEXT("NoKeys", "The keys can't be shown or changed right now."));
+			return;
+		}
+		for (const FStratumKeyRow& Row : FStratumKeyBindings::GetRows())
+		{
+			FStratumMenuEntry& Entry = Line(EStratumMenuKind::Keys, Row.Label);
+			Entry.Name = Row.Keyboard;
+			Entry.Help = LOCTEXT("KeysHelp", "Press Enter, A or click to choose another key. Left and right switch between keyboard and gamepad.");
+			Entry.Keyboard = Row.Keyboard;
+			Entry.Gamepad = Row.Gamepad;
+		}
+		Note(LOCTEXT("FixedKeys", "Always: look with the mouse or the right stick, walk with the left stick, open this menu with Esc."));
+		Defaults();
+	}
+
+	void FPage::Sound()
+	{
+		const auto Volume = [this](const TCHAR* Name, const FText& Label, const FText& Help, float UStratumUserSettings::* Field, float Default)
+		{
+			FStratumMenuEntry& Entry = Slider(Name, Label, Help, 0.0, 100.0, 5.0, 1.0, &Percent);
+			Connect(Entry, Field, Default, 100.0);
+			Entry.Set = [Store = Entry.Set](double Value)
+			{
+				Store(Value);
+				UStratumUserSettings::Get()->ApplyVolumes();
+			};
+		};
+		Volume(TEXT("MasterVolume"), LOCTEXT("MasterVolume", "Everything"), LOCTEXT("MasterVolumeHelp", "The whole game. The other three are a part of this."),
+			&UStratumUserSettings::MasterVolume, StratumDefaults::MasterVolume);
+		Volume(TEXT("EffectsVolume"), LOCTEXT("EffectsVolume", "Effects"), LOCTEXT("EffectsVolumeHelp", "Steps, doors, levers and machines."),
+			&UStratumUserSettings::EffectsVolume, StratumDefaults::CategoryVolume);
+		Volume(TEXT("SurroundingsVolume"), LOCTEXT("SurroundingsVolume", "Surroundings"), LOCTEXT("SurroundingsVolumeHelp", "Wind, hum and metal far away."),
+			&UStratumUserSettings::SurroundingsVolume, StratumDefaults::CategoryVolume);
+		Volume(TEXT("MusicVolume"), LOCTEXT("MusicVolume", "Music"), LOCTEXT("MusicVolumeHelp", "It is rare, and only plays at a few places."),
+			&UStratumUserSettings::MusicVolume, StratumDefaults::CategoryVolume);
+		Defaults();
+	}
+
+	void FPage::Comfort()
+	{
+		Connect(Choice(TEXT("Movement"), LOCTEXT("Movement", "Movement"), LOCTEXT("MovementHelp", "Teleport is easier on the stomach than walking with the stick."),
+			{ 0.0, 1.0 }, [](double Value) { return Value > 0.0 ? LOCTEXT("Teleport", "Teleport") : LOCTEXT("Smooth", "Smooth"); }),
+			&UStratumUserSettings::bTeleportMovement, StratumDefaults::bTeleportMovement);
+		Connect(Choice(TEXT("Turning"), LOCTEXT("Turning", "Turning"), LOCTEXT("TurningHelp", "In steps is easier on the stomach. You can always turn yourself."),
+			{ 1.0, 0.0 }, [](double Value) { return Value > 0.0 ? LOCTEXT("Steps", "In steps") : LOCTEXT("Smooth", "Smooth"); }),
+			&UStratumUserSettings::bSnapTurn, StratumDefaults::bSnapTurn);
+
+		FStratumMenuEntry& Angle = Choice(TEXT("SnapAngle"), LOCTEXT("SnapAngle", "Step size"), LOCTEXT("SnapAngleHelp", "How far one push of the stick turns you. Only for turning in steps."),
+			{ 15.0, 30.0, 45.0, 60.0, 90.0 }, &Degrees);
+		Connect(Angle, &UStratumUserSettings::SnapTurnDegrees, StratumDefaults::SnapTurnDegrees);
+		Angle.IsIdle = [] { return !UStratumUserSettings::Get()->bSnapTurn; };
+
+		FStratumMenuEntry& Speed = Slider(TEXT("TurnSpeed"), LOCTEXT("TurnSpeed", "Turning speed"), LOCTEXT("TurnSpeedHelp", "Degrees per second. Only for smooth turning."),
+			40.0, 240.0, 10.0, 1.0, [](double Value) { return FText::Format(LOCTEXT("DegreesPerSecond", "{0}\u00B0/s"), Whole(Value)); });
+		Connect(Speed, &UStratumUserSettings::SmoothTurnDegreesPerSecond, StratumDefaults::SmoothTurnDegreesPerSecond);
+		Speed.IsIdle = [] { return UStratumUserSettings::Get()->bSnapTurn; };
+
+		FStratumMenuEntry& Vignette = Choice(TEXT("Vignette"), LOCTEXT("Vignette", "Dark edges"), LOCTEXT("VignetteHelp", "Darkens the edge of the view. Helps against dizziness while moving."),
+			{ static_cast<double>(EStratumVignette::Off), static_cast<double>(EStratumVignette::WhileMoving), static_cast<double>(EStratumVignette::Always) },
+			[](double Value)
+			{
+				switch (static_cast<EStratumVignette>(FMath::RoundToInt32(Value)))
+				{
+				case EStratumVignette::WhileMoving:	return LOCTEXT("WhileMoving", "While moving");
+				case EStratumVignette::Always:		return LOCTEXT("Always", "Always");
+				default:							return LOCTEXT("Off", "Off");
+				}
+			});
+		Connect(Vignette, &UStratumUserSettings::Vignette, StratumDefaults::Vignette);
+		Vignette.bWraps = true;
+
+		Connect(Slider(TEXT("Height"), LOCTEXT("Height", "Height"), LOCTEXT("HeightHelp", "Raises or lowers you, for example to stand in the game while you sit."),
+			-60.0, 60.0, 6.0, 1.0, [](double Value) { return FText::Format(LOCTEXT("Centimeters", "{0} cm"), Signed(Value)); }),
+			&UStratumUserSettings::HeightOffset, StratumDefaults::HeightOffset);
+		Defaults();
+	}
+
+	void FPage::Ending()
+	{
+		if (!Model.GetFacts().Note.IsEmpty())
+		{
+			Note(Model.GetFacts().Note);
+		}
+		Note(LOCTEXT("EndingMore", "Everything you opened stays open. Thank you for playing."));
+		Heading(LOCTEXT("EndingFacts", "This time"));
+		Fact(LOCTEXT("PlayTime", "Time"), Time());
+		Fact(LOCTEXT("Falls", "Falls"), FText::AsNumber(Model.GetFacts().Falls));
+		Heading(FText::GetEmpty());
+		Action(TEXT("KeepExploring"), LOCTEXT("KeepExploring", "Keep exploring"), FText::GetEmpty(), Model.GetActions().Continue, LOCTEXT("KeepExploringConfirm", "Back to the game? Press again"));
+		StartOverAndQuit();
+	}
+
+	TArray<FStratumMenuEntry> Make(EStratumMenuPage Page, FStratumMenuModel& Model)
+	{
+		FPage Content(Model);
+		switch (Page)
+		{
+		case EStratumMenuPage::Graphics:	Content.Graphics(); break;
+		case EStratumMenuPage::Gameplay:	Content.Gameplay(); break;
+		case EStratumMenuPage::Controls:	Content.Controls(); break;
+		case EStratumMenuPage::Sound:		Content.Sound(); break;
+		case EStratumMenuPage::Comfort:		Content.Comfort(); break;
+		case EStratumMenuPage::Ending:		Content.Ending(); break;
+		default:							Content.General(); break;
+		}
+		return MoveTemp(Content.Lines);
+	}
+}
+
+#undef LOCTEXT_NAMESPACE

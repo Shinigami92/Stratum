@@ -1,0 +1,63 @@
+# written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_push -StratumNoEnding
+# from Sphere_Supply
+part -11340 22000 -45200
+walk -11340 22000 -45200
+walk -11270 22520 -45200
+expect Sphere_Yard
+walk -11055 22790 -45200
+shot 03_Garden 15 -34
+walk -11200 22420 -45200
+walk -11200 22245 -45200
+shot 01_Model 0 -32
+walk -11205 22060 -45200
+walk -11055 22050 -45200
+shot 02_Yard -8 -11
+walk -11180 21615 -45200
+walk -11180 20500 -45800
+walk -10700 20300 -45800
+walk -9905 20300 -45800
+walk -9300 20300 -45800
+walk -9070 20300 -45800
+walk -9075 20440 -45800
+use Lever_Wagon_2
+walk -8990 20200 -45800
+sleep 6.338888889
+shot 04_RowMoves 158 3
+wait Line_Row_2 1
+walk -9070 20300 -45800
+walk -9905 20300 -45800
+walk -9905 19400 -45800
+walk -9300 19400 -45800
+walk -9155 19405 -45800
+use Lever_Wagon_3
+wait Line_Row_3 1
+turn Line_Lean 1
+walk -8780 19400 -45800
+walk -9155 19400 -45800
+walk -9905 19400 -45800
+walk -9905 20300 -45800
+walk -10700 20300 -45800
+walk -10700 23000 -45800
+walk -10040 23000 -45800
+walk -10040 23785 -45800
+walk -9905 23785 -45800
+use Lever_Wagon_1
+wait Line_Row_1 1
+wait Line_Door_Home 1
+walk -10040 23785 -45800
+walk -10040 23000 -45800
+walk -10700 23000 -45800
+walk -10700 22100 -45800
+walk -9905 22100 -45800
+walk -9905 21200 -45800
+walk -9155 21200 -45800
+walk -8810 21200 -45800
+shot 05_Home 50 -8
+walk -8805 20870 -45800
+walk -8780 20750 -45800
+walk -8780 19400 -45800
+walk -8780 18500 -45800
+walk -8754.489761 18198.81944 -45800
+use Lever_Wagon_4
+sleep 4
+done

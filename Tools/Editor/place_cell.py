@@ -1,0 +1,450 @@
+"""Stratum 1, the first two minutes. Units are cm, coordinates as in the shaft: the door is at (-10000, 500, 0) and leads to +X.
+
+  cell      a small round room where somebody slept, with a stove that still glows
+  kitchen   the corridor has come down, so the way leads through the room where they ate
+  days      a vaulted corridor. Somebody has counted days on its wall, and one day stopped
+  model     a deep room with the shaft in it, built of scrap: what lies behind the door, a dot of light where one will come out, and a red thread for the way they planned
+  water     where they caught what drips from the ceiling. Then the corridor bends twice more and gets lower. A stool in front of a slit, and the first door
+
+Dark, but one can read it: every room has one warm lamp where somebody lived, and the cell a cold one that falls through its roof. Needs build_kit_cell.py.
+"""
+import importlib
+import math
+import os
+import sys
+
+import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.append(HERE)
+import place_lib
+import round_place as rp
+importlib.reload(place_lib)
+importlib.reload(rp)
+from place_lib import ACT, CLIP, COLD, L
+
+p = place_lib.Place('cell')
+
+DOOR = (-10000, 500)
+ROOM_HIGH, ROOM = 330, 6                # height of the wall below the dome, radius in meters
+BACK = 10160                            # the corridor ends here, behind it is the slot of the door
+
+# --- Where the way goes: from the door back to the room, three bends of 15 degrees ------------
+
+BEFORE, DEEP, AFTER = 900, 1200, 900    # the second leg: corridor, room with the model, corridor
+legs = [(900, -15), (BEFORE + DEEP + AFTER, -15), (1000, -15), 1100]             # from the room to the door
+end = rp.way((0, 0), 45, *legs)[-1]
+way = [(x + DOOR[0] - 60 - end[0], y + DOOR[1] - end[1], 0.0) for x, y, _ in rp.way((0, 0), 45, *legs)]
+c45 = math.sqrt(0.5)
+RX, RY = way[0][0] - (ROOM * 100 + 30) * c45, way[0][1] - (ROOM * 100 + 30) * c45      # middle of the room
+lower = tuple(way[2][k] + (way[3][k] - way[2][k]) * 0.45 for k in range(3))               # from here on the corridor is low
+
+# --- The room -------------------------------------------------------------------------------------
+
+fine = rp.ARC / rp.PLAIN[ROOM]
+(first, last, _, high), frame = rp.door(ROOM, 45, x=RX, y=RY)
+for i in range(round(360 / fine)):
+    a = (i + 0.5) * fine
+    if first < a < last:
+        p.add('Room/Wall', *rp.on_wall('SM_Wall_In_6_Plain', ROOM, a, RX, RY, high, scale=(1, 1, (ROOM_HIGH - high) / 100)))
+    else:
+        p.add('Room/Wall', *rp.on_wall('SM_Wall_In_6_Plain', ROOM, a, RX, RY, 0, scale=(1, 1, ROOM_HIGH / 100)))
+p.rows('Room/Frame', frame)
+for k in range(24):
+    p.add('Room/Dome', *rp.on_wall('SM_Dome_6', ROOM, (k + 0.5) * rp.ARC, RX, RY, ROOM_HIGH))
+    a = k * rp.ARC
+    if abs(rp.wrapped(a - 45)) > 24:                    # ribs, and a ring they carry
+        x, y = RX + 588 * math.cos(math.radians(a)), RY + 588 * math.sin(math.radians(a))
+        p.turned('Room/Ribs', x, y, ROOM_HIGH - 18, 30, 26 if k % 2 else 44, ROOM_HIGH - 18, a, collide=True)
+p.ring_of_blocks('Room/Ring', RX, RY, ROOM_HIGH + 6, 584, 40, 24, 24)
+p.add('Room/Floor', 'SM_Block', RX, RY, -20, scale=(14.4, 14.4, 0.4), collide=True)
+for reach, wide in ((560, 16), (330, 10), (120, 10)):    # rings in the floor, the middle one is a drain
+    n = max(12, round(reach / 12))
+    for i in range(n):
+        a = 360 / n * i
+        p.turned('Room/Floor_Rings', RX + reach * math.cos(math.radians(a)), RY + reach * math.sin(math.radians(a)), 1.6, wide, 2 * math.pi * reach / n * 0.96, 3, a, collide=False)
+
+# Cold light falls through a grille in the top of the dome
+for i in range(5):
+    p.add('Room/Grille', 'SM_Block', RX - 44 + 22 * i, RY, ROOM_HIGH + 196, scale=(0.05, 1.1, 0.07))
+p.add('Room/Grille', 'SM_LightStrip', RX, RY, ROOM_HIGH + 214, pitch=90, scale=(0.5, 0.25, 4.0))
+p.ring_of_blocks('Room/Grille', RX, RY, ROOM_HIGH + 214, 68, 26, 26, 12)
+p.spot('Cell_Sky', RX, RY, ROOM_HIGH + 176, (RX, RY, 0), 20, 1000, 33, 8, shadows=False, color=COLD)
+p.haze('Cell_Sky', RX, RY, 300, 150, 150, 340, (0.013, 0.018, 0.025), noise=-1.0)
+
+
+# Somebody slept here, beside the way. Their lamp is still on
+def at(angle, reach):
+    return RX + reach * math.cos(math.radians(angle)), RY + reach * math.sin(math.radians(angle))
+
+
+BED = 1                                 # seen from the middle of the room. The way out is at 45
+p.add('Room/Bed', 'SM_Cell_Boards', *at(BED + 1, 452), 0, yaw=BED + 92, collide=True)
+p.add('Room/Bed', 'SM_Cell_Mattress', *at(BED, 446), 7.4, yaw=BED + 94, collide=True)
+p.add('Room/Bed', 'SM_Cell_Blanket', *at(BED, 446), 7.4, yaw=BED + 94)
+p.add('Room/Bed', 'SM_Cell_Boards', *at(BED - 29, 474), 0, yaw=BED + 60, scale=(0.74, 0.62, 0.9), collide=True)            # and a smaller one, made
+p.add('Room/Bed', 'SM_Cell_Mattress', *at(BED - 29, 474), 6.6, yaw=BED + 63, scale=(0.68, 0.72, 0.8), collide=True)
+p.rows('Room/Bed', rp.thing('SM_Blankets', *at(BED - 35, 466), 35, BED + 61, scale=(0.8, 0.8, 0.6)))
+# The light itself hangs lower than its cage, or the shadow of the cage is a black disc on the whole ceiling
+arm, glow = rp.bracket_lamp(*at(BED + 2.5, 588), 212, BED + 182.5, 95)
+p.rows('Room/Lamp', arm)
+p.light_area(p.lamp('Cell_Lamp', *glow[:2], glow[2] - 32, 13, 1100, shadows=True, strip=0), ['Here_cell_0'])           # not more than two lights with shadows in one view, walls don't count
+p.sound('Cell_Lamp', 'Hum_Loop', *glow[:2], 230, 0.24, 800)
+p.lamp('Cell_Soft', *at(45, 60), 250, 3.2, 900, strip=0)                # what the walls throw back. Without it every rib has a black stripe beside it
+p.rows('Room/Things', rp.thing('SM_Crate_Wood', *at(BED + 17.5, 520), 0, BED + 8))
+p.rows('Room/Things', rp.thing('SM_Candle', *at(BED + 16.5, 512), 38, 10))
+p.rows('Room/Things', rp.thing('SM_Books', *at(BED + 19, 526), 38, 75))
+p.rows('Room/Things', rp.thing('SM_Boots', *at(BED - 15, 408), 0, 200))
+p.rows('Room/Things', rp.thing('SM_Boots', *at(BED - 22, 392), 0, 172, scale=(0.62, 0.62, 0.62)))
+p.add('Room/Things', 'SM_Notches', *at(BED + 1, 598), 118, yaw=BED - 179)
+p.add('Room/Things', 'SM_Notches', *at(BED + 5.5, 598), 102, yaw=BED - 174.5)
+p.add('Room/Things', 'SM_Notches', *at(BED - 13, 598), 126, yaw=BED - 193)
+
+# On the other side of the way out: a stove that is still warm, and everything one needs beside it
+STOVE = 83
+p.add('Room/Stove', 'SM_Cell_Stove', *at(STOVE, 498), 0, yaw=STOVE + 180, collide=True)
+p.single('Cell_Stove_Glow', 'SM_Cell_Stove_Glow', *at(STOVE, 498), 0, yaw=STOVE + 180, folder='Room')
+p.lamp('Cell_Stove', *at(STOVE, 444), 40, 4.0, 440, strip=0, color=(255, 150, 72))
+p.rows('Room/Stove', rp.thing('SM_Kettle', *at(STOVE + 0.6, 494), 82, STOVE + 120))
+p.rows('Room/Stove', rp.thing('SM_Stool', *at(STOVE - 9, 402), 0, 10))
+p.add('Room/Stove', 'SM_Cup', *at(STOVE - 9, 402), 45, yaw=120)
+p.rows('Room/Stove', rp.thing('SM_Bucket_Dented', *at(STOVE + 9.5, 508), 0, 50))
+p.add('Room/Stove', 'SM_Cell_Shelf', *at(STOVE + 23, 584), 0, yaw=STOVE + 203, collide=True)
+p.add('Room/Stove', 'SM_Cell_Tins', *at(STOVE + 23, 584), 0, yaw=STOVE + 203)
+p.rows('Room/Stove', rp.thing('SM_Jerrycan', *at(STOVE + 18, 548), 0, STOVE + 100))
+p.rows('Room/Stove', rp.thing('SM_Jerrycan', *at(STOVE + 21.5, 552), 0, STOVE + 112))
+p.rows('Room/Stove', rp.thing('SM_Coat', *at(STOVE - 13, 562), 186, STOVE + 167))
+p.add('Room/Line', 'SM_Cable', *at(124, 560), 236, yaw=math.degrees(math.atan2(at(214, 560)[1] - at(124, 560)[1], at(214, 560)[0] - at(124, 560)[0])), scale=(math.dist(at(124, 560), at(214, 560)) / 1000, 0.25, 0.25))
+for t in (0.42, 0.63):                  # behind it, on a line, what else had to dry
+    q = [at(124, 560)[k] + (at(214, 560)[k] - at(124, 560)[k]) * t for k in (0, 1)]
+    p.add('Room/Line', 'SM_Cell_Cloth', *q, 236, yaw=169 + 90, scale=(1, 1, 0.86 if t < 0.5 else 0.7))
+
+# --- The room where they ate. It lies beside the first part of the corridor, and because that has come down, the way leads through it ----------------------------
+
+HOLE_IN, HOLE_OUT = (130, 290), (560, 720)              # doorways, along the corridor
+KIT0, KIT1, KIT_DEEP, KIT_HIGH, PART = 70, 750, 650, 290, 765
+
+
+def beside(a, b):
+    """`a` along the first part of the corridor, `b` to the right of its middle."""
+    return way[0][0] + c45 * (a - b), way[0][1] + c45 * (a + b)
+
+
+def cut(group, a0, a1, b0, b1, z0, z1, collide=True):
+    p.turned(group, *beside((a0 + a1) / 2, (b0 + b1) / 2), z1, a1 - a0, b1 - b0, z1 - z0, 45, collide=collide)
+
+
+cut('Corridor/First', -30, PART, -160, KIT_DEEP + 40, -60, 0)
+cut('Corridor/First', 10, PART, -160, -120, 0, 262)
+CAVE = (346, 514)                       # here the ceiling came down, along the corridor
+cut('Corridor/First', 10, CAVE[0], -160, 160, 262, 300)
+cut('Corridor/First', CAVE[1], PART, -160, 160, 262, 300)
+for a0, a1, b0, b1 in ((CAVE[0] - 12, CAVE[0], -160, 160), (CAVE[1], CAVE[1] + 12, -160, 160), (*CAVE, -160, -120), (*CAVE, 120, 160)):        # the hole above
+    cut('Corridor/First', a0, a1, b0, b1, 299, 440)
+cut('Corridor/First', CAVE[0] - 12, CAVE[1] + 12, -160, 160, 440, 470)
+for a0, a1, z0 in ((10, HOLE_IN[0], 0), (*HOLE_IN, 228), (HOLE_IN[1], HOLE_OUT[0], 0), (*HOLE_OUT, 228), (HOLE_OUT[1], PART, 0)):
+    cut('Corridor/First', a0, a1, 120, 160, z0, 300)
+for a in (112, 308, 542, 738):                          # frames of iron around both doorways
+    cut('Corridor/Frames', a - 18, a + 18, 112, 168, 0, 246)
+for a in (HOLE_IN, HOLE_OUT):
+    cut('Corridor/Frames', a[0] - 36, a[1] + 36, 110, 170, 222, 252)
+cut('Kitchen', KIT0 - 40, KIT0, 160, KIT_DEEP, 0, KIT_HIGH + 40)
+cut('Kitchen', KIT1, KIT1 + 40, 160, KIT_DEEP, 0, KIT_HIGH + 40)
+cut('Kitchen', KIT0 - 40, KIT1 + 40, KIT_DEEP, KIT_DEEP + 40, 0, KIT_HIGH + 40)
+cut('Kitchen', KIT0, KIT1, 160, KIT_DEEP, KIT_HIGH, KIT_HIGH + 40)
+cut('Kitchen', KIT0, KIT1, 158, 162, 298, KIT_HIGH + 2)
+for a in (235, 410, 585):
+    cut('Kitchen/Beams', a - 14, a + 14, 160, KIT_DEEP, KIT_HIGH - 34, KIT_HIGH, collide=False)
+for a in (KIT0 + 12, KIT1 - 12, 410):
+    cut('Kitchen/Beams', a - 13, a + 13, KIT_DEEP - 24, KIT_DEEP, 0, KIT_HIGH - 30, collide=False)
+for b, z, thick in ((KIT_DEEP - 16, 262, 9), (KIT_DEEP - 38, 266, 6)):
+    p.turned('Kitchen/Pipes', *beside(410, b), z + thick, KIT1 - KIT0, thick * 2, thick * 2, 45, collide=False)
+
+# The cave-in: the ceiling lies on the floor in two large pieces, a third still hangs on its iron. A lamp behind it shines through the gap over them, but nobody gets through.
+# Before the slabs come the torn edges of the hole: the same pieces, most of them inside of the ceiling
+for a, b, z, turn, pitch, roll, s in ((440, -46, 88, 4, 40, 11, 0.96), (462, 74, 56, 78, -24, 12, 0.74), (378, 70, 232, 8, -24, -6, 0.56),
+                                      (330, -70, 281, 85, 0, 0, 0.62), (330, 30, 282, 100, 0, 0, 0.5), (532, 66, 281, 95, 0, 0, 0.6), (530, -58, 282, 80, 0, 0, 0.55)):
+    for mesh in ('SM_Cave_Slab', 'SM_Cave_Slab_Bars'):
+        p.add('Corridor/Fallen', mesh, *beside(a, b), z, yaw=45 + turn, pitch=pitch, roll=roll, scale=(s, s, s))
+for a, b, turn, s in ((382, 8, 20, 0.95), (500, 12, 205, 0.9)):
+    p.add('Corridor/Fallen', 'SM_Rubble', *beside(a, b), 0, yaw=turn, scale=(s, s, s))
+for a, b, turn, s in ((306, -84, 20, 1.0), (300, 66, 200, 0.7), (556, -84, 250, 1.1)):
+    p.rows('Corridor/Fallen', rp.thing('SM_Stones', *beside(a, b), 0, turn, scale=(s, s, s)))
+p.add('Corridor/Fallen', 'SM_Rebar', *beside(296, 12), 0, yaw=70)
+p.turned(CLIP, *beside((CAVE[0] + CAVE[1]) / 2, 0), 262, 176, 244, 262, 45)
+p.wall_lamp('Cave', *beside(556, -112), 196, 135, 11, 520, 90, high=0.8)          # small, because without shadows it would shine through the slabs
+p.haze('Cell_Cave', *beside(498, 6), 176, 105, 105, 95, (0.050, 0.029, 0.013), noise=-1.2, yaw=45)
+
+ta, tb = 425, KIT_DEEP - 62                             # the table, with its long side along the wall
+p.rows('Kitchen/Things', rp.thing('SM_Table_Folding', *beside(ta, tb), 0, 135))
+for name, a, b, turn in (('SM_Plate', -8, -8, 30), ('SM_Kettle', 34, 6, 200), ('SM_Radio', -40, 10, -50), ('SM_Candle', 14, 12, 0)):
+    p.rows('Kitchen/Things', rp.thing(name, *beside(ta + a, tb + b), 74, turn))
+p.add('Kitchen/Things', 'SM_Cup', *beside(ta + 12, tb - 14), 74, yaw=80)
+p.rows('Kitchen/Things', rp.thing('SM_Chair_Wood', *beside(ta - 26, tb - 78), 0, 152))
+p.rows('Kitchen/Things', rp.thing('SM_Stool', *beside(ta + 98, tb + 18), 0, 20))
+p.rows('Kitchen/Things', rp.thing('SM_Books', *beside(ta + 98, tb + 18), 45, 60))
+p.rows('Kitchen/Things', rp.thing('SM_Crate_Wood', *beside(128, KIT_DEEP - 42), 0, 48))
+p.rows('Kitchen/Things', rp.thing('SM_Crate_Wood', *beside(124, KIT_DEEP - 46), 38, 62))
+p.rows('Kitchen/Things', rp.thing('SM_Jerrycan', *beside(196, KIT_DEEP - 34), 0, 120))
+p.rows('Kitchen/Things', rp.thing('SM_Bucket_Tall', *beside(232, KIT_DEEP - 48), 0, 0))
+p.rows('Kitchen/Things', rp.thing('SM_Coat', *beside(KIT0 + 1, 470), 178, 45))
+p.rows('Kitchen/Things', rp.thing('SM_Boots', *beside(KIT0 + 26, 474), 0, 38))
+rope0, rope1 = beside(KIT1 - 2, 385), beside(560, KIT_DEEP - 2)         # washing on a line
+line_yaw, line_long = math.degrees(math.atan2(rope1[1] - rope0[1], rope1[0] - rope0[0])), math.dist(rope0, rope1)
+for k in (0, 1):                        # it hangs through where the cloth is
+    q = (rope0, rope1)[k]
+    p.add('Kitchen/Line', 'SM_Cable', *q, 238, yaw=line_yaw + 180 * k, pitch=-math.degrees(math.atan2(11, line_long / 2)), scale=(math.hypot(line_long / 2, 11) / 1000, 0.22, 0.22))
+p.add('Kitchen/Line', 'SM_Cell_Cloth', *(rope0[k] + (rope1[k] - rope0[k]) * 0.5 for k in (0, 1)), 228, yaw=line_yaw + 90)
+p.add('Kitchen/Things', 'SM_Cell_Shelf', *beside(KIT1 - 1, 252), 0, yaw=225, collide=True)
+p.add('Kitchen/Things', 'SM_Cell_Tins', *beside(KIT1 - 1, 252), 0, yaw=225)
+arm, glow = rp.bracket_lamp(*beside(ta, KIT_DEEP - 25), 226, -45, 62)
+p.rows('Kitchen/Lamp', arm)
+p.light_area(p.lamp('Cell_Kitchen', *glow[:2], glow[2] - 32, 12, 1000, shadows=True, strip=0), ['Here_cell_0', 'Here_cell_1'])
+p.lamp('Cell_Kitchen_Soft', *beside(330, 300), 210, 2.6, 800, strip=0)
+
+# --- The corridor --------------------------------------------------------------------------------------
+
+H2 = 30                                 # the second leg goes there, and the room with the model lies along it
+c30, s30 = math.cos(math.radians(H2)), math.sin(math.radians(H2))
+
+
+def model(a, b):
+    """`a` along the second leg from the wall of the room with the model, `b` to the right of its middle."""
+    return way[1][0] + c30 * (BEFORE + a) - s30 * b, way[1][1] + s30 * (BEFORE + a) + c30 * b
+
+
+p.rows('Corridor/Vault', rp.curve([(*beside(PART, 0), 0.0), way[1], (*model(0, 0), 0.0)], 'vault'))
+p.rows('Corridor/Vault', rp.curve([(*model(DEEP, 0), 0.0), way[2], lower], 'vault'))
+p.rows('Corridor/Low', rp.curve([lower, way[3], (DOOR[0] - (BACK - 10000), DOOR[1], 0)], 'corridor', ribs=300))
+h = 15                                  # direction at `lower`
+cx, cy = math.cos(math.radians(h)), math.sin(math.radians(h))
+
+
+def across(group, along, y, top, length, width, thick, collide=True):
+    """A block at `lower`, turned with the corridor. `y` to the right of its middle."""
+    p.turned(group, lower[0] + cx * along - cy * y, lower[1] + cy * along + cx * y, top, length, width, thick, h, collide=collide)
+
+
+for side in (-1, 1):                    # the collar where it gets lower
+    across('Corridor/Collar', 0, side * 145, 330, 46, 54, 330)
+across('Corridor/Collar', 0, 0, 330, 44, 236, 74)
+for x, y, z in ((way[0][0] - 25 * c45, way[0][1] - 25 * c45, 0),):      # and where it leaves the room
+    for side in (-1, 1):
+        p.turned('Corridor/Collar', x - c45 * side * 160, y + c45 * side * 160, 400, 90, 84, 400, 45)
+    p.turned('Corridor/Collar', x, y, 420, 90, 400, 124, 45)
+    p.turned('Corridor/Collar', x, y, -0.5, 130, 330, 40, 45)
+for b in (-160, 160):                   # and where it goes on as a vault
+    cut('Corridor/Collar', PART - 26, PART + 26, b - 40, b + 40, 0, 380)
+cut('Corridor/Collar', PART - 25, PART + 25, -120, 120, 262, 379)
+
+# Somebody has counted the days here, first over there, then on this side, up to the last one
+for a, b, mesh in ((-616, 147.2, 'SM_Cell_Days'), (-205, 147.2, 'SM_Cell_Days'), (-616, -147.2, 'SM_Cell_Days'), (-205, -147.2, 'SM_Cell_Days_Last')):
+    p.add('Corridor/Days', mesh, *model(a, b), 0, yaw=H2 + (90 if b < 0 else -90))
+p.rows('Corridor/Days', rp.thing('SM_Crate_Wood', *model(-262, -118), 0, H2 + 86, scale=(0.9, 0.9, 0.8)))
+p.rows('Corridor/Days', rp.thing('SM_Candle', *model(-258, -114), 30, 0))
+
+# --- The room with the model. Its floor lies lower, so one looks into the model from the height of the first door in it, and goes down around it ----------------------
+
+HALF, PIT, CEILING, G0, G1 = 440, -240, 390, 200, 1000              # half its width, floor, ceiling, and the galleries: up to G0 and from G1 on
+AT, TURNED = (650, 10), H2 - 150        # the model. Its two walls are those one looks at when one comes in
+STEPS, TREAD = 14, 28
+
+
+def deep(group, a0, a1, b0, b1, z0, z1, collide=True):
+    p.turned(group, *model((a0 + a1) / 2, (b0 + b1) / 2), z1, a1 - a0, b1 - b0, z1 - z0, H2, collide=collide)
+
+
+deep('Model/Room', 0, G0, -HALF - 30, HALF + 30, PIT - 40, 0)
+deep('Model/Room', G1, DEEP, -HALF - 30, HALF + 30, PIT - 40, 0)
+deep('Model/Room', G0, G1, -HALF - 30, HALF + 30, PIT - 40, PIT)
+deep('Model/Room', -40, DEEP + 40, -HALF - 60, HALF + 60, CEILING, CEILING + 40)
+for a0, a1 in ((0, 36), (DEEP - 36, DEEP)):
+    for b0, b1, z0 in ((-HALF - 30, -118, 0), (118, HALF + 30, 0), (-118, 118, 262)):
+        deep('Model/Room', a0, a1, b0, b1, z0, CEILING)
+    for b0, b1, z0, z1 in ((-134, -112, 0, 278), (112, 134, 0, 278), (-134, 134, 254, 280)):        # frames of iron
+        deep('Model/Frames', a0 - 5, a1 + 5, b0, b1, z0, z1, collide=False)
+for side in (-1, 1):                    # the long walls
+    for i, name in enumerate(('SM_Wall_A', 'SM_Wall_C') if side < 0 else ('SM_Wall_B', 'SM_Wall_A')):
+        p.add('Model/Walls', name, *model(300 + 600 * i, side * (HALF + 26)), PIT - 10, yaw=H2 - 90 * side, scale=(0.45, 0.604, 0.66))
+    p.turned(CLIP, *model(DEEP / 2, side * (HALF + 22)), CEILING, DEEP, 44, CEILING - PIT, H2)
+for a in (G0 + 20, 470, 730, G1 - 20):
+    deep('Model/Beams', a - 17, a + 17, -HALF - 10, HALF + 10, CEILING - 42, CEILING, collide=False)
+for b, z, thick in ((-HALF + 22, CEILING - 66, 11), (-HALF + 24, CEILING - 96, 7), (HALF - 20, CEILING - 70, 9)):
+    p.turned('Model/Pipes', *model(DEEP / 2, b), z + thick, DEEP - 72, thick * 2, thick * 2, H2, collide=False)
+
+
+def steps(first, way, b):
+    """Down from `first` in the direction `way`, 150 wide. One walks on a slope that touches their edges."""
+    long, high = STEPS * TREAD, -PIT
+    for i in range(STEPS - 1):
+        a = sorted((first + way * TREAD * i, first + way * TREAD * (i + 1)))
+        deep('Model/Steps', *a, b - 75, b + 75, PIT, -high / STEPS * (i + 1), collide=False)
+    slope = math.degrees(math.atan2(high, long))
+    p.turned(CLIP, *model(first + way * long / 2, b), PIT / 2, math.hypot(long, high), 150, 16, H2, pitch=-way * slope)
+    inner = b - math.copysign(80, b)
+    for h in (38, 74, 110):             # the railing beside them
+        p.turned('Model/Rail', *model(first + way * long / 2, inner), PIT / 2 + h, math.hypot(long, high), 5, 5, H2, pitch=-way * slope, collide=False)
+    for i in range(4):
+        a = first + way * (8 + (long - 16) * i / 3)
+        p.turned('Model/Rail', *model(a, inner), 108 - high * abs(a - first) / long, 4, 4, 118, H2, collide=False)
+    p.turned(CLIP, *model(first + way * long / 2, inner), PIT / 2 + 110, math.hypot(long, high), 10, 110, H2, pitch=-way * slope)
+
+
+DOWN, UP = -HALF + 75, HALF - 75
+steps(G0, 1, DOWN)
+steps(G1, -1, UP)
+p.rail('Model/Rail', *model(G0 - 8, DOWN + 80), *model(G0 - 8, HALF - 4), 0)
+p.rail('Model/Rail', *model(G1 + 8, -HALF + 4), *model(G1 + 8, UP - 80), 0)
+
+for name in ('SM_Cell_Model', 'SM_Cell_Model_Metal', 'SM_Cell_Model_Thread', 'SM_Cell_Model_Warm', 'SM_Cell_Model_Cold'):
+    p.add('Model/Model', name, *model(*AT), PIT, yaw=TURNED, collide=name == 'SM_Cell_Model')
+p.add('Model/Things', 'SM_Cell_Ladder', *model(AT[0] + 60, AT[1] - 196), PIT, yaw=H2 + 96, collide=True)
+# A lamp lies on the floor in front of it and throws its shadow on the walls. A weak cold one inside of it, where out there the mist shines
+low = model(AT[0] - 222, AT[1] - 96)
+p.rows('Model/Things', rp.thing('SM_Crate_Wood', *low, PIT, H2 + 20, scale=(0.7, 0.7, 0.7)))
+p.rows('Model/Lamp', [(name, *low, PIT + 28, H2 + 30, 58, (1, 1, 1), False) for name in ('SM_Lamp_Cage', 'SM_Lamp_Cage_Glow')])
+p.light_area(p.lamp('Cell_Model', *model(AT[0] - 212, AT[1] - 90), PIT + 58, 26, 1300, shadows=True, strip=0), ['Here_cell_1', 'Here_cell_2'])
+p.lamp('Cell_Model_Mist', *model(AT[0] + 20, AT[1]), PIT + 52, 3.5, 330, strip=0, color=COLD)
+p.wall_lamp('Model_Out', *model(DEEP - 90, -196), 206, H2 + 180, 6, 900, 90, high=0.8)
+
+# Where they drew before they built, below the gallery one comes from
+bench = 60
+p.rows('Model/Things', rp.thing('SM_Table_Folding', *model(G0 + 34, bench), PIT, H2))
+for i, name in enumerate(('SM_Cell_Drawings', 'SM_Cell_Drawings_Lines')):
+    p.add('Model/Things', name, *model(G0 + 0.6, bench + 12), PIT + 158, yaw=H2)
+for name, a, b, turn in (('SM_Toolbox_Open', 20, -30, 80), ('SM_Books', 34, 30, 20), ('SM_Candle', 22, 8, 0)):
+    p.rows('Model/Things', rp.thing(name, *model(G0 + a, bench + b), PIT + 74, H2 + turn))
+p.add('Model/Things', 'SM_Cup', *model(G0 + 46, bench - 2), PIT + 74, yaw=20)
+p.rows('Model/Things', rp.thing('SM_Stool', *model(G0 + 76, bench - 74), PIT, 0))
+p.rows('Model/Things', rp.thing('SM_Crate_Wood', *model(G0 + 26, bench + 122), PIT, H2 + 4))
+p.rows('Model/Things', rp.thing('SM_Crate_Plastic', *model(G0 + 24, bench + 176), PIT, H2 - 8))
+p.rows('Model/Things', rp.thing('SM_Paper_Boat', *model(G0 + 26, bench + 122), PIT + 38, H2 + 60))
+
+# Behind it, the place where they caught what drips from the ceiling
+W0 = DEEP + 330
+for name, a, b, turn in (('SM_Bucket_Tall', 6, -72, 20), ('SM_Bucket_Dented', -46, -104, 70), ('SM_Jerrycan', 62, -124, 92), ('SM_Jerrycan', 84, -122, 84), ('SM_Jerrycan', 107, -124, 95), ('SM_Jerrycan', 130, -121, 88),
+                         ('SM_Jerrycan', 152, -124, 90), ('SM_Hose_Coil', -118, -104, 10), ('SM_Crate_Plastic', 196, -112, 86)):
+    p.rows('Corridor/Water', rp.thing(name, *model(W0 + a, b), 0, H2 + turn))
+p.add('Corridor/Water', 'SM_Bucket', *model(W0 + 60, -78), 0, yaw=0)
+p.sound('Cell_Drip', 'Cistern_Loop', *model(W0, -70), 60, 0.22, 700, 1.25)
+
+# Lamps: one opposite the days, one where they caught the water, a dead one, one at the door
+p.wall_lamp('Bend', *model(-420, 90), 190, H2 - 90, 13, 1000, 90, high=0.8)
+p.wall_lamp('Water', *model(DEEP + 330, 90), 196, H2 - 90, 7, 1000, 90, high=0.8)
+p.wall_lamp('', lower[0] + cx * 210 + cy * 50, lower[1] + cy * 210 - cx * 50, 205, h + 90, length=90, dead=True, high=0.8)
+p.wall_lamp('Door', DOOR[0] - 420, DOOR[1] + 60, 205, -90, 7, 900, 90, high=0.8)          # no shadows: they would be drawn in every view of the shaft
+for k, off in enumerate((-92, -80, -70)):         # cables along the ceiling of the low part, to the door
+    x0, x1 = DOOR[0] - (BACK - 10000) - 700, DOOR[0] - (BACK - 10000)
+    p.add('Corridor/Cables', 'SM_Cable', x0, DOOR[1] + off, 252 - k, scale=((x1 - x0) / 1000, 0.55, 0.55))
+
+# A slit in the wall, and in front of it the stool of somebody who has looked out often. Behind it lies one sheet, its material works out how deep it is there, see build_kit_cell.py.
+# The wall of the corridor there is one block with the slit cut into it
+SLIT = (-10560, 128, 104, 176)          # x, width, from, to
+wall_y = DOOR[1] + 120
+p.cut_block('Corridor/Low', (SLIT[0], wall_y + 20, 130), SLIT[1], 60, SLIT[2], SLIT[3])
+p.single('Cell_Slit_View', 'SM_Cell_Slit_View', SLIT[0], wall_y + 56, 142, yaw=-90, folder='Corridor')
+for x0, x1, z0, z1 in ((-74, 74, SLIT[2] - 9, SLIT[2]), (-74, 74, SLIT[3], SLIT[3] + 9), (-74, -64, SLIT[2], SLIT[3]), (64, 74, SLIT[2], SLIT[3])):      # its frame
+    p.block('Corridor/Frames', SLIT[0] + x0, SLIT[0] + x1, wall_y - (12 if z1 == SLIT[2] else 4), wall_y + 20, z0, z1, collide=False)
+p.rows('Corridor/Watch', rp.thing('SM_Stool', SLIT[0] + 16, wall_y - 44, 0, 25))
+p.rows('Corridor/Watch', rp.thing('SM_Blankets', SLIT[0] + 16, wall_y - 44, 45, 65, scale=(0.8, 0.8, 0.5)))
+p.add('Corridor/Watch', 'SM_Cup', SLIT[0] - 40, wall_y - 4, SLIT[2], yaw=200)
+p.rows('Corridor/Watch', rp.thing('SM_Candle', SLIT[0] + 47, wall_y - 2, SLIT[2], 0))
+p.rows('Corridor/Watch', rp.thing('SM_Crate_Wood', SLIT[0] - 66, wall_y - 32, 0, 95, scale=(0.8, 0.8, 0.7)))
+p.sound('Cell_Slit', 'Cavern_Loop', -10540, 900, 150, 0.4, 1500, 0.7)
+
+# --- The first door, in the wall of the shaft ---------------------------------------------------------------
+
+X0, X1 = DOOR[0] - 60, DOOR[0]
+Y0, Y1 = DOOR[1] - 120, DOOR[1] + 120
+for y0, y1, z0, z1 in ((-15, Y0, -5, 1005), (Y1, 1015, -5, 1005), (Y0, Y1, 290, 1005)):
+    p.block('Front', X0, X1, y0, y1, z0, z1)
+p.block('Front', X0 - 100, X1, Y0 - 60, Y1 + 60, -60, 0)            # threshold
+p.block('Front/Slot', DOOR[0] - BACK + 10000 - 20, X0, Y0 - 160, Y0 - 6, -20, 640)          # the slot the door disappears in
+p.block('Front/Slot', DOOR[0] - BACK + 10000 - 20, X0, Y1 + 6, Y1 + 160, -20, 640)
+p.block('Front/Slot', DOOR[0] - BACK + 10000 - 60, DOOR[0] - BACK + 10000, Y0 - 160, Y1 + 160, 300, 640)
+p.block('Front/Slot', DOOR[0] - BACK + 10000 - 60, X0, Y0 - 160, Y1 + 160, 640, 680)
+p.add('Front', 'SM_Portal', DOOR[0], DOOR[1], 0, collide=True)
+for y, r in ((60, 14), (110, 9), (800, 14), (852, 9), (884, 9)):       # what runs down the wall beside it
+    p.add('Front/Pipes', 'SM_Pipe', X1 + r * 1.6, y, -5, yaw=0, scale=(r / 60, r / 60, 1.0))
+for z in (480, 720, 930):
+    p.block('Front/Ribs', X1, X1 + 14, -15, 1015, z - 20, z + 20, collide=False)
+p.door('Door_Cell', DOOR[0] - 110, DOOR[1], 0, 0, 240, 290, opens='control')
+p.button('Button_Cell', DOOR[0] - 262, DOOR[1] - 120, 125, 90, [(L('Door_Cell'), ACT.MOVE_TO_END, 0)], once=True)
+
+# --- Sound, zones, route ----------------------------------------------------------------------------------------
+
+# The first minutes are never silent, or one looks for the mistake in the headset. The stove beside the bed, the wind in its pipe, the lamps, and behind the door a wind that one hears early
+p.sound('Cell_Stove', 'Stove_Loop', *at(STOVE, 490), 60, 0.9, 2400)
+p.sound('Cell_Chimney', 'Chimney_Loop', *at(STOVE, 520), 330, 0.85, 2800)
+p.sound('Cell_Kitchen', 'Hum_Loop', *glow[:2], 230, 0.28, 800, 1.1)
+p.sound('Cell_Cave', 'Chimney_Loop', *model(AT[0] + 60, AT[1]), 260, 0.7, 2600, 0.8)
+p.sound('Cell_Bend', 'Hum_Loop', *model(-420, 90), 190, 0.3, 700, 0.95)
+p.link(p.sound('Cell_Wind', 'Wind_Loop', DOOR[0] + 30, DOOR[1], 150, 0.9, 2400, closed_volume=0.34, closed_low_pass=850.0), door=L('Door_Cell'))
+p.here(-16700, -14760, -3200, 1400, -420, 700, 'cell rooms')
+p.here(-14760, -12900, -3200, 1400, -420, 700, 'cell model')
+p.here(-12900, -9880, -3200, 1400, -420, 700, 'cell corridor')
+p.mood('Inside', -16700, DOOR[0] - 130, -3200, 1500, -500, 800, priority=2, blend=2.0)
+
+sx, sy = at(225, 200)
+p.go('walk', sx, sy, 0)                 # the test begins at the first place of the route
+p.go('sleep', 1.0)
+p.go('shot', '01_Cell', 45, -4)
+bx, by = at(BED, 440)
+p.go('shot', '02_Bed', math.degrees(math.atan2(by - sy, bx - sx)), -14)
+p.go('walk', *at(45, 420), 0)
+p.go('walk', *beside(50, 0), 0)
+p.go('shot', '03_CaveIn', 45, -4)
+p.go('walk', *beside(205, 0), 0)
+p.go('walk', *beside(210, 330), 0)
+p.go('shot', '04_Kitchen', 92, -8)
+p.go('walk', *beside(420, 390), 0)
+p.go('walk', *beside(640, 330), 0)
+p.go('walk', *beside(640, 0), 0)
+p.go('walk', *way[1][:2], 0)
+p.go('walk', *model(-740, 20), 0)
+p.go('shot', '05_Corridor', 26, 0)
+p.go('walk', *model(-330, 0), 0)
+p.go('shot', '05b_Days', -42, -12)
+p.go('walk', *model(0, 0), 0)
+p.go('walk', *model(148, 0), 0)
+p.go('shot', '05c_Model', 32, -12)
+p.go('walk', *model(110, DOWN), 0)
+p.go('walk', *model(G0 + 4, DOWN), 0)
+p.go('walk', *model(G0 + STEPS * TREAD + 20, DOWN), PIT)
+p.go('walk', *model(G0 + STEPS * TREAD + 30, -240), PIT)
+p.go('walk', *model(430, -228), PIT)
+p.go('walk', *model(345, -130), PIT)
+p.go('shot', '05d_Below', 62, 24)
+p.go('walk', *model(335, 40), PIT)
+p.go('shot', '05e_Drawings', 200, -4)
+p.go('walk', *model(350, 190), PIT)
+p.go('walk', *model(470, 250), PIT)
+p.go('walk', *model(560, UP), PIT)
+p.go('walk', *model(G1 - STEPS * TREAD - 8, UP), PIT)
+p.go('walk', *model(G1 + 6, UP), 0)
+p.go('walk', *model(G1 + 100, UP), 0)
+p.go('shot', '05f_FromAbove', 236, -16)
+p.go('walk', *model(G1 + 100, 0), 0)
+p.go('walk', *model(DEEP + 60, 0), 0)
+p.go('shot', '05g_Water', 24, -8)
+p.go('walk', *way[2][:2], 0)
+p.go('walk', *way[3][:2], 0)
+p.go('walk', DOOR[0] - 570, DOOR[1] - 30, 0)
+p.go('shot', '06_Slit', 88, -4)
+p.go('walk', DOOR[0] - 262, DOOR[1], 0)
+p.go('use', 'Button_Cell')
+p.go('wait', 'Door_Cell', 1)
+p.go('shot', '07_FirstDoor', 0, 6)
+p.go('walk', DOOR[0] - 40, DOOR[1], 0)
+p.go('shot', '08_Shaft', 4, 14)
+p.go('walk', DOOR[0] + 160, DOOR[1], 0)
+
+p.reflection('Cell_Room', RX, RY, 170, 900)
+p.reflection('Cell_Model', *model(DEEP / 2, 0), 200, 1100)
+p.reflection('Cell_Corridor', *way[2][:2], 140, 1500)
+p.bench('401_Cell', sx, sy, 165, 45)
+p.bench('402_Corridor', *way[1][:2], 165, 30)
+p.bench('402b_Model', *model(148, 0), 165, 32, -12)
+RESULT = p.finish()
+RESULT['start'] = [round(v / 100, 2) for v in (sx, sy)]

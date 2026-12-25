@@ -1,0 +1,9 @@
+# Lets go of the crank of the cradle on the way, then quits. MAP=L_Strata Tools/run_save_check.sh strata_save_cradle -StratumNoEnding
+# from Sphere_Hub
+part -18900 8300 -44900
+walk -18900 8300 -44900
+walk -19145 7885 -44900
+walk -19140 7650 -44900
+crank Crank_Outside 0.4
+sleep 1
+done

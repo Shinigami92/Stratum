@@ -993,7 +993,7 @@ p.sphere('Sphere_Chain', 1770, HY0, 0, 90, view=8, later=[(L('Crank_Car'), 8)])
 x, y = at(BRIDGE - 2.9, 3338)
 p.turned('Ring/Pillar', *at(BRIDGE - 2.9, 3352), ACROSS + 330, 60, 210, 340, BRIDGE)
 x, y = at(BRIDGE - 2.9, 3322.5)
-p.sphere('Sphere_Hollow', x, y, ACROSS, BRIDGE + 180, view=BRIDGE + 172)
+p.sphere('Sphere_Hollow', x, y, ACROSS, BRIDGE + 180, view=BRIDGE + 172, stand=40, side=-110)      # the ledge ends 110 cm in front of it: beside it, at the bridge
 
 p.here(-60, EXIT_X + 60, -6100, 6100, -8200, 9000, 'chain')
 # The light of this place comes from below: something burns in the mouth under the second ride. The weak light without shadows that every mood has comes from there, so it lights undersides

@@ -14,7 +14,15 @@ What comes next, in the suggested order. Design and decisions are in `DESIGN.md`
 
 The first round in the headset: `HEADSET_CHECK.md`, its first part gives nothing away.
 
-Nobody has played `L_Strata` yet, only the automatic player. What only a person can tell, most important first. In the headset, if nothing else is said.
+**Played once in VR on 2026-12-25, to the end:** 137 minutes in three sessions (123 without repeated parts), 15.4 km, 5 falls, 45 of 46 spheres. Feedback comes from a survey, see there before changing a place. From the recording:
+
+- Fixed: loading at `Sphere_Hollow` dropped the player 9 m (`Tools/run_starts.sh` now looks at all 46). F9 and F11 together crashed the game (keys off in VR).
+- Open: `wheel` took 14 minutes instead of 9. The hoist of L6 leads down into `weights`, and the way back goes through the whole wheel again.
+- Open: `Button_Cradle_Out` triggered 17 times in 5 seconds. On purpose, or does a hand that stays on a button trigger it again?
+- Open: single stutters of 30 to 75 ms where parts load (`board`, `drain`, `fans`, `seam`, `dawn`, `ring`), 126 ms once in `builders`. Otherwise 90 fps, median 11.1 ms.
+- Not used: ways back L3, L4, L5 and the ride of L7.
+
+What only a person can tell, most important first. In the headset, if nothing else is said.
 
 1. **How long does it take?** The estimate counts normal levers, jumps and looking around, but it comes from one round in the old world. Every playthrough is recorded, `python Tools/summarize_playtest.py` shows the time per zone.
 2. **Where does one get lost or bored?** Best with somebody who has never seen it. The judges found the way unclear in the first half of `stacks` and at the ledges of `builders`.

@@ -770,14 +770,15 @@ class Place(map_lib.Map):
         a.rebuild()
         return a
 
-    def sphere(self, label, x, y, z, yaw, view, later=(), touch=300, lamps=(), stand=150, power=None):
+    def sphere(self, label, x, y, z, yaw, view, later=(), touch=300, lamps=(), stand=150, side=0, power=None):
         """A light sphere in its housing on a wall. z is the floor, `yaw` points out of the wall. `view`: where the player looks after a fall and after loading, in the
-        coordinates of the place: the way on. `later`: (L(control), view) once that control was used. `lamps`: rows of light that wake up with it."""
+        coordinates of the place: the way on. `later`: (L(control), view) once that control was used. `lamps`: rows of light that wake up with it.
+        `stand`, `side`: where the player stands then, in front of the sphere and to its left as seen from the way. Tools/run_starts.sh looks whether there is a floor."""
         self.add('Sockets', 'SM_SphereSocket', x, y, z, yaw=yaw, collide=True)
         t = math.radians(yaw)
         a = self.spawn(unreal.StratumLightSphere, label, f'{self.tag}/Mechanisms', x + 45 * math.cos(t), y + 45 * math.sin(t), z + 120, yaw)
         a.get_editor_property('sphere').set_material(0, lib.load_asset(f'{KIT}/M_Sphere'))
-        self.put(a, touch_distance=float(touch), respawn_offset=unreal.Vector(stand, 0, -120), respawn_yaw=float((view - yaw + 180) % 360 - 180))
+        self.put(a, touch_distance=float(touch), respawn_offset=unreal.Vector(stand, side, -120), respawn_yaw=float((view - yaw + 180) % 360 - 180))
         self.link(a, lights=[L(v) for v in lamps],
                   later_views=[{'struct': 'StratumLaterView', 'after': after, 'yaw': float((v - yaw + 180) % 360 - 180)} for after, v in later])
         return a

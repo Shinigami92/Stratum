@@ -28,7 +28,7 @@
 namespace StratumMenuInput
 {
 	constexpr double StickPush = 0.6;
-	constexpr double StickRelease = 0.3;
+	constexpr double MenuStickRelease = 0.3;
 	constexpr double FirstRepeat = 0.45;
 	constexpr double NextRepeat = 0.15;
 	/** Whoever still holds something after this time does it on purpose. */
@@ -567,7 +567,7 @@ void UStratumMenu::UpdateStick()
 {
 	using namespace StratumMenuInput;
 	const FVector2D Size = Stick.GetAbs();
-	if (Size.GetMax() < StickRelease)
+	if (Size.GetMax() < MenuStickRelease)
 	{
 		StickDirection = FIntPoint::ZeroValue;
 		bStickHeld = false;

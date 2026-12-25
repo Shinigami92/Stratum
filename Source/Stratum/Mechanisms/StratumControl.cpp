@@ -6,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Mechanisms/StratumMover.h"
+#include "Player/StratumCharacterBase.h"
 #include "Stratum.h"
 #include "TimerManager.h"
 #include "World/StratumSound.h"
@@ -207,6 +208,15 @@ bool AStratumControl::IsHandAt(const FStratumInteraction& Interaction, const UPr
 		return FVector::DistSquared(Eyes, Location) > FMath::Square(EyeRadius);
 	}
 	return true;
+}
+
+void AStratumControl::Feel(const APawn* Pawn, const USceneComponent* Source, float Strength, float Seconds)
+{
+	// It only plays something for the player, so nothing about the pawn changes.
+	if (AStratumCharacterBase* Player = Cast<AStratumCharacterBase>(const_cast<APawn*>(Pawn)))
+	{
+		Player->Feel(Source, Strength, Seconds);
+	}
 }
 
 void AStratumControl::UpdateHighlight()

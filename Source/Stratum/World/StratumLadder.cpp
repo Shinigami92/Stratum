@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Interaction/StratumInteractable.h"
 
 namespace
 {
@@ -16,8 +17,14 @@ namespace
 
 	/** How far a hand may be off and still grab. */
 	constexpr float GripDepth = 20.f;
+	/** Towards the climber a bit more. Who reaches for a rung mostly stops in front of it. */
+	constexpr float GripFront = 30.f;
 	constexpr float GripSide = 40.f;
 	constexpr float GripEnd = 10.f;
+
+	/** Of one segment, see ladder() in build_kit_demo.py. */
+	constexpr float FirstRung = 12.5f;
+	constexpr float RungSpacing = 25.f;
 
 	/** Distances from the rungs where a body stands, best one first. */
 	constexpr float LedgeDistances[] = { 75.f, 60.f, 95.f, 115.f };
@@ -96,8 +103,36 @@ AStratumLadder* AStratumLadder::Find(const UWorld* World, TFunctionRef<bool(cons
 bool AStratumLadder::CanGrip(const FVector& Hand) const
 {
 	const FVector Local = ToLocal(Hand);
-	return FMath::Abs(Local.X) <= GripDepth && FMath::Abs(Local.Y) <= GripSide
+	return Local.X >= -GripDepth && Local.X <= GripFront && FMath::Abs(Local.Y) <= GripSide
 		&& Local.Z >= -GripEnd && Local.Z <= Height + HandholdHeight + GripEnd;
+}
+
+void AStratumLadder::GetGrip(const FVector& Hand, FStratumGrip& Grip) const
+{
+	/** Half a fist, and a bit of air next to the rail. */
+	constexpr double FistRoom = 7.0;
+	// What the grip remembers in Choice.X. Y and Z are the place.
+	constexpr double AtRung = 1.0;
+	constexpr double AtRail = 2.0;
+
+	if (Grip.Choice.IsZero())
+	{
+		const FVector Local = ToLocal(Hand);
+		const double Rail = Width * 0.5;
+		const double Top = Segments->GetInstanceCount() * SegmentHeight;
+		if (FMath::Abs(Local.Y) > Rail - 0.5 * FistRoom)
+		{
+			Grip.Choice = FVector(AtRail, Local.Y < 0.0 ? -Rail : Rail, FMath::Clamp(Local.Z, FistRoom, FMath::Max(Top - FistRoom, FistRoom)));
+		}
+		else
+		{
+			const double Rung = FMath::RoundToDouble((Local.Z - FirstRung) / RungSpacing) * RungSpacing + FirstRung;
+			Grip.Choice = FVector(AtRung, FMath::Clamp(Local.Y, FistRoom - Rail, Rail - FistRoom), FMath::Clamp(Rung, double(FirstRung), Top - FirstRung));
+		}
+	}
+	Grip.bEnds = false;
+	Grip.Location = ToWorld(FVector(0.0, Grip.Choice.Y, Grip.Choice.Z));
+	Grip.Axis = Grip.Choice.X == AtRail ? GetActorUpVector() : GetActorRightVector();
 }
 
 bool AStratumLadder::IsNear(const FVector& Body) const

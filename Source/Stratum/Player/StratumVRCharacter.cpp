@@ -64,8 +64,40 @@ namespace
 	/** The hand is at the handle, which is this far above the middle of the lamp. */
 	constexpr float LampBelowHand = 10.5f;
 	constexpr float LampGlassFront = 13.f;
+	/** From the middle of the wrist to the handle of the lamp that hangs on it. */
+	constexpr double LampStrap = 5.0;
 	/** Materials read the light (0 to 1) from custom primitive data at this index. */
 	constexpr int32 LampLightIndex = 0;
+
+	/** No hand closes around something this far away from it. */
+	constexpr double GraspReach = 45.0;
+
+	/** Part of the way a stick is pushed beyond the dead zone, from 0 again. */
+	double BeyondDeadZone(double Pushed)
+	{
+		// What arrives here has already lost the dead zone of the mapping.
+		constexpr double Mapped = StratumDefaults::StickDeadZone;
+		const double Wanted = FMath::Clamp(double(UStratumUserSettings::Get()->StickDeadZone), Mapped, double(StratumDefaults::MaxStickDeadZone));
+		const double Least = (Wanted - Mapped) / (1.0 - Mapped);
+		return FMath::Max(FMath::Min(Pushed, 1.0) - Least, 0.0) / (1.0 - Least);
+	}
+
+	/** The stick without the dead zone. A thumb never pushes exactly forward, so close to that it counts as such, and everything else moves up. */
+	FVector2D ShapeStick(const FVector2D& Raw)
+	{
+		constexpr double Cone = 15.0;
+		const double Pushed = BeyondDeadZone(Raw.Size());
+		const double Aside = FMath::RadiansToDegrees(FMath::Atan2(FMath::Abs(Raw.X), FMath::Abs(Raw.Y)));
+		const double Angle = FMath::DegreesToRadians(FMath::Max(Aside - Cone, 0.0) * 90.0 / (90.0 - Cone));
+		return Pushed * FVector2D(FMath::Sign(Raw.X) * FMath::Sin(Angle), FMath::Sign(Raw.Y) * FMath::Cos(Angle));
+	}
+
+	/** The direction something points in from above. If it points straight down, its top still points forward. */
+	FVector GetFlatForward(const USceneComponent& Part)
+	{
+		const FVector Forward = Part.GetForwardVector();
+		return (Forward - Part.GetUpVector() * Forward.Z).GetSafeNormal2D();
+	}
 }
 
 AStratumVRCharacter::AStratumVRCharacter()
@@ -231,6 +263,7 @@ void AStratumVRCharacter::Tick(float DeltaSeconds)
 	UpdatePointers();
 	UpdateLamp();
 	UpdateClimb(DeltaSeconds);
+	UpdateReach();
 	FollowHead();
 	UpdateHeadFade(DeltaSeconds);
 	if (IsMoveInputIgnored())
@@ -238,11 +271,13 @@ void AStratumVRCharacter::Tick(float DeltaSeconds)
 		// The menu is open. It can change how the sticks work, and the body may never hear that they were released.
 		// So a turn ends here, and below the aim of a teleport.
 		StopTurn();
+		bWalking = false;
 	}
 	if (IsMoveInputIgnored() || IsRecovering())
 	{
 		bLeftPressed = false;
 		bRightPressed = false;
+		GetHold(true).ReachedAt = GetHold(false).ReachedAt = -1.0;
 	}
 	if (bAimingTeleport && (IsMoveInputIgnored() || !GetCharacterMovement()->IsMovingOnGround()))
 	{
@@ -293,18 +328,6 @@ void AStratumVRCharacter::UpdatePointers()
 
 void AStratumVRCharacter::UpdateLamp()
 {
-	const UStratumUserSettings* Settings = UStratumUserSettings::Get();
-	USceneComponent* Hand = GetPointer(Settings->bLampInLeftHand);
-	if (LampHolder->GetAttachParent() != Hand)
-	{
-		LampHolder->AttachToComponent(Hand, FAttachmentTransformRules::KeepRelativeTransform);
-	}
-	const FRotator Tilt(Settings->LampAngle, 0.0, 0.0);
-	if (!LampHolder->GetRelativeRotation().Equals(Tilt, 0.01))
-	{
-		LampHolder->SetRelativeRotation(Tilt);
-	}
-
 	const bool bShow = HasLamp();
 	if (bShow && !LampModel->GetStaticMesh())
 	{
@@ -321,6 +344,38 @@ void AStratumVRCharacter::UpdateLamp()
 		LampGlass->SetVisibility(bShow);
 	}
 	LampGlass->SetCustomPrimitiveDataFloat(LampLightIndex, IsLampOn() ? 1.f : 0.02f);
+}
+
+void AStratumVRCharacter::HangLamp()
+{
+	const UStratumUserSettings* Settings = UStratumUserSettings::Get();
+	const FHold& Hold = GetHold(Settings->bLampInLeftHand);
+	USceneComponent* Hand = GetPointer(Settings->bLampInLeftHand);
+	USceneComponent* Parent = Hold.bAway ? GetCapsuleComponent() : Hand;
+	if (LampHolder->GetAttachParent() != Parent)
+	{
+		LampHolder->AttachToComponent(Parent, FAttachmentTransformRules::KeepRelativeTransform);
+	}
+	const FRotator Tilt(Settings->LampAngle, 0.0, 0.0);
+	if (!Hold.bAway)
+	{
+		if (!LampHolder->GetRelativeLocation().IsZero() || !LampHolder->GetRelativeRotation().Equals(Tilt, 0.01))
+		{
+			LampHolder->SetRelativeLocationAndRotation(FVector::ZeroVector, Tilt);
+		}
+		return;
+	}
+
+	// It still shines to where the controller points.
+	const float Change = FMath::SmoothStep(0.f, HoldTime, Hold.Time);
+	const FVector Wrist = GetGlove(Settings->bLampInLeftHand)->GetComponentTransform().TransformPosition(UStratumHandComponent::GetWrist(Settings->bLampInLeftHand));
+	LampHolder->SetWorldLocationAndRotation(FMath::Lerp(Hand->GetComponentLocation(), Wrist - FVector(0.0, 0.0, LampStrap), double(Hold.bGrips ? Change : 1.f - Change)),
+		Hand->GetComponentQuat() * Tilt.Quaternion());
+}
+
+bool AStratumVRCharacter::IsLampIn(bool bLeft) const
+{
+	return LampModel->GetVisibleFlag() && UStratumUserSettings::Get()->bLampInLeftHand == bLeft;
 }
 
 void AStratumVRCharacter::SetLampHand(bool bLeft)
@@ -365,7 +420,11 @@ bool AStratumVRCharacter::IsHandThere(bool bLeft) const
 
 EStratumHandPose AStratumVRCharacter::GetHandPose(bool bLeft) const
 {
-	if (LampModel->GetVisibleFlag() && LampHolder->GetAttachParent() == GetPointer(bLeft))
+	if (const FHold& Hold = GetHold(bLeft); Hold.bGrips)
+	{
+		return Hold.Grip.bEnds ? EStratumHandPose::Along : EStratumHandPose::Grip;
+	}
+	if (IsLampIn(bLeft))
 	{
 		return EStratumHandPose::Lamp;
 	}
@@ -396,17 +455,137 @@ void AStratumVRCharacter::UpdateGloves(float DeltaSeconds)
 		Glove->UpdatePose(HandPose, DeltaSeconds);
 
 		// The lamp is tilted by a setting, and the fist goes with its handle.
-		const double Wanted = HandPose == EStratumHandPose::Lamp ? LampGloveAngle + LampHolder->GetRelativeRotation().Pitch : GloveAngle;
-		const double Angle = Glove->GetRelativeRotation().Pitch;
-		if (!FMath::IsNearlyEqual(Angle, Wanted, 0.01))
+		const double Wanted = HandPose == EStratumHandPose::Lamp ? LampGloveAngle + UStratumUserSettings::Get()->LampAngle : GloveAngle;
+		FHold& Hold = GetHold(bLeft);
+		if (!FMath::IsNearlyEqual(Hold.Angle, Wanted, 0.01))
 		{
-			Glove->SetRelativeRotation(FRotator(FMath::FInterpTo(Angle, Wanted, static_cast<double>(DeltaSeconds), 18.0), 0.0, 0.0));
+			Hold.Angle = FMath::FInterpTo(Hold.Angle, Wanted, static_cast<double>(DeltaSeconds), 18.0);
+			if (!Hold.bAway)
+			{
+				Glove->SetRelativeRotation(FRotator(Hold.Angle, 0.0, 0.0));
+			}
 		}
+	}
+}
+
+bool AStratumVRCharacter::FindGrip(bool bLeft, FHold& Hold) const
+{
+	if (!Hold.On.IsValid() || Hold.bLost || !IsHandThere(bLeft))
+	{
+		return false;
+	}
+	const FVector Hand = GetHand(bLeft)->GetComponentLocation();
+	if (IsHolding(bLeft))
+	{
+		Ladder->GetGrip(Hand, Hold.Grip);
+	}
+	else if (!GetInteractor(bLeft)->GetGrip(Hold.Grip))
+	{
+		return false;
+	}
+	Hold.bLost = FVector::DistSquared(Hand, Hold.Grip.Location) > FMath::Square(Hold.bGrips ? double(HoldReach) : GraspReach);
+	return !Hold.bLost;
+}
+
+FQuat AStratumVRCharacter::GetHoldRotation(FHold& Hold, const FQuat& Free, bool bLeft, float DeltaSeconds)
+{
+	const FVector& Axis = Hold.Grip.Axis;
+	if (Hold.Grip.bEnds)
+	{
+		// The end of a handle can lie in the palm a bit askew. That spares the wrist.
+		constexpr double Slack = UE_DOUBLE_PI / 9.0;
+		const FQuat Turn = FQuat::FindBetweenNormals(Free.GetAxisX(), Axis);
+		const double Angle = Turn.GetAngle();
+		return Angle > Slack ? FQuat(Turn.GetRotationAxis(), Angle - Slack) * Free : Free;
+	}
+
+	const auto GetTurned = [&Axis, &Free](float Side) { return FQuat::FindBetweenNormals(Free.GetAxisZ(), Axis * Side) * Free; };
+	/** Straight across the fist both sides are equally far. */
+	constexpr double Undecided = 0.35;
+	const double Thumb = FVector::DotProduct(Free.GetAxisZ(), Axis);
+	if (Hold.ThumbSide == 0.f)
+	{
+		// Then the palm goes down, as everybody reaches for a rung.
+		const auto GetPalm = [bLeft, &GetTurned](float Side) { return GetTurned(Side).RotateVector(FVector(0.0, bLeft ? 1.0 : -1.0, 0.0)).Z; };
+		Hold.ThumbSide = FMath::Abs(Thumb) > Undecided ? FMath::Sign(Thumb) : GetPalm(1.f) <= GetPalm(-1.f) ? 1.f : -1.f;
+	}
+	else if (Thumb * Hold.ThumbSide < -Undecided)
+	{
+		// Around a wheel the hand has to let go at some point and take hold the other way.
+		const FQuat Before = Hold.Slip * GetTurned(Hold.ThumbSide);
+		Hold.ThumbSide = -Hold.ThumbSide;
+		Hold.Slip = Before * GetTurned(Hold.ThumbSide).Inverse();
+	}
+	constexpr float SlipRate = 18.f;
+	Hold.Slip = FQuat::Slerp(FQuat::Identity, Hold.Slip, FMath::Exp(-SlipRate * DeltaSeconds));
+	return Hold.Slip * GetTurned(Hold.ThumbSide);
+}
+
+void AStratumVRCharacter::UpdateHolds(float DeltaSeconds)
+{
+	for (const bool bLeft : { true, false })
+	{
+		FHold& Hold = GetHold(bLeft);
+		UStratumHandComponent* Glove = GetGlove(bLeft);
+		USceneComponent* Pointer = GetPointer(bLeft);
+
+		AActor* On = IsHolding(bLeft) ? static_cast<AActor*>(Ladder.Get()) : GetInteractor(bLeft)->GetHeldActor();
+		if (Hold.On != On)
+		{
+			// The glove comes after what it holds has moved.
+			if (AActor* Last = Hold.On.Get(); Last && GetHold(!bLeft).On != Last)
+			{
+				VisibleBody->RemoveTickPrerequisiteActor(Last);
+			}
+			if (On)
+			{
+				VisibleBody->AddTickPrerequisiteActor(On);
+			}
+			Hold.On = On;
+			Hold.bLost = false;
+			Hold.Grip = FStratumGrip();
+			Hold.ThumbSide = 0.f;
+			Hold.Slip = FQuat::Identity;
+		}
+
+		const FTransform Free = FTransform(FRotator(Hold.Angle, 0.0, 0.0)) * FTransform(Pointer->GetComponentQuat(), Pointer->GetComponentLocation());
+		const bool bGrips = FindGrip(bLeft, Hold);
+		if (bGrips != Hold.bGrips)
+		{
+			Hold.bGrips = bGrips;
+			Hold.Time = 0.f;
+			Hold.From = FTransform(Glove->GetComponentQuat(), Glove->GetComponentLocation()).GetRelativeTransform(Free);
+			if (!Hold.bAway)
+			{
+				// Right before a picture is drawn everything on a controller is moved to where that is by then. What is held must not.
+				Hold.bAway = true;
+				Glove->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::KeepWorldTransform);
+			}
+		}
+		if (!Hold.bAway)
+		{
+			continue;
+		}
+		Hold.Time += DeltaSeconds;
+		if (!bGrips && Hold.Time >= HoldTime)
+		{
+			Hold.bAway = false;
+			Glove->AttachToComponent(Pointer, FAttachmentTransformRules::KeepRelativeTransform);
+			Glove->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator(Hold.Angle, 0.0, 0.0));
+			continue;
+		}
+		const FTransform Goal = bGrips ? FTransform(GetHoldRotation(Hold, Free.GetRotation(), bLeft, DeltaSeconds), Hold.Grip.Location) : Free;
+		FTransform Shown;
+		Shown.Blend(Hold.From * Free, Goal, FMath::SmoothStep(0.f, HoldTime, Hold.Time));
+		Glove->SetWorldLocationAndRotation(Shown.GetLocation(), Shown.GetRotation());
 	}
 }
 
 void AStratumVRCharacter::UpdateTrackedBody(float DeltaSeconds)
 {
+	UpdateHolds(DeltaSeconds);
+	HangLamp();
+
 	// For tests, without changing the settings of the player.
 	static const bool bForced = FParse::Param(FCommandLine::Get(), TEXT("StratumBodyInVR"));
 	const bool bShow = bForced || UStratumUserSettings::Get()->bBodyInVR;
@@ -419,9 +598,7 @@ void AStratumVRCharacter::UpdateTrackedBody(float DeltaSeconds)
 		State.View = Camera->GetComponentRotation();
 		State.Velocity = RoomVelocity;
 
-		// Looking straight down the head has no direction of its own, but its top still points forward.
-		const FVector Forward = Camera->GetForwardVector();
-		FVector Facing = (Forward - Camera->GetUpVector() * Forward.Z).GetSafeNormal2D();
+		FVector Facing = GetFlatForward(*Camera);
 		const FQuat HeadYaw = Facing.ToOrientationQuat();
 		FVector Reach = FVector::ZeroVector;
 		for (const bool bLeft : { true, false })
@@ -524,16 +701,18 @@ void AStratumVRCharacter::UpdateHeadFade(float DeltaSeconds)
 
 void AStratumVRCharacter::Move(const FInputActionValue& Value)
 {
-	const FVector2D Axis = Value.Get<FVector2D>();
+	FVector2D Axis = Value.Get<FVector2D>();
 	bStickPushed = Axis.Size() >= StickRelease;
 	bStickSpent &= bStickPushed;
 	if (bStickSpent || IsMoveInputIgnored())
 	{
+		bWalking = false;
 		// While the menu opens, a teleport must not be aimed.
 		return;
 	}
 	if (IsClimbing())
 	{
+		bWalking = false;
 		// Only hands move the body on a ladder. But at the top, forward is the way on.
 		bStickSpent = Axis.Y > TeleportPush && StepOntoLedge();
 		return;
@@ -552,15 +731,42 @@ void AStratumVRCharacter::Move(const FInputActionValue& Value)
 		return;
 	}
 
-	const FRotator HeadYaw(0.f, Camera->GetComponentRotation().Yaw, 0.f);
-	AddMovementInput(HeadYaw.RotateVector(FVector::ForwardVector), Axis.Y);
-	AddMovementInput(HeadYaw.RotateVector(FVector::RightVector), Axis.X);
+	Axis = ShapeStick(Axis);
+	if (Axis.IsZero())
+	{
+		bWalking = false;
+		return;
+	}
+	WalkYaw = GetWalkYaw();
+	bWalking = true;
+	const FRotator Way(0.f, WalkYaw, 0.f);
+	AddMovementInput(Way.RotateVector(FVector::ForwardVector), Axis.Y);
+	AddMovementInput(Way.RotateVector(FVector::RightVector), Axis.X);
+}
+
+float AStratumVRCharacter::GetWalkYaw() const
+{
+	switch (UStratumUserSettings::Get()->WalkDirection)
+	{
+	case EStratumWalkDirection::Hand:
+		return GetFlatForward(*GetPointer(true)).Rotation().Yaw;
+	case EStratumWalkDirection::Kept:
+		if (bWalking)
+		{
+			return WalkYaw;
+		}
+		break;
+	default:
+		break;
+	}
+	return Camera->GetComponentRotation().Yaw;
 }
 
 void AStratumVRCharacter::StopMove()
 {
 	bStickPushed = false;
 	bStickSpent = false;
+	bWalking = false;
 	if (!bAimingTeleport)
 	{
 		return;
@@ -760,8 +966,9 @@ void AStratumVRCharacter::Turn(const FInputActionValue& Value)
 		}
 		return;
 	}
-	bSmoothTurning = true;
-	TurnBy(Axis * Settings->SmoothTurnDegreesPerSecond * GetWorld()->GetDeltaSeconds());
+	const float Pushed = BeyondDeadZone(FMath::Abs(Axis));
+	bSmoothTurning = Pushed > 0.f;
+	TurnBy(FMath::Sign(Axis) * Pushed * Settings->SmoothTurnDegreesPerSecond * GetWorld()->GetDeltaSeconds());
 }
 
 void AStratumVRCharacter::StopTurn()
@@ -775,6 +982,7 @@ void AStratumVRCharacter::TurnBy(float Degrees)
 	const FVector Before = Camera->GetComponentLocation();
 	AddActorWorldRotation(FRotator(0.f, Degrees, 0.f));
 	VisibleBody->AddYaw(Degrees);
+	WalkYaw += Degrees;
 	TrackingOrigin->AddWorldOffset(Before - Camera->GetComponentLocation());
 }
 
@@ -802,12 +1010,35 @@ void AStratumVRCharacter::BeginInteract(bool bLeft)
 	else
 	{
 		GrabLadder(bLeft);
+		GetHold(bLeft).ReachedAt = IsHolding(bLeft) ? -1.0 : GetWorld()->GetTimeSeconds();
+	}
+}
+
+void AStratumVRCharacter::UpdateReach()
+{
+	for (const bool bLeft : { true, false })
+	{
+		double& ReachedAt = GetHold(bLeft).ReachedAt;
+		if (ReachedAt < 0.0)
+		{
+			continue;
+		}
+		// Who hangs on a ladder with the other hand can only want the next rung.
+		if (IsClimbing() || GetWorld()->GetTimeSeconds() - ReachedAt <= EarlyGrabTime)
+		{
+			GrabLadder(bLeft);
+		}
+		else
+		{
+			ReachedAt = -1.0;
+		}
 	}
 }
 
 void AStratumVRCharacter::EndInteract(bool bLeft)
 {
 	(bLeft ? bLeftPressed : bRightPressed) = false;
+	GetHold(bLeft).ReachedAt = -1.0;
 	GetInteractor(bLeft)->EndInteract();
 	ReleaseLadder(bLeft);
 }
@@ -815,21 +1046,21 @@ void AStratumVRCharacter::EndInteract(bool bLeft)
 void AStratumVRCharacter::GrabLadder(bool bLeft)
 {
 	const FVector Hand = GetHand(bLeft)->GetComponentLocation();
-	// A hand can reach through a wall, but there is nothing to hold on to.
-	if (IsRecovering() || bStepping || bHeadBlocked || IsLineBlocked(Camera->GetComponentLocation(), Hand))
+	if (IsRecovering() || bStepping || bHeadBlocked)
 	{
 		return;
 	}
-
 	AStratumLadder* Target = AStratumLadder::Find(GetWorld(), [this, &Hand](const AStratumLadder& Candidate)
 	{
 		return Candidate.CanGrip(Hand) && (!Ladder || Ladder.Get() == &Candidate);
 	});
-	if (!Target)
+	// A hand can reach through a wall, but there is nothing to hold on to.
+	if (!Target || IsLineBlocked(Camera->GetComponentLocation(), Hand))
 	{
 		return;
 	}
 
+	GetHold(bLeft).ReachedAt = -1.0;
 	if (IsClimbing())
 	{
 		Stratum::PlaySound(this, TEXT("Ladder"), Hand, 0.5f, FMath::FRandRange(0.95f, 1.05f), 2500.f, 4);
@@ -1009,6 +1240,8 @@ void AStratumVRCharacter::EndClimb(EMovementMode NextMode)
 {
 	bLeftHolds = false;
 	bRightHolds = false;
+	// A button that is still pressed does not grab the ladder again that was just left.
+	GetHold(true).ReachedAt = GetHold(false).ReachedAt = -1.0;
 	if (bStepping)
 	{
 		// Something else took the body off the ladder while the view was going dark.
@@ -1025,6 +1258,11 @@ void AStratumVRCharacter::Rumble(float Strength, float Seconds)
 	Pulse(EControllerHand::Right, Strength, Seconds);
 }
 
+void AStratumVRCharacter::Feel(const USceneComponent* Source, float Strength, float Seconds)
+{
+	Pulse(Source == LeftInteractor ? EControllerHand::Left : EControllerHand::Right, Strength, Seconds);
+}
+
 void AStratumVRCharacter::Pulse(EControllerHand Hand, float Amplitude, float Seconds)
 {
 	APlayerController* PC = GetController<APlayerController>();
@@ -1033,6 +1271,6 @@ void AStratumVRCharacter::Pulse(EControllerHand Hand, float Amplitude, float Sec
 		return;
 	}
 	PC->SetHapticsByValue(0.5f, Amplitude, Hand);
-	FTimerHandle Stop;
-	GetWorldTimerManager().SetTimer(Stop, FTimerDelegate::CreateWeakLambda(PC, [PC, Hand] { PC->SetHapticsByValue(0.f, 0.f, Hand); }), Seconds, false);
+	// One for each hand, so that the end of a short one doesn't cut off the next one.
+	GetWorldTimerManager().SetTimer(PulseTimers[Hand == EControllerHand::Left ? 0 : 1], FTimerDelegate::CreateWeakLambda(PC, [PC, Hand] { PC->SetHapticsByValue(0.f, 0.f, Hand); }), Seconds, false);
 }

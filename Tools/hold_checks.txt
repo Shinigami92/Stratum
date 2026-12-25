@@ -1,0 +1,105 @@
+# Hands that hold levers, chains, wheels and rungs, and the ways to walk with the stick. Only the VR pawn is of interest:
+#   PAWNS=VR LOOPFILE=Tools/hold_checks.txt Tools/run_strata.sh Hold loops all -StratumControlShots
+
+# loop Lever
+# from Sphere_Crane
+part -218.5657563 -8630 -4000
+sleep 1
+pull Lever_Crane 25 0 0
+done
+
+# loop LeverTurned
+# from Sphere_Tank
+part -11047.44225 3273.244297 0
+sleep 1
+climb -11050 3220 0 500 90
+place -10489.45353 2259.768517 500
+sleep 0.5
+pull Lever_Tank -10 -15 -60
+done
+
+# loop Chain
+# from Sphere_Loft
+part -7212 -10620 -4000
+sleep 1
+pull Chain_Loft 40 0 -30
+done
+
+# loop ChainWet
+# from Sphere_Lake
+part 977195.0487 25185.55901 -46900
+sleep 1
+pull Chain_Valve_2 20 10 0
+done
+
+# loop Wheel
+# from Sphere_Wheel
+part -14040 5055 -49300
+sleep 1
+crank Crank_Bridge
+done
+
+# loop WheelPlanet
+# from Sphere_Center
+part 1081530 -66200 -27800
+sleep 1
+crank Blinds_Crank_1
+done
+
+# loop LeverPlanet
+# from Sphere_Outside
+part 1083687 -65720 -27700
+sleep 1
+pull Lever_Towers 10 0 -20
+done
+
+# loop Stick
+# from Sphere_Drain
+part 971340 22600 -47600
+sleep 1
+stick head 20 0 1 60 60
+place 971340 22600 -47600
+sleep 0.3
+stick kept 20 0 1 60 0
+place 971340 22600 -47600
+sleep 0.3
+stick hand 20 0 1 0 -40 -40
+place 971340 22600 -47600
+sleep 0.3
+stick hand 20 0 1 30 -10 -40
+place 971340 22600 -47600
+sleep 0.3
+stick head 20 0.25 1 0 0
+place 971340 22600 -47600
+sleep 0.3
+stick head 20 1 1 0 36
+place 971340 22600 -47600
+sleep 0.3
+stick head 20 0 -1 0 180
+place 971340 22600 -47600
+sleep 0.3
+stick head 20 1 0 0 90
+place 971340 22600 -47600
+sleep 0.3
+stick head 60 0 0.4 0 -
+place 971340 22600 -47600
+sleep 0.3
+stick head 60 0 0.9 0 0
+done
+
+# loop Panel
+# from Sphere_Site
+part 990780 -27750 -38400
+sleep 1
+shot panel_0 0 -14
+use Button_Site_Hook
+sleep 1
+shot panel_busy 0 -20
+sleep 15
+use Button_Site_On
+sleep 4
+shot panel_on 0 -26
+use Button_Site_Back
+sleep 4
+shot panel_back 0 -26
+done

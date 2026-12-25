@@ -71,17 +71,19 @@ The player must be able to judge how far they can jump and how deep they can dro
 
 - **World and state (shared):** mechanisms, their state, light spheres, fall recovery, saving.
 - **Interaction (shared):** a mechanism exposes one interface. Pawns only supply *how* it is pointed at and driven: view ray + button on flat, hand + grip/trigger in VR.
+- **Holding (VR):** a mechanism also says where a hand holds it (`GetGrip`), ladders do the same. As long as the trigger is pressed, the glove closes around that place and stays there, wherever the controller goes, up to 60 cm away. Only the picture knows about it: what a lever or the climbing does still comes from the controller. A lever has to be pulled 85 % of the way, ticks in the hand that pulls it, and stays down until that hand lets go. A lamp in that hand hangs from the wrist and still shines where the controller points.
 - **Pawns (separate):** a flat pawn (mouse/keyboard, gamepad) and a VR pawn (motion controllers), chosen once at launch.
 - **VR is opt-in:** it starts only with `-vr`. `bStartInVR` stays off.
 
 ## VR comfort rules
 
 - Smooth and teleport movement, snap and smooth turning, vignette (off, while moving, always; off by default). All are player settings. "While moving" includes rides faster than 1.5 m/s.
+- Pushing the stick forward leads to where the player looks (default), to where the left hand points, or to where the player looked when the walk began. Within 15 degrees of straight ahead the stick counts as straight. The dead zone is a setting, 20 to 60 %.
 - The game never moves or rotates the camera on its own. Lifts are the exception: they move the player at constant speed, with a visible fixed frame around them. The long one speeds up and slows down softly, at most 1.6 m/s².
 - Walls are solid for the body, but nothing can stop the player's head. When the head gets into something solid the view fades to black within 0.12 s and comes back outside. The camera is never pushed back. Teleport does not work through walls.
 - Falls fade to black after about 1.4 s and never show the landing. Somebody who jumps off a rising lift is faster than that sooner, so the speed counts as well as the depth.
 - Playing seated: the player can be raised in the menu, and what has to be picked up lies at about 1 m or can be pointed at from 1.6 m.
-- On ladders the world moves only as far as the player's hand does.
+- On ladders the world moves only as far as the player's hand does. A trigger that is pressed up to 0.6 s too early still grabs the rung.
 - What passes a rider's head closer than 60 cm does so slower than 1 m/s: lifts drive the first and last 2.3 m at 0.95 m/s. Lamps and pipes along a lift lie flat on the wall.
 - A wall or block that moves beside a rider stays below about 25 degrees of the view per second.
 - Everything to use can be reached seated: buttons and levers at 80 to 125 cm, chains at 150 cm.

@@ -54,6 +54,7 @@ public:
 	virtual bool CanInteract(const FStratumInteraction& Interaction) const override;
 	virtual void BeginInteract(const FStratumInteraction& Interaction) override;
 	virtual void EndInteract(const FStratumInteraction& Interaction) override;
+	virtual bool GetGrip(const FStratumInteraction& Interaction, FStratumGrip& Grip) const override;
 	virtual bool ActsOn(const AActor* Receiver) const override;
 	virtual void LoadState(const FStratumActorState& In) override;
 
@@ -72,7 +73,17 @@ protected:
 	TObjectPtr<UStaticMeshComponent> Handle;
 
 private:
-	enum class EState : uint8 { Resting, Held, GoingDown, GoingUp, Down };
+	enum class EState : uint8
+	{
+		Resting,
+		/** A hand pulls it. */
+		Held,
+		GoingDown,
+		GoingUp,
+		/** It has worked and would go back, but the hand is still there. */
+		Kept,
+		Down
+	};
 
 	/** True if it is down and the next use brings it back up. */
 	bool GoesBackNext() const { return bCanGoBack && bUsed; }
@@ -81,13 +92,28 @@ private:
 	bool GetSwingAngle(const FVector& Location, float& OutAngle) const;
 
 	void SetState(EState NewState);
+	/** Goes back, but not out of a hand that still holds it. */
+	void GoBack(EState Way);
+	/** False if the hand let go, went away or was lost. */
+	bool IsHandStillThere() const;
 	void FollowHand();
 	/** At the bottom after a pull, and at the top after it was pushed back. */
 	void Arrive();
 	void ArriveBack();
+	/** The clunk at the end, in the hand that did it. */
+	void FeelEnd(bool bWorked);
 	void ApplyPull();
 
 	TWeakObjectPtr<USceneComponent> Hand;
+	/** Whoever feels it. A hand only as long as it holds on, on flat until it arrives. */
+	TWeakObjectPtr<APawn> FeltBy;
+	TWeakObjectPtr<USceneComponent> FeltWith;
+	/** A hand took hold of the handle and has not let go yet. */
+	bool bInHand = false;
+	/** Only while it is kept: where it goes then. */
+	EState WayBack = EState::GoingUp;
+	/** The handle where the hand felt it move last. */
+	float FeltPull = 0.f;
 	FVector HandStart = FVector::ZeroVector;
 	float HandStartAngle = 0.f;
 	float HandTravel = 0.f;

@@ -14,6 +14,22 @@ struct FStratumInteraction
 	USceneComponent* Source = nullptr;
 };
 
+/** Where a hand closes around something, in the world. */
+struct FStratumGrip
+{
+	/** The middle of the fist. */
+	FVector Location = FVector::ZeroVector;
+
+	/** What is held runs along this through the fist, in either direction. With bEnds it points from the hand into the thing. */
+	FVector Axis = FVector::UpVector;
+
+	/** It ends in the palm, like the handle of a lever, and the fingers lie along it. */
+	bool bEnds = false;
+
+	/** Only for whoever is held: what it chose when the hand took hold, for example one side of a handle. Zero until then. */
+	FVector Choice = FVector::ZeroVector;
+};
+
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
 class UStratumInteractable : public UInterface
 {
@@ -37,4 +53,10 @@ public:
 
 	virtual void BeginInteract(const FStratumInteraction& Interaction) = 0;
 	virtual void EndInteract(const FStratumInteraction& Interaction) {}
+
+	/**
+	 * Where a hand holds on that uses this, asked every frame with the same grip. False if there is nothing to hold, like at a button.
+	 * Only for the picture. What the hand does with it comes from where the hand really is.
+	 */
+	virtual bool GetGrip(const FStratumInteraction& Interaction, FStratumGrip& Grip) const { return false; }
 };

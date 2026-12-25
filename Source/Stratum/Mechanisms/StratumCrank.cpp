@@ -4,7 +4,6 @@
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumProgress.h"
 #include "GameFramework/Pawn.h"
-#include "GameFramework/PlayerController.h"
 #include "Mechanisms/StratumMover.h"
 #include "Stratum.h"
 #include "World/StratumSound.h"
@@ -71,7 +70,7 @@ void AStratumCrank::BeginInteract(const FStratumInteraction& Interaction)
 
 	// The first answer comes at once, the wheel itself needs a moment.
 	Stratum::PlaySound(this, TEXT("Crank_Click"), Wheel->GetComponentLocation(), 0.8f, 0.9f, CrankSoundRadius);
-	Feel(0.4f, 0.05f);
+	FeelIt(0.4f, 0.05f);
 	SetActorTickEnabled(true);
 }
 
@@ -246,7 +245,7 @@ void AStratumCrank::Tick(float DeltaSeconds)
 			if (!Grips.IsEmpty())
 			{
 				Stratum::PlaySound(this, TEXT("Crank_Click"), Wheel->GetComponentLocation(), 0.6f, FMath::FRandRange(0.95f, 1.05f), CrankSoundRadius);
-				Feel(0.25f, 0.04f);
+				FeelIt(0.25f, 0.04f);
 			}
 		}
 		if (Turned >= GetWholeWay())
@@ -283,7 +282,7 @@ void AStratumCrank::Arrive()
 	}
 	bUsed = true;
 	Stratum::PlaySound(this, TEXT("Crank_Latch"), Wheel->GetComponentLocation(), 1.f, 1.f, CrankSoundRadius);
-	Feel(0.7f, 0.12f);
+	FeelIt(0.7f, 0.12f);
 	UpdateHighlight();
 	UStratumProgress::RequestSave(this);
 }
@@ -322,13 +321,63 @@ void AStratumCrank::UpdateSound(double Degrees, float DeltaSeconds)
 	}
 }
 
-void AStratumCrank::Feel(float Strength, float Seconds) const
+void AStratumCrank::FeelIt(float Strength, float Seconds) const
 {
-	const APawn* Pawn = Grips.IsEmpty() ? nullptr : Grips.Last().Pawn.Get();
-	if (APlayerController* PC = Pawn ? Pawn->GetController<APlayerController>() : nullptr)
+	if (!Grips.IsEmpty())
 	{
-		PC->PlayDynamicForceFeedback(Strength, Seconds, true, true, true, true, EDynamicForceFeedbackAction::Start);
+		Feel(Grips.Last().Pawn.Get(), Grips.Last().Source.Get(), Strength, Seconds);
 	}
+}
+
+bool AStratumCrank::GetGrip(const FStratumInteraction& Interaction, FStratumGrip& Grip) const
+{
+	// Of every wheel, see control_shapes.py
+	constexpr double RimRadius = 27.0;
+	constexpr double RimOut = 24.0;
+	const FVector Knob(33.0, 0.0, 27.0);
+	/** This close, a hand takes the knob and not the rim. */
+	constexpr double KnobReach = 14.0;
+	/** A wheel that turns by itself takes the knob away from a hand that stays where it is. */
+	constexpr double KnobGone = 30.0;
+	constexpr double Hub = 4.0;
+	// What the grip remembers in Choice.X. Choice.Y is the angle on the rim.
+	constexpr double AtKnob = 1.0;
+	constexpr double AtRim = 2.0;
+
+	if (!Interaction.Source)
+	{
+		return false;
+	}
+	const FVector Hand = Interaction.Source->GetComponentLocation();
+	const FVector KnobAt = Wheel->GetComponentTransform().TransformPosition(Knob);
+	const FVector Local = ToWheel(Hand);
+	if (Grip.Choice.X == 0.0)
+	{
+		Grip.Choice = FVector(FVector::Dist(Hand, KnobAt) < KnobReach ? AtKnob : AtRim, UE_DOUBLE_HALF_PI, 0.0);
+	}
+	else if (Grip.Choice.X == AtKnob && FVector::Dist(Hand, KnobAt) > KnobGone)
+	{
+		Grip.Choice.X = AtRim;
+	}
+	Grip.bEnds = Grip.Choice.X == AtKnob;
+	if (Grip.bEnds)
+	{
+		Grip.Location = KnobAt;
+		Grip.Axis = -Wheel->GetComponentTransform().GetUnitAxis(EAxis::X);
+		return true;
+	}
+
+	// Wherever the hand is around the axis. While it turns the wheel, that stays the same spot of the rim.
+	if (FMath::Square(Local.Y) + FMath::Square(Local.Z) > FMath::Square(Hub))
+	{
+		Grip.Choice.Y = FMath::Atan2(Local.Z, Local.Y);
+	}
+	const double Y = FMath::Cos(Grip.Choice.Y);
+	const double Z = FMath::Sin(Grip.Choice.Y);
+	const FTransform& Still = Mesh->GetComponentTransform();
+	Grip.Location = Still.TransformPosition(Wheel->GetRelativeLocation() + FVector(RimOut, RimRadius * Y, RimRadius * Z));
+	Grip.Axis = Still.TransformVectorNoScale(FVector(0.0, -Z, Y));
+	return true;
 }
 
 void AStratumCrank::SetHighlight(float Value)

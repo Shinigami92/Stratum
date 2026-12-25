@@ -5,8 +5,11 @@ Units are cm. Safe to run again, takes about two minutes. Run build_textures.py,
     SM_Button, SM_Lever_Base, SM_Lever_Handle, SM_Crank_Base, SM_Crank_Wheel, SM_Chain_Handle, SM_Chain_Sleeve      the shaft
     the same with _Works, _Cisterns, _Layer, _Mist, _Planet                                                         all others
     SM_Chain              1 m of chain, for all of them
+    SM_Button_Layer_Left, _Down, _Right     with an arrow, for the crane in `builders`
     SM_Control_Index      no control: a steel finger that shows on a ruler where something stands
     M_Control_<Family>    one material for all meshes of a family
+
+Tools/run_scripts.sh build_kit_controls -OnlyControls=Button_Layer_     builds only the meshes with this in their name, and leaves everything else as it is.
 
 StratumControl.cpp writes two numbers into the custom primitive data: 0 is the highlight (0.4 in focus, 1 held), 1 is whether the pilot lamp is on.
 M_Control is not one of these. It stays in build_kit.py, the pointer of the VR menu uses it.
@@ -30,6 +33,7 @@ from kit_lib import FOLDER, TEXTURES, Shape, append_buffers, custom, existing, l
 
 KINDS = unreal.CustomMaterialOutputType
 SAMPLERS = unreal.MaterialSamplerType
+ONLY = unreal.SystemLibrary.get_command_line().partition('-OnlyControls=')[2].split(' ')[0]
 meshes = {}
 
 # --- Material --------------------------------------------------------------------------------------
@@ -261,18 +265,20 @@ def chain():
     return s
 
 
-materials = {family: control_material(f'M_Control_{family}', look) for family, look in control_shapes.LOOKS.items()}
-add('SM_Chain', chain(), existing('M_Metal'), thin=1.0)
+materials = {family: existing(f'M_Control_{family}') if ONLY else control_material(f'M_Control_{family}', look) for family, look in control_shapes.LOOKS.items()}
+wanted = [(f'SM_{kind}' + ('' if family == control_shapes.FAMILIES[0] else f'_{family}'), family, kind) for family in control_shapes.FAMILIES for kind in control_shapes.KINDS]
+wanted += [(f'SM_Button_Layer_{arrow}', 'Layer', f'Button_{arrow}') for arrow in control_shapes.ARROWS]
+wanted += [('SM_Control_Index', 'Works', 'Index')]
+if ONLY in 'SM_Chain':
+    add('SM_Chain', chain(), existing('M_Metal'), thin=1.0)
 
 usual, kit_lib.SCREEN_SIZES = kit_lib.SCREEN_SIZES, SCREEN_SIZES
 try:
-    for family in control_shapes.FAMILIES:
-        for kind in control_shapes.KINDS:
-            name = f'SM_{kind}' + ('' if family == control_shapes.FAMILIES[0] else f'_{family}')
-            add(name, Cast(family, kind), materials[family], Shape().box(*COLLISION[kind]) if kind in COLLISION else None, lod_scale=1.0)
+    for name, family, kind in wanted:
+        if ONLY in name:
+            box = COLLISION.get('Button' if kind.startswith('Button_') else kind)
+            add(name, Cast(family, kind), materials[family], Shape().box(*box) if box else None, lod_scale=1.0)
             keep_channels(meshes[name])
-    add('SM_Control_Index', Cast('Works', 'Index'), materials['Works'], lod_scale=1.0)
-    keep_channels(meshes['SM_Control_Index'])
 finally:
     kit_lib.SCREEN_SIZES = usual
 RESULT = report(meshes)

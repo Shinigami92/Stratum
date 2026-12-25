@@ -52,6 +52,12 @@ void UStratumInteractorComponent::EndInteract()
 	Held.Reset();
 }
 
+bool UStratumInteractorComponent::GetGrip(FStratumGrip& Grip)
+{
+	const AActor* Target = Held.Get();
+	return Target && CastChecked<IStratumInteractable>(Target)->GetGrip(MakeInteraction(), Grip);
+}
+
 FStratumInteraction UStratumInteractorComponent::MakeInteraction()
 {
 	return FStratumInteraction{ Cast<APawn>(GetOwner()), this };

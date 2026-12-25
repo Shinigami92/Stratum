@@ -9,7 +9,7 @@ The way, all of it on or beside blocks that are being built in (cm, own coordina
   Lift        a block with a cage, 26 m up a pier to the yard, Sphere_Yard_2
   Ride        a block that goes 39 m back and 27 m up over everything so far, and is the missing piece of the upper deck
   Above       west ledge, over blocks that hang on ropes to the east side, two flights of stairs to the landing with Sphere_Site
-  The site    11 m of nothing, 1.6 m up to the other side, and five empty seats in it. From the look-out above, the player runs a crane with two chains and a lever and sets
+  The site    11 m of nothing, 1.6 m up to the other side, and five empty seats in it. From the look-out above, the player runs a crane with three buttons and sets
               three stones. They are the way over. On the other side the site accepts the work: the crane drives away, and a house of 10 m comes down on exactly these
               stones. It is a gate with steps in it, so the way stays open in both directions
   The top     third flight, back over a bridge with a gap, from where one looks down on the house. The door to `dawn`
@@ -90,6 +90,8 @@ SITE = HIGH + 1000                      # the landing in front of the gap that t
 GOAL, UPPER = SITE + kit.GOAL, SITE + kit.GOAL + 500        # behind the gap, and above the third flight of stairs
 ROW_X, ROW_Y, ROW_END = 2500.0, 14700.0, 2500.0 - kit.ROW   # the row begins at ROW_X and leads towards -X
 LOOK, LOOK_X, STAND = SITE + 500, 3170.0, (1950.0, 13380.0)             # the look-out, x of the stairs up to it, and where one stands to run the crane
+PANEL_TOP = 102.0                       # of the plate with the buttons for the crane, above LOOK
+EYES = 156.0                            # of the player above the floor, rather low: those of the VR pawn are at 165
 PILE = -650.0                           # along the row: where the stones wait
 CRANE_AT = 9000.0                       # height of the girders that its runway hangs from
 RAIL, HANG, STONES = 760.0, 580.0, 3    # above SITE: the crane, and the upper side of a stone that hangs. How many stones there are
@@ -249,7 +251,7 @@ def rift_check():
 
 
 def crane_does(state, what):
-    """The same rules as in AStratumBlockCrane, or None if the control refuses. what: -1 and 1 the chains, 0 the lever."""
+    """The same rules as in AStratumBlockCrane, or None if the control refuses. what: -1 and 1 the arrows to the sides, 0 the one down."""
     counts, loaded, stop, done, house = state
     if done:
         return None
@@ -277,7 +279,7 @@ def crane_time(way, speed, soft=260.0):
 
 
 def crane_works(state):
-    """Seconds that the lever keeps the crane busy, with the fetching of the next stone."""
+    """Seconds that the hook keeps the crane busy, with the fetching of the next stone."""
     counts, loaded, stop, *_ = state
     along = [PILE, *(u + kit.STONE[0] / 2 for u, _ in kit.SEATS)]
     time = 0.5 + 2 * crane_time(HANG - kit.SEATS[stop - 1][1] if stop else HANG - counts[0] * kit.STONE[2], 280.0)
@@ -356,6 +358,9 @@ def site_check():
     slow = 2 * crane_time(HANG, 280.0) + 0.5 + crane_time(CRANE_AWAY, 150.0, 60.0)
     if quick < slow:
         wrong.append(f'the house is there after {quick:.1f} s, the crane needs {slow:.1f} s')
+    # From where one stands, right above the plate, the lower edge of the stones
+    if (EYES - PANEL_TOP) / (13452 - STAND[1]) < (LOOK - SITE + EYES + kit.STONE[2]) / (ROW_Y - kit.STONE[1] / 2 - STAND[1]):
+        wrong.append('the buttons for the crane hide the seats')
     if math.hypot(STAND[0] - 1950, ROW_Y - kit.STONE[1] / 2 - CRANE_AWAY - STAND[1]) < 100:
         wrong.append('a stone comes too close to who runs the crane')
     return wrong, len(found), sorted(ways)
@@ -1027,16 +1032,15 @@ for a, b in ((x0 + 9, sx0 + 9), (sx1 - 9, UP_LOOK[0] - 10), (UP_LOOK[1] + 10, x1
 p.rail('Way/Rail', sx0 + 9, y1 - 9, sx0 + 9, sy1 - 9, LOOK)
 p.rail('Way/Rail', sx1 - 9, y1 - 9, sx1 - 9, sy1 - 9, LOOK)
 p.rail('Way/Rail', sx0 + 9, sy1 - 9, sx1 - 9, sy1 - 9, LOOK)
-# A chain on the left moves the crane to the left, one on the right to the right, a lever between them lowers its hook. All of them within reach of one spot
-# without a step, and none of them in front of the seats
+# Three buttons on one plate, with an arrow each: the crane goes to the left, its hook goes down, the crane goes to the right. All of them within reach of one spot without
+# a step, and so low that one looks over them at the seats. The lamp above them hangs from a frame, and there the cable to the crane begins
 sx, y = STAND[0], 13444
 for side in (-1, 1):
     p.block('Way/Guide', sx + side * 164 - 6, sx + side * 164 + 6, y - 6, y + 6, LOOK - 1, LOOK + 338, False)
 p.block('Way/Guide', sx - 176, sx + 176, y - 7, y + 7, LOOK + 324, LOOK + 340, False)
-for label, side, action in (('Chain_Site_Back', 1, ACT.MOVE_TO_START), ('Chain_Site_On', -1, ACT.MOVE_TO_END)):
-    p.put(p.chain(label, sx + side * 112, y, LOOK + 130, -90, [(L('Builders_Crane'), action, 0)], up=196), once=False)
-p.stand('Rails/Stand', sx - 58, 13452, LOOK, -90, top=130)
-p.lever('Lever_Site_Hook', sx - 58, 13452, LOOK + 104, -90, [(L('Builders_Crane'), ACT.TOGGLE, 0)], once=False)
+p.stand('Rails/Stand', sx, 13452, LOOK, -90, top=PANEL_TOP, wide=122)
+for label, arrow, side, action in (('Button_Site_Back', 'Left', 1, ACT.MOVE_TO_START), ('Button_Site_Hook', 'Down', 0, ACT.TOGGLE), ('Button_Site_On', 'Right', -1, ACT.MOVE_TO_END)):
+    p.button(label, sx + side * 38, 13452, LOOK + PANEL_TOP - 21, -90, [(L('Builders_Crane'), action, 0)]).get_editor_property('mesh').set_static_mesh(p.mesh(f'SM_Button_Layer_{arrow}'))
 cable((sx + 164, y, LOOK + 338), (ROW_X - kit.BRIDGE[0] - 30, 13800, SITE + RAIL - 40), 60, 1.4, 'Rails/Cable')
 
 # What the site makes of it: a house that has waited above all the time comes down on the stones
@@ -1377,7 +1381,7 @@ go('walk', LOOK_X, 13130, LOOK)
 go('walk', STAND[0], 13040, LOOK)
 go('walk', *STAND, LOOK)
 go('shot', '16b_TheCrane', 90, -14)
-CONTROL = {-1: 'Chain_Site_Back', 0: 'Lever_Site_Hook', 1: 'Chain_Site_On'}
+CONTROL = {-1: 'Button_Site_Back', 0: 'Button_Site_Hook', 1: 'Button_Site_On'}
 now = SITE_START
 
 

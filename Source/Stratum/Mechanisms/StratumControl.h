@@ -106,6 +106,9 @@ protected:
 	/** True if the source is a hand this close to a part, judged only by where it is. Whatever sits at the eyes can't grab anything. */
 	static bool IsHandAt(const FStratumInteraction& Interaction, const UPrimitiveComponent& Part, float Grasp);
 
+	/** Vibration in the hand that uses it. */
+	static void Feel(const APawn* Pawn, const USceneComponent* Source, float Strength, float Seconds);
+
 	static bool Includes(const TArray<FStratumControlEffect>& What, const AActor* Receiver);
 
 	virtual void SetHighlight(float Value);

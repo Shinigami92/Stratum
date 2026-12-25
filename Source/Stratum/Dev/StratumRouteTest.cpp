@@ -21,6 +21,7 @@
 #include "InputActionValue.h"
 #include "InputCoreTypes.h"
 #include "InputKeyEventArgs.h"
+#include "Interaction/StratumInteractable.h"
 #include "Interaction/StratumInteractorComponent.h"
 #include "Mechanisms/StratumBlinds.h"
 #include "Mechanisms/StratumCarrierLine.h"
@@ -36,7 +37,9 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Player/StratumCharacterBase.h"
+#include "Player/StratumHandComponent.h"
 #include "Player/StratumInputSet.h"
+#include "Player/StratumVRCharacter.h"
 #include "Stratum.h"
 #include "UI/StratumMenu.h"
 #include "UnrealClient.h"
@@ -334,6 +337,175 @@ void UStratumRouteTest::TickUse()
 	}
 }
 
+void UStratumRouteTest::CheckGlove(bool bHolds, double MostAskew)
+{
+	constexpr double Tolerance = 1.0;
+	const AStratumVRCharacter* Player = Cast<AStratumVRCharacter>(GetPlayer(GetWorld()));
+	const USceneComponent* Glove = nullptr;
+	Player->ForEachComponent<UStratumHandComponent>(false, [&Glove](const UStratumHandComponent* Found) { Glove = Found->bLeft ? Glove : Found; });
+	FStratumGrip Grip;
+	const FVector Hand = GetHand(false)->GetComponentLocation();
+	FVector Wanted = Hand;
+	if (bHolds)
+	{
+		if (!GetInteractor(false)->GetGrip(Grip) || !Player->IsGloveHolding(false))
+		{
+			Fail(TEXT("the hand holds nothing"));
+			return;
+		}
+		// It may hold on to the other side of a chain than this new grip.
+		Wanted = Grip.bEnds ? Grip.Location : Glove->GetComponentLocation();
+	}
+	const double Off = FVector::Dist(Glove->GetComponentLocation(), Wanted);
+	const FVector Along = Glove->GetComponentQuat().RotateVector(Grip.bEnds ? FVector::ForwardVector : FVector::UpVector);
+	const double Askew = bHolds ? FMath::RadiansToDegrees(FMath::Acos(FMath::Min(FMath::Abs(FVector::DotProduct(Along, Grip.Axis)), 1.0))) : 0.0;
+	Note(FString::Printf(TEXT("glove %s: %.1f cm off, %.0f degrees askew, %.0f cm from the controller"), bHolds ? TEXT("holds") : TEXT("is free"), Off, Askew,
+		FVector::Dist(Glove->GetComponentLocation(), Hand)));
+	if (Off > Tolerance || Askew > (Grip.bEnds ? MostAskew + 20.0 : MostAskew) || Player->IsGloveHolding(false) != bHolds)
+	{
+		Fail(TEXT("the glove is not where it belongs"));
+	}
+}
+
+void UStratumRouteTest::TickPull()
+{
+	if (!bVR)
+	{
+		TickUse();
+		return;
+	}
+	// Seconds: grab, look at it, pull most of the way, wait there, pull the rest, look at it again, let go
+	constexpr double Grab = 0.3, Start = 0.7, Most = 1.7, Wait = 2.1, End = 2.5, LetGo = 3.2, Over = 3.6;
+	/** Less than what counts as pulled. */
+	constexpr double MostPart = 0.75;
+
+	AStratumLever* Lever = Cast<AStratumLever>(FindLabel(Args[1]));
+	if (!Lever)
+	{
+		Fail(TEXT("no such lever"));
+		Next();
+		return;
+	}
+	const double Elapsed = Time - StepStart;
+	if (Phase == 0)
+	{
+		Phase = 1;
+		FStratumGrip Grip;
+		Lever->GetGrip({ GetPlayer(GetWorld()), GetInteractor(false) }, Grip);
+		PullFrom = Grip.Location;
+		PullAxis = Grip.Axis;
+		bPullEnds = Grip.bEnds;
+		bWasUsed = Lever->IsUsed();
+	}
+	const FVector Out = Lever->GetActorForwardVector();
+	const double Part = Elapsed < Start ? 0.0 : Elapsed < Most ? MostPart * (Elapsed - Start) / (Most - Start) : Elapsed < Wait ? MostPart
+		: FMath::Min(FMath::Lerp(MostPart, 1.05, (Elapsed - Wait) / (End - Wait)), 1.05);
+	FVector Hand = PullFrom - FVector(0.0, 0.0, Lever->Travel * Part);
+	if (bPullEnds)
+	{
+		// Around the axis of the lever, which is 33 cm further along the handle
+		const FVector Axis = PullFrom + PullAxis * 33.0;
+		const double Degrees = FMath::Abs(Lever->UpAngle - Lever->DownAngle) * Part;
+		const FVector Around = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
+		const double Sign = bWasUsed ? -1.0 : 1.0;
+		Hand = Axis + (PullFrom - Axis).RotateAngleAxis(Sign * Degrees, Around);
+	}
+	// A real hand is never exactly there.
+	Hand += Out * 4.0 + FVector(0.0, 0.0, 2.0);
+	const FQuat Turned = (-Out).ToOrientationQuat() * FRotator(Arg(2), Arg(3), Arg(4)).Quaternion();
+	GetHand(false)->SetWorldLocationAndRotation(Hand, Turned);
+	const FVector Eye = GetPlayer(GetWorld())->FindComponentByClass<UCameraComponent>()->GetComponentLocation();
+	const FRotator Aim = (PullFrom - FVector(0.0, 0.0, 15.0) - Eye).Rotation();
+	Look(Aim.Yaw, Aim.Pitch);
+
+	if (Elapsed > Grab && Elapsed < LetGo)
+	{
+		Press(UStratumSettings::GetInputSet()->InteractRight);
+	}
+	const double Times[] = { Grab - 0.05, Start - 0.05, Wait - 0.05, LetGo - 0.05, Over };
+	if (Phase > static_cast<int32>(UE_ARRAY_COUNT(Times)) || Elapsed < Times[Phase - 1])
+	{
+		return;
+	}
+	switch (Phase++)
+	{
+	case 1:
+		CheckFocus(Lever);
+		break;
+	case 2:
+		Shot(TEXT("pull_") + Args[1] + TEXT("_1"));
+		CheckGlove(true);
+		break;
+	case 3:
+		Shot(TEXT("pull_") + Args[1] + TEXT("_2"));
+		CheckGlove(true);
+		if (Lever->IsUsed() != bWasUsed)
+		{
+			Fail(TEXT("it worked too early"));
+		}
+		break;
+	case 4:
+		Shot(TEXT("pull_") + Args[1] + TEXT("_3"));
+		CheckGlove(true);
+		if (Lever->bCanGoBack ? Lever->IsUsed() == bWasUsed : !Lever->IsUsed())
+		{
+			Fail(TEXT("it did not work"));
+		}
+		break;
+	default:
+		CheckGlove(false);
+		RestHand();
+		Next();
+		break;
+	}
+}
+
+void UStratumRouteTest::TickStick()
+{
+	constexpr double TurnAt = 0.3, MeasureAt = 0.55, Over = 0.9;
+	if (!bVR)
+	{
+		Next();
+		return;
+	}
+	UStratumUserSettings* Settings = UStratumUserSettings::Get();
+	const double Elapsed = Time - StepStart;
+	const FVector Location = GetPlayer(GetWorld())->GetActorLocation();
+	if (Phase == 0)
+	{
+		Phase = 1;
+		Settings->WalkDirection = Args[1] == TEXT("hand") ? EStratumWalkDirection::Hand : Args[1] == TEXT("kept") ? EStratumWalkDirection::Kept : EStratumWalkDirection::Head;
+		Settings->StickDeadZone = Arg(2) / 100.0;
+		StrayYaw = GetPlayer(GetWorld())->GetActorRotation().Yaw;
+		Mark = Location;
+	}
+	Look(StrayYaw + (Elapsed > TurnAt ? Arg(5) : 0.0), 0.f);
+	GetHand(true)->SetRelativeRotation(FRotator(-20.0, Arg(7), 0.0));
+	Press(UStratumSettings::GetInputSet()->Move, FVector(Arg(3), Arg(4), 0.0));
+	if (Phase == 1 && Elapsed > MeasureAt)
+	{
+		Phase = 2;
+		Mark = Location;
+	}
+	if (Elapsed < Over)
+	{
+		return;
+	}
+	const FVector Way = Location - Mark;
+	const double Side = FMath::UnwindDegrees(Way.Rotation().Yaw - StrayYaw);
+	const bool bStands = Way.Size2D() < 3.0;
+	Note(FString::Printf(TEXT("stick %s: %.0f cm to %.0f degrees"), *Args[1], Way.Size2D(), Side));
+	if (Args[6] == TEXT("-") ? !bStands : bStands || FMath::Abs(FMath::UnwindDegrees(Side - Arg(6))) > 3.0)
+	{
+		Fail(TEXT("walked the wrong way"));
+	}
+	Settings->WalkDirection = StratumDefaults::WalkDirection;
+	Settings->StickDeadZone = StratumDefaults::StickDeadZone;
+	GetHand(true)->SetRelativeRotation(FRotator::ZeroRotator);
+	Look(StrayYaw, 0.f);
+	Next();
+}
+
 void UStratumRouteTest::TickCrank()
 {
 	/** How the hand turns it, in degrees per second. */
@@ -390,9 +562,19 @@ void UStratumRouteTest::TickCrank()
 	}
 	const UStaticMesh* Shape = Wheel->GetStaticMesh();
 	const double Rim = FMath::Max(Shape ? 0.8 * Shape->GetBounds().BoxExtent.Z : 0.0, 12.0);
+	if (bControlShots && Phase < 4 && Held > 0.35 * Phase)
+	{
+		Shot(FString::Printf(TEXT("turn_%s_%d"), *Args[1], Phase++));
+		CheckGlove(true, 90.0);     // the hand may just be turning around on the rim
+	}
 	const double Angle = FMath::DegreesToRadians(HandSpeed * (Held - TimeToGrab));
 	const FVector Local(5.0, Rim * FMath::Cos(Angle), Rim * FMath::Sin(Angle));
-	GetHand(false)->SetWorldLocation(Center + Crank->GetActorRotation().RotateVector(Local));
+	if (bControlShots)
+	{
+		const FRotator Aim = (Center - GetPlayer(GetWorld())->FindComponentByClass<UCameraComponent>()->GetComponentLocation()).Rotation();
+		Look(Aim.Yaw, Aim.Pitch);
+	}
+	GetHand(false)->SetWorldLocationAndRotation(Center + Crank->GetActorRotation().RotateVector(Local), (-Crank->GetActorForwardVector()).Rotation());
 }
 
 void UStratumRouteTest::TickStray()
@@ -594,9 +776,11 @@ void UStratumRouteTest::TickClimb(float DeltaTime)
 			return;     // both hands are open now, so the pawn has to put the player on the ledge
 		}
 		const double Rung = Bottom + RungSpacing * (FMath::RoundToDouble((FeetZ() + 145.0 - Bottom) / RungSpacing) - 0.5);
-		Hand->SetWorldLocationAndRotation(FVector(Foot, Rung) + Side, (-Out).Rotation());
+		// With pictures the button comes first and the hand later, as people do it.
+		const double Early = bControlShots ? 0.2 : 0.0;
+		Hand->SetWorldLocationAndRotation(FVector(Foot, Rung) + Side + Out * (Time - PhaseStart < Early ? 36.0 : 6.0), (-Out).Rotation());
 		Press(bLeftHolds ? Set->InteractRight : Set->InteractLeft);     // the other hand still holds
-		if (Time - PhaseStart > 0.1)
+		if (Time - PhaseStart > 0.1 + Early)
 		{
 			Phase = 2;
 			PhaseStart = Time;
@@ -605,6 +789,16 @@ void UStratumRouteTest::TickClimb(float DeltaTime)
 	}
 	Press(bLeftHolds ? Set->InteractLeft : Set->InteractRight);
 	const double Pulled = Time - PhaseStart;
+	if (bControlShots)
+	{
+		// Only the head turns to the hand that holds. The body goes on facing the ladder.
+		UCameraComponent* Camera = Player->FindComponentByClass<UCameraComponent>();
+		Camera->SetWorldRotation((Hand->GetComponentLocation() - Camera->GetComponentLocation()).Rotation());
+	}
+	if (bControlShots && Pulled > 0.1 + PullTime * 0.5 && Pulled - DeltaTime <= 0.1 + PullTime * 0.5)
+	{
+		Shot(FString::Printf(TEXT("rung_%.0f"), FeetZ() - Bottom));
+	}
 	if (Pulled > 0.1 && Pulled < 0.1 + PullTime)
 	{
 		Hand->AddRelativeLocation(FVector(0.0, 0.0, -PullLength * DeltaTime / PullTime));
@@ -819,6 +1013,14 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	else if (Command == TEXT("use"))
 	{
 		TickUse();
+	}
+	else if (Command == TEXT("pull"))
+	{
+		TickPull();
+	}
+	else if (Command == TEXT("stick"))
+	{
+		TickStick();
 	}
 	else if (Command == TEXT("crank"))
 	{

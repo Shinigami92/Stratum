@@ -54,6 +54,8 @@ use Lever_Train
 walk -3420 25766 -45800
 train Line_Train 0.1906
 shot 10_Works 90 4
+train Line_Train 0.4012
+shot 10b_OnlyALine 50 2
 train Line_Train 0.7023
 sleep 0.5
 walk 939205 24380 -44900

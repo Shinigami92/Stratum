@@ -22,7 +22,9 @@ enum class EStratumHandPose : uint8
 	/** A fist around something. */
 	Grip,
 	/** Closed around the handle of the lamp. */
-	Lamp
+	Lamp,
+	/** Laid over something that ends in the palm, like the handle of a lever. */
+	Along
 };
 
 /**

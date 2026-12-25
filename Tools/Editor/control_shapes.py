@@ -12,7 +12,7 @@ in the middle of a chain handle.
 """
 import math
 
-from control_cast import BRASS, GRIP, IRON, PAINT, RUBBER, SECOND, STEEL, X, Y, Z, Cast, add, arc, round_rect
+from control_cast import BRASS, GLASS, GRIP, IRON, PAINT, RUBBER, SECOND, STEEL, X, Y, Z, Cast, add, arc, round_rect
 
 DOWN = (0.0, 0.0, -1.0)
 
@@ -493,7 +493,11 @@ def layer_lever_handle(s):
     s.lathe((0, 0, 0), X, [(1.32, 38.9), (1.32, 40.2), (0.98, 40.25), (0.95, 39.4), (0.05, 39.3)], 12, kind=IRON, touch=0.9, size=1.0)
 
 
-def layer_button(s):
+# Raised on a button, as (y, z). Whoever stands in front of it has +y on the left
+ARROWS = {'Down': lambda a, b: (a, b), 'Left': lambda a, b: (-b, a), 'Right': lambda a, b: (b, -a)}
+
+
+def layer_button(s, arrow=None):
     s.prism([(-12.6, -16.2), (3.0, -16.9), (12.5, -16.0), (12.9, 2.0), (12.1, 16.8), (-4.0, 16.2), (-12.9, 16.9), (-12.0, -3.0)], 0, 1.3, chamfer=0.3, back=False, kind=IRON, fine=4.0)
     for a, b in (((12.8, -10.0), (13.0, -2.0)), ((-12.4, -11.0), (-12.2, -5.0)), ((-12.6, 6.0), (-13.0, 13.0)), ((3.0, -17.0), (9.0, -16.5))):
         s.weld([(0.5, *a), (0.5, *b)], 0.6)
@@ -501,8 +505,11 @@ def layer_button(s):
     s.lathe((1.2, 0, 0), X, [(5.4, 0), (5.4, 2.4), (3.0, 2.4)], 14, kind=STEEL, size=2.0)
     s.lathe((1.2, 0, 0), X, [(1.5, 0), (1.5, 10.2)], 10, kind=STEEL, grease=0.6, size=2.0)
     s.spring((3.6, 0, 0), X, 3.4, 0.2, 7.2, 5, wire=0.42, sides=6)
-    s.lathe((0, 0, 0), X, [(7.4, 10.8), (7.8, 11.1), (7.75, 12.6), (7.4, 12.9), (0.3, 13.0)], 22, disc=True, kind=IRON, touch=lambda p: 1.0 if p[0] > 12.7 else 0.5, size=3.0)
-    s.lathe((12.9, 0, 0), X, [(1.9, 0), (1.9, 0.12), (0.2, 0.14)], 6, kind=STEEL, touch=1.0, size=1.0)
+    s.lathe((0, 0, 0), X, [(7.4, 10.8), (7.8, 11.1), (7.75, 12.6), (7.4, 12.9), (0.3, 13.0)], 22, disc=True, kind=IRON, touch=lambda p: 0.5 if arrow or p[0] <= 12.7 else 1.0, size=3.0)
+    if arrow:           # lit like the pilot lamp, so it is dark as long as there is no way in this direction
+        s.prism([ARROWS[arrow](a, b) for a, b in ((0, -5.6), (5.0, -0.3), (1.8, -0.3), (1.8, 5.2), (-1.8, 5.2), (-1.8, -0.3), (-5.0, -0.3))], 12.6, 13.6, chamfer=0.3, back=False, kind=GLASS, size=2.0)
+    else:
+        s.lathe((12.9, 0, 0), X, [(1.9, 0), (1.9, 0.12), (0.2, 0.14)], 6, kind=STEEL, touch=1.0, size=1.0)
     # A bent bar around it
     n = 14 if s.detail < 2 else 7
     s.path([(0.8, -10.4, -7.0), (6.0, -10.4, -7.0)] + [(9.6, -10.4 * math.cos(math.pi * i / n), -7.0 - 5.6 * math.sin(math.pi * i / n)) for i in range(n + 1)] + [(6.0, 10.4, -7.0), (0.8, 10.4, -7.0)], 0.85, 8, kind=IRON, touch=0.3)
@@ -901,8 +908,14 @@ def on_lever(p, n):
 
 
 def cast(family, kind, detail=0):
+    """`kind`: one of KINDS, `Index`, or `Button_` and one of ARROWS for the layer."""
     s = Cast(detail, seed=f'{family} {kind}')
-    (index if kind == 'Index' else globals()[f'{family.lower()}_{kind.lower()}'])(s)
+    if kind == 'Index':
+        index(s)
+    elif kind.startswith('Button_'):
+        globals()[f'{family.lower()}_button'](s, kind[7:])
+    else:
+        globals()[f'{family.lower()}_{kind.lower()}'](s)
     return s
 
 

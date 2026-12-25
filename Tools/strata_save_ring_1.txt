@@ -4,10 +4,14 @@ part 1087600 -61720 11000
 walk 1087600 -61720 11000
 walk 1087600 -61400 11000
 walk 1087600 -61120 11000
-walk 1087885 -60996 11000
+walk 1087315 -60996 11000
 use Lever_Dark
 sleep 14
-shot 01_Dark 172 0
+shot 01_Dark 8 0
+train Ring_Train 0.182
+shot 01b_Faster 150 2
+train Ring_Train 0.45
+shot 01c_OnlyALine 150 2
 train Ring_Train 1
 walk 12600 8180 11000
 walk 12600 7800 11000

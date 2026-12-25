@@ -363,6 +363,24 @@ namespace StratumMenuPages
 		Connect(Choice(TEXT("Movement"), LOCTEXT("Movement", "Movement"), LOCTEXT("MovementHelp", "Teleport is easier on the stomach than walking with the stick."),
 			{ 0.0, 1.0 }, [](double Value) { return Value > 0.0 ? LOCTEXT("Teleport", "Teleport") : LOCTEXT("Smooth", "Smooth"); }),
 			&UStratumUserSettings::bTeleportMovement, StratumDefaults::bTeleportMovement);
+
+		FStratumMenuEntry& Direction = Choice(TEXT("WalkDirection"), LOCTEXT("WalkDirection", "Walk towards"), LOCTEXT("WalkDirectionHelp", "Where you look, where your left hand points, or where you looked when you started to walk."),
+			{ static_cast<double>(EStratumWalkDirection::Head), static_cast<double>(EStratumWalkDirection::Hand), static_cast<double>(EStratumWalkDirection::Kept) },
+			[](double Value)
+			{
+				switch (static_cast<EStratumWalkDirection>(FMath::RoundToInt32(Value)))
+				{
+				case EStratumWalkDirection::Hand:	return LOCTEXT("WalkHand", "Left hand");
+				case EStratumWalkDirection::Kept:	return LOCTEXT("WalkKept", "First look");
+				default:							return LOCTEXT("WalkHead", "View");
+				}
+			});
+		Connect(Direction, &UStratumUserSettings::WalkDirection, StratumDefaults::WalkDirection);
+		Direction.bWraps = true;
+		Direction.IsIdle = [] { return UStratumUserSettings::Get()->bTeleportMovement; };
+
+		Connect(Slider(TEXT("DeadZone"), LOCTEXT("DeadZone", "Stick dead zone"), LOCTEXT("DeadZoneHelp", "How far you push a stick before it does something. Raise it if you move without wanting to."),
+			100.0 * StratumDefaults::StickDeadZone, 100.0 * StratumDefaults::MaxStickDeadZone, 5.0, 1.0, &Percent), &UStratumUserSettings::StickDeadZone, StratumDefaults::StickDeadZone, 100.0);
 		Connect(Choice(TEXT("Turning"), LOCTEXT("Turning", "Turning"), LOCTEXT("TurningHelp", "In steps is easier on the stomach. You can always turn yourself."),
 			{ 1.0, 0.0 }, [](double Value) { return Value > 0.0 ? LOCTEXT("Steps", "In steps") : LOCTEXT("Smooth", "Smooth"); }),
 			&UStratumUserSettings::bSnapTurn, StratumDefaults::bSnapTurn);

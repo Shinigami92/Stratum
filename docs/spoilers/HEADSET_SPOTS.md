@@ -7,6 +7,22 @@ For after the first playthrough. How to start the game is in `../HEADSET_CHECK.m
 
 Add `-Start <sphere>` to the command above. That never saves.
 
+## Hands and controls, about 10 minutes
+
+New since the first playthrough. Turn once with the lamp in the hand that grabs, and once in the other one.
+
+| Start at | Try | Look for |
+|---|---|---|
+| Sphere_Tank | The ladder. Press the trigger a little before the hand is at the rung. Hold a rung and move the hand 20 cm away. Climb to the top, let go | The glove closes around the rung and stays there. No grabbing into nothing. Off at the top without a fall |
+| Sphere_Tank | The lever upstairs: grab it from the front, from the side and with the hand turned. Pull slowly. Let go half way. Pull it down and keep holding. Pull the hand far away | The glove stays on the handle and the wrist looks like yours. Light ticks on the way, a clunk at the end, only in this hand. Half way it goes back up by itself. Beyond about 60 cm the hand lets go |
+| Sphere_Loft | The chain | The same, with the bar across the hand |
+| Sphere_Wheel | The wheel: once at the rim, once at the knob, all the way round | The hand slides along the rim without jumping. At some point it turns around, does that look right? |
+| Sphere_Site | The three buttons for the crane | See the row of Sphere_Site below |
+| anywhere | Menu, Comfort, "Walk towards": view, left hand, first look, one minute each. Look to the side while walking, turn with the right stick | Which one do you keep? With the left hand and the first look, looking around must not bend the way |
+| anywhere | "Stick dead zone" at 20 % and at 40 %. Walk straight ahead with a careless thumb | No drifting to the side, no movement while the thumb only rests on the stick |
+
+## Everything else
+
 | Start at | Try | Look for |
 |---|---|---|
 | new game | Hands, lamp in the right fist, body on in the menu, look down, crouch, turn fast | Angle of glove and lamp (GloveAngle -28, LampGloveAngle -40 are estimates), body in the way |
@@ -24,7 +40,7 @@ Add `-Start <sphere>` to the command above. That never saves.
 | Sphere_Spiral | Leaning walls, platforms | Does the leaning room make one dizzy |
 | Sphere_Fans | Fan 3, the axle | Turning blades close to the head |
 | Sphere_Rift | Rides on blocks through narrow gaps | Comfort, fear of hitting the head |
-| Sphere_Site | Build the way across: two chains move the crane left and right, the lever lets the hook down. Three stones, then cross. Look up while the house comes down | Are both chains and the lever in reach from one spot? Is it clear without a word what to do? The house beside the stairs: impressive or too much? |
+| Sphere_Site | Build the way across with the three buttons: crane to the left, hook down, crane to the right. Three stones, then cross. Look up while the house comes down | Are all three buttons in reach from one spot, also seated? Can one look over them at the seats? Is it clear without a word what to do? The house beside the stairs: impressive or too much? |
 | Sphere_Dawn | Down to the roofs, through the attic, up to the lever for the crane. Ride up in the cage while the plate swings over | Gaps between the houses: right for the eye? The plate over the head: impressive or frightening? |
 | Sphere_Mist | Platform, or the girder on foot. Hoist to the flat | Jumps with nothing below |
 | Sphere_Hub | Outer wall: turn the crank of the cradle with both hands, one after the other | Two hands on one wheel are new |

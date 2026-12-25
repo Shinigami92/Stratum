@@ -12,6 +12,18 @@ enum class EStratumVignette : uint8
 	Always
 };
 
+/** VR: which way pushing the stick forward leads. */
+UENUM(BlueprintType)
+enum class EStratumWalkDirection : uint8
+{
+	/** To where the player looks. */
+	Head,
+	/** To where the hand with the stick points, so one can look around on the way. */
+	Hand,
+	/** To where the player looked when the walk began. Turning with the other stick turns it along. */
+	Kept
+};
+
 /** How much of something is drawn. High is what the maps were built and measured with, and with it nothing is changed at all. */
 UENUM(BlueprintType)
 enum class EStratumDetail : uint8
@@ -26,6 +38,10 @@ enum class EStratumDetail : uint8
 namespace StratumDefaults
 {
 	constexpr bool bTeleportMovement = false;
+	constexpr EStratumWalkDirection WalkDirection = EStratumWalkDirection::Head;
+	/** The mapping of the sticks already takes this much away, see create_input.py. So there can't be less. */
+	constexpr float StickDeadZone = 0.2f;
+	constexpr float MaxStickDeadZone = 0.6f;
 	constexpr bool bSnapTurn = true;
 	constexpr float SnapTurnDegrees = 30.f;
 	constexpr float SmoothTurnDegreesPerSecond = 90.f;
@@ -91,6 +107,14 @@ public:
 	/** VR: teleport instead of smooth movement. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
 	bool bTeleportMovement = StratumDefaults::bTeleportMovement;
+
+	/** VR: only for smooth movement. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
+	EStratumWalkDirection WalkDirection = StratumDefaults::WalkDirection;
+
+	/** VR: part of the way that a stick has to be pushed before it does something. For sticks that don't stand still, and thumbs that rest on them. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
+	float StickDeadZone = StratumDefaults::StickDeadZone;
 
 	/** VR: turn in steps instead of smoothly. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")

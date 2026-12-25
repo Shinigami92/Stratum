@@ -4,6 +4,7 @@
 #include "Components/SceneComponent.h"
 #include "StratumInteractorComponent.generated.h"
 
+struct FStratumGrip;
 struct FStratumInteraction;
 
 /** Finds the interactable in front of it and operates it. Sits on the camera on flat and on each hand in VR. */
@@ -34,6 +35,13 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Interaction")
 	AActor* GetFocusedActor() const { return Focused.Get(); }
+
+	/** What is being used, from the press until the button is released. */
+	UFUNCTION(BlueprintPure, Category = "Interaction")
+	AActor* GetHeldActor() const { return Held.Get(); }
+
+	/** Where to hold on to it, see IStratumInteractable::GetGrip. */
+	bool GetGrip(FStratumGrip& Grip);
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 

@@ -21,6 +21,10 @@ class USceneComponent;
  *   drop x0 y0 x1 y1 floor           walk to x0/y0, then over the edge without a jump, slowly enough to land at x1/y1
  *   climb x y z0 z1 yaw              up a ladder at x/y, which faces the climber with this yaw
  *   use <label>                      point at a control and press it. A lever that can go back up has to reach its other side
+ *   pull <label> [pitch yaw roll]    VR: take hold of the handle of a lever or a chain with a hand turned like this, pull it all the way and let go. The glove has to
+ *                                    stay on it, and to come back afterwards. Flat: the same as use
+ *   stick <head|hand|kept> <dead zone in %> <right> <forward> <turn> <expected> [hand]     VR: walks, turns the view by this on the way, and then has to walk to
+ *                                    this side (degrees to the right of where it began), or not at all (-). `hand`: where the left hand points, seen from the view
  *   crank <label> [part]             point at a crank and hold it until it is all the way round, or only this part of it (0 to 1). In VR the hand turns the wheel
  *   wait <label> <0|1>               until a mover arrived at its start or end, also if a crank drives it. 0.5: until it is half way
  *   still <label>                    a mover must not move
@@ -89,6 +93,10 @@ private:
 	void TickClimb(float DeltaTime);
 	void TickStray();
 	void TickUse();
+	void TickPull();
+	void TickStick();
+	/** The glove of the right hand is at what it holds, or where the controller is. */
+	void CheckGlove(bool bHolds, double MostAskew = 2.0);
 	void TickCrank();
 	/** Points at something from the flat camera, or with the right hand 25 cm in front of it. */
 	void AimAt(const FVector& Point, const FVector& Out) const;
@@ -128,6 +136,10 @@ private:
 	bool bLeftHolds = false;
 	bool bWasRecovering = false;
 	bool bWasUsed = false;
+	/** For `pull`: where the handle was at first, and which way it pointed. */
+	FVector PullFrom = FVector::ZeroVector;
+	FVector PullAxis = FVector::ZeroVector;
+	bool bPullEnds = false;
 	/** When to give up, for steps that know how long they may take. */
 	double Deadline = 0.0;
 	FVector LastLocation = FVector::ZeroVector;

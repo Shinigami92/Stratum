@@ -67,11 +67,11 @@ write('strata_save_ride',
 # Quits while the player builds in `builders`: one stone is in its place and the next one hangs on the hook, half way to where it should go. The crane counts every use at once,
 # so after loading it stands at the stop that it was going to, with its stone, and the rest of the row can be built from there
 builders = [l for l in places['builders'] if l != 'done']
-sphere, pull = builders.index('expect Sphere_Site'), builders.index('use Lever_Site_Hook')
-chains = [i for i, l in enumerate(builders) if l == 'use Chain_Site_On']
+sphere, pull = builders.index('expect Sphere_Site'), builders.index('use Button_Site_Hook')
+steps = [i for i, l in enumerate(builders) if l == 'use Button_Site_On']
 write('strata_save_site',
-      ['# from Sphere_Site', 'part ' + builders[sphere - 1].split(' ', 1)[1], *builders[sphere:chains[1] + 1], 'sleep 2', 'done'],
-      ['expect Sphere_Site', 'sleep 1', *(l for l in builders[sphere + 1:pull] if l.startswith('walk')), 'shot loaded_site 0 -14', *builders[chains[1] + 1:], 'done'])
+      ['# from Sphere_Site', 'part ' + builders[sphere - 1].split(' ', 1)[1], *builders[sphere:steps[1] + 1], 'sleep 2', 'done'],
+      ['expect Sphere_Site', 'sleep 1', *(l for l in builders[sphere + 1:pull] if l.startswith('walk')), 'shot loaded_site 0 -14', *builders[steps[1] + 1:], 'done'])
 
 # Quits on the ropeway of loop L7, half way over the mist. After loading both cars stand where they were going to. So the one that left the roof has to be called back before it can be taken again
 loops = (ROOT / 'strata_loops.txt').read_text(encoding='utf-8').split('# loop ')

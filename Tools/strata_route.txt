@@ -2387,25 +2387,25 @@ walk 990530 -28970 -38400
 walk 990440 -27750 -38400
 walk 990780 -27750 -38400
 shot 16b_TheCrane 0 -14
-use Lever_Site_Hook
+use Button_Site_Hook
 sleep 3.5
 shot 16c_FirstStone 2 -17
 sleep 15.10164835
-use Chain_Site_On
+use Button_Site_On
 sleep 0.8
-use Chain_Site_On
+use Button_Site_On
 sleep 0.8
-use Chain_Site_On
+use Button_Site_On
 sleep 0.8
-use Chain_Site_On
+use Button_Site_On
 sleep 0.8
-use Chain_Site_On
+use Button_Site_On
 sleep 0.8
-use Lever_Site_Hook
+use Button_Site_Hook
 sleep 20.67857143
-use Chain_Site_On
+use Button_Site_On
 sleep 0.8
-use Lever_Site_Hook
+use Button_Site_Hook
 sleep 8.225274725
 shot 16d_Built 2 -19
 walk 990440 -27750 -38400

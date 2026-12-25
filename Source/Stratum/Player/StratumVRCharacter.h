@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
+#include "Interaction/StratumInteractable.h"
 #include "Player/StratumCharacterBase.h"
 #include "StratumVRCharacter.generated.h"
 
@@ -41,6 +42,12 @@ public:
 	/** Where this hand points. The controller itself is held at an angle that is different for every kind of controller. */
 	UFUNCTION(BlueprintPure, Category = "VR")
 	USceneComponent* GetPointer(bool bLeft) const;
+
+	/** True while the glove of this hand is closed around a handle, a wheel or a rung, and not where the controller is. */
+	UFUNCTION(BlueprintPure, Category = "VR")
+	bool IsGloveHolding(bool bLeft) const { return GetHold(bLeft).bGrips; }
+
+	virtual void Feel(const USceneComponent* Source, float Strength, float Seconds) override;
 
 	/** True while this hand holds on to a ladder. */
 	UFUNCTION(BlueprintPure, Category = "Climbing")
@@ -120,6 +127,18 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "VR", meta = (Units = "s"))
 	float HeadFadeTime = 0.12f;
 
+	/** A glove goes to what it holds in this time, and back again. */
+	UPROPERTY(EditAnywhere, Category = "VR", meta = (Units = "s"))
+	float HoldTime = 0.09f;
+
+	/** Who pulls the hand further away than this loses hold, until the button is pressed again. */
+	UPROPERTY(EditAnywhere, Category = "VR", meta = (Units = "cm"))
+	float HoldReach = 60.f;
+
+	/** A button that is pressed this long before the hand gets to a ladder still grabs it. */
+	UPROPERTY(EditAnywhere, Category = "Climbing", meta = (Units = "s"))
+	float EarlyGrabTime = 0.6f;
+
 	UPROPERTY(EditAnywhere, Category = "Teleport", meta = (Units = "CentimetersPerSecond"))
 	float TeleportThrowSpeed = 900.f;
 
@@ -151,6 +170,29 @@ protected:
 	float ClimbDistance = 42.f;
 
 private:
+	/** What a glove holds. It stays there wherever the controller goes, and only the picture knows about it. */
+	struct FHold
+	{
+		TWeakObjectPtr<AActor> On;
+		FStratumGrip Grip;
+		bool bGrips = false;
+		/** Pulled away too far. */
+		bool bLost = false;
+		/** The glove hangs on the body and is put into the world every frame. Otherwise it hangs on the controller. */
+		bool bAway = false;
+		/** The last change: how long ago, and where the glove was then, seen from where a free hand would have it. */
+		float Time = 0.f;
+		FTransform From;
+		/** 1 if the thumb is on the side the axis of the grip points to, -1 on the other one, 0 as long as nothing is held. */
+		float ThumbSide = 0.f;
+		/** What is left of turning around in the hand. */
+		FQuat Slip = FQuat::Identity;
+		/** Pitch of a free glove relative to where the controller points. */
+		double Angle = 0.0;
+		/** When the button was pressed without anything to grab. Negative if that is over. */
+		double ReachedAt = -1.0;
+	};
+
 	void Move(const FInputActionValue& Value);
 	void StopMove();
 	void Turn(const FInputActionValue& Value);
@@ -166,6 +208,20 @@ private:
 	/** Turns what hangs on the hands to where the controllers point. */
 	void UpdatePointers();
 	void UpdateLamp();
+	/** In the hand, or at its wrist while the hand holds something else. */
+	void HangLamp();
+	bool IsLampIn(bool bLeft) const;
+
+	FHold& GetHold(bool bLeft) { return Holds[bLeft ? 0 : 1]; }
+	const FHold& GetHold(bool bLeft) const { return Holds[bLeft ? 0 : 1]; }
+	/** Puts the gloves onto what they hold, once that has moved. */
+	void UpdateHolds(float DeltaSeconds);
+	/** Asks what the hand uses, or the ladder, where the glove belongs. False if it belongs to the controller. */
+	bool FindGrip(bool bLeft, FHold& Hold) const;
+	/** Turns a free hand as little as possible, until what it holds lies in it. */
+	static FQuat GetHoldRotation(FHold& Hold, const FQuat& Free, bool bLeft, float DeltaSeconds);
+	/** Hands that are already closed grab the ladder when they get there. */
+	void UpdateReach();
 	/** The other hand can take the lamp over. Returns false if it isn't close enough. */
 	bool PassLamp(bool bToLeft);
 	void SetLampHand(bool bLeft);
@@ -179,6 +235,8 @@ private:
 	bool IsLineBlocked(const FVector& From, const FVector& To) const;
 	/** Rotates around the head, not around the body. */
 	void TurnBy(float Degrees);
+	/** World yaw of the way that pushing the stick forward leads. */
+	float GetWalkYaw() const;
 	void GrabLadder(bool bLeft);
 	void ReleaseLadder(bool bLeft);
 	/** The body moves opposite to the leading hand, so that hand stays where it is in the world. Nothing else moves it. */
@@ -239,6 +297,11 @@ private:
 	/** The grab button of each hand, for the gloves. */
 	bool bLeftPressed = false;
 	bool bRightPressed = false;
+	FHold Holds[2];
+	FTimerHandle PulseTimers[2];
+	bool bWalking = false;
+	/** Where the last step went, see EStratumWalkDirection::Kept. */
+	float WalkYaw = 0.f;
 	bool bStickPushed = false;
 	/** The stick did something on the ladder, so it has to go back to the middle before it walks. */
 	bool bStickSpent = false;

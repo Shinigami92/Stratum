@@ -82,6 +82,9 @@ public:
 	/** The player just took a lamp, with the given hand or, on flat, the camera. */
 	virtual void TakeLamp(const USceneComponent* Source) { SetLampOn(true); }
 
+	/** Vibration only in the hand that holds something. Source is what it is used with, see FStratumInteraction. On flat there is only one thing to hold, the gamepad. */
+	virtual void Feel(const USceneComponent* Source, float Strength, float Seconds) { Rumble(Strength, Seconds); }
+
 	UFUNCTION(BlueprintPure, Category = "Movement")
 	bool IsSprinting() const { return bSprinting; }
 

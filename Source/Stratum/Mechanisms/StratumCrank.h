@@ -57,6 +57,7 @@ public:
 	virtual bool CanTakeFromAfar() const override { return true; }
 	virtual void BeginInteract(const FStratumInteraction& Interaction) override;
 	virtual void EndInteract(const FStratumInteraction& Interaction) override;
+	virtual bool GetGrip(const FStratumInteraction& Interaction, FStratumGrip& Grip) const override;
 	virtual void SaveState(FStratumActorState& Out) const override;
 	virtual void LoadState(const FStratumActorState& In) override;
 
@@ -96,7 +97,7 @@ private:
 	void Arrive();
 	void ShowWheel();
 	void UpdateSound(double Degrees, float DeltaSeconds);
-	void Feel(float Strength, float Seconds) const;
+	void FeelIt(float Strength, float Seconds) const;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Loop;

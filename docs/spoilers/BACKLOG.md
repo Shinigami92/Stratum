@@ -41,10 +41,11 @@ The first round in the headset: `../HEADSET_CHECK.md`, single spots: `HEADSET_SP
 
 **3. Hands and controls**
 
-- [ ] Levers, cranks and chains are held: the hand closes around the handle and stays on it. Hands are drawn to ladder rungs while the trigger is pressed.
-- [ ] Walking direction: by the head (as now), by the hand, or kept while the stick is held. An option in the menu.
-- [ ] Dead zone of the stick as an option, and small sideways movement ignored while walking forward.
-- [ ] Crane in `builders`: a panel with arrow buttons instead of a lever and two chains.
+- [x] Levers, cranks and chains are held: the hand closes around the handle and stays on it. Hands are drawn to ladder rungs while the trigger is pressed.
+- [x] Walking direction: by the head (as now), by the hand, or kept while the stick is held. An option in the menu.
+- [x] Dead zone of the stick as an option, and small sideways movement ignored while walking forward.
+- [x] Crane in `builders`: a panel with arrow buttons instead of a lever and two chains.
+- [ ] All of it tried in the headset: first table in `HEADSET_SPOTS.md`. Tests of the automatic player: `Tools/hold_checks.txt`.
 
 **4. Sound**
 

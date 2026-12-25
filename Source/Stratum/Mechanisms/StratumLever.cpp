@@ -1,6 +1,7 @@
 #include "Mechanisms/StratumLever.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "GameFramework/Pawn.h"
 #include "World/StratumSound.h"
 
 AStratumLever::AStratumLever()
@@ -60,9 +61,13 @@ void AStratumLever::BeginInteract(const FStratumInteraction& Interaction)
 	}
 	// The first answer comes at once, whatever the hand does then.
 	Stratum::PlaySound(this, TEXT("Lever"), Handle->GetComponentLocation(), 1.f, 1.f, 2000.f);
+	FeltBy = Interaction.Pawn;
+	FeltWith = Interaction.Source;
+	FeltPull = Pull;
 
 	constexpr float Grasp = 60.f;
-	if (!IsHandAt(Interaction, *Handle, Grasp))
+	bInHand = IsHandAt(Interaction, *Handle, Grasp);
+	if (!bInHand)
 	{
 		SetState(bBack ? EState::GoingUp : EState::GoingDown);
 		return;
@@ -83,6 +88,11 @@ void AStratumLever::EndInteract(const FStratumInteraction& Interaction)
 {
 	--PressCount;
 	UpdateHighlight();
+	if (bInHand && FeltWith == Interaction.Source)
+	{
+		bInHand = false;
+		FeltBy.Reset();
+	}
 
 	if (State == EState::Held && Hand == Interaction.Source)
 	{
@@ -93,6 +103,30 @@ void AStratumLever::EndInteract(const FStratumInteraction& Interaction)
 		const bool bGoOn = HandTravel < MinTravel || (bBack ? 1.f - Pull : Pull) >= MeantIt;
 		SetState(bGoOn != bBack ? EState::GoingDown : EState::GoingUp);
 	}
+}
+
+bool AStratumLever::GetGrip(const FStratumInteraction& Interaction, FStratumGrip& Grip) const
+{
+	// Of every handle, see control_shapes.py
+	constexpr double AlongHandle = 33.0;
+	/** The pilot lamp is in the middle of a handle on a chain, and there is room for a second hand. */
+	constexpr double BesideLamp = 7.5;
+
+	const FTransform& At = Handle->GetComponentTransform();
+	Grip.bEnds = !bPullDown;
+	if (Grip.bEnds)
+	{
+		Grip.Location = At.TransformPosition(FVector(AlongHandle, 0.0, 0.0));
+		Grip.Axis = -At.GetUnitAxis(EAxis::X);
+		return true;
+	}
+	if (Grip.Choice.IsZero() && Interaction.Source)
+	{
+		Grip.Choice.Y = At.InverseTransformPosition(Interaction.Source->GetComponentLocation()).Y < 0.0 ? -1.0 : 1.0;
+	}
+	Grip.Location = At.TransformPosition(FVector(0.0, BesideLamp * Grip.Choice.Y, 0.0));
+	Grip.Axis = At.GetUnitAxis(EAxis::Y);
+	return true;
 }
 
 bool AStratumLever::GetSwingAngle(const FVector& Location, float& OutAngle) const
@@ -129,6 +163,13 @@ void AStratumLever::Tick(float DeltaSeconds)
 		FollowHand();
 		break;
 
+	case EState::Kept:
+		if (!IsHandStillThere())
+		{
+			SetState(WayBack);
+		}
+		break;
+
 	case EState::GoingDown:
 		Pull = FMath::FInterpConstantTo(Pull, 1.f, DeltaSeconds, Step);
 		ApplyPull();
@@ -153,16 +194,34 @@ void AStratumLever::Tick(float DeltaSeconds)
 	}
 }
 
-void AStratumLever::FollowHand()
+void AStratumLever::GoBack(EState Way)
+{
+	WayBack = Way;
+	SetState(IsHandStillThere() ? EState::Kept : Way);
+}
+
+bool AStratumLever::IsHandStillThere() const
 {
 	constexpr float LetGoDistance = 160.f;
-	constexpr float Enough = 0.55f;
+	// While the menu is open nobody hears that the button was released.
+	const APawn* Pawn = FeltBy.Get();
+	const USceneComponent* Source = FeltWith.Get();
+	return bInHand && Source && !(Pawn && Pawn->IsMoveInputIgnored())
+		&& FVector::DistSquared(Source->GetComponentLocation(), Handle->GetComponentLocation()) < FMath::Square(LetGoDistance);
+}
+
+void AStratumLever::FollowHand()
+{
+	/** Nearly all the way, so that the hand has done it. */
+	constexpr float Enough = 0.85f;
+	/** Part of the way between two ticks in the hand. */
+	constexpr float TickEvery = 0.11f;
 	/** A hand that goes straight down this far has pulled all the way, whatever the angle says. Easier while sitting. */
-	constexpr double WholeDrop = 40.0;
+	constexpr double WholeDrop = 44.0;
 
 	const bool bBack = GoesBackNext();
 	const USceneComponent* Source = Hand.Get();
-	if (!Source || FVector::DistSquared(Source->GetComponentLocation(), Handle->GetComponentLocation()) > FMath::Square(LetGoDistance))
+	if (!Source || !IsHandStillThere())
 	{
 		SetState(bBack ? EState::GoingDown : EState::GoingUp);
 		return;
@@ -181,6 +240,11 @@ void AStratumLever::FollowHand()
 	}
 	Pull = FMath::Clamp(PullAtGrab + Pulled, 0.f, 1.f);
 	ApplyPull();
+	if (FMath::Abs(Pull - FeltPull) >= TickEvery)
+	{
+		FeltPull = Pull;
+		Feel(FeltBy.Get(), FeltWith.Get(), 0.2f, 0.025f);
+	}
 	if ((bBack ? 1.f - Pull : Pull) >= Enough)
 	{
 		// The rest of the way goes by itself.
@@ -191,18 +255,37 @@ void AStratumLever::FollowHand()
 void AStratumLever::Arrive()
 {
 	const bool bWorked = Trigger();
+	FeelEnd(bWorked);
 	// Down for good, down until the next use, or back up at once.
-	SetState(!bWorked ? EState::GoingUp : bCanGoBack ? EState::Resting : bOnce ? EState::Down : EState::GoingUp);
+	if (bWorked && (bCanGoBack || bOnce))
+	{
+		SetState(bCanGoBack ? EState::Resting : EState::Down);
+	}
+	else
+	{
+		GoBack(EState::GoingUp);
+	}
 	UpdateHighlight();
 }
 
 void AStratumLever::ArriveBack()
 {
 	const bool bWorked = BackEffects.IsEmpty() || RunEffects(BackEffects);
+	FeelEnd(bWorked);
 	Answer(bWorked);
 	bUsed = !bWorked;
-	SetState(bWorked ? EState::Resting : EState::GoingDown);
+	bWorked ? SetState(EState::Resting) : GoBack(EState::GoingDown);
 	UpdateHighlight();
+}
+
+void AStratumLever::FeelEnd(bool bWorked)
+{
+	// Without power it hits nothing that gives way.
+	Feel(FeltBy.Get(), FeltWith.Get(), bWorked ? 0.8f : 0.4f, bWorked ? 0.12f : 0.05f);
+	if (!bInHand)
+	{
+		FeltBy.Reset();
+	}
 }
 
 void AStratumLever::ApplyPull()

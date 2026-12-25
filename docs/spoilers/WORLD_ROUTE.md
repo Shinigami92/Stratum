@@ -68,7 +68,7 @@ A control answers at once with something small and with something big that can b
 | `Lever_Beacons` | Lamps along the girders, the giant train leaves for good, at the horizon the building goes on |
 | `Lever_Column` | A column of cells moves and becomes a stair |
 | `Lever_Cable` | Lamps at both ends of the ropeway, the hut on the roof of `dawn` opens, both cars go |
-| `Chain_Site_On`, `Chain_Site_Back`, `Lever_Site_Hook` | The crane goes on by one step, back by one step, and lowers what hangs on it or takes it up. Every order works. With the way built, a house of four storeys comes down beside it |
+| `Button_Site_On`, `Button_Site_Back`, `Button_Site_Hook` | The crane goes on by one step, back by one step, and lowers what hangs on it or takes it up. Every order works. With the way built, a house of four storeys comes down beside it |
 | `Lever_Blinds`, `Lever_Towers` | The view opens. Then the hall, the towers, the lights of the planet, and a town rises |
 | `Lever_Ring` | The lamps reach the ring and run down again through all strata. `Lift_Home` gets power |
 
@@ -102,6 +102,7 @@ Git Bash, project root, editor closed.
 | `Tools/run_strata.sh <label> <place+place>` | Only walks. `whole`: all of it in one go. `loops L1+L3`: the ways back. `ending`: the end |
 | `Tools/run_scripts.sh check_overlap` | Which parts of one place lie inside the box of another, although streaming never shows both |
 | `Tools/run_starts.sh [Sphere+Sphere]` | Starts at every light sphere, as after loading: does the player stand or fall? About 6 minutes for all 46 |
+| `LOOPFILE=Tools/hold_checks.txt PAWNS=VR Tools/run_strata.sh <label> loops all -StratumControlShots` | Hands that hold levers, chains, wheels and rungs, the ways to walk with the stick, and the buttons of the crane |
 | `LOOPFILE=Tools/country_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops` | A picture towards every landmark from all places that see far. The list is written by `python Tools/Editor/country_views.py` |
 | `Tools/run_scripts.sh check_country` | Do all far views show the same things in the same places? |
 | `Tools/run_hitches.sh <label> <places>` | Which frames of the packaged game take too long, and why. The first seconds always have some |

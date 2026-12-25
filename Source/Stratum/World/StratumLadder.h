@@ -7,6 +7,7 @@
 class ACharacter;
 class UInstancedStaticMeshComponent;
 class UStaticMesh;
+struct FStratumGrip;
 
 /**
  * A ladder both bodies can climb. The origin is at its foot in the plane of the rungs, +X points away from the wall
@@ -46,6 +47,9 @@ public:
 	/** True if a hand at this place can close around a rung or a rail. */
 	UFUNCTION(BlueprintPure, Category = "Ladder")
 	bool CanGrip(const FVector& Hand) const;
+
+	/** The rung or rail closest to a hand. Remembers it in the grip, so the hand stays there. */
+	void GetGrip(const FVector& Hand, FStratumGrip& Grip) const;
 
 	/** True if a body at this place can still belong to the ladder. */
 	bool IsNear(const FVector& Body) const;

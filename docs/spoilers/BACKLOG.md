@@ -5,7 +5,7 @@
 
 What comes next, in the suggested order. Design and decisions are in `../DESIGN.md`, rules in `CLAUDE.md`. Remove items when they are done.
 
-**State (2026-12-26):** `L_Strata` is the world: one continuous map of 22 places in six strata, from the first door through machines, cisterns, a layer that is still growing and the mist to the planet, and back to the first door. About two hours, confirmed by the first playthrough. Version 0.1.0 is on GitHub since 2026-12-25, the new hands and controls came after it. Route and build: `WORLD_ROUTE.md`, reasons: `WORLD_PLAN.md`, ways back and far views: `WORLD_LOOPS.md`, measurements and decisions: `WORLD_PROGRESS.md`. `L_World`, `L_Demo` and the test maps stay for comparison.
+**State (2026-12-26):** `L_Strata` is the world: one continuous map of 22 places in six strata, from the first door through machines, cisterns, a layer that is still growing and the mist to the planet, and back to the first door. About two hours, confirmed by the first playthrough. Version 0.1.0 is on GitHub since 2026-12-25, the new hands and controls came after it. Route and build: `WORLD_ROUTE.md`, reasons: `WORLD_PLAN.md`, ways back and far views: `WORLD_LOOPS.md`, measurements and decisions: `WORLD_PROGRESS.md`. `L_World`, `L_Demo` and the older test maps stay in the project for comparison. They are not in the download any more, and the editor opens `L_Test` (user, 2026-12-26).
 
 ## Milestones
 
@@ -51,16 +51,22 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 **5. Looks**
 
 - [x] Dust in the air everywhere, different in every stratum, with an option in the menu. How it looks in the headset is still open, see `HEADSET_SPOTS.md`.
-- [ ] Dust stays where it is while the player rides a lift or a train, so that it flies past and shows the motion (decided by the user on 2026-12-26). Today it travels with the floor: `GetCarried` in `AStratumAtmosphere`. To look at afterwards: closed cabins, where it would come through the walls, and the fast part of the train rides.
+- [ ] Dust stays where it is while the player rides a lift or a train, so that it flies past and shows the motion (decided by the user on 2026-12-26). Today it travels with the floor: `GetCarried` in `AStratumAtmosphere`. In closed cabins it must not come through the walls, so there it only flies past outside. To look at: the fast part of the train rides.
+- [ ] Dust floats around corners and along walls instead of through them (wish of the user, 2026-12-26, if possible). To try first: the engine's distance map of the scene, which the materials already use for dark edges, pushes each mote away from the nearest surface. It costs no simulation. After that: swirls behind a lift or a train, streams through openings.
+- [ ] Indirect light: light does not bounce, so shadows are black or flat. Try it out and look at it (user, 2026-12-26), side by side in the test level and in two places: weak fill lights, light from the reflection captures that are there anyway, light that a script bakes into a small volume per place. The engine's own baked light needs `r.AllowStaticLighting` and lightmap UVs, which the kit does not have. Limit: 9 ms per view in stereo.
 - [ ] Far views of `line` and `dawn`, the water and the draining in `cistern`, trees and plants (`line`), jets of wind or steam. The controls still look ordinary (3 of 5), the player body is low priority.
 
 **6. Content**
 
 - [ ] In a few places something gives way at a gap: a metal plate, for example, falls down before, between or after a jump (idea of the user, 2026-12-26). Few, so that it stays a surprise. To solve for each: the way on and the way back stay possible, also after loading, and the player sees and hears why it fell.
 - [ ] More physical puzzles like the crane, the first one in the tower of `chain`, which is too short.
-- [ ] A reason for the journey, without words: the power went out, and the player brings it back. Explains the way home, why the giant train in `mist` is sent off, and makes the ending less sudden.
+- [ ] A reason for the journey, without words: the power went out, and the player brings it back. Explains the way home, why the giant train in `mist` is sent off, and makes the ending less sudden. Decided on 2026-12-26, how it goes: `REASON.md`.
 - [ ] `rise`: looking straight up to see where the lift goes is uncomfortable. Show the goal further ahead.
 - [ ] `descent`: the lines of the lift gauge should always point to the side with the window.
+
+**7. Soon: the flat screen**
+
+- [ ] **Better graphics on the flat screen** (idea of the user, 2026-12-25). The flat version may look better than VR one day. Targets there: low quality with a soft 120 fps, high quality with 60 fps, for example with ray tracing. VR keeps its 90 fps and its renderer. To solve first: today both share one renderer (Forward, MSAA), which is a setting of the whole project, so the flat version may need a build of its own. Places must stay readable and look like the same world in both. Option B of the comparison in `../DESIGN.md` (Lumen, Nanite, virtual shadow maps) took 14.3 ms on average at 3840x2160 in the test level, 60 fps allow 16.7. The large places were never measured with it. First step: measure and look at `L_Strata` with option B, only with settings on the command line.
 
 **Keep:** the planet with music and lights (6 of 5), the big wheel, the window that opens onto a far view (probably the shutter in `board`), the stamping machine in `weights`, paint that only the own lamp shows, its arrows and the small views as a reward on wrong ways, `fans`, the first hour as a tutorial. No need was seen for the ways back, though all four unused ones were noticed.
 
@@ -73,7 +79,7 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 
 ### Before the next release
 
-- [ ] The zip file stays below 2 GiB, the most that GitHub takes per file of a release. 0.1.0 has 0.86 GiB. `Tools/release.sh` prints the size and fails above the limit. If it gets larger, the download has to be split into several parts, which makes it harder for players. Before that: leave the old maps out (see "Needs a decision").
+- [ ] The zip file stays below 2 GiB, the most that GitHub takes per file of a release. 0.1.0 has 0.86 GiB. `Tools/release.sh` prints the size and fails above the limit. If it gets larger, the download has to be split into several parts, which makes it harder for players. The older maps are out of the package since 2026-12-26, which saved 76 MB.
 - [ ] The round in the headset, first table of `HEADSET_SPOTS.md`.
 - [ ] Everything the automatic player can test: all places with both pawns, all loops, saving, menu, stray, then the packaged game.
 - [ ] `README.md`: the comfort settings now include the direction of walking and the dead zone of the stick. Left out until then, because the download does not have them yet.
@@ -88,13 +94,12 @@ From the fresh judges and a first-time player who only had the pictures. What th
 - **The own lamp is never really needed.** The first player got through without missing it anywhere, only the old paint asks for it.
 - **White streaks on black water after the train ride** (`drain`, `cistern`, seen in `05_BlackWater`, `15_*`, `02_S*`). The water mirrors the lamps of the train cabin instead of its own hall. In Forward every object looks its reflection capture up once. If none is registered around it at that moment, it keeps capture 0, which is the smallest one: the cabin (`FPrimitiveSceneInfo::CacheReflectionCaptures`). `Drain_Water` moves its pieces for this reason, but that only helps objects that had found one before. Likely cure, not tried: `AStratumLoadArea` calls `MarkRenderStateDirty` for the water once its place is ready, a few pieces per frame. Not done yet, because it changes the loading of every place.
 - **A round shadow in the light of the own lamp** in the stairwell of `seam` (`11_Stairwell` to `11b_Closed`), once, in a run that began at `Sphere_Supply`. Not in the whole run from the first door. Not looked into.
-- **Indirect light** is missing everywhere, see below.
+- **Indirect light** is missing everywhere, see "Looks".
 
 ## Along the way
 
 - **Traces of people.** Never explained, few, and placed where the player pauses anyway. They tell the story of the world and give a human measure for its size. Every place has one or two, never the same group.
 - **Jumps to measure by eye.** The 2 m slabs can only serve as a ruler if a joint lines up with the edge. Today the material shifts them randomly (`SURFACE` in `kit_lib.py`).
-- **Indirect light.** Light does not bounce. Compare baked light (needs `r.AllowStaticLighting` and lightmap UVs, the kit has none) with weak fill lights placed by hand.
 - **Moving platforms** as lifts to jump from, and sliding down steep surfaces. Sliding is new movement, starts only when the player chooses to, and needs a comfort check in the headset.
 - **Buttons of the Steam Frame.** Menu on "Start" and separate X and Y need the controllers' own profile (`XR_VALVE_frame_controller_interaction`).
 - **Stable actor file names.** Every rebuild of a place renames files in `__ExternalActors__` where actors are recreated instead of updated.
@@ -114,24 +119,22 @@ Things that decide whether 5 hours are possible.
 ## Later
 
 - **Giant moving platform.** The first one crosses the mist in `mist`. Another one in the shaft, first only to watch, is still open.
-- **Grappling hook** (maybe). Something the player finds and unlocks, which opens new routes and shortcuts. Being pulled is hard on VR comfort, so try a prototype in the headset before designing around it.
+- **Grappling hook** (maybe). Not before the 2-hour part is finished (user, 2026-12-26). Something the player finds and unlocks, which opens new routes and shortcuts. Being pulled is hard on VR comfort, so try a prototype in the headset before designing around it.
 - **Performance reserve.** In the headset the GPU needs 10.2 ms per frame on average (SteamVR's own count), 11.1 is the limit. The benchmark shows 5 to 9 ms, because it leaves out the video stream and SteamVR. The slowest 1% of frames stay under 11.1 ms only while the PC is quiet. Next idea: HLOD for distant walls (benchmark views 04 and 08).
-- **Better graphics on the flat screen** (idea of the user, 2026-12-25). The flat version may look better than VR one day. Targets there: low quality with a soft 120 fps, high quality with 60 fps, for example with ray tracing. VR keeps its 90 fps and its renderer. To solve first: today both share one renderer (Forward, MSAA), which is a setting of the whole project, so the flat version may need a build of its own. Places must stay readable and look like the same world in both. Option B of the comparison in `../DESIGN.md` (Lumen, Nanite, virtual shadow maps) took 14.3 ms on average at 3840x2160 in the test level, 60 fps allow 16.7. The large places were never measured with it.
 - **Mac version, flat only** (idea of the user, 2026-12-25). To find out first: which Macs are fast enough, a Mac with Xcode to build and test on, and what signing by Apple costs, because without it macOS warns players about the download.
 
 ## Decided against
 
 - **Dropping a light to judge depth.** It would lead towards an inventory, which the game does not have. Depth is taught by the layout and by sound instead.
 - **Features often listed for "AAA" graphics that do not fit this game:**
-  - Lumen, Nanite, virtual shadow maps, MegaLights, ray tracing: too slow for VR. For the flat screen it is an idea again, see "Later". Option B in `../DESIGN.md` took 21 ms at full quality, the limit is 11.1.
+  - Lumen, Nanite, virtual shadow maps, MegaLights, ray tracing: too slow for VR. For the flat screen it is an idea again, see "Soon". Option B in `../DESIGN.md` took 21 ms at full quality, the limit is 11.1.
   - TAA, TSR, DLSS, frame generation: they tend to blur or ghost in VR. MSAA stays.
   - Motion blur, depth of field, camera shake, film grain, lens distortion, chromatic aberration: uncomfortable or distracting in VR.
   - Ocean, forests, weather, time of day, hair, faces, vehicles: not part of this world. The few plants that people left behind are, and they should look better (see "Looks").
 
 ## Needs a decision from the user
 
-- Which map the editor opens at the start. The game starts in `L_Strata` since 2026-12-25, the editor still opens `L_Shaft` (`EditorStartupMap` in `Config/DefaultEngine.ini`), because `L_Strata` takes longer to load.
-- The old maps. `L_Strata` has been played, so `L_World`, `L_Demo` and the test maps `L_Shaft`, `L_GiantRoom`, `L_Streaming` and `L_Maglev` are no longer needed for comparison. Leave them out of the package (`MapsToCook` in `Config/DefaultGame.ini`), or remove them with everything that only they use?
+Nothing at the moment.
 
 ## Working on the project
 

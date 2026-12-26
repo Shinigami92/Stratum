@@ -19,7 +19,7 @@ See a distant landmark → find a route → get a mechanism working (door, lever
 
 | Topic | Decision | Consequence |
 |---|---|---|
-| Traversal | Walk, sprint, jump, stairs, ladders, lifts. Maybe later a grappling hook to unlock | Ladder movement mode for both pawns. In VR: hand over hand, or skip by teleport |
+| Traversal | Walk, sprint, jump, stairs, ladders, lifts. Maybe a grappling hook to unlock, not before the 2-hour part is finished | Ladder movement mode for both pawns. In VR: hand over hand, or skip by teleport |
 | Falling | About 9 m of fall, then fade and return to the last light sphere. Drops up to 2.5 m are survived, and up to 4 m when letting go of a ladder above its foot (after the first playthrough) | Before the first sphere, the last safe ledge is used. If the ground is closer, the fade starts earlier |
 | Challenges | Jumping puzzles and other parkour parts instead of enemies, some with a point of no return | The limits must be learned without text. Every point of no return leads back into the loop |
 | Inhabitants | None | No AI, combat or damage |
@@ -91,7 +91,7 @@ The player must be able to judge how far they can jump and how deep they can dro
 
 ## Scope
 
-`L_Strata` is the game since 2026-12-25: 22 places in six strata, about 2 hours (123 minutes in the first playthrough). The first world `L_World` (17 minutes), the 10-minute demo `L_Demo` and the test level `L_Shaft` stay for comparison. The full game takes maybe up to 5 hours for a playthrough. Routes and plans are in `spoilers/`.
+`L_Strata` is the game since 2026-12-25: 22 places in six strata, about 2 hours (123 minutes in the first playthrough). The first world `L_World` (17 minutes), the 10-minute demo `L_Demo` and the test level `L_Shaft` stay in the project for comparison, only `L_Strata` is in the download. The full game takes maybe up to 5 hours for a playthrough. Routes and plans are in `spoilers/`.
 
 **Out of scope:** AI, combat, carried items, inventory, dialogue, standalone Android.
 
@@ -218,7 +218,7 @@ The first playtest on a 4K screen showed noisy walls in the distance. Texture fi
 ### Consequences for content
 
 - No Nanite and no Lumen (`RenderUtils.cpp:1622` and `:2810`). Repeated geometry goes through `AStratumInstancedMesh`, with LODs on every detailed mesh.
-- Indirect light has to be baked or faked. How is still open.
+- Indirect light has to be baked or faked. How is still open, three ways to try are in `spoilers/BACKLOG.md` ("Looks").
 - **Open:** the slowest 1% of frames stay under 11.1 ms only while the PC is quiet. The rest of the cost is mostly geometry in views across the whole shaft (04 and 08). Next: HLOD for distant walls.
 
 ### Two surfaces in one plane (z-fighting)

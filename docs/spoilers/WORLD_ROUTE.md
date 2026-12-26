@@ -210,4 +210,3 @@ PowerShell, project root, editor closed, `$UE` is the folder of the engine. `-ga
 | `MAP=L_World LIMIT=560 Tools/run_route.sh Start4 Tools/world_start_4.txt -StratumStart=Sphere_4` | From the gondola through the shortcut and down the lift, started at `Sphere_4` |
 | `MAP=L_World PAWNS=Flat Tools/run_save_check.sh world_save_deep` | Saving below the shaft. `world_save_station`: at the upper station, `world_save_center`: at the planet |
 | `Tools/run_scripts.sh check_leaks` | Looks for holes in closed rooms through which one could see out of the map, about a minute |
-| `Tools/package.sh`, then `MAP=L_World PARTS=5 Tools/run_packaged.sh Packaged Tools/world_route.txt` | The same in the packaged game. It runs in real time, part 5 takes 12 minutes. `FIXED=1` is faster |

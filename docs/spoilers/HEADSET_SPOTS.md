@@ -5,7 +5,7 @@
 
 For after the first playthrough. How to start the game is in `../HEADSET_CHECK.md`.
 
-Add `-Start <sphere>` to the command above. That never saves.
+Add `-Start <sphere>` to the command above. That never saves. All controls next to each other: `Tools\play.ps1 -Test`, see `TEST_PLACES.md`.
 
 ## Hands and controls, about 10 minutes
 

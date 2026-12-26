@@ -1,0 +1,213 @@
+# L_Test, written by Tools/Editor/build_test.py. Tools/test_level.sh plays it
+
+# loop Controls_1
+# from -
+part 130 300 0
+sleep 0.5
+walk 130 300 0
+walk 130 522 0
+pull Lever_Shaft 25 0 0
+walk 250 522 0
+pull Lever_Back_Shaft 25 0 0
+walk 370 522 0
+pull Lever_Both_Shaft 25 0 0
+pull Lever_Both_Shaft 25 0 0
+walk 490 460 0
+pull Chain_Shaft 25 0 0
+walk 620 522 0
+crank Crank_Shaft
+walk 750 522 0
+use Button_Shaft
+walk 440 300 0
+shot bay_shaft 90 0
+walk 440 -120 0
+walk 970 -120 0
+walk 970 300 0
+walk 970 522 0
+pull Lever_Works -10 -15 -60
+walk 1090 522 0
+pull Lever_Back_Works -10 -15 -60
+walk 1210 522 0
+pull Lever_Both_Works -10 -15 -60
+pull Lever_Both_Works -10 -15 -60
+walk 1330 460 0
+pull Chain_Works -10 -15 -60
+walk 1460 522 0
+crank Crank_Works
+walk 1590 522 0
+use Button_Works
+walk 1280 300 0
+shot bay_works 90 0
+walk 1280 -120 0
+walk 1810 -120 0
+walk 1810 300 0
+walk 1810 522 0
+pull Lever_Cisterns 0 0 0
+walk 1930 522 0
+pull Lever_Back_Cisterns 0 0 0
+walk 2050 522 0
+pull Lever_Both_Cisterns 0 0 0
+pull Lever_Both_Cisterns 0 0 0
+walk 2170 460 0
+pull Chain_Cisterns 0 0 0
+walk 2300 522 0
+crank Crank_Cisterns
+walk 2430 522 0
+use Button_Cisterns
+walk 2120 300 0
+shot bay_cisterns 90 0
+walk 2120 -120 0
+done
+
+# loop Controls_2
+# from -
+part 2650 300 0
+sleep 0.5
+walk 2650 300 0
+walk 2650 522 0
+pull Lever_Layer 40 0 -30
+walk 2770 522 0
+pull Lever_Back_Layer 40 0 -30
+walk 2890 522 0
+pull Lever_Both_Layer 40 0 -30
+pull Lever_Both_Layer 40 0 -30
+walk 3010 460 0
+pull Chain_Layer 40 0 -30
+walk 3140 522 0
+crank Crank_Layer
+walk 3270 522 0
+use Button_Layer
+walk 2960 300 0
+shot bay_layer 90 0
+walk 2960 -120 0
+walk 3490 -120 0
+walk 3490 300 0
+walk 3490 522 0
+pull Lever_Mist 10 0 -20
+walk 3610 522 0
+pull Lever_Back_Mist 10 0 -20
+walk 3730 522 0
+pull Lever_Both_Mist 10 0 -20
+pull Lever_Both_Mist 10 0 -20
+walk 3850 460 0
+pull Chain_Mist 10 0 -20
+walk 3980 522 0
+crank Crank_Mist
+walk 4110 522 0
+use Button_Mist
+walk 3800 300 0
+shot bay_mist 90 0
+walk 3800 -120 0
+walk 4330 -120 0
+walk 4330 300 0
+walk 4330 522 0
+pull Lever_Planet 20 10 0
+walk 4450 522 0
+pull Lever_Back_Planet 20 10 0
+walk 4570 522 0
+pull Lever_Both_Planet 20 10 0
+pull Lever_Both_Planet 20 10 0
+walk 4690 460 0
+pull Chain_Planet 20 10 0
+walk 4820 522 0
+crank Crank_Planet
+walk 4950 522 0
+use Button_Planet
+walk 4640 300 0
+shot bay_planet 90 0
+walk 4640 -120 0
+done
+
+# loop Walking
+# from -
+part 250 -500 0
+sleep 0.5
+place 800 -500 0
+sleep 0.3
+stick head 20 0 1 60 60
+place 800 -500 0
+sleep 0.3
+stick kept 20 0 1 60 0
+place 800 -500 0
+sleep 0.3
+stick hand 20 0 1 0 -40 -40
+place 800 -500 0
+sleep 0.3
+stick hand 20 0 1 30 -10 -40
+place 800 -500 0
+sleep 0.3
+stick head 20 0.25 1 0 0
+place 800 -500 0
+sleep 0.3
+stick head 20 1 1 0 36
+place 800 -500 0
+sleep 0.3
+stick head 20 0 -1 0 180
+place 800 -500 0
+sleep 0.3
+stick head 20 1 0 0 90
+place 800 -500 0
+sleep 0.3
+stick head 60 0 0.4 0 -
+place 800 -500 0
+sleep 0.3
+stick head 60 0 0.9 0 0
+walk 250 -1200 0
+expect Sphere_Course
+walk 1000 -1200 200
+jump 1160 -1200 1440 -1200 200
+jump 1690 -1200 2060 -1200 200
+jump 2310 -1200 2740 -1200 200
+climb 3100 -1200 200 600 180
+walk 3300 -1200 600
+shot tower 0 -20
+fall 3300 -780
+place 3300 -1200 600
+drop 3440 -1200 3630 -1200 360
+drop 3790 -1200 3980 -1200 160
+drop 4140 -1200 4330 -1200 50
+drop 4440 -1200 4630 -1200 0
+done
+
+# loop Mechanisms
+# from -
+part 900 -1800 0
+sleep 0.5
+walk 1090 -1980 0
+use Button_Door
+wait Door_Test 1
+walk 900 -1950 0
+walk 900 -2300 0
+walk 1350 -2630 0
+use Button_Lift_Test_Start
+walk 1350 -2300 0
+walk 1800 -2240
+use Button_Lift_Test
+wait Lift_Test 1
+walk 2270 -2300 400
+walk 2810 -2300 400
+arrive Platform_Test 0
+walk 3062 -2300 400
+arrive Platform_Test 1
+walk 4100 -2300 400
+place 4950 -2300 0
+climb 4700 -2300 0 400 0
+shot gallery 180 -8
+place 4600 -3100 0
+walk 4300 -3290 0
+use Lamp_Test
+lamp 0
+lamp 1
+walk 3000 -3100 0
+sleep 2
+shot trigger -60 5
+walk 2300 -3310 0
+use Button_Pair_1
+walk 2000 -3310 0
+use Button_Pair_0
+sleep 1.5
+shot pair -60 5
+walk 1410 -3000 0
+use Button_Turntable
+turn Turntable_Test 1
+done

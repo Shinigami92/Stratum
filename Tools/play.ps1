@@ -5,10 +5,17 @@ Plays the packaged game (Tools/package.sh) with the saves and recordings of the 
     ... play.ps1 -Flat                      on the screen
     ... play.ps1 -New                       from the beginning
     ... play.ps1 -Start Sphere_Dawn         from this light sphere, saves nothing
+    ... play.ps1 -Test                      the test level L_Test, see docs/spoilers/TEST_PLACES.md. It is not in the package, so the engine plays it from the project
 #>
-param([switch]$Flat, [switch]$New, [string]$Start = "", [string[]]$More = @())
+param([switch]$Flat, [switch]$New, [string]$Start = "", [switch]$Test, [string[]]$More = @())
 
 $Root = Split-Path $PSScriptRoot
+if ($Test) {
+	$Engine = if ($env:UE_ROOT) { $env:UE_ROOT } else { "E:\Epic Games\UE_5.9" }
+	$Mode = if ($Flat) { "-nohmd" } else { "-vr" }
+	Start-Process -FilePath "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList (@("`"$Root\Stratum.uproject`"", "/Game/Stratum/Maps/L_Test", "-game", $Mode, "-StratumNewGame") + $More)
+	return
+}
 $Game = "$Root\Saved\StagedBuilds\Windows\Stratum\Binaries\Win64\Stratum.exe"
 if (-not (Test-Path $Game)) { throw "There is no packaged game, run Tools/package.sh first" }
 # Two backslashes at the end, or the last one escapes the quote

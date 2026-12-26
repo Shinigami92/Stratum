@@ -88,8 +88,8 @@ powershell -ExecutionPolicy Bypass -File Tools\play.ps1           # in VR, with 
 | Changed | Test |
 |---|---|
 | One place, one mesh | `PAWNS="Flat VR" Tools/run_strata.sh <label> <place+place>` |
-| Hands, controls, walking | `LOOPFILE=Tools/hold_checks.txt PAWNS=VR JOBS=4 Tools/run_strata.sh <label> loops all` |
+| Hands, controls, walking, doors, lifts | `Tools/test_level.sh`, a level with one of every kind. Try it yourself with `Tools\play.ps1 -Test`, `-Flat` for the screen |
 | Settings, menu | `Tools/run_menu_test.sh` |
-| Code that all places share | One place of every kind that uses it |
+| Code that all places share | `Tools/test_level.sh`, then one place of every kind that uses it, see [`TEST_PLACES.md`](docs/spoilers/TEST_PLACES.md) (spoilers) |
 | Saving, loading, what a mechanism remembers | `MAP=L_Strata Tools/run_save_check.sh <name> -StratumNoEnding` with the files `Tools/strata_save_*` |
 | Before a release | All of it, then the packaged game |

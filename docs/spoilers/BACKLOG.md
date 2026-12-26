@@ -41,7 +41,7 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 - [x] Walking direction: by the head (as now), by the hand, or kept while the stick is held. An option in the menu.
 - [x] Dead zone of the stick as an option, and small sideways movement ignored while walking forward.
 - [x] Crane in `builders`: a panel with arrow buttons instead of a lever and two chains.
-- [ ] All of it tried in the headset, before the next release: first table in `HEADSET_SPOTS.md`. Tests of the automatic player: `Tools/hold_checks.txt`.
+- [ ] All of it tried in the headset, before the next release: first table in `HEADSET_SPOTS.md`. Quickest in the test level, `Tools\play.ps1 -Test`. Tests of the automatic player: `Tools/test_level.sh`, before a release also `Tools/hold_checks.txt`.
 
 **4. Sound**
 
@@ -141,7 +141,8 @@ Editor closed, Git Bash, project root. Everything about building and testing the
 | `Tools/run_strata.sh <label> whole` | An automatic player walks the whole world. Reports and pictures in `Saved/RouteTests` |
 | `Tools/run_scripts.sh build_sounds` | The same way: `build_effects`, `build_textures`, every `build_kit_*` |
 | `MAP=L_Strata LIMIT=900 Tools/run_save_check.sh <name> -StratumNoEnding` | Saving and loading, files `Tools/strata_save_*`, written by `Tools/make_save_tests.py` |
-| `LOOPFILE=Tools/hold_checks.txt PAWNS=VR JOBS=4 Tools/run_strata.sh <label> loops all` | Hands, controls and walking, about 95 seconds |
+| `Tools/test_level.sh` | One of every control and mechanism with both pawns, about 95 seconds. See `TEST_PLACES.md` |
+| `LOOPFILE=Tools/hold_checks.txt PAWNS=VR JOBS=4 Tools/run_strata.sh <label> loops all` | Hands and walking in the world itself, before a release |
 | `Tools/run_menu_test.sh` | Changes every option of the settings menu |
 | `Tools/run_sound_check.sh` | Records what can be heard at important places and measures it. Plays quietly through the speakers |
 | `Tools/check_views.sh <label> <recording> ""` | Replays a recording from `Saved/Playtests` and looks for z-fighting and noise at 3840x2160 |

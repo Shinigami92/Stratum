@@ -3,6 +3,8 @@
 > [!CAUTION]
 > **Spoilers.** This file gives away places, solutions and the big moments of the game. Play it first.
 
+A log up to 2026-12-25, newest run first. It is not changed any more: names, numbers and files are as they were then. The state of today is in `BACKLOG.md`, the changes since are in the git history.
+
 ## Third run, from 2026-12-24 16:45: the 2-hour version
 
 Task: `prompt.md`. No deadline, ends only when the user says so. Plan: `WORLD_PLAN.md`. New map: `L_Strata`, `L_World` stays as it is.

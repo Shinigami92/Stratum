@@ -3,7 +3,7 @@
 > [!CAUTION]
 > **Spoilers.** This file gives away places, solutions and the big moments of the game. Play it first.
 
-`L_Strata` is the world of the game since 2026-12-25: one continuous map, about 2 hours, 22 places in six strata. The reasons are in `WORLD_PLAN.md`, the ways back and the far views in `WORLD_LOOPS.md`, how it was built in `WORLD_PROGRESS.md`. The first world, `L_World` (about 17 minutes), stays for comparison, see the end of this file.
+`L_Strata` is the world of the game since 2026-12-25: one continuous map, about 2 hours (123 minutes in the first playthrough), 22 places in six strata. The reasons are in `WORLD_PLAN.md`, the ways back and the far views in `WORLD_LOOPS.md`, how it was built in `WORLD_PROGRESS.md`. The first world, `L_World` (about 17 minutes), stays for comparison, see the end of this file.
 
 Units are meters in the map, +X is north, +Y is east. The middle of the shaft is 0/0, the first door is at -100/5/0.
 
@@ -101,6 +101,7 @@ Git Bash, project root, editor closed.
 | `Tools/build_some.sh <label> <kit+kit or -> <place+place>` | Builds meshes, then places, then walks these places with both pawns. Results in `Saved/<label>.txt`, contact sheets in `Saved/Sheets/` |
 | `Tools/run_strata.sh <label> <place+place>` | Only walks. `whole`: all of it in one go. `loops L1+L3`: the ways back. `ending`: the end |
 | `Tools/run_scripts.sh check_overlap` | Which parts of one place lie inside the box of another, although streaming never shows both |
+| `Tools/run_menu_test.sh` | Every option of the settings menu with both pawns, about a minute |
 | `Tools/run_starts.sh [Sphere+Sphere]` | Starts at every light sphere, as after loading: does the player stand or fall? About 6 minutes for all 46 |
 | `LOOPFILE=Tools/hold_checks.txt PAWNS=VR Tools/run_strata.sh <label> loops all -StratumControlShots` | Hands that hold levers, chains, wheels and rungs, the ways to walk with the stick, and the buttons of the crane |
 | `LOOPFILE=Tools/country_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops` | A picture towards every landmark from all places that see far. The list is written by `python Tools/Editor/country_views.py` |

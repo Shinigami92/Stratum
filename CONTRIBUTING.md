@@ -81,5 +81,15 @@ powershell -ExecutionPolicy Bypass -File Tools\play.ps1           # in VR, with 
 
 - It works with mouse and keyboard, with a gamepad and with VR controllers.
 - The VR camera never moves or turns by itself.
-- Both targets compile (`Tools/build.sh` and `Tools/build.sh Stratum`), and the automatic player still gets through: `PAWNS="Flat VR" Tools/run_strata.sh <label> <places>`.
+- Both targets compile (`Tools/build.sh` and `Tools/build.sh Stratum`).
 - If you could not test something, for example in a headset, say so. That is fine.
+- The automatic player still gets through what the change can break. Not more: walking all places alone takes 24 minutes.
+
+| Changed | Test |
+|---|---|
+| One place, one mesh | `PAWNS="Flat VR" Tools/run_strata.sh <label> <place+place>` |
+| Hands, controls, walking | `LOOPFILE=Tools/hold_checks.txt PAWNS=VR JOBS=4 Tools/run_strata.sh <label> loops all` |
+| Settings, menu | `Tools/run_menu_test.sh` |
+| Code that all places share | One place of every kind that uses it |
+| Saving, loading, what a mechanism remembers | `MAP=L_Strata Tools/run_save_check.sh <name> -StratumNoEnding` with the files `Tools/strata_save_*` |
+| Before a release | All of it, then the packaged game |

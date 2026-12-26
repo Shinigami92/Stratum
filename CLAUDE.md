@@ -49,6 +49,7 @@ Logs: `Saved/Logs/Stratum.log`. Check it for errors and warnings after every run
 ## Working rules
 
 - Compile after each C++ change and check the log. Verify in the editor before calling something done.
+- Test only what a change can break, see the table in `CONTRIBUTING.md` ("What a change needs"). Everything only before a release.
 - VR results need a person in the headset: write exact steps and what to look for, then wait.
 - Ask before adding plugins or marketplace content, and before large deletions.
 - `git add` and `git commit` are left to the user. Say when to commit and suggest a message.

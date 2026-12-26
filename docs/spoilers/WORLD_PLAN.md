@@ -3,7 +3,7 @@
 > [!CAUTION]
 > **Spoilers.** This file gives away places, solutions and the big moments of the game. Play it first.
 
-Decided on 2026-12-24 in the unattended run, second version after a fresh agent judged the first one. The new map is `L_Strata`. Today's `L_World` stays until the new one is better in every way.
+Decided on 2026-12-24 in the unattended run, second version after a fresh agent judged the first one. The map is `L_Strata`. Built and played since 2026-12-25: this file keeps the reasons and the rules for new places. Where it differs from `WORLD_ROUTE.md`, that one is right.
 
 **The idea in three sentences.** In the first minute the player sees a huge dark ring high up on the other side of the shaft, and no way to it. The way leads down, out, through and up again through six strata that share nothing but the structure itself. At the end the player steps out of that ring, looks down at the door of the beginning, and switches on everything in between.
 
@@ -13,7 +13,7 @@ From the last round in the headset: 1,477 m in 17:05, of it about 5:15 in lifts 
 
 `minutes = (meters / 3.3 + seconds in rides) / 0.75 / 60 + seconds for finding out / 60`
 
-"Finding out" is only what today's world does not have: forks, things that need an order, several controls for one goal. The numbers are estimates until somebody plays it. Every finished stage is measured with the automatic walker, and its meters replace those below.
+"Finding out" is only what today's world does not have: forks, things that need an order, several controls for one goal. The first playthrough took 123 minutes without repeated parts, so the formula holds. Every finished stage is measured with the automatic walker, `python Tools/strata_minutes.py` compares its meters with those below.
 
 | Place | m | ride s | find out s | | Place | m | ride s | find out s |
 |---|---|---|---|---|---|---|---|---|

@@ -28,7 +28,7 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 | new game | Hands, lamp in the right fist, body on in the menu, look down, crouch, turn fast | Angle of glove and lamp (GloveAngle -28, LampGloveAngle -40 are estimates), body in the way |
 | new game | First ladder in `rim`: climb until both hands pulse, let go. Again with the stick, again with jump. Let go in the middle | Off at the top without a fall, in the middle still a fall |
 | new game | The first two minutes: stove, chalk days, the model of the shaft, stand inside its frame and look up | Does the model make one curious? Is it bright enough? |
-| Sphere_Power | The own lamp: hold it close to a wall, then into the depth | Its light is flatter now (LampFalloff): bright enough, far enough, nothing burned out? |
+| Sphere_Power | The own lamp, it hangs from the wrist while that hand holds something: hold it close to a wall, then into the depth | Its light is flatter now (LampFalloff): bright enough, far enough, nothing burned out? |
 | Sphere_Weights | Jump off a weight while it moves | The jump keeps the speed of the weight now. Does the landing match what one expects? |
 | Sphere_Deep | Back up into the long lift, look out of the openings | The space without end: huge, or a picture? Edges when the haze turns blue |
 | Sphere_Wheel | Crank, cabins, ledge outside, cradle wound by hand (27 m sideways, open) | Comfort of the cradle, is the crank easy to grab while moving |
@@ -47,7 +47,7 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 | Sphere_Roof | The lever 30 m behind the sphere, then the cable car home to the roofs of `dawn` (about 90 s, open on all sides) | Comfort at the mast, and when the other car passes 3.5 m away. If it is too much, one car alone would do |
 | Sphere_Chain | Both cable cars | Soft start and stop |
 | Sphere_Center | Blinds, balcony, lever, music | Goosebumps? Any jitter on the planet? |
-| Sphere_Rise | The town that rises | View must not move by itself |
+| Sphere_Rise | The town that rises | View must not move by itself. Looking straight up to see where it goes was uncomfortable (open in `BACKLOG.md`) |
 | Sphere_Ring | Lever, then down with the platform (90 m, 6 m/s, open at two sides), home | Comfort, the ending |
 
-By ear, everywhere: nobody has listened to sounds and music yet. Listen first to: the chimes on the balcony of `chain` (not cute?), the groans of the structure, the pounding that gets louder in the long lift, the wind on the bridge during the train ride, the plate that is laid down in `dawn`, footsteps on wood, metal and stone.
+By ear, everywhere: in the first playthrough the music was right, levers gave too little feedback and large things far away were silent (both open in `BACKLOG.md`). Nobody has listened closely to: the chimes on the balcony of `chain` (not cute?), the groans of the structure, the pounding that gets louder in the long lift, the wind on the bridge during the train ride, the plate that is laid down in `dawn`, footsteps on wood, metal and stone.

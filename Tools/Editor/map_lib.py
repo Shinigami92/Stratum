@@ -331,7 +331,11 @@ class Map:
         a = self.spawn(unreal.StratumDrifter, label, f'{self.tag}/Far', x, y, z, yaw, scale=scale, rotation=rotation)
         a.get_editor_property('mesh').set_static_mesh(self.mesh(mesh))
         self.put(a, turn_rate=unreal.Rotator(yaw=turn or 0.0), travel=unreal.Vector(*(travel or (0, 0, 0))), speed=float(speed), phase=float(phase))
+        self.far_sound(a, label)
         return a
+
+    def far_sound(self, a, label):
+        """Only the places of L_Strata have some, see place_lib.py."""
 
     def sound(self, label, name, x, y, z, volume, radius, pitch=1.0, **more):
         """A loop at a place. `name`: a sound from Content/Stratum/Sounds without S_."""

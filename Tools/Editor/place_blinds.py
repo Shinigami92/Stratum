@@ -555,9 +555,21 @@ p.block('Outside/Lever', LX, LX + 20, LY - 14, LY + 14, BALCONY, BALCONY + 104)
 p.block('Outside/Lever', LX - 12, LX + 21, LY - 26, LY + 26, BALCONY, BALCONY + 8, False)
 p.lever('Lever_Towers', LX, LY, BALCONY + 80, 180, [
     (L('Blinds_Music'), ACT.POWER_ON, 0.0), (L('Row_Hall_2'), ACT.POWER_ON, SCREENS + 0.6), *((L(f'Row_Screens_last_{k}'), ACT.POWER_ON, SCREENS + 0.3 * k) for k in range(3)), *wake,
+    (L('Blinds_Contact'), ACT.MOVE_TO_END, 0.3), (L('Row_Thread_Blinds'), ACT.POWER_ON, MACHINES + 3.0),
     *((L(name), ACT.POWER_ON, MACHINES + 0.8 * i) for i, name in enumerate(machines)),
     (L('Blinds_Gate'), ACT.MOVE_TO_END, 2.0), (L('Row_In'), ACT.POWER_ON, 3.0), (L('Row_Pier'), ACT.POWER_ON, 5.0),
     (L('Carrier_Rise'), ACT.MOVE_TO_END, CARRIER)])     # half a town comes up past the balcony. Belongs to `rise`
+
+# The line of docs/spoilers/REASON.md ends above the sphere on the balcony, one piece is missing. The lever closes it: then the line is live, from here back towards home
+p.thread('Blinds', 'Row_Thread_Blinds', start=(5985, 2085, 1010), interval=0.9)
+TX, TY = 5985, 2085
+for z0, z1, wide in ((985, 1012, 74), (968, 986, 58), (806, 824, 58), (732, 807, 96)):                  # both sides of the gap, the lower one stands on the plate of the sphere
+    p.block('Thread/Box', WALL - 4 if wide > 60 else TX - wide / 2, TX + wide / 2, TY - wide / 2, TY + wide / 2, z0, z1, collide=False)
+for z in (948, 832):                                                                                   # the rail on which the contact waits beside it
+    p.block('Thread/Box', TX - 6, TX + 6, TY + 20, TY + 150, z - 5, z + 5, collide=False)
+p.block('Thread/Box', WALL - 4, TX + 8, TY + 140, TY + 156, 820, 960, collide=False)
+contact = p.mover('Blinds_Contact', 'SM_Block', TX, TY + 104, 896, (0, -104, 0), 120, sounds=None, scale=(0.26, 0.4, 1.5), acceleration=300.0, stop_sound='Power_Up', sound_radius=2500.0)
+contact.get_editor_property('moving_mesh').set_material(0, place_lib.lib.load_asset(f'{place_lib.KIT}/M_Thread_Copper'))
 
 # --- 8. In front of the hall -------------------------------------------------------------------------------------------------------
 

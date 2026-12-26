@@ -1,0 +1,38 @@
+# Bursts of steam (AStratumSteamJet) at the levers that let something large go, from where one stands then.
+#   LOOPFILE=Tools/steam_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops
+# loop Steam_Crane
+# from Sphere_Dark
+part 4050 -12250 -4500
+walk 4660 -12430 -4500
+use Lever_Brake
+sleep 0.35
+shot 1_burst 90 42
+sleep 0.4
+shot 2_burst 90 42
+sleep 0.5
+shot 3_hangs 90 42
+done
+# loop Steam_Weights
+# from Sphere_Pit
+part -15300 2100 -46800
+walk -15226 2150 -46800
+use Lever_Weights
+sleep 0.4
+shot 1_burst -100 -34
+sleep 0.4
+shot 2_burst -100 -34
+sleep 0.5
+shot 3_hangs -100 -34
+done
+# loop Steam_Fans
+# from Sphere_Spiral
+part 972510 5170 -47600
+walk 972510 4660 -47600
+use Lever_Fan_2A
+sleep 0.35
+shot 1_burst -110 -4
+sleep 0.4
+shot 2_burst -130 -8
+sleep 0.5
+shot 3_hangs -150 -4
+done

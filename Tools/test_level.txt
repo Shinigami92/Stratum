@@ -198,6 +198,14 @@ walk 4300 -3290 0
 use Lamp_Test
 lamp 0
 lamp 1
+walk 3600 -3310 0
+use Button_Home
+sleep 8
+walk 3740 -3210 0
+shot lamp_out -90 0
+use Cord_Home
+sleep 3
+shot lamp_on -90 0
 walk 3000 -3100 0
 sleep 2
 shot trigger -60 5

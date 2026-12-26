@@ -356,8 +356,6 @@ part -13100 17550 -43410
 power Relay_Winch
 power Row_Power_Ring
 power Row_Power_Ring_Glow
-power Row_Power_Crown
-power Row_Power_Crown_Glow
 walk -13100 16800
 use Lever_Supply
 sleep 0.5

@@ -480,6 +480,8 @@ def bolt(label, x, side):
 bolt('Fans_Bolt_1', F1, -1)
 bolt('Fans_Bolt_2_Right', F2, 1)
 bolt('Fans_Bolt_2_Left', F2, -1)
+for name, x, side in (('1', F1, -1), ('2_Right', F2, 1), ('2_Left', F2, -1)):
+    p.jet(f'Fans_Jet_{name}', x - 30, side * 880, UNDER - 25, -side * 90 + side * 35, 28, reach=420, burst=1.8, radius=5000)
 
 
 def gate(label, x, y):
@@ -636,6 +638,9 @@ for y in (-720, -200, 200, 720):            # it hangs from the roof
     p.block('Crossing/Rods', OVER - 102, OVER + 102, y - 9, y + 9, TOP - 76, TOP - 57, collide=False)
 for y, turn in ((-HOP + 4, 12), (HOP - 4, 168)):
     p.turned('Crossing/Broken', OVER + 30, y, TOP - 34, 90, 60, 3, 90 + turn, -36 if y < 0 else 36, collide=False)
+
+# Somebody laid a plate over it. It goes before one gets there, so one has to jump after all
+p.loose('Fans_Plate', OVER - 4, -14, TOP + 6, 90, -HOP + 14, before=True, length=330, width=150, askew=5, lean=0.1, tremble=0.35)
 
 ledge('High_Right', '-y', W, 13000, 13906, TOP, rails=[(13010, 13090), (13310, 13896)])
 p.rail('High_Right/Rail', 13009, 950, 13009, 1290, TOP)
@@ -992,13 +997,13 @@ p.light_row('Row_Fans', [(START + PANEL * (k + 0.34), s * (W - 10), 500, -90 * s
 
 # Whoever pulls it stands down in the trough, no blade reaches there
 p.lever('Lever_Fan_1', FIRST, -67, TROUGH + 125, 180, [
-    *pitch(STEP_1, ACT.MOVE_TO_END, 0.8, 0.15), (L('Fans_Step_1'), ACT.MOVE_TO_END, 1.0), (L('Fans_Bolt_1'), ACT.MOVE_TO_END, 9.0), (L('Fans_Dust_Ledge'), ACT.MOVE_TO_END, ARRIVES), (L('Fans_Dust_Ledge_Falls'), ACT.MOVE_TO_END, ARRIVES), *open_after(GATES_1, 11.4)])
+    *pitch(STEP_1, ACT.MOVE_TO_END, 0.8, 0.15), (L('Fans_Step_1'), ACT.MOVE_TO_END, 1.0), (L('Fans_Bolt_1'), ACT.MOVE_TO_END, 9.0), (L('Fans_Jet_1'), ACT.POWER_ON, 9.1), (L('Fans_Dust_Ledge'), ACT.MOVE_TO_END, ARRIVES), (L('Fans_Dust_Ledge_Falls'), ACT.MOVE_TO_END, ARRIVES), *open_after(GATES_1, 11.4)])
 # First the gates shut, then the bolts let go, then a blade turns to the right or to the left. 2B can call it back
 
 
 def calls(side):
     end, gates = ('Right', RIGHT) if side > 0 else ('Left', LEFT)
-    return [*shut((*LEFT, *RIGHT)), (L('Fans_Bolt_2_Left'), ACT.MOVE_TO_START, 0.3), (L('Fans_Bolt_2_Right'), ACT.MOVE_TO_START, 0.3),
+    return [*shut((*LEFT, *RIGHT)), (L('Fans_Jet_2_Left'), ACT.POWER_ON, 0.4), (L('Fans_Jet_2_Right'), ACT.POWER_ON, 0.4), (L('Fans_Bolt_2_Left'), ACT.MOVE_TO_START, 0.3), (L('Fans_Bolt_2_Right'), ACT.MOVE_TO_START, 0.3),
             (L('Fans_Step_2'), ACT.MOVE_TO_END if side > 0 else ACT.MOVE_TO_START, 2.4), (L(f'Fans_Bolt_2_{end}'), ACT.MOVE_TO_END, 9.8), *open_after(gates, 12.0)]
 
 
@@ -1009,12 +1014,13 @@ p.lever('Lever_Fan_2B', *HUB_LEVER, 125, 0, calls(-1), back=calls(1))
 SWAP = 2.4                                  # by then all bolts are down
 p.lever('Lever_Wind', SWITCH[0], SWITCH[1], 125, 180, [
     *shut((*GATES_1, *LEFT, *RIGHT)), *((L(f'Fans_Bolt_{n}'), ACT.MOVE_TO_START, 0.2) for n in ('1', '2_Right', '2_Left')),
+    *((L(f'Fans_Jet_{n}'), ACT.POWER_ON, 0.3) for n in ('2_Right', '2_Left')),
     *pitch(RUN_3, ACT.MOVE_TO_END, 0.8, 0.25), (L('Fans_Runs_3'), ACT.POWER_ON, 4.5), *DUST, *CHAINS,
     *((L(f'Fans_{what}_{n}'), ACT.MOVE_TO_END, SWAP) for n in (1, 2) for what in ('Run', 'Away')),
     *((L(name), ACT.POWER_OFF, SWAP) for name in (*LEFT, *RIGHT, 'Fans_Bolt_2_Right', 'Fans_Bolt_2_Left', 'Fans_Step_2')),      # so 2A and 2B are dead now, or their gates would open to a running fan
     (L('Fans_Air'), ACT.MOVE_TO_END, 5.0), (L('Fans_Motes'), ACT.MOVE_TO_END, 6.5), (L('Fans_Lamp_Sway'), ACT.POWER_ON, 5.5), (L('Fans_Tarp'), ACT.MOVE_TO_END, 5.8), (L('Fans_Tarp_Cloth'), ACT.POWER_ON, 6.0),
     *((L(f'Fans_Cloth_{i}'), ACT.MOVE_TO_END, t) for i, t in CLOTH), *((L(f'Fans_Strip_{i}'), ACT.POWER_ON, t - 0.5) for i, t in CLOTH),
-    (L('Fans_Flap_3'), ACT.MOVE_TO_END, 11.0), (L('Row_Fans'), ACT.POWER_ON, 9.0),
+    (L('Fans_Flap_3'), ACT.MOVE_TO_END, 11.0), (L('Row_Fans'), ACT.POWER_ON, 9.0), (L('Row_Thread_Fans'), ACT.POWER_ON, 7.5),
     *((L(name), ACT.MOVE_TO_END, SHUTTERS[0] + SHUTTERS[1] * i) for i, name in enumerate(SLATS)), (L('Fans_Rattle'), ACT.POWER_ON, SHUTTERS[0] + 8.0),
     *((L(name), ACT.MOVE_TO_END, SHUTTERS[0] + 4.4 + 0.9 * i) for i, name in enumerate(TORN_OUT[::-1])), (L('Fans_Dawn'), ACT.MOVE_TO_END, SHUTTERS[0]),
     (L('Fans_Grate_Left'), ACT.MOVE_TO_END, GRATE), (L('Fans_Grate_Right'), ACT.MOVE_TO_END, GRATE + 0.25), (L('Row_Fans_Back'), ACT.POWER_ON, GRATE + 1.0),
@@ -1024,6 +1030,7 @@ p.lever('Lever_Wind', SWITCH[0], SWITCH[1], 125, 180, [
 
 # --- 12. Spheres, traces, light, sound ------------------------------------------------------------------------------------------------------------------
 
+p.thread('Fans', 'Row_Thread_Fans', start=(F3, 1205, 480), interval=0.7)          # what the last fan is for: from here to the layer the line is live
 for name, x in (('Sphere_Fans', 8850), ('Sphere_Axle', 15180)):
     p.block('Sockets/Back', x - 95, x + 95, W - 24, W + 20, -1, 262)
     p.block('Sockets/Back', x - 82, x + 82, W - 28, W + 20, 200, 274, collide=False)
@@ -1231,6 +1238,8 @@ p.go('walk', 13140, -UP_Y, TOP)
 p.go('walk', OVER, -900, TOP)
 p.go('walk', OVER, -300, TOP)
 p.go('shot', '11_ThirdFan', 4, -12)
+p.go('gone', 'Fans_Plate')
+p.go('sleep', 1.5)
 p.go('jump', OVER, -HOP - 30, OVER, HOP + 60, TOP)
 p.go('walk', OVER, 1000, TOP)
 p.go('walk', 13400, UP_Y, TOP)

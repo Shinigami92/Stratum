@@ -55,9 +55,10 @@ class USceneComponent;
  *                                    Fails if the player cannot get away from a spot or falls without end. Tools/run_stray.sh does this everywhere
  *   lamp <0|1>                       press the lamp button if the lamp is not on (1) or off (0) yet. It has to be afterwards
  *   record name seconds              writes what can be heard to a wav file. Needs real time, see Tools/run_sound_check.sh
+ *   listen name seconds              the same, but goes on at once, so that it also gets what the next commands do
  *   place x y floor                  put the player there without walking
  *   part x y floor                   a part starts here. -StratumRoutePart=<number> plays only that part, so parts can run side by side
- *   shot name yaw pitch, sleep seconds, done
+ *   shot name yaw pitch, sleep seconds, cmd console command, done
  */
 UCLASS()
 class UStratumRouteTest : public UTickableWorldSubsystem
@@ -123,6 +124,9 @@ private:
 	double NextFilm = 0.0;
 	float NearPlane = 10.f;
 	double Time = 0.0;
+	/** What `listen` records, and until when. */
+	FString Listening;
+	double ListenUntil = 0.0;
 	double StepStart = 0.0;
 	double PhaseStart = 0.0;
 	double LastProgress = 0.0;

@@ -89,6 +89,11 @@ bool AStratumControl::Trigger()
 		// The second hand came too late.
 		return false;
 	}
+	if (!IsAwake())
+	{
+		Answer(false);
+		return false;
+	}
 	if (!Target && Effects.IsEmpty())
 	{
 		UE_LOG(LogStratum, Warning, TEXT("%s has no target"), *GetName());
@@ -148,7 +153,10 @@ void AStratumControl::Answer(bool bWorked)
 	}
 	else
 	{
-		Stratum::PlaySound(this, TEXT("Button_Denied"), Location, 1.f, 1.f, 1500.f);
+		if (!DeniedSound.IsNone())
+		{
+			Stratum::PlaySound(this, *DeniedSound.ToString(), Location, 1.f, 1.f, 1500.f);
+		}
 		Stratum::Track(this, TEXT("ControlDenied"), Stratum::GetLabel(this));
 		Flicker();
 	}
@@ -166,7 +174,12 @@ bool AStratumControl::RunEffect(AActor* Receiver, EStratumControlAction What)
 
 bool AStratumControl::HasPower() const
 {
-	return IStratumSwitchable::CanSend(this, Target, Action) || CanRun(Effects);
+	return IsAwake() && (IStratumSwitchable::CanSend(this, Target, Action) || CanRun(Effects));
+}
+
+bool AStratumControl::IsAwake() const
+{
+	return !After.ContainsByPredicate([](const AStratumControl* Control) { return Control && !Control->IsUsed(); });
 }
 
 bool AStratumControl::CanRun(const TArray<FStratumControlEffect>& What) const

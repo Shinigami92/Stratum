@@ -7,10 +7,11 @@
 #include "StratumLightRow.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UPointLightComponent;
 class UStaticMesh;
 
 /**
- * Lamps that come on one after the other when they get power, and stay on.
+ * Lamps that come on one after the other when they get power, and stay on. With HoldFor the first power is not enough: they go out again.
  * Dark lamps are not drawn. The dead fixtures around them are ordinary meshes.
  */
 UCLASS()
@@ -54,6 +55,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights")
 	FColor LightColor = FColor(255, 214, 170);
 
+	/** If set: the first time the lamps only hold this long after the last one came on. Then they go out in the same order, and the next power is for good. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights", meta = (ClampMin = "0", Units = "s"))
+	float HoldFor = 0.f;
+
 	UFUNCTION(BlueprintPure, Category = "Lights")
 	bool IsOn() const { return bOn; }
 
@@ -72,10 +77,20 @@ protected:
 
 private:
 	void LightNext();
+	void DarkNext();
+	void PutOut();
 	void ShowLamp(int32 Index);
 	void Thud(const FVector& Location);
 
+	/** By the number of their lamp. */
+	UPROPERTY(Transient)
+	TMap<int32, TObjectPtr<UPointLightComponent>> Lights;
+
 	int32 NextLamp = 0;
+	/** The next lamp that goes out. */
+	int32 NextDark = 0;
 	bool bOn = false;
+	/** They have been out again once. */
+	bool bFailed = false;
 	FTimerHandle NextTimer;
 };

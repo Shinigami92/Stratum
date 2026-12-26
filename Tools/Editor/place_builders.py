@@ -722,6 +722,12 @@ p.trigger('Builders_Close', RIDE_X - 220, RIDE_X + 220, -3400, -2400, -20, 260, 
 
 # --- Station B and the ledge on the east side ---------------------------------------------------------------------------------
 
+# The line everything hangs on (docs/spoilers/REASON.md): the crack has cut it. One end hangs out of the west wall, the other one over the ledge at the east wall
+p.thread('Builders')
+for x, y, z in ((WEST + 30, 1720, 1130), (EAST - 30, 2560, 965)):                      # what it comes out of
+    for k, wide in ((0, 96), (1, 76)):
+        p.block('Thread/Box', x - 34 - 12 * k, x + 34 + 12 * k, y - wide / 2, y + wide / 2, z - wide / 2, z + wide / 2, collide=False)
+
 x0, x1, y0, y1 = B_DECK
 for low, high in ((y0, STOP_B - 200), (STOP_B - 200, STOP_B + 200), (STOP_B + 200, y1)):
     deck('Station_B', x0, x1, low, high, 0, 'x', nobody if high - low != 400 else lambda i, j: True)

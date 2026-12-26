@@ -44,6 +44,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Rise_Twin"
+      },
+      "action": {
+       "A": "TOGGLE"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Rise_Weight_0"
       },
       "action": {
@@ -110,6 +122,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Rise_Twin"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Rise_Weight_0"
       },
       "action": {
@@ -147,6 +171,15 @@
    ]
   ],
   [
+   "Area_twin",
+   "zones",
+   [
+    {
+     "L": "Zone_Twin"
+    }
+   ]
+  ],
+  [
    "Button_Rise_Call",
    "effects",
    [
@@ -155,6 +188,18 @@
       "struct": "StratumControlEffect",
       "target": {
        "L": "Rise_Town"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Rise_Twin"
       },
       "action": {
        "A": "MOVE_TO_END"
@@ -244,6 +289,18 @@
       "struct": "StratumControlEffect",
       "target": {
        "L": "Rise_Town"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Rise_Twin"
       },
       "action": {
        "A": "MOVE_TO_START"

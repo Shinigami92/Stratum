@@ -447,7 +447,11 @@ def wagon(s, c, y, kind, bars, r, look=0, doors=None, hatch=0):
             beads(end, out, end, door)
         if kind == 'garden':                # boards that hold the earth on both sides of the way, and pipes for the lamps
             for q in (-1, 1):
-                s.brush(IRON).tube(0, y + q * 236, 263, 2, 272, 8, pitch=90)
+                lamp = y + (150 if q > 0 else -146)         # over the front edge of each bed, so nobody looks at a tree through a lamp. Under a hood of tin
+                s.brush(IRON).tube(0, lamp, 263, 2, 272, 8, pitch=90).span(-66, 66, lamp - 9, lamp + 9, 257.5, 259.5)
+                s.span(-66, 66, lamp + q * 9, lamp + q * 10.5, 250, 259.5).span(-66, 66, lamp - q * 10.5, lamp - q * 9, 246, 259.5)
+                for side in (-1, 1):        # the posts of the open doors, the battens end there
+                    s.brush(COAT).span(side * 122, side * 136, y + q * (DOOR + 0.7), y + q * (DOOR + 9), 34, 262.5)
             s.brush(PLANK)
             for q in (-1, 1):
                 s.span(-133, 133, y + q * (DOOR + 1), y + q * (DOOR + 6), 0, 31).span(-132, 132, y + q * (DOOR + 0.5), y + q * (DOOR + 8), 28, 33)
@@ -594,17 +598,20 @@ class Things(Grown):
         return self.paint(rgb[0] * BRIGHT, rgb[2] * BRIGHT, rgb[1] * BRIGHT)
 
     def leaves(self, blades, size=100.0):
-        """`blades`: [(at, along, side, up, length, width, bend, color)], each is two triangles that are folded along the middle"""
+        """`blades`: [(at, along, side, up, length, width, bend, color)], each is a pointed oval that is folded along its middle. The halves are lit differently, the rib is paler"""
         vertices, normals, triangles, colors = [], [], [], []
         for at, d, e, n, long, wide, bend, color in blades:
             first = len(vertices)
-            tip = [at[k] + long * d[k] - bend * n[k] for k in range(3)]
-            middle = [at[k] + 0.45 * long * d[k] + 0.10 * long * n[k] for k in range(3)]
-            for q, shade in ((at, 0.55), ([middle[k] + 0.5 * wide * e[k] for k in range(3)], 1.0), (tip, 1.1), ([middle[k] - 0.5 * wide * e[k] for k in range(3)], 0.9)):
-                vertices.append(tuple(q))
-                normals.append(tuple(n))
-                colors.append(tuple(min(v * shade * BRIGHT, 1.0) for v in color))
-            triangles += [(first, first + 1, first + 2), (first, first + 2, first + 3)]
+            # along the leaf, half of its width there, how far that part lies above the straight line, brightness of rib and edge
+            for t, half, lift, rib, edge in ((0.0, 0.0, 0.0, 0.55, 0.55), (0.24, 0.40, 0.07, 1.05, 0.72), (0.52, 0.50, 0.09, 1.25, 0.92), (0.80, 0.27, 0.04, 1.25, 1.02), (1.0, 0.0, 0.0, 1.1, 1.1)):
+                line = [at[k] + t * long * d[k] + (lift * long - bend * t * t) * n[k] for k in range(3)]
+                for side, shade in ((0, rib),) if half == 0 else ((1, edge), (0, rib), (-1, 0.93 * edge)):
+                    vertices.append(tuple(line[k] + side * half * wide * e[k] + (0.16 * half * wide * n[k] if side else 0.0) for k in range(3)))
+                    normals.append(kit_lib.unit(tuple(n[k] - 0.38 * side * e[k] for k in range(3))))
+                    colors.append(tuple(min(v * shade * BRIGHT, 1.0) for v in color))
+            # 0 is where it begins, 10 its tip, between them three rows of left edge, rib, right edge
+            for a, b, c in ((0, 1, 2), (0, 2, 3), (1, 4, 5), (1, 5, 2), (2, 5, 6), (2, 6, 3), (4, 7, 8), (4, 8, 5), (5, 8, 9), (5, 9, 6), (7, 10, 8), (8, 10, 9)):
+                triangles.append((first + a, first + b, first + c))
         self.corners[len(self.parts)] = colors
         self.parts.append((size, lambda m, error: kit_lib.append_buffers(m, vertices, normals, triangles)))
         return self
@@ -625,6 +632,8 @@ def garden():
     """Two beds of earth in a wagon, beside the way through it. In one a tree has grown out through the open roof, in the other vegetables stand in rows."""
     s, r, m = Things(), random.Random(77), -PITCH
     s.color(EARTH)
+    own = random.Random(5)                  # where the vegetables stand: (x, along the bed, size, climbs). Earth is heaped up around each, and dark where the stem goes in
+    beds = [(-100 + 50 * i + own.uniform(-4, 4), DOOR + 34 + 44 * k + own.uniform(-4, 4), own.uniform(0.5, 1.3), i in (1, 3)) for i in range(5) for k in range(6) if (k % 2 if i in (1, 3) else own.random() < 0.86)]
 
     def ground(q):
         """Uneven, lower at its edges. `q`: -1 is the bed towards -Y"""
@@ -632,11 +641,14 @@ def garden():
             x, y = -132 + 264 * u, DOOR + 7 + (LONG / 2 - 8 - DOOR - 7) * v
             h = 26 + 5 * math.sin(x / 23 + q) * math.sin(y / 31) + (4.5 * math.cos((x + 6) / 7.6) if q > 0 else 6 * math.exp(-((x - 40) ** 2 + (y - 285) ** 2) / 2600)) + r.uniform(-1.3, 1.3)
             shade = r.uniform(0.7, 1.25)
-            return (x, m + q * y, min(h, 30 + 8 * v)), tuple(c * shade * BRIGHT for c in EARTH)
+            if q > 0:
+                near = min(math.dist((x, y), plant[:2]) for plant in beds)
+                h, shade = h + 6.5 * math.exp(-near * near / 130) - 2.0, shade * (1.15 - 0.75 * math.exp(-near * near / 90))
+            return (x, m + q * y, min(h, 34 + 6 * v)), tuple(c * shade * BRIGHT for c in EARTH)
         return point
 
     s.surface(34, 26, lambda u, v: ground(-1)(1 - u, v))        # turned, or it would face down
-    s.surface(34, 26, lambda u, v: ground(1)(u, v))
+    s.surface(48, 50, lambda u, v: ground(1)(u, v))
     # The tree. Its trunk leans to the light in the middle, branches go up through the beams of the roof
     foot = (40, m - 285, 22)
     trunk = [foot, (37, m - 281, 70), (27, m - 272, 120), (22, m - 262, 170), (10, m - 252, 215), (4, m - 250, 262), (-4, m - 254, 300)]
@@ -655,12 +667,21 @@ def garden():
         tips += [tuple(a[k] + (end[k] - a[k]) * v for k in range(3)) for v in (0.42, 0.6, 0.76, 0.9, 1.0)]
     groups = [[], [], []]
     for i, tip in enumerate(tips):
-        for q in range(15):
-            away = [r.gauss(0, 1) for _ in range(3)]
-            at = tuple(tip[k] + 11 * away[k] for k in range(3))
-            if abs(at[0]) > 126 or not m - 414 < at[1] < m - 96:
+        for k in range(3):                  # twigs, with leaves on both sides in turn and one at the end. Young ones are lighter
+            out = kit_lib.unit(kit_lib.sub(tip, crown))
+            way = kit_lib.unit((0.6 * out[0] + r.gauss(0, 0.6), 0.6 * out[1] + r.gauss(0, 0.6), 0.35 * out[2] + r.gauss(0.1, 0.4)))
+            long = r.uniform(17, 31)
+            end = tuple(tip[j] + long * way[j] - (4.0 if j == 2 else 0.0) for j in range(3))
+            if abs(end[0]) > 118 or not m - 406 < end[1] < m - 104:
                 continue
-            groups[(i + q) % 3].append(blade(r, at, (away[0], away[1], away[2] * 0.5 - 0.45), crown, r.uniform(9, 16), r.uniform(5.5, 8.5), r.uniform(0, 3)))
+            s.color(BARK).path([tip, tuple(0.5 * (tip[j] + end[j]) + (1.5 if j == 2 else 0.0) for j in range(3)), end], 0.42, 4, size=6.0)
+            beside = kit_lib.unit(kit_lib.cross(way, (0.0, 0.0, 1.0)))
+            for q in range(7):
+                t, side = (0.22 + 0.13 * q, 1 if q % 2 else -1) if q < 6 else (1.0, 0)
+                at = tuple(tip[j] + (end[j] - tip[j]) * t for j in range(3))
+                d = tuple((0.55 if side else 1.0) * way[j] + 0.85 * side * beside[j] + r.gauss(0, 0.16) - (0.30 if j == 2 else 0.0) for j in range(3))
+                size = r.uniform(0.8, 1.15) * (1.0 - 0.25 * t)
+                groups[(i + k + q) % 3].append(blade(r, at, d, crown, 14.5 * size, 7.6 * size, r.uniform(1, 4), LEAVES if t < 0.7 else (LEAVES[1], LEAVES[3], LEAVES[0])))
     # What has fallen
     for q in range(70):
         x, y = r.uniform(-128, 128), m + r.uniform(-400, 110)
@@ -672,22 +693,36 @@ def garden():
         if math.dist((x, y), foot[:2]) > 16:
             groups[q % 3].append(blade(r, (x, y, 25), (r.uniform(-0.5, 0.5), r.uniform(-0.5, 0.5), 1), (x, y, -60), r.uniform(9, 24), r.uniform(1.6, 2.6), r.uniform(0, 5), (LEAVES[0], LEAVES[2], (0.105, 0.120, 0.040))))
     # Rows of vegetables: low heads, and on strings something that climbs
-    for i in range(5):
-        for k in range(6):
-            x, y = -100 + 50 * i + r.uniform(-4, 4), m + DOOR + 34 + 44 * k + r.uniform(-4, 4)
-            if i in (1, 3):
-                if k % 2:
-                    s.color(WOOD).path([(x, y, 20), (x + r.uniform(-2, 2), y, 172)], 0.9, 5)
-                    for q in range(38):
-                        h, t = r.uniform(34, 166), r.uniform(0, math.tau)
-                        groups[q % 3].append(blade(r, (x + 5 * math.cos(t), y + 5 * math.sin(t), h), (math.cos(t), math.sin(t), -0.35), (x, y, h - 4), r.uniform(8, 14), r.uniform(6, 10), 2.0, LEAVES[:3]))
-            elif r.random() < 0.86:
-                size = r.uniform(0.7, 1.15)
+    for x, y, size, climbs in beds:
+        if climbs:                          # two stems wind up a pole, and the leaves grow out of them
+            y, high = m + y, r.uniform(118, 164)
+            s.color(WOOD).path([(x, y, 20), (x + r.uniform(-2, 2), y, 172)], 0.9, 5)
+            first = r.uniform(0, math.tau)
+            wound = lambda h, k: (first + k * math.pi + 0.085 * h, 2.1 + 5.0 * math.exp(-(h - 26) / 12))
+            for k, top in ((0, high), (1, 0.8 * high)):
+                s.color((0.070, 0.105, 0.030)).path([(x + b * math.cos(a), y + b * math.sin(a), h) for h in (24 + (top - 24) * j / 22 for j in range(23)) for a, b in (wound(h, k),)], 0.42, 5, size=8)
+            for q in range(40):
+                h = 34 + (high - 30) * (q + r.uniform(0, 1)) / 40
+                a, b = wound(h, q % 2 if h < 0.8 * high else 0)
+                t = a + r.uniform(-0.9, 0.9)
+                groups[q % 3].append(blade(r, (x + b * math.cos(a), y + b * math.sin(a), h), (math.cos(t), math.sin(t), r.uniform(-0.45, 0.25)), (x, y, h - 4), r.uniform(9, 15) * (1.15 - 0.4 * h / 170), r.uniform(6, 10), 2.0, LEAVES[:3]))
+        else:
+                y, lean = m + y, r.uniform(0, math.tau)
                 for q in range(17):
-                    t, up = 2.4 * q, 0.25 + 1.5 * q / 17
+                    t, up = 2.4 * q + lean, 0.25 + 1.5 * q / 17
                     groups[q % 3].append(blade(r, (x, y, 27), (math.cos(t), math.sin(t), up), (x, y, 10), size * r.uniform(13, 19), size * r.uniform(9, 13), 3.0, ((0.060, 0.125, 0.045), (0.080, 0.150, 0.050), (0.045, 0.100, 0.050))))
     for blades, size in zip(groups, (100, 3.0, 1.5)):       # two thirds of them are gone from afar
         s.leaves(blades, size)
+    # Strings from pole to pole with a knot at each, small labels of tin on sticks, a board to kneel on, and a tin turned over the youngest plant
+    for i in (1, 3):
+        row = [plant for plant in beds if plant[3] and (plant[0] < 0) == (i == 1)]
+        for a, b in zip(row, row[1:]):
+            s.color(STRAW).path([(a[0], m + a[1], 150), (0.5 * (a[0] + b[0]), m + 0.5 * (a[1] + b[1]), 145), (b[0], m + b[1], 150)], 0.28, 4, size=5)
+        for a in row:
+            s.color(STRAW).tube(a[0], m + a[1], 150, 1.5, 2.2, 6, size=5)
+    for x, turn in ((-101, 12), (-49, -8), (1, 5), (52, -14), (99, 9)):
+        s.color(WOOD).box(x + 9, m + DOOR + 13, 37, 1.1, 1.1, 24, pitch=turn / 3, size=8).color(TIN).box(x + 9, m + DOOR + 12.2, 46, 9, 0.4, 6, pitch=turn, size=8)
+    s.color(WOOD).box(25, m + 292, 33, 22, 118, 3, yaw=5, pitch=1.5).color(TIN).lathe(3, m + 392, 27, [(0.4, 13), (6, 13), (6.6, 0), (6.1, 0)], 12)
     # What it takes: a can, a small spade in the earth
     s.color(TIN).lathe(-104, m + 78, 0, [(0.4, 0.4), (11, 0.4), (11.5, 24), (10.5, 24), (10.2, 3)], 14).path([(-94, m + 78, 5), (-83, m + 78, 17), (-76, m + 78, 27)], 1.4, 7)
     s.path([(-114, m + 78, 21), (-121, m + 78, 24), (-121, m + 78, 9), (-115, m + 78, 6)], 0.8, 6)

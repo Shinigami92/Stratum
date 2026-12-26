@@ -625,16 +625,18 @@ def lamps_on(label, spots, at, interval, lamp='SM_Shaft_Lamp', glow='SM_Shaft_Gl
     steps.append((big_row(f'{label}_Glow', glow, out, interval, 'None' if lamp else sound), at))
 
 
-# 0 s: the wreath closes. New lamps between the twelve old ones
+# 0 s: the ring lights up at last. More lamps between the twelve that had failed
 wreath = []
 for k in range(12):
     a = 270 - 30 * k
     c, s = d(a, 2440)
     wreath.append((W - 1285, RY + c, RZ + s, 180, math.degrees(math.atan2(-c, s))))
+steps += [('Row_Power_Crown', 0.5), ('Row_Power_Crown_Glow', 0.5)]      # they went out again an hour ago, now they stay. In place_power.py
 lamps_on('Row_Ring_Wreath', wreath, 0.5, 0.33, wide=0.42, bright=0.8, sound='Power_Up')
 # 4.6 s: down on both sides of the old row, to where it had begun
 for side, name in ((-1, 'Left'), (1, 'Right')):
     lamps_on(f'Row_Ring_Down_{name}', [(W - WALL, RY + side * 940, 6925 - 950 * i, 180, 0) for i in range(15)], 4.6, 0.62, wide=0.4, bright=0.75)
+steps.append(('Row_Thread_Power', 4.6))              # and the line beside them, in place_power.py
 # 14.6 s: and on into the depth, once around the shaft
 around = [(W - WALL, u, 180) for u in (5200, 3300, 1500, -400, -2600, -4500, -6400, -8300)]
 around += [(u, -W + WALL, 90) for u in (8200, 6300, 4300, 2500, 500, -1300, -3300, -5200, -7000, -8700)]
@@ -661,6 +663,7 @@ lamps_on('Row_Ring_Pale', [(-W + WALL, y, -12950, 0, 90) for y in (-3300, -2700,
 # Meanwhile small lamps run home along the ledge at +Y, from the balcony to the bridge. The last one of all is that above the first door: 40.2 s, the last bar
 home = [(x, W - 58, z) for x, z in ((2380, 262), (1330, 330), (640, 770), (-640, 730), (-1720, 780), (-3650, 780), (-5500, 780), (-6120, 780))]
 steps.append((big_row('Row_Ring_Home', 'SM_LightStrip_Warm', [(*q, -90, 0, (1.4, 0.5, 0.9)) for q in home], 0.52, lights=5, light_intensity=16.0, light_radius=1500.0), 35.4))
+steps.append(('Row_Thread_Rim', 35.4))               # over them the line, in place_rim.py
 for x, y, z in home:                                # what holds them
     p.add('Home/Holders', 'SM_Block', x, y + 22, z + 13, yaw=-90, scale=(0.60, 0.16, 0.10))
     p.add('Home/Holders', 'SM_Block', x, y - 1, z + 14, yaw=-90, scale=(0.22, 2.12, 0.07))
@@ -701,11 +704,8 @@ music = p.spawn(unreal.StratumMusicMoment, 'Ring_Music', f'{p.tag}/Mechanisms', 
 p.put(music, music='Music_Ring', volume=1.0, fade_in=0.0, duck=0.65)
 p.lever('Lever_Ring', LVX, LVY, LOWER + 125, kit.STAND[2] - 90,
         [(L('Ring_Music'), ACT.POWER_ON, 0.0), *((L(label), ACT.POWER_ON, at) for label, at in steps), (L('Ring_Home_Stool'), ACT.MOVE_TO_END, 0.0),
-         (L('Lift_Home'), ACT.POWER_ON, 43.6), (L('Lift_Home_Lamp'), ACT.POWER_ON, 43.6), (L('Lift_Home'), ACT.MOVE_TO_END, 44.4)])
-# The card comes at the first door, where everything began. An ending only counts from the moment its `door` is open. That is the stool here: it comes with the lever, or the
-# player would have arrived in the first minute already. Whoever stays on the pier has the lamps and the music
-end = p.ending('Ending_6', -W - 100, -W + 400, 300, 700, -60, 300, 'Far below, the lamps are still going on.', delay=5.0, control=L('Lever_Ring'), long_delay=1.0e7)
-p.link(end, door=L('Ring_Home_Stool'))
+         (L('Lift_Home'), ACT.POWER_ON, 43.6), (L('Lift_Home_Lamp'), ACT.POWER_ON, 43.6), (L('Row_Home'), ACT.POWER_ON, 43.6), (L('Lift_Home'), ACT.MOVE_TO_END, 44.4)])
+# The card comes at home, in the first room, see place_cell.py. Whoever stays on the pier has the lamps and the music
 
 # --- 11. Sound, zones -----------------------------------------------------------------------------------------------------------------------------
 

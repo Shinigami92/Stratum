@@ -1,11 +1,112 @@
 {
  "links": [
   [
-   "Area_Light_Cell_Lamp",
+   "Cell_Cord",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cell_Home"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Area_Light_Cell_Home",
    "zones",
    [
     {
      "L": "Here_cell_0"
+    }
+   ]
+  ],
+  [
+   "Cell_Dark",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cell_Home"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 4.0
+     }
+    }
+   ]
+  ],
+  [
+   "Cell_Dark",
+   "leave_effects",
+   []
+  ],
+  [
+   "Cell_Dark",
+   "after",
+   []
+  ],
+  [
+   "Cell_Dark",
+   "look_at",
+   {
+    "L": "Cell_Home"
+   }
+  ],
+  [
+   "Area_Light_Row_Cell",
+   "zones",
+   [
+    {
+     "L": "Here_cell_0"
+    }
+   ]
+  ],
+  [
+   "Cell_Cord",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cell_Home"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Cell"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.9
+     }
+    }
+   ]
+  ],
+  [
+   "Cell_Cord",
+   "after",
+   [
+    {
+     "L": "Lever_Ring"
     }
    ]
   ],
@@ -22,9 +123,51 @@
    ]
   ],
   [
+   "Cell_Chalk",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cell_Stroke"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Cell_Chalk",
+   "after",
+   [
+    {
+     "L": "Lever_Ring"
+    }
+   ]
+  ],
+  [
    "Area_Light_Cell_Model",
    "zones",
    [
+    {
+     "L": "Here_cell_1"
+    },
+    {
+     "L": "Here_cell_2"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Row_Home",
+   "zones",
+   [
+    {
+     "L": "Here_cell_0"
+    },
     {
      "L": "Here_cell_1"
     },
@@ -50,6 +193,107 @@
      }
     }
    ]
+  ],
+  [
+   "Shaft_Dark",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Shaft_Last"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.7
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Shaft_Last_Ring"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 3.4000000000000004
+     }
+    }
+   ]
+  ],
+  [
+   "Shaft_Dark",
+   "leave_effects",
+   []
+  ],
+  [
+   "Shaft_Dark",
+   "after",
+   []
+  ],
+  [
+   "Shaft_Dark",
+   "look_at",
+   {
+    "L": "Shaft_Last"
+   }
+  ],
+  [
+   "Shaft_Dark_Late",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Shaft_Last"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 0.7
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Shaft_Last_Ring"
+      },
+      "action": {
+       "A": "POWER_OFF"
+      },
+      "delay": 3.4000000000000004
+     }
+    }
+   ]
+  ],
+  [
+   "Shaft_Dark_Late",
+   "leave_effects",
+   []
+  ],
+  [
+   "Shaft_Dark_Late",
+   "after",
+   []
+  ],
+  [
+   "Ending_6",
+   "control",
+   {
+    "L": "Cell_Cord"
+   }
+  ],
+  [
+   "Ending_6",
+   "door",
+   {
+    "L": "Ring_Home_Stool"
+   }
   ],
   [
    "Sound_Cell_Wind",
@@ -85,6 +329,8 @@
   "sleep 1",
   "shot 01_Cell 45 -4",
   "shot 02_Bed 14.38464961 -14",
+  "sleep 13",
+  "shot 02b_Dark 45 -4",
   "walk -15508.89056 -2043.707572 0",
   "walk -15325.0428 -1859.859809 0",
   "shot 03_CaveIn 45 -4",
@@ -130,7 +376,9 @@
   "wait Door_Cell 1",
   "shot 07_FirstDoor 0 6",
   "walk -10040 500 0",
-  "shot 08_Shaft 4 14",
+  "shot 08_Shaft 11 16",
+  "sleep 7",
+  "shot 08b_Dark 11 16",
   "walk -9840 500 0"
  ]
 }

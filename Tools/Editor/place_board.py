@@ -482,6 +482,17 @@ p.block('Feeds', FEED_HUB[0] - 130, FEED_HUB[0] + 130, FEED_HUB[1] - 14, FEED_HU
 for side in (-110, 110):
     rod('Feeds', FEED_HUB[0] + side, FEED_HUB[1], FEED_HUB[2] + 180)
 
+# They begin at the line, in a box on it. Only its middle bulb glows as long as there is power for one thing
+p.thread('Board', 'Row_Thread_Board', lit=(2,), start=(6540, -1980, 130), interval=0.5)
+LINE_Y = lower(130) + 92
+p.block('Thread/Box', FEED_UP[0] - 230, FEED_UP[0] + 230, LINE_Y - 42, LINE_Y + 42, 88, 170, collide=False)
+for x in (FEED_UP[0] - 236, FEED_UP[0] + 236):
+    p.block('Thread/Box', x - 12, x + 12, LINE_Y - 50, LINE_Y + 50, 80, 178, collide=False)
+for i in range(3):
+    x = FEED_UP[0] + 150 * (i - 1)
+    p.block('Thread/Box', x - 22, x + 22, LINE_Y + 41, LINE_Y + 62, 96, 140, collide=False)
+    cable((x, LINE_Y + 60, 118), (x, FEED_UP[1], FEED_UP[2]), 0.35, 'Feeds')
+
 # The bridge
 bridge = p.mover('Board_Bridge', 'SM_Board_Bridge', EDGE - 10, sum(LANE) / 2, BRIDGE_Z, (BRIDGE_WAY, 0, 0), BRIDGE_SPEED, sounds='weight', acceleration=80.0)
 
@@ -582,13 +593,13 @@ p.block(G, 6588, 6612, -1640, -1350, STATION - 3, STATION + 2.2, collide=False) 
 
 SUPPLY = [(L(n), ACT.MOVE_TO_END, 0) for n in ('Board_Bridge', 'Board_Slide_A', *LAMPS_A, *LAMPS_C, *COVERS, 'Board_Gate_L', 'Board_Gate_R')]
 SUPPLY += [(L(n), ACT.MOVE_TO_START, 0) for n in ('Board_Slide_B', 'Board_Slide_B2', *LAMPS_B)]
-SUPPLY += [(L('Board_Lift'), ACT.POWER_ON, 0), (L('Row_Board'), ACT.POWER_ON, 0)]
+SUPPLY += [(L('Board_Lift'), ACT.POWER_ON, 0), (L('Row_Board'), ACT.POWER_ON, 0), (L('Row_Thread_Board'), ACT.POWER_ON, 0)]
 SUPPLY += [(L('Row_Loop'), ACT.POWER_ON, 2.5), (L('Door_Loop'), ACT.MOVE_TO_END, 3.6)]                     # the door in the floor of the hall, far below the lever
 SUPPLY += [(L(n), ACT.POWER_OFF, 0) for n in ('Board_Bridge', *SLIDES, *LAMPS_A, *LAMPS_B, *COVERS)]       # they finish their way and then stay for good
 p.lever('Lever_Supply', 6600, -1366, STATION + 125, -90, SUPPLY)
 
 # The block behind the window. The trigger is on the bridge, so it is on its way when one comes to the hole. All of it is always loaded, like every mover
-load = p.mover('Board_Load', 'SM_Mega_A', LOAD_X, LOAD_Y, LOAD_Z, (0, 0, LOAD_WAY), LOAD_SPEED, -90, 'weight', (0.9, 1.9, 1.0), acceleration=40.0, start_sound='Chain_Tighten', sound_radius=7000.0)
+load = p.mover('Board_Load', 'SM_Mega_A', LOAD_X, LOAD_Y, LOAD_Z, (0, 0, LOAD_WAY), LOAD_SPEED, -90, 'weight', (0.9, 2.7, 1.0), acceleration=40.0, start_sound='Chain_Tighten', sound_radius=7000.0)
 for i, (dx, dy) in enumerate(((-4100, -450), (3900, -500), (-2700, -1350), (3100, -1300))):             # up into the mist, further than one can see, also when it is down
     p.attach(p.single(f'Board_Load_Rope_{i}', 'SM_Cable', LOAD_X + dx, LOAD_Y + dy, LOAD_Z + 4970, pitch=90, scale=(64, 3, 3), folder='Mechanisms'), load)
 p.attach(p.single('Board_Load_Lamp', 'SM_LightStrip_Warm', LOAD_X + 950, LOAD_Y - 0.9 * 1985 - 6, LOAD_Z + 2450, -90, scale=(1.4, 0.5, 1.6), folder='Mechanisms'), load)

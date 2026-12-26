@@ -304,6 +304,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Row_Thread_Cistern"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.9
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Row_Cistern_Columns"
       },
       "action": {

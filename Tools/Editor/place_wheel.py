@@ -663,8 +663,8 @@ for i, (a, reach, z) in enumerate(((78, 1700, -900), (62, 2150, -1500), (95, 115
     dust.append((L(f'Wheel_Dust_{i}'), ACT.MOVE_TO_END, 0.4 + 0.35 * i))
 p.light_row('Row_Wheel_Shaft', [(*pat(150, 0), z, 120, 12) for z in range(180, 4200, 475)], fix=None, length=96, high=1.4, interval=0.55, thud=True, max_lights=1, light_intensity=34, light_radius=2600.0)
 p.light_row('Row_Wheel_Top', [(*d(a, 2940), HIGH + 330, a + 180) for a in (-38, -31.5, -25, -18, -11.5)], length=170, high=0.9, interval=0.4, thud=True, max_lights=1, light_intensity=26, light_radius=2100.0)
-p.light_row('Row_Wheel_Second', [(*d(a, 2940), SECOND + 290, a + 180) for a in (-28, -14, 11, 25, 41, 73.5, 86, 108, 127, 236, 254)], length=170, high=0.9, interval=0.6, thud=True,
-            max_lights=2, light_intensity=32, light_radius=2600.0)
+p.light_row('Row_Wheel_Second', [(*d(a, 2940), SECOND + 290, a + 180) for a in (-28, -14, 11, 25, 41, 108, 127, 236, 254)], length=170, high=0.9, interval=0.6, thud=True,
+            max_lights=2, light_intensity=32, light_radius=2600.0)       # none between 60 and 100 degrees: there the ledge is gone, and lamps would lead over its edge
 p.crank('Crank_Wheel', CX, CY + 70, 110, 90, driven=L('Wheel_Chain'), turns=3, rows=[
     *dust,
     (L('Wheel_Main'), ACT.POWER_ON, 2.4), (L('Wheel_Pinion'), ACT.POWER_ON, 2.4),       # together, or the teeth don't fit
@@ -911,6 +911,9 @@ for x, y, z in down[1::3][:4]:                              # a line of light at
     p.add('Light', 'SM_LightStrip_Warm', *d(a, 2636), z - 12, yaw=a + 180, scale=(0.5, 0.62, 0.25))
 p.post_lamp('Base', 5480, -330, BASE, 90, 20, 2050, 250)
 p.post_lamp('Clamp', 2990, -330, BASE, 90, 22, 2200, 260)
+clamp.get_editor_property('moving_mesh').set_material(0, unreal.EditorAssetLibrary.load_asset(f'{place_lib.KIT}/M_Crane_Red'))        # what can be let go is red, as the drum in `crane`
+p.lamp('Wheel_Clamp_Behind', 3760, 620, BASE + 330, 18, 1500, color=COLD, strip=0)       # it stands out against this from the crank and from the stairs
+p.attach(p.lamp('Bridge_Wheel_Light', BRIDGE0 + 800, 0, -RISE + 170, 16, 1300, color=COLD, strip=0), bridge)        # from above one sees that a bridge lies down there
 p.post_lamp('Crank_Bridge', 2010, -430, BASE, 0, 16, 1700, 240)
 p.post_lamp('Far', 4960, -262, 0, 0, 15, 1700, 240)
 p.wall_lamp('Goods', *niche(3345, 39), HOLE[3] + 70, 71.875, 11, 620, 90, color=COLD)          # above the hole, inside: the crates pass in front of a bright wall
@@ -926,6 +929,9 @@ p.wall_lamp('Way_Out', 5770, 3330, SECOND + 230, 180, 7, 1000, 120)
 p.wall_lamp('Way_Out_Door', *d(ways[0] + 7.6, 2940), SECOND + 262, ways[0] + 187.6, 12, 1500, 120)       # so that one sees from the landing that there is a door before the ledge ends
 p.wall_lamp('Way_Back', 240, 2210, SECOND + 230, 0, 7, 1000, 120)
 p.wall_lamp('', EDGE + 120, 3300, SECOND + 200, 180, light=False, length=110, high=0.7)
+for a in (73.5, 86):                    # these two hung over the part that broke off
+    p.wall_lamp('', *d(a, 2940), SECOND + 290, a + 180, light=False, length=170, high=0.9)
+p.lamp('Wheel_Way_Out_Cold', *d(ways[0], 3330), SECOND + 190, 30, 1150, color=COLD, strip=0)         # the only cold light up here falls out of the door, onto the ledge in front of it
 p.haze('Wheel_Way_Out', BACK, 3860, SECOND + 130, 105, 330, 120, (0.050, 0.075, 0.100), size=4.0)
 p.ceiling_lamp('', *pat(640, 0), WINDOW + 200, YAW, light=False, length=140)
 below = p.spot('Wheel_Below', 5350, -2350, LOW + 70, (3300, 700, 1900), 4200, 9500, 40, 12, True, AMBER)            # big shadows of the spokes on wall and dome

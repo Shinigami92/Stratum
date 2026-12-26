@@ -52,11 +52,12 @@ WARM_LAMP, COLD_LAMP = (13.0, 7.4, 3.2), (9.0, 11.0, 13.0)
 
 # Vertex color of far meshes: green is random for every part. Blue 1 is a lamp, then green 1 makes it cold and alpha is its brightness (as a root). Red, green and blue
 # are stored as sRGB, only 0 and 1 are sure to arrive as they were. Alpha is stored as it is.
+# Red 1 is an opening one can't look into.
 # `Shade` is custom data of the actor, 0 if nobody set it.
 FAR_CODE = '''
 if (Paint.b > 0.9) return lerp(Warm, Cold, step(0.5, Paint.g)) * Power * Power;
 float3 n = normalize(Normal);
-float shade = lerp(0.6, 1.4, Paint.g * Paint.g) * (Shade > 0.0 ? Shade : 1.0);
+float shade = lerp(0.6, 1.4, Paint.g * Paint.g) * (Shade > 0.0 ? Shade : 1.0) * (Paint.r > 0.9 ? 0.3 : 1.0);
 return (Dark + Sky * (0.5 + 0.5 * n.z) + Glow * saturate(dot(n, Light))) * shade;
 '''
 
@@ -87,6 +88,35 @@ def pale_material(name, color):
     """The mist behind a slit, seen from inside: one flat color."""
     mat, node = new_material(name, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, used_with_instanced_static_meshes=True)
     mel.connect_material_property(node(unreal.MaterialExpressionConstant3Vector, -400, 0, constant=unreal.LinearColor(*color, 1)), '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(mat)
+    lib.save_loaded_asset(mat)
+    return mat
+
+
+# Light that falls through the next layer onto the town. One card per beam, it stands across the view from the roofs. `Kind`: brightness, and a number that makes it different
+BEAM_CODE = '''
+const float up = Local.z / 100.0;
+const float across = Local.y / 50.0 / lerp(1.0, 0.55, up);          // it gets wider on its way down
+const float soft = saturate(1.0 - across * across);
+const float broad = Texture2DSample(Clouds, CloudsSampler, float2(0.23 * across + Kind.y, 0.0016 * Time + 0.37 * Kind.y)).r;
+const float fine = Texture2DSample(Clouds, CloudsSampler, float2(0.90 * across + 1.7 * Kind.y - 0.0012 * Time, 0.10 * up + 0.0010 * Time)).g;
+const float mist = Texture2DSample(Clouds, CloudsSampler, float2(0.35 * across + Kind.y, 0.55 * up + 0.0035 * Time)).b;
+const float streaks = saturate(1.7 * (0.68 * broad + 0.32 * fine) - 0.40);
+return Color * Kind.x * soft * soft * streaks * lerp(0.75, 1.25, mist) * smoothstep(0.0, 0.55, up) * smoothstep(1.0, 0.86, up);
+'''
+
+
+def beam_material(name, color):
+    mat, node = new_material(name, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, two_sided=True, use_translucency_vertex_fog=False,
+                             translucency_pass=unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF)
+    local = node(unreal.MaterialExpressionVertexInterpolator, -900, 0)
+    mel.connect_material_expressions(node(unreal.MaterialExpressionLocalPosition, -1200, 0), '', local, '')
+    kind = node(unreal.MaterialExpressionVectorParameter, -900, 300, parameter_name='Kind', use_custom_primitive_data=True, primitive_data_index=0)
+    clouds = node(unreal.MaterialExpressionTextureObject, -900, 600, texture=lib.load_asset('/Game/Stratum/Textures/T_Noise'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    look = custom(node, BEAM_CODE, unreal.CustomMaterialOutputType.CMOT_FLOAT3, Local=(local, ''), Kind=(kind, ''), Clouds=(clouds, ''), Time=(node(unreal.MaterialExpressionTime, -900, 450), ''),
+                  Color=(node(unreal.MaterialExpressionConstant3Vector, -900, 750, constant=unreal.LinearColor(*color, 1)), ''))
+    if not mel.connect_material_property(look, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError(f'{name}: color was not connected')
     mel.recompile_material(mat)
     lib.save_loaded_asset(mat)
     return mat
@@ -1606,6 +1636,8 @@ if __name__ != 'build_kit_dawn':          # place_dawn.py and place_mist.py only
     add('SM_Dawn_Shaft', shaft(), lods=False)
     add('SM_Dawn_Under', under(), above, lods=False)
     add('SM_Dawn_Hanging', hanging(), lods=False)
+    # 100 wide along Y and 100 high, to be scaled. Origin at its foot
+    add('SM_Dawn_Beam', Shape().sheet(2, 6, lambda u, v: (0.0, 100.0 * (u - 0.5), 100.0 * v)), beam_material('M_Dawn_Beam', (0.060, 0.056, 0.048)), lods=False)
     # The town that hangs from it: two for the first row, three simple ones for everything behind it
     for i, (letter, spots) in enumerate(DROPS.items()):
         add(f'SM_Dawn_Drop_{letter}', drop(301 + i, spots, letter in 'AB'))
@@ -1614,7 +1646,7 @@ if __name__ != 'build_kit_dawn':          # place_dawn.py and place_mist.py only
     material('M_Dawn_Wall', (0.150, 0.150, 0.146), 0.86, texture='Plaster', tile=340.0, bump=0.8, world=True)
     material('M_Dawn_Wall_Ochre', (0.178, 0.148, 0.112), 0.88, texture='Plaster', tile=300.0, bump=0.8, world=True)
     material('M_Dawn_Wall_Green', (0.112, 0.130, 0.118), 0.86, texture='Plaster', tile=320.0, bump=0.8, world=True)
-    material('M_Dawn_Felt', (0.058, 0.060, 0.064), 0.84, texture='Plaster', tile=170.0, bump=1.2, world=True)
+    material('M_Dawn_Felt', (0.058, 0.060, 0.064), 0.84, texture='Plaster', tile=170.0, bump=0.35, world=True)
     tin = material('M_Dawn_Tin', (0.118, 0.126, 0.130), 0.50, 0.45, texture='Metal', tile=200.0, rust=True, world=True)
     primer, brick, line = existing('M_Builders_Primer'), material('M_Dawn_Brick', (0.150, 0.082, 0.060), 0.9, texture='Plaster', tile=90.0, bump=0.6), existing('M_Rope')
     slab = existing('M_Dawn_Plate')

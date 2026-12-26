@@ -1,0 +1,51 @@
+# The way up in the tower of `chain`, seen from the ledge with the chain, while somebody pulls at the right moments.
+#   LOOPFILE=Tools/chain_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops
+# loop Swing
+# from Sphere_Hollow
+part 1056154 -70827 -29500
+sleep 3
+shot first_45 45 8
+shot first_75 75 4
+walk 1056395 -70734 -29500
+shot rest_70_up 70 28
+shot rest_70 70 10
+shot rest_100 100 5
+use Chain_Pull
+sleep 1.5
+shot a_70 70 5
+sleep 8.6
+use Chain_Pull
+sleep 1.5
+shot b_70a 70 5
+sleep 3.5
+shot b_70 70 5
+sleep 5
+use Chain_Pull
+sleep 1
+shot c_150 150 0
+sleep 4.5
+shot c_70 70 5
+sleep 4.7
+use Chain_Pull
+sleep 1.5
+shot d_150 150 0
+sleep 1.5
+shot d_80 80 5
+sleep 1.4
+shot d_70 70 8
+sleep 0.7
+shot d_60 60 8
+sleep 0.5
+shot d_50 50 8
+sleep 0.5
+shot d_48 48 8
+sleep 0.5
+shot d_46 46 6
+sleep 0.5
+shot d_45 45 4
+sleep 3
+shot e_45 45 4
+walk 1056617 -70547 -29500
+walk 1057775 -69460 -29200
+sleep 1
+shot far_225 225 -5

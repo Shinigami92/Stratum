@@ -55,6 +55,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Control")
 	bool bOnce = false;
 
+	/** Optional. Dead until all of these were used. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Control")
+	TArray<TObjectPtr<AStratumControl>> After;
+
+	/** Played when a press does nothing. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Control")
+	FName DeniedSound = TEXT("Button_Denied");
+
 	UFUNCTION(BlueprintPure, Category = "Control")
 	bool IsUsed() const { return bUsed; }
 
@@ -91,6 +99,9 @@ protected:
 	virtual bool HasPower() const;
 	bool CanRun(const TArray<FStratumControlEffect>& What) const;
 
+	/** False while one of After was not used. */
+	bool IsAwake() const;
+
 	/** True once it was used and can never be used again. */
 	virtual bool IsSpent() const { return bOnce && bUsed; }
 
@@ -119,6 +130,7 @@ protected:
 	TObjectPtr<UStaticMeshComponent> Mesh;
 
 	/** Played when the press worked. None is silent. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Control")
 	FName WorkedSound = TEXT("Button");
 
 	int32 FocusCount = 0;

@@ -45,6 +45,9 @@ __pycache__/
 # Baked reflections, up to 176 MB per build. Tools/run_scripts.sh build_reflections makes them again
 *_BuiltData.uasset
 
+# Only for a trial, Tools/Editor/build_bounce_trial.py makes them
+/Content/Stratum/Trial/
+
 # Things to delete, and notes for one task
 /trash/
 /prompt.md

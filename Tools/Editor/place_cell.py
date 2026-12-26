@@ -7,6 +7,9 @@
   water     where they caught what drips from the ceiling. Then the corridor bends twice more and gets lower. A stool in front of a slit, and the first door
 
 Dark, but one can read it: every room has one warm lamp where somebody lived, and the cell a cold one that falls through its roof. Needs build_kit_cell.py.
+
+The reason for the journey (docs/spoilers/REASON.md): the lamp over the bed goes out, and when the first door opens, the last lamps of the shaft do. After Lever_Ring the corridor is lit,
+the chalk adds a stroke to the wall, and the cord brings the lamp back. Then the end card.
 """
 import importlib
 import math
@@ -20,9 +23,10 @@ if HERE not in sys.path:
     sys.path.append(HERE)
 import place_lib
 import round_place as rp
+import strata
 importlib.reload(place_lib)
 importlib.reload(rp)
-from place_lib import ACT, CLIP, COLD, L
+from place_lib import ACT, CLIP, COLD, L, effects
 
 p = place_lib.Place('cell')
 
@@ -87,11 +91,16 @@ p.add('Room/Bed', 'SM_Cell_Boards', *at(BED - 29, 474), 0, yaw=BED + 60, scale=(
 p.add('Room/Bed', 'SM_Cell_Mattress', *at(BED - 29, 474), 6.6, yaw=BED + 63, scale=(0.68, 0.72, 0.8), collide=True)
 p.rows('Room/Bed', rp.thing('SM_Blankets', *at(BED - 35, 466), 35, BED + 61, scale=(0.8, 0.8, 0.6)))
 # The light itself hangs lower than its cage, or the shadow of the cage is a black disc on the whole ceiling
-arm, glow = rp.bracket_lamp(*at(BED + 2.5, 588), 212, BED + 182.5, 95)
-p.rows('Room/Lamp', arm)
-p.light_area(p.lamp('Cell_Lamp', *glow[:2], glow[2] - 32, 13, 1100, shadows=True, strip=0), ['Here_cell_0'])           # not more than two lights with shadows in one view, walls don't count
-p.sound('Cell_Lamp', 'Hum_Loop', *glow[:2], 230, 0.24, 800)
-p.lamp('Cell_Soft', *at(45, 60), 250, 3.2, 900, strip=0)                # what the walls throw back. Without it every rib has a black stripe beside it
+# It hangs from the rib at the head of the bed, so that one reaches its cord without climbing over the bed
+home, cord = p.cord_lamp('Cell_Home', 'Cell_Cord', *at(15, 573), 212, 195, 97, (*at(45, 60), 250))
+p.light_area(home, ['Here_cell_0'])                                     # not more than two lights with shadows in one view, walls don't count
+# Its light goes out while the player looks around, slowly. The stove and the light from the roof stay
+p.trigger('Cell_Dark', RX - 620, RX + 620, RY - 620, RY + 620, -50, 400, [(L('Cell_Home'), ACT.POWER_OFF, 4.0)], look_at='Cell_Home', look_angle=42.0, look_patience=9.0)
+# The cord clicks, nothing else, until the line has power again
+# With it come the lamps along the wall, dead until then
+p.light_area(p.light_row('Row_Cell', [(*at(a, 545), 292, a + 180) for a in (97.5, 142.5, 187.5, 232.5, 277.5, 322.5)], length=70, high=0.55, interval=0.0, thud=False, power_sound='Light_Thud',
+                         max_lights=2, light_intensity=2.6, light_radius=700.0), ['Here_cell_0'])
+p.link(cord, effects=effects([(L('Cell_Home'), ACT.POWER_ON, 0.0), (L('Row_Cell'), ACT.POWER_ON, 1.9)]), after=[L('Lever_Ring')])
 p.rows('Room/Things', rp.thing('SM_Crate_Wood', *at(BED + 17.5, 520), 0, BED + 8))
 p.rows('Room/Things', rp.thing('SM_Candle', *at(BED + 16.5, 512), 38, 10))
 p.rows('Room/Things', rp.thing('SM_Books', *at(BED + 19, 526), 38, 75))
@@ -194,8 +203,8 @@ rope0, rope1 = beside(KIT1 - 2, 385), beside(560, KIT_DEEP - 2)         # washin
 line_yaw, line_long = math.degrees(math.atan2(rope1[1] - rope0[1], rope1[0] - rope0[0])), math.dist(rope0, rope1)
 for k in (0, 1):                        # it hangs through where the cloth is
     q = (rope0, rope1)[k]
-    p.add('Kitchen/Line', 'SM_Cable', *q, 238, yaw=line_yaw + 180 * k, pitch=-math.degrees(math.atan2(11, line_long / 2)), scale=(math.hypot(line_long / 2, 11) / 1000, 0.22, 0.22))
-p.add('Kitchen/Line', 'SM_Cell_Cloth', *(rope0[k] + (rope1[k] - rope0[k]) * 0.5 for k in (0, 1)), 228, yaw=line_yaw + 90)
+    p.single(f'Cell_Line_{k}', 'SM_Cable', *q, 238, line_yaw + 180 * k, pitch=-math.degrees(math.atan2(11, line_long / 2)), scale=(math.hypot(line_long / 2, 11) / 1000, 0.22, 0.22), folder='Kitchen')      # alone, so that it throws no shadow: that looked like a second, thicker line
+p.single('Cell_Washing', 'SM_Cell_Cloth', *(rope0[k] + (rope1[k] - rope0[k]) * 0.5 for k in (0, 1)), 228, line_yaw + 90, material='M_Cell_Linen', folder='Kitchen', only_seen=False)
 p.add('Kitchen/Things', 'SM_Cell_Shelf', *beside(KIT1 - 1, 252), 0, yaw=225, collide=True)
 p.add('Kitchen/Things', 'SM_Cell_Tins', *beside(KIT1 - 1, 252), 0, yaw=225)
 arm, glow = rp.bracket_lamp(*beside(ta, KIT_DEEP - 25), 226, -45, 62)
@@ -241,8 +250,17 @@ cut('Corridor/Collar', PART - 25, PART + 25, -120, 120, 262, 379)
 # Somebody has counted the days here, first over there, then on this side, up to the last one
 for a, b, mesh in ((-616, 147.2, 'SM_Cell_Days'), (-205, 147.2, 'SM_Cell_Days'), (-616, -147.2, 'SM_Cell_Days'), (-205, -147.2, 'SM_Cell_Days_Last')):
     p.add('Corridor/Days', mesh, *model(a, b), 0, yaw=H2 + (90 if b < 0 else -90))
-p.rows('Corridor/Days', rp.thing('SM_Crate_Wood', *model(-262, -118), 0, H2 + 86, scale=(0.9, 0.9, 0.8)))
-p.rows('Corridor/Days', rp.thing('SM_Candle', *model(-258, -114), 30, 0))
+NEXT = -205 + 59.4                      # along the wall: where the next stroke belongs, the fourth of the last group
+p.rows('Corridor/Days', rp.thing('SM_Crate_Wood', *model(NEXT - 14, -118), 0, H2 + 86, scale=(0.9, 0.9, 0.8)))
+p.rows('Corridor/Days', rp.thing('SM_Candle', *model(NEXT - 30, -124), 30, 0))
+# One stroke is one round. The chalk is dead until the player has something to count
+stroke = p.spawn(unreal.StratumLightRow, 'Cell_Stroke', f'{p.tag}/Mechanisms', *model(NEXT, -147.2), 94)
+p.put(stroke, lamp_mesh=p.mesh('SM_Cell_Stroke'), interval=0.045, thud=False, power_sound='Chalk_Stroke', max_lights=0,
+      lamps=[unreal.Transform(location=[c30 * 0.05 * i, s30 * 0.05 * i, 4.0 - 0.83 * i], rotation=unreal.Rotator(roll=0, pitch=0, yaw=H2 + 90), scale=[1, 0.82 + 0.12 * (i % 3) - (0.35 if i == 9 else 0), 0.9]) for i in range(10)])
+chalk = p.spawn(unreal.StratumControl, 'Cell_Chalk', f'{p.tag}/Mechanisms', *model(NEXT + 4, -112), 30.4, H2 + 24, 90)
+chalk.get_editor_property('mesh').set_static_mesh(p.mesh('SM_Cell_Chalk'))
+p.put(chalk, once=True, worked_sound='None', denied_sound='None')
+p.link(chalk, effects=effects([(L('Cell_Stroke'), ACT.POWER_ON, 0.0)]), after=[L('Lever_Ring')])
 
 # --- The room with the model. Its floor lies lower, so one looks into the model from the height of the first door in it, and goes down around it ----------------------
 
@@ -332,7 +350,10 @@ p.sound('Cell_Drip', 'Cistern_Loop', *model(W0, -70), 60, 0.22, 700, 1.25)
 # Lamps: one opposite the days, one where they caught the water, a dead one, one at the door
 p.wall_lamp('Bend', *model(-420, 90), 190, H2 - 90, 13, 1000, 90, high=0.8)
 p.wall_lamp('Water', *model(DEEP + 330, 90), 196, H2 - 90, 7, 1000, 90, high=0.8)
-p.wall_lamp('', lower[0] + cx * 210 + cy * 50, lower[1] + cy * 210 - cx * 50, 205, h + 90, length=90, dead=True, high=0.8)
+# These are dead until the lamps have come home. Then nothing in the corridor is dark any more
+p.light_area(p.light_row('Row_Home', [(*model(-420, -90), 190, H2 + 90), (*model(-740, -90), 190, H2 + 90), (*model(330, HALF - 60), 176, H2 - 90), (*model(DEEP + 330, -90), 196, H2 + 90),
+                                      (lower[0] + cx * 210 + cy * 50, lower[1] + cy * 210 - cx * 50, 205, h + 90), (DOOR[0] - 700, DOOR[1] + 60, 205, -90)],
+                         length=90, high=0.8, interval=0.0, thud=False, max_lights=6, light_intensity=5.0, light_radius=1000.0), ['Here_cell_0', 'Here_cell_1', 'Here_cell_2'])
 p.wall_lamp('Door', DOOR[0] - 420, DOOR[1] + 60, 205, -90, 7, 900, 90, high=0.8)          # no shadows: they would be drawn in every view of the shaft
 for k, off in enumerate((-92, -80, -70)):         # cables along the ceiling of the low part, to the door
     x0, x1 = DOOR[0] - (BACK - 10000) - 700, DOOR[0] - (BACK - 10000)
@@ -372,6 +393,30 @@ for z in (480, 720, 930):
 p.door('Door_Cell', DOOR[0] - 110, DOOR[1], 0, 0, 240, 290, opens='control')
 p.button('Button_Cell', DOOR[0] - 262, DOOR[1] - 120, 125, 90, [(L('Door_Cell'), ACT.MOVE_TO_END, 0)], once=True)
 
+# --- The last lamps of the shaft, on the far wall below the ring. They go out when the player stands in the door, from below up to the ring, whose cold light stays ----------------
+
+OUT, RING_Y, RING_Z = 255, *strata.RING[1:]                              # as in place_power.py, whose lamps come on later at the same places
+column = [(10000 - OUT, RING_Y, -6850 + 950 * k, 180, 0) for k in (1, 4, 6, 9, 11, 14)]
+around = []
+for k in (11, 2, 8, 4):
+    a = 270 - 30 * (k + 0.5)
+    c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+    around.append((10000 - 1285, RING_Y + 2440 * c, RING_Z + 2440 * s, 180, math.degrees(math.atan2(-c, s))))
+for label, lamps, wide, glow_high, sound in (('Shaft_Last', column, 1.0, 1.0, 'Power_Down'), ('Shaft_Last_Ring', around, 0.72, 0.32, 'None')):
+    x0, y0, z0 = lamps[0][0], RING_Y, 3000
+    a = p.spawn(unreal.StratumLastLamps, label, f'{p.tag}/Light', x0, y0, z0)
+    p.put(a, lamps=[unreal.Transform(location=[x - x0, y - y0, z - z0], rotation=unreal.Rotator(roll=roll, pitch=0, yaw=yaw), scale=[1, wide, 1]) for x, y, z, yaw, roll in lamps],
+          glow_scale=unreal.Vector(1, 1, glow_high), brightness=0.7, interval=0.45, fade_time=1.1, sound=sound)
+    a.get_editor_property('glass').set_static_mesh(p.mesh('SM_Shaft_Last'))
+    a.get_editor_property('glow').set_static_mesh(p.mesh('SM_Shaft_Last_Glow'))
+OUT_NOW = [(L('Shaft_Last'), ACT.POWER_OFF, 0.7), (L('Shaft_Last_Ring'), ACT.POWER_OFF, 0.7 + 0.45 * len(column))]
+p.trigger('Shaft_Dark', DOOR[0] - 90, DOOR[0] + 420, DOOR[1] - 420, DOOR[1] + 420, -60, 300, OUT_NOW, look_at='Shaft_Last', look_angle=38.0, look_patience=6.0)
+p.trigger('Shaft_Dark_Late', DOOR[0] - 20, DOOR[0] + 900, DOOR[1] + 420, DOOR[1] + 1500, -60, 500, OUT_NOW)                 # whoever ran on without a look
+
+# The end: the lamp burns again. An ending only counts from the moment its `door` is open, and that is the stool that comes with Lever_Ring
+card = p.ending('Ending_6', RX - 620, RX + 620, RY - 620, RY + 620, -50, 400, 'Far below, the lamps are still going on.', delay=11.0, control=L('Cell_Cord'), long_delay=1.0e7)
+p.link(card, door=L('Ring_Home_Stool'))
+
 # --- Sound, zones, route ----------------------------------------------------------------------------------------
 
 # The first minutes are never silent, or one looks for the mistake in the headset. The stove beside the bed, the wind in its pipe, the lamps, and behind the door a wind that one hears early
@@ -392,6 +437,8 @@ p.go('sleep', 1.0)
 p.go('shot', '01_Cell', 45, -4)
 bx, by = at(BED, 440)
 p.go('shot', '02_Bed', math.degrees(math.atan2(by - sy, bx - sx)), -14)
+p.go('sleep', 13.0)
+p.go('shot', '02b_Dark', 45, -4)
 p.go('walk', *at(45, 420), 0)
 p.go('walk', *beside(50, 0), 0)
 p.go('shot', '03_CaveIn', 45, -4)
@@ -437,7 +484,9 @@ p.go('use', 'Button_Cell')
 p.go('wait', 'Door_Cell', 1)
 p.go('shot', '07_FirstDoor', 0, 6)
 p.go('walk', DOOR[0] - 40, DOOR[1], 0)
-p.go('shot', '08_Shaft', 4, 14)
+p.go('shot', '08_Shaft', 11, 16)
+p.go('sleep', 7.0)
+p.go('shot', '08b_Dark', 11, 16)
 p.go('walk', DOOR[0] + 160, DOOR[1], 0)
 
 p.reflection('Cell_Room', RX, RY, 170, 900)

@@ -1,10 +1,14 @@
 #include "World/StratumBuilder.h"
 
+#include "Components/AudioComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Stratum.h"
+#include "TimerManager.h"
+#include "World/StratumSound.h"
 
 namespace
 {
@@ -89,9 +93,71 @@ void AStratumBuilder::Tick(float DeltaSeconds)
 	// An area hides only components, see AStratumLoadArea, and a machine would show itself again. Costs nothing while nobody sees it.
 	const bool bShown = Placed->GetVisibleFlag();
 	SetActorHiddenInGame(!bShown);
+	SoundMachines(bShown);
 	if (bShown)
 	{
+		const int32 Before = Placed->GetInstanceCount();
 		Show(GetWorld()->GetTimeSeconds());
+		// After a time out of sight many are there at once, nobody set those down
+		if (Placed->GetInstanceCount() == Before + 1)
+		{
+			SoundBlock(GetActorTransform().TransformPosition(Blocks[Before].GetLocation()));
+		}
+	}
+}
+
+float AStratumBuilder::GetSoundRadius() const
+{
+	/** What is this many times its size away looks small, but is still meant to be seen. */
+	constexpr double Reach = 45.0;
+	if (SoundRadius >= 0.f || !BlockMesh || Blocks.IsEmpty())
+	{
+		return FMath::Max(SoundRadius, 0.f);
+	}
+	const FVector Size = BlockMesh->GetBoundingBox().GetSize() * Blocks[0].GetScale3D() * GetActorScale3D();
+	return static_cast<float>(FMath::Clamp(Reach * Size.GetAbsMax(), 15000.0, 300000.0));
+}
+
+void AStratumBuilder::SoundBlock(const FVector& Location)
+{
+	constexpr double SpeedOfSound = 34300.0;
+	/** Later than this nobody would still see what it belongs to. */
+	constexpr double Latest = 2.5;
+
+	const float Radius = GetSoundRadius();
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (Radius <= 0.f || !PC)
+	{
+		return;
+	}
+	FVector Ears;
+	FRotator Rotation;
+	PC->GetPlayerViewPoint(Ears, Rotation);
+	const double Distance = FVector::Dist(Ears, Location);
+	if (Distance > Radius)
+	{
+		return;
+	}
+	FTimerHandle Later;
+	GetWorldTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(this, [this, Location, Radius]
+	{
+		Stratum::PlaySound(this, TEXT("Block_Set"), Location, SoundVolume, FMath::FRandRange(0.88f, 1.02f), Radius, 0, EStratumSoundCategory::Surroundings);
+	}), float(FMath::Clamp(Distance / SpeedOfSound, 0.001, Latest)), false);
+}
+
+void AStratumBuilder::SoundMachines(bool bOn)
+{
+	// It never stops, so it is much less than a block that comes down now and then
+	constexpr float LoopShare = 0.35f;
+	constexpr float LoopReach = 0.5f;
+	if (bOn && !Loop && GetSoundRadius() > 0.f && NumMachines() > 0)
+	{
+		Loop = Stratum::SpawnLoop(TEXT("Far_Load_Loop"), Climbers[0], LoopShare * SoundVolume, LoopReach * GetSoundRadius(), true, EStratumSoundCategory::Surroundings);
+	}
+	else if (!bOn && Loop)
+	{
+		Loop->DestroyComponent();
+		Loop = nullptr;
 	}
 }
 

@@ -7,6 +7,7 @@ Safe to run again. Run build_textures.py first (T_Noise).
     SM_Dust     slow motes in a box of 6 x 6 x 4 m around the origin, brightest in the middle, so put a lamp there
     SM_Drops    drops falling through 3 x 3 x 60 m, origin at the top
     SM_Steam    puffs rising 3 m, origin at the vent
+    SM_Jet      one burst along +X from the origin, about 4 m, whenever AStratumSteamJet says so
     SM_Sparks   bursts every few seconds from the origin towards +X, falling about 4 m
     SM_Air      the dust in the air around the player. AStratumAtmosphere moves it along, how it looks in a place is in strata.AIR. The only one that is lit by lamps
 
@@ -72,6 +73,25 @@ Half = lerp(8.0, 62.0, sqrt(A));
 Fade = smoothstep(0.0, 0.12, A) * (1.0 - A) * (1.0 - A);
 '''
 
+# One burst along +X. Wind holds how old it is, for how long it comes out and how far it goes, all from AStratumSteamJet
+JET = '''
+float Born = R2.y * Wind.y;
+float Life_ = 1.3 + 1.3 * R2.x;
+float T = Wind.x - Born;
+float A = T / Life_;
+if (T > 0.0 && A < 1.0)
+{
+    float Far = Wind.z * (1.0 - exp(-2.6 * T)) * (0.65 + 0.35 * R1.x);
+    float Around = 6.2832 * R1.y;
+    P = float3(Far, float2(cos(Around), sin(Around)) * Far * 0.17 * R1.x) + float3(0.0, 0.0, 34.0 * T * T);
+    Along = float3(1.0, 0.0, 0.0);
+    Half = 4.5 + 0.19 * Far + 16.0 * T;
+    Half.y += 34.0 * exp(-7.0 * T);      // close to the pipe the puffs are so fast that they have to be long, or one sees them one by one
+    float Press = saturate(1.15 - 0.6 * Born / max(Wind.y, 0.1));       // it gets weaker towards the end
+    Fade = Press * saturate(T / 0.05) * (1.0 - A) * (1.0 - A) * lerp(1.8, 0.8, saturate(Far / (0.4 * Wind.z)));
+}
+'''
+
 SPARKS = '''
 const float Period = 3.4, Drag = 1.2;
 float Cycle = Time / Period + 7.0 * Seed;
@@ -93,7 +113,10 @@ if (T > 0.0 && S < 1.0 && Chance > 0.25)
 }
 '''
 
-# The box around the eyes that StratumAtmosphere.cpp calls DustBox. `Shift` moves all motes on, in boxes, so that they stay where they are while the box follows the player
+# The box around the eyes that StratumAtmosphere.cpp calls DustBox. `Shift` moves all motes on, in boxes, so that they stay where they are while the box follows the player.
+# Closer than Reach to a surface, the engine's distance map of the scene pushes a mote away from it, more the closer it comes: it goes around corners and along walls.
+# Deeper in than Deep it would have to come out on the other side, there it is gone. The same where the push has no direction, in the middle of a thin wall.
+# During a ride `Flow` is half the way in one picture, so motes become lines, and there are none in the cabin (`Cabin`, turned by Turned, half its size in CabinHalf).
 AIR_BOX = (900, 900, 700)
 AIR = '''
 const float3 Box = float3(%d.0, %d.0, %d.0);
@@ -104,6 +127,33 @@ P = 0.5 * C * Box + Sway * (sin(Slow + Phase) + 0.35 * sin(Quick + 3.0 * Phase.y
 Half = Size * lerp(0.5, 1.8, R2.y * R2.y * R2.y);
 Fade = saturate(4.0 - 4.0 * length(C)) * saturate(12.0 * (0.5 * Amount - frac(97.3 * R1.x + 31.7 * R1.y)) + 1.0) * step(0.001, Amount);
 Fade *= 0.6 + 0.4 * sin(Time * (0.4 + 1.3 * R2.x) + 40.0 * R1.x);
+const float Reach = 70.0, Deep = 20.0, Closest = 12.0, Around = 15.0;
+float3 There = World - Rest + P;
+float Room = GetDistanceToNearestSurfaceGlobal(There);
+if (Fade > 0.0005 && Room < Reach)
+{
+    const float2 K = float2(1.0, -1.0);
+    float3 Away = K.xyy * GetDistanceToNearestSurfaceGlobal(There + Around * K.xyy) + K.yyx * GetDistanceToNearestSurfaceGlobal(There + Around * K.yyx)
+        + K.yxy * GetDistanceToNearestSurfaceGlobal(There + Around * K.yxy) + K.xxx * GetDistanceToNearestSurfaceGlobal(There + Around * K.xxx);
+    float Sure = length(Away) / (4.0 * Around);
+    float T = saturate((Room + Deep) / (Reach + Deep));
+    float Wanted = lerp(Closest, Reach, T * T * (3.0 - 2.0 * T)) + T * T * (T - 1.0) * (Reach + Deep);
+    float Push = max(Wanted - Room, 0.0);
+    P += Push * Away / max(length(Away), 0.001);
+    Fade *= saturate((Room + Deep) / 10.0) * lerp(1.0, smoothstep(0.15, 0.6, Sure), saturate(Push / 15.0));
+}
+float2 Turn = float2(cos(Turned), sin(Turned));
+float3 Off = P - Cabin;
+float3 Beside = max(abs(float3(dot(Off.xy, Turn), dot(Off.xy, float2(-Turn.y, Turn.x)), Off.z)) - CabinHalf, 0.0);
+Fade *= 1.0 - CabinShare * saturate(1.0 - length(Beside) / 12.0);
+float Long = length(Flow);
+if (Long > 0.01)
+{
+    Along = Flow;
+    Fade *= sqrt(Half.x / (Half.x + Long));
+    Half.y += Long;
+    Fade *= Half.y / max(Half.y, 0.0011 * length(P));
+}
 ''' % AIR_BOX
 
 END = '''
@@ -182,8 +232,15 @@ def effect_material(name, move, color, look, cloudy=False):
                     use_custom_primitive_data=True, primitive_data_index=index)
 
     if lit:
-        shift, tint, sway = told('Shift', 0), told('Tint', 4), told('Sway', 8)
-        data = dict(Shift=(shift, ''), Amount=(shift, 'A'), Size=(tint, 'A'), Sway=(sway, 'R'), Gain=(node(unreal.MaterialExpressionConstant, -1200, 1700, r=0.0), ''))
+        shift, tint, sway, cabin, half = told('Shift', 0), told('Tint', 4), told('Sway', 8), told('Cabin', 12), told('CabinHalf', 16)
+        flow = node(unreal.MaterialExpressionAppendVector, -1000, 1500), node(unreal.MaterialExpressionAppendVector, -1000, 1600)
+        for source, pin, to, into in ((sway, 'G', flow[0], 'A'), (sway, 'B', flow[0], 'B'), (flow[0], '', flow[1], 'A'), (sway, 'A', flow[1], 'B')):
+            if not mel.connect_material_expressions(source, pin, to, into):
+                raise RuntimeError(f'{name}: the way of the motes was not connected')
+        # The compiler drops this one, but with it the engine keeps the distance map of the scene up to date, see OCCLUSION in kit_lib.py
+        data = dict(Shift=(shift, ''), Amount=(shift, 'A'), Size=(tint, 'A'), Sway=(sway, 'R'), Flow=(flow[1], ''), Cabin=(cabin, ''), Turned=(cabin, 'A'),
+                    CabinHalf=(half, ''), CabinShare=(half, 'A'), Unused=(node(unreal.MaterialExpressionDistanceToNearestSurface, -1200, 1900), ''),
+                    Gain=(node(unreal.MaterialExpressionConstant, -1200, 1700, r=0.0), ''))
     else:
         wind = told('Wind', 0)
         data = dict(Wind=(wind, ''), Gain=(wind, 'A'))
@@ -299,6 +356,7 @@ wanted = {
     'SM_Dust': lambda: effect('Dust', Quads(150, (-320, -320, -220), (320, 320, 220), 1), DUST, (0.85, 0.72, 0.55), SOFT),
     'SM_Drops': lambda: effect('Drops', Quads(40, (-160, -160, -6030), (160, 160, 30), 2), DROPS, (0.38, 0.45, 0.55), LINE),
     'SM_Steam': lambda: effect('Steam', Quads(12, (-120, -120, -15), (120, 120, 370), 3, even=True), STEAM, (0.11, 0.12, 0.13), CLOUD, cloudy=True),
+    'SM_Jet': lambda: effect('Jet', Quads(44, (-40, -160, -120), (470, 160, 330), 6, even=True), JET, (0.060, 0.064, 0.069), CLOUD, cloudy=True),
     'SM_Sparks': lambda: effect('Sparks', Quads(24, (-10, -150, -500), (300, 150, 130), 4), SPARKS, (22.0, 13.0, 5.0), GLOW),
     'SM_Air': lambda: effect('Air', Quads(4000, (-x, -y, -z), (x, y, z), 5), AIR, None, MASK),
 }

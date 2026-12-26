@@ -500,8 +500,9 @@ return COLOR * light * fade * lerp(1.0, 0.45 + 2.6 * tone, 0.7) * lerp(1.0, (0.3
 """
 
 
-def wall_light_material(name, color, out=600.0, core=1.6, tone='T_Concrete_BC'):
-    """The light of a large lamp on the wall behind it, without a light: for a card of 34 x 30 m, 120 behind the lamp (SM_Shaft_Glow). Several add up."""
+def wall_light_material(name, color, out=600.0, core=1.6, tone='T_Concrete_BC', dims=False):
+    """The light of a large lamp on the wall behind it, without a light: for a card of 34 x 30 m, 120 behind the lamp (SM_Shaft_Glow). Several add up.
+    `dims`: custom data 0 of the instance says how bright it is, see AStratumLastLamps."""
     mat, node = new_material(name, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, used_with_instanced_static_meshes=True,
                              translucency_pass=unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF, use_translucency_vertex_fog=False)
 
@@ -522,6 +523,10 @@ def wall_light_material(name, color, out=600.0, core=1.6, tone='T_Concrete_BC'):
                    PixZ=(node(unreal.MaterialExpressionPixelDepth, -900, 600), ''), Instance=(node(unreal.MaterialExpressionPerInstanceRandom, -900, 700), ''),
                    Tone=(node(unreal.MaterialExpressionTextureObject, -900, 800, texture=lib.load_asset(f'/Game/Stratum/Textures/{tone}'),
                               sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR), ''))
+    if dims:
+        whole, light = light, node(unreal.MaterialExpressionMultiply, -200, 0)
+        mel.connect_material_expressions(whole, '', light, 'A')
+        mel.connect_material_expressions(passed(node(unreal.MaterialExpressionPerInstanceCustomData, -1100, 900, data_index=0, const_default_value=1.0), 900)[0], '', light, 'B')
     mel.connect_material_property(light, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(mat)
     lib.save_loaded_asset(mat)

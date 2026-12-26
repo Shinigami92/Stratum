@@ -1,0 +1,94 @@
+# What step 9 of the night of 2026-12-26 changed in its look: the water of `cistern`, the light over the town of `dawn`, the plants of `line`.
+#   LOOPFILE=Tools/looks_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops
+# loop Look_Lake
+# from Sphere_Lake
+part 965611.47 25289.26 -46400
+sleep 2
+shot 01_shore 10 -6
+place 965677.39 26880.79 -46400
+sleep 1
+shot 02_across -9 -10
+shot 03_down -9 -38
+place 968748.7 20796.5 -46400
+sleep 1
+shot 04_crank 72 -10
+done
+# loop Look_Tower
+# from Sphere_Tower
+part 971400 20650 -47600
+sleep 2
+shot 01_bridge 90 -2
+shot 02_left 150 -6
+shot 03_right 30 -6
+place 970774.92 25389.06 -46400
+sleep 1
+shot 04_lookout 225 -26
+shot 05_far 260 -12
+use Lever_Plug
+sleep 6
+shot 06_whirl 225 -32
+sleep 6
+shot 07_sinks 250 -20
+sleep 8
+shot 08_hall 225 -34
+sleep 10
+shot 09_crown 217 -40
+sleep 6
+shot 10_low 217 -44
+wait Cistern_Water_3 1
+shot 11_drained 221 -52
+done
+# loop Look_Dawn
+# from Sphere_Dawn
+part 994340 -38620 -34700
+sleep 3
+shot 01_first -180 2
+shot 02_right -141 14
+shot 03_left -224 14
+shot 04_back 0 14
+place 991840 -39000 -34700
+sleep 1
+shot 05_roofs -128 -2
+place 991910 -40040 -34700
+sleep 1
+shot 06_over -208 -4
+done
+# loop Look_Garden
+# from Sphere_Yard
+part -11055 22790 -45200
+sleep 2
+shot 01_above 15 -34
+place -10470 23000 -45800
+sleep 1
+shot 02_door 0 4
+place -10280 23000 -45790
+sleep 1
+shot 03_tree -90 10
+shot 04_tree_up -80 38
+shot 05_rows 90 -12
+done
+# loop Look_Void
+# from Sphere_Yard
+part -3420 25700 -45800
+power Line_Train
+sleep 3
+walk -3420 25700 -45800
+walk -3130 25800 -45800
+use Lever_Train
+walk -3420 25766 -45800
+train Line_Train 0.7023
+sleep 0.5
+walk 939205 24380 -44900
+train Line_Train 0.7529
+walk 938970 24516 -44900
+train Line_Train 0.78
+shot 01_out 60 4
+train Line_Train 0.81
+shot 02_out 80 6
+train Line_Train 0.84
+shot 03_out 100 6
+train Line_Train 0.8793
+shot 04_tower 90 6
+train Line_Train 0.92
+shot 05_after 110 6
+done

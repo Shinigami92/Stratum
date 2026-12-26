@@ -75,6 +75,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Drifter")
 	bool HasLeft() const { return bGone; }
 
+	/** How far along Travel it is. */
+	double GetTraveled() const { return Traveled; }
+
 	virtual void Tick(float DeltaSeconds) override;
 
 	virtual bool ApplyAction(EStratumControlAction Action) override;

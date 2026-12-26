@@ -239,6 +239,7 @@ add('SM_Shaft_Shutter', shutter(), collision=Shape().box(0, 0, 355, 480, 22, 710
 
 wool = material('M_Cell_Wool', (0.052, 0.066, 0.080), 0.95)
 cloth = existing('M_Cloth')
+material('M_Cell_Linen', (0.205, 0.128, 0.060), 0.95)        # washing, faded yellow
 
 
 def smooth(t):
@@ -250,16 +251,19 @@ def blanket(u, v):
     """u along the bed from the feet, v across it. Folds run over it at an angle, at the head it is thrown back."""
     x, y = -112 + 150 * u + 9 * math.sin(7 * v), -64 + 134 * v + 10 * math.sin(4 * u + 1)
     over = smooth((52 - abs(y - 4)) / 12)                               # on the mattress, or beside it on the floor
-    z = 2.5 + 24 * over + 5.5 * over * math.sin(0.085 * x + 0.05 * y) * math.sin(0.03 * x - 0.075 * y + 1.0) + 3.0 * math.sin(0.19 * x + 0.12 * y)
+    z = 2.5 + 24 * over + 2.6 * over * math.sin(0.085 * x + 0.05 * y) * math.sin(0.03 * x - 0.075 * y + 1.0) + 1.5 * math.sin(0.19 * x + 0.12 * y) + 0.8 * math.sin(0.41 * x - 0.23 * y)
     roll = smooth((u - 0.80) / 0.14)                                    # the roll of cloth at the open end
-    return x - 26 * roll * roll, y, z + 13 * math.sin(math.pi * smooth((u - 0.76) / 0.24)) * over
+    return x - 26 * roll * roll, y, z + 7 * math.sin(math.pi * smooth((u - 0.76) / 0.24)) * over
 
 
 def hanging(u, v):
-    """v from the lower edge up to the line, where the folds are flatter."""
+    """v from the lower edge up to the line. It is held in three places: between them the upper edge sags, and the folds start there and get deeper further down."""
     a = u - 0.5
-    wave = 4.5 * math.sin(13 * a + 1.2 * v) * (1.25 - v) + 1.2 * math.sin(29 * a)
-    return wave, 130 * a * (1 - 0.06 * v), -170 + 170 * v - (8 * math.sin(6 * a + 2) + 14 * a) * (1 - v)
+    held = min(abs(a - pin) for pin in (-0.47, 0.06, 0.47))
+    sag = 5.5 * smooth(held / 0.24)
+    low = 1 - v
+    wave = (1.6 + 6.0 * low ** 0.8) * math.sin(17 * a + 1.5 * math.sin(5 * a) + 0.9 * v) + (0.6 + 2.2 * low) * math.sin(37 * a + 2.0 * v) - 0.5 * sag * v
+    return wave, 130 * a * (1 - 0.05 * low - 0.03 * math.sin(3 * v)), -170 + 170 * v - sag * v * v - (5 * math.sin(8 * a + 2) + 12 * a + 2.0 * math.sin(23 * a)) * low
 
 
 bed = Shape().box(0, -30, 4, 214, 14, 8, bevel=1).box(4, 32, 4, 206, 15, 8, yaw=2, bevel=1)
@@ -267,6 +271,6 @@ bed.box(-52, 0, 15, 104, 94, 14, size=40, bevel=4).box(50, 1, 15.4, 102, 96, 14.
 bed.box(78, -4, 28, 40, 66, 13, yaw=9, pitch=5, size=30, bevel=5)
 add('SM_Cell_Mattress', bed, cloth)
 add('SM_Cell_Blanket', Round().sheet(44, 36, blanket, size=60, thick=1.4), wool)
-add('SM_Cell_Cloth', Round().sheet(30, 8, hanging, size=60, thick=0.8, up=(1.0, 0.0, 0.0)), wool)
+add('SM_Cell_Cloth', Round().sheet(56, 14, hanging, size=60, thick=0.8, up=(1.0, 0.0, 0.0)), wool)
 
 RESULT = report(meshes)

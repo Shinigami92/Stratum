@@ -54,7 +54,7 @@ for name in data:
 
 done = [n for n in strata.ORDER if n in data]
 route = strata_route.write(done, problems)
-used = []           # in the order of use, twice when used twice
+used = [label for label in ('Cell_Dark', 'Shaft_Dark') if label in actors]           # in the order of use, twice when used twice. These two happen by themselves at the beginning
 for line in route:
     word, *rest = line.split()
     if word in ('use', 'crank') and rest and isinstance(actors.get(rest[0]), (unreal.StratumControl, unreal.StratumLampPickup)):

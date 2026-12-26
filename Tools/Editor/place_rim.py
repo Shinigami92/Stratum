@@ -255,6 +255,9 @@ for side in (-84, 84):
         p.block('Bridge/Hanging', x - 13, x + 13, y - 20, W + 5, BRIDGE_Z + 1499, BRIDGE_Z + 1525 + (2 if u > 0 else 0), collide=False)     # from the wall
     p.turned('Bridge/Hanging', *along(hang, side), HUNG - 15, 2 * HL, 12, 14, H, collide=False)
 p.turned(place_lib.CLIP, *along(TO + 12), BRIDGE_Z - 20, 10, 260, BRIDGE_Z - 20 - TRAY, H)       # who jumps too far lands on the tray all the same
+p.thread('Rim', 'Row_Thread_Rim', start=(900, W, 960), interval=0.4)        # it hangs in the corner on the right, torn off the walls. Lever_Ring makes it live again
+for x, y, yaw, pitch in ((-W + 130, 8420, -78, 14), (-9240, W - 120, 202, -17), (-8180, W - 135, 172, 24)):       # the brackets it was torn from
+    p.add('Thread/Torn', 'SM_Thread_Holder', x, y, 1150 - 30 * pitch / 14, yaw=yaw, pitch=pitch, roll=pitch)
 LAD = along(TO - 14)
 p.ladder('Ladder_Break', *LAD, TRAY, H + 180, BRIDGE_Z - TRAY)
 

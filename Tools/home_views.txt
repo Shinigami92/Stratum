@@ -1,0 +1,17 @@
+# The light at home goes out: the lamp in its steps, its cord before and after, and the last lamps of the shaft one after another. See docs/spoilers/REASON.md
+#   LOOPFILE=Tools/home_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops
+# loop Home_Dark
+# from -
+part -15947.29677 -2482.113777 0
+sleep 1
+shot 1_burns 34 0
+sleep 5
+shot 2_first 34 0
+sleep 2.4
+shot 3_second 34 0
+sleep 3
+shot 4_out 34 0
+walk -15508.89056 -2043.707572 0
+shot 5_lookBack -46 0
+shot 6_bed -60 -30
+done

@@ -379,8 +379,9 @@ for i, x in enumerate(ROWS):
         y = slot(j)
         if kind == 'garden':                # somebody has hung two lamps over it, and they still burn
             for side in (-1, 1):
-                p.attach(p.single(f'Line_Garden_Strip_{"LR"[side > 0]}', 'SM_LightStrip', x + 12, y + side * 236, F + 255, yaw=90, scale=(1.2, 0.5, 0.5), folder='Light'), m)
-            p.attach(p.lamp('Line_Garden_Lamp', x, y - 60, F + 236, 25, 820, strip=0, color=DAY), m)
+                p.attach(p.single(f'Line_Garden_Strip_{"LR"[side > 0]}', 'SM_LightStrip', x, y + (150 if side > 0 else -146), F + 256, yaw=90, scale=(1.2, 0.2, 0.4), folder='Light'), m)
+            p.attach(p.lamp('Line_Garden_Lamp', x, y - 146, F + 240, 15, 620, strip=0, color=DAY), m)
+            p.attach(p.lamp('Line_Garden_Lamp_2', x, y + 150, F + 240, 12, 560, strip=0, color=DAY), m)
             p.attach(p.single('Line_Garden', 'SM_Line_Garden', x, FIRST, F, folder='Mechanisms'), m)
         elif kind in ('box', 'porch'):
             p.attach(p.single(f'Line_Wagon_{i + 1}_{j}_Strip', 'SM_LightStrip_Warm', x, y, F + 255.5, scale=(1.4, 0.32, 0.5), folder='Light'), m)
@@ -803,6 +804,12 @@ builds('Hoist', 'SM_Line_Hoist', (fx + 26, fy - 24, fz + 114), (0, 0, 9500), 230
 builds('Hoist_Far', 'SM_Line_Hoist', (520, 1240, 92), (21000, 0, 0), 420, 0.2, (1.8, 1.8, 1.3))                     # carries one along below the layer
 builds('Climber', 'SM_Line_Climber', (kit.RISER[0] + 6, kit.RISER[1] - 50, -150), (0, 0, 27000), 520, 0.30)
 builds('Float', 'SM_Line_Float', (*kit.WELL, 62), (0, 0, -24000), 480, 0.97)
+# Light falls through the hole in the layer above (`hole` in space_light() of the kit): (x, y, width, height of foot and head, brightness, a number that makes it different), in meters.
+# The mesh belongs to `dawn`, where one sees more of it
+for i, (x, y, wide, foot, head, power, seed) in enumerate(((540, 1260, 420, -330, 290, 0.55, 0.21), (270, 940, 130, -330, 275, 0.70, 0.66), (820, 1020, 200, -330, 280, 0.60, 0.38))):
+    beam = p.single(f'Line_B_Space_Beam_{i}', 'SM_Dawn_Beam', o[0] + kit.CHASM_B + 100 * x, o[1] + 100 * y, o[2] + 100 * foot, -90, 0, (1, wide, head - foot), (power, seed), folder='Mechanisms')
+    beam.set_actor_rotation(unreal.Rotator(roll=8.0, pitch=0.0, yaw=beam.get_actor_rotation().yaw), False)
+    moves('B', beam)
 crane = p.drifter('Line_B_Space_Crane', 'SM_Line_Jib', o[0] + kit.CHASM_B + 100 * kit.CRANE[0], o[1] + 100 * kit.CRANE[1], o[2] + 100 * (kit.CRANE[2] + 26), yaw=200, turn=1.1)     # one turn in five and a half minutes
 crane.root_component.set_mobility(MOVABLE)
 moves('B', crane)

@@ -5,6 +5,8 @@ walk -15947.29677 -2482.113777 0
 sleep 1
 shot 01_Cell 45 -4
 shot 02_Bed 14.38464961 -14
+sleep 13
+shot 02b_Dark 45 -4
 walk -15508.89056 -2043.707572 0
 walk -15325.0428 -1859.859809 0
 shot 03_CaveIn 45 -4
@@ -50,7 +52,9 @@ use Button_Cell
 wait Door_Cell 1
 shot 07_FirstDoor 0 6
 walk -10040 500 0
-shot 08_Shaft 4 14
+shot 08_Shaft 11 16
+sleep 7
+shot 08b_Dark 11 16
 walk -9840 500 0
 # place rim after the start
 part -9815 500 0
@@ -2062,6 +2066,8 @@ walk 970295 1060 -47100
 walk 970500 1000 -47100
 walk 971100 1000 -47100
 shot 11_ThirdFan -86 -12
+gone Fans_Plate
+sleep 1.5
 jump 971240 1000 971590 1000 -47100
 walk 972400 1000 -47100
 walk 972505 800 -47100
@@ -2522,6 +2528,8 @@ walk 988705 -36360 -35340
 walk 988680 -36780 -35340
 shot 21_SecondRow -84 -5
 jump 988680 -36966 988680 -37320 -35400
+walk 988675 -37700 -35400
+gone Dawn_Sheet
 walk 988660 -38220 -35400
 jump 988660 -38666 988660 -39030 -35520
 walk 988710 -39420 -35520
@@ -2612,6 +2620,7 @@ walk 994400 -70000 -33700
 jump 994400 -67987 994400 -67618 -33700
 jump 994400 -65867 994400 -65498 -33700
 jump 994400 -65337 994400 -64968 -33700
+gone Mist_Plate_Loose
 walk 994400 -62520 -33700
 walk 994225 -62490 -33700
 walk 994225 -61650 -33700
@@ -2956,10 +2965,38 @@ walk 1055629.341 -70997.17368 -30100
 climb 1055725.934 -70971.29177 -30100 -29500 195
 walk 1055890.141 -70927.29253 -29500
 walk 1056154.054 -70827.55323 -29500
-walk 1056552.639 -70662.45394 -29500
-walk 1057237.184 -70137.18385 -29200
-jump 1057401.331 -69923.26345 1057631.136 -69623.77488 -29200
-walk 1057762.454 -69452.63855 -29200
+walk 1056394.732 -70733.50873 -29500
+shot 16b_Gap 45 14
+use Chain_Pull
+sleep 1.5
+shot 16c_Weight 70 4
+sleep 8.4
+use Chain_Pull
+sleep 1.5
+sleep 8.4
+use Chain_Pull
+sleep 1.5
+sleep 8.4
+use Chain_Pull
+sleep 1.5
+sleep 8.4
+use Chain_Pull
+sleep 2
+use Chain_Pull
+sleep 2
+use Chain_Pull
+sleep 2
+use Chain_Pull
+sleep 2
+use Chain_Pull
+sleep 2
+use Chain_Pull
+sleep 2
+wait Chain_Latch 1
+sleep 3
+shot 16d_Bridge 45 4
+walk 1056595.065 -70620.02753 -29500
+walk 1057729.927 -69485.16546 -29200
 walk 1058092.653 -68655.46866 -28900
 walk 1057800 -68440 -28900
 walk 1057370 -68430 -28900

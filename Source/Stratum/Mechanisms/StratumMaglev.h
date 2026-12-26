@@ -228,6 +228,15 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Maglev")
 	bool IsHeadingToB() const { return bToB; }
 
+	/** Whether the player is in the cabin. */
+	bool HasPassenger() const { return IsPassengerIn(Cabin); }
+
+	/** How fast everything outside passes, in the world. The train itself stands still. */
+	FVector GetPassingSpeed() const;
+
+	/** 0 at the usual speed, 1 in the fast part. It takes one piece of tunnel to get there. */
+	float GetFastShare() const;
+
 	/** True once the doors are open, so that the player can get out. */
 	UFUNCTION(BlueprintPure, Category = "Maglev")
 	bool IsOpenAt(bool bAtStationB) const { return Phase == EPhase::Standing && bAtB == bAtStationB && DoorsOpen >= 1.f; }
@@ -308,8 +317,6 @@ private:
 	/** All pieces of tunnel, and the first fast one. */
 	int32 GetNumPieces(double WholeLength) const;
 	int32 GetFirstFastPiece() const;
-	/** 0 at the usual speed, 1 in the fast part. It takes one piece of tunnel to get there. */
-	float GetFastShare() const;
 	/** Takes this actor, everything that hangs on it and the passenger to the cabin of the other station. Only with bRealPlaces. */
 	void MoveOn(bool bB);
 	void SetSolid(bool bB, bool bSolid);

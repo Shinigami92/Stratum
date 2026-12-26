@@ -266,26 +266,27 @@ def big_row(label, lamps, start, interval, power_sound='None', wide=1.0, glow=1.
         for x, y, z, yaw, roll in lamps:
             gx, gy = d(yaw, out)
             placed.append(unreal.Transform(location=[x + gx - x0, y + gy - y0, z - z0], rotation=unreal.Rotator(roll=roll, pitch=0, yaw=yaw), scale=[1, wide, glow if out else 1]))
-        p.put(a, lamp_mesh=p.mesh(mesh), lamps=placed, interval=interval, thud=not out, power_sound=power_sound if not out else 'None', **rest)
+        p.put(a, lamp_mesh=p.mesh(mesh), lamps=placed, interval=interval, thud=not out, power_sound=power_sound if not out else 'None', **{'hold_for': more.get('hold_for', 0.0), **rest})
         ACTS.append((L(name), ACT.POWER_ON, start))
     for x, y, z, yaw, roll in lamps:
         p.add('Rows/Cases', 'SM_Shaft_Lamp_Case', x, y, z, yaw=yaw, roll=roll, scale=(1, wide, 1))
 
 
-# The big moment. One column of lamps climbs the wall in front of the player from the depth to the ring, faster and faster, then a wreath of light runs around the ring,
-# which stays black. The three rows on the other walls only come after that, and at last what is needed: the lids in the station
+# The big moment. One column of lamps climbs the wall in front of the player from the depth to the ring, faster and faster, then a wreath of light runs around the ring.
+# It holds for a breath and goes out again, because the line up there is dead: the ring stays black until Lever_Ring. The three rows on the other walls only come after that, and at last what is needed: the lids in the station
 OUT = 255                                       # their distance from the wall, in front of its pipes
 RING_Y, RING_Z = strata.RING[1:]
 CLIMB = [(W - OUT, RING_Y, z, 180, 0) for z in range(-6850, 7400, 950)]
 big_row('Row_Power_Ring', CLIMB, 0.6, 0.38, 'Power_Up', max_lights=5, light_intensity=420.0, light_radius=2600.0)
 for u in (-300, 300):
     p.block('Rows/Rails', W - 150, W - 110, RING_Y + u - 20, RING_Y + u + 20, -7300, 7500, collide=False)
+p.thread('Power', 'Row_Thread_Power', interval=1.0)         # up there the line is dead, that is why the lamps stop below the ring. Lever_Ring makes it live
 WREATH = []
 for k in range(12):                             # on the front of its lip, clockwise from its foot
     a = 270 - 360 / 12 * (k + 0.5)
     c, s = d(a, 2440)
     WREATH.append((W - 1285, RING_Y + c, RING_Z + s, 180, math.degrees(math.atan2(-c, s))))
-big_row('Row_Power_Crown', WREATH, 0.6 + 0.38 * len(CLIMB) + 0.5, 0.14, 'Structure_Groan_2', wide=0.72, glow=0.32, max_lights=3, light_intensity=420.0, light_radius=2600.0)
+big_row('Row_Power_Crown', WREATH, 0.6 + 0.38 * len(CLIMB) + 0.5, 0.14, 'Structure_Groan_2', wide=0.72, glow=0.32, max_lights=3, light_intensity=420.0, light_radius=2600.0, hold_for=2.4)
 # u and z of the lamps along the walls: groups at different heights, gaps where one is broken
 LINES = (('Row_Power_A', 'x', -W, 8.6, ((7300, -1500), (5700, -1500), (4100, -1500), (900, -2150), (-700, -2150), (-3900, -900), (-5500, -900), (-7100, -900))),
          ('Row_Power_B', 'x', W, 9.3, ((7200, 1250), (5600, 1250), (4000, 1900), (2400, 1900), (-800, 1900), (-2400, 2700), (-4000, 2700), (-7200, 3300))),

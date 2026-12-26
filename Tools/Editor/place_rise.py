@@ -53,6 +53,7 @@ EXIT_X, EXIT_Y = 2000, 6000
 WALL_X = -3300                                          # the front of the structure
 TOWER_X, TOWER_Y, TOWER_WIDE = 500, 2080, 2620          # the towers: how far they come forward, where they begin on both sides
 FOOT = {-1: 5200, 1: 9200}
+TWIN = 15.0                                             # direction from the lever in which another town does the same
 OTHER = (27250, 28500)                                  # the other landing, in the tower on the left. Nobody waits there
 
 
@@ -135,7 +136,7 @@ OPEN = [(L('Rise_Gate_Pier'), ACT.MOVE_TO_START, RIDE + 1.5), (L('Rise_Gate_Quay
 
 
 def send(way):
-    return [(L('Rise_Town'), way, 1.5), *((L(f'Rise_Weight_{i}'), way, 1.5) for i in range(2))]
+    return [(L('Rise_Town'), way, 1.5), (L('Rise_Twin'), way, 1.5), *((L(f'Rise_Weight_{i}'), way, 1.5) for i in range(2))]
 
 
 x, y, z = kit.LEVER
@@ -236,6 +237,64 @@ for name in ('Ground', 'House_Gate', 'House_Row', 'House_High', 'House_Low', 'Ho
     p.single(f'Rise_Far_{name}', f'SM_Rise_{name}', SX, SY, SZ, 118, folder='Far_Town', material=COATS.get(name))
 c, s = math.cos(math.radians(118)), math.sin(math.radians(118))
 p.add('Far_Town', 'SM_LightStrip_Warm', SX + 2705 * c + 760 * s, SY + 2705 * s - 760 * c, SZ + 1440, scale=(4, 0.6, 5))
+
+# And one that does the same as this one, at the same time, 800 m ahead in front of the sky: a lit town on its ropes, and over it the hole it goes into. The own hole is right above the player,
+# where nobody wants to look for two minutes (above all not in the headset). There one sees it straight ahead, and as both are always at the same height, also how far it still is.
+# It is twice as large as this one, or its windows would be too small to see
+TX, TY, TK, HALL = kit.LEVER[0] + 80000 * math.cos(math.radians(TWIN)), kit.LEVER[1] + 80000 * math.sin(math.radians(TWIN)), 2.0, 5600
+c, s = math.cos(math.radians(TWIN + 180)), math.sin(math.radians(TWIN + 180))                                 # its street looks back at the player
+
+
+def there(u, v):
+    """From the middle of its hole: u towards the player, v to the side."""
+    return TX + u * c - v * s, TY + u * s + v * c
+
+
+twin = p.mover('Rise_Twin', 'SM_Rise_Ground', *there(-1880 * TK, 0), 0, (0, 0, F), SPEED, TWIN + 180, sounds=None, acceleration=SOFT, slow_parts=[SLOW, (F - 330, F, 95)], scale=(TK,) * 3,
+               loop_sound='None', start_sound='None', stop_sound='None')
+twins = [twin]
+for name in ('House_Gate', 'House_Row', 'House_High', 'House_Low', 'House_Back', 'Panes'):
+    twins.append(p.single(f'Rise_Twin_{name}', f'SM_Rise_{name}', *there(-1880 * TK, 0), 0, TWIN + 180, folder='Twin', material=COATS.get(name), scale=(TK,) * 3))
+    p.attach(twins[-1], twin)
+for i, (u, v, z) in enumerate(((3700, 1500, 1100), (3700, -2300, 900), (1200, 300, 1700), (-2400, 2300, 2100), (-900, -2500, 2500))):       # its lanterns
+    twins.append(p.single(f'Rise_Twin_Lamp_{i}', 'SM_LightStrip_Warm', *there(u, v), z, TWIN, folder='Twin', scale=(10, 0.35, 6)))
+    p.attach(twins[-1], twin)
+A, B, OUTER_A, OUTER_B = 4100, 3200, 7600, 7400            # the hole and the block of the ceiling that is left around it
+for u0, u1, v0, v1 in ((A, OUTER_A, -OUTER_B, OUTER_B), (-OUTER_A, -A, -OUTER_B, OUTER_B), (-A, A, B, OUTER_B), (-A, A, -OUTER_B, -B)):
+    p.turned('Twin/Ceiling', *there((u0 + u1) / 2, (v0 + v1) / 2), UNDER + HALL, u1 - u0, v1 - v0, HALL, TWIN + 180, collide=False)
+p.turned('Twin/Ceiling', *there(0, 0), UNDER + HALL + 900, 2 * OUTER_A - 700, 2 * OUTER_B - 900, 901, TWIN + 180, collide=False)
+for i, (u, v, wide, deep, high) in enumerate(((5200, -5200, 2600, 3000, 2600), (3000, 4600, 3400, 3600, 1500), (-3600, 900, 4200, 5200, 3800), (5900, 1500, 1400, 1900, 900))):          # and on top of it
+    p.turned('Twin/Ceiling', *there(u, v), UNDER + HALL + 899 + high, wide, deep, high, TWIN + 180, collide=False)
+for i, (u, v, wide) in enumerate(((-3600, -4200, 1500), (3300, -5600, 700), (-4300, 4400, 1100), (4600, 5300, 560))):             # it hangs from far above, like everything out there
+    for k in range(9):
+        z, high = UNDER + HALL + 800 + 12000 * k, 12000
+        p.turned('Twin/Hangs', *there(u, v), z + high, wide, wide * 0.8, high, TWIN + 180, collide=False)
+        for q in range(2):
+            tall = r.uniform(500, 1500)
+            p.turned('Twin/Hangs', *there(u, v), z + 6000 * q + r.uniform(1500, 5000) + tall, wide * r.uniform(1.25, 1.7), wide * r.uniform(1.0, 1.5), tall, TWIN + 180, collide=False)
+for v in range(-3, 4):                                      # windows in its front, small like those of the towers
+    panel('Twin/Front', *there(OUTER_A, v * 2100), UNDER + 60, TWIN + 180, (1.5, 1.04, HALL / 2000 - 0.05))
+for u in (-A + 60, A - 60):                                 # the edge of the hole glows, and the wall one sees in it from below
+    p.add('Twin/Glow', 'SM_LightStrip_Warm', *there(u, 0), UNDER - 60, yaw=TWIN, scale=(16, 2 * B / 400, 6))
+for v in (-B + 60, B - 60):
+    p.add('Twin/Glow', 'SM_LightStrip_Warm', *there(0, v), UNDER - 60, yaw=TWIN + 90, scale=(16, 2 * A / 400, 6))
+for z in (900, 2300, 3700):
+    p.add('Twin/Glow', 'SM_LightStrip_Warm', *there(-A + 20, 0), UNDER + z, yaw=TWIN, scale=(4, 2 * B / 400 * 0.8, 10))
+twins.append(p.haze('Twin', *there(0, 0), UNDER - 900, 5200, 5200, 3000, (0.120, 0.074, 0.026)))
+for u, v in ((-3400, -2600), (-3400, 2600), (3500, -2600), (3500, 2600)):              # the ropes it climbs along
+    p.turned('Twin/Twin_Ropes', *there(u, v), UNDER + 100, 150, 150, UNDER + 12000, TWIN + 180, collide=False)
+# Only there from the stairs of the first house on: in the window of `blinds` nothing may stand in front of the planet when it opens. There nobody sees outside while it comes and goes
+near, p.batches = p.batches, {k: v for k, v in p.batches.items() if k[0].startswith('Twin/')}
+n = len(p.scenery)
+p.flush()
+for a in [*p.scenery[n:], *twins]:
+    a.tags = [*a.tags, 'Far_Twin']
+p.scenery[:] = [a for a in p.scenery[:n] if a not in twins]
+p.batches = {k: v for k, v in near.items() if k not in p.batches}
+p.zone_box(unreal.StratumZone, 'Zone_Twin', 'Zones', kit.X0 - 60, 5200, -4000, 4000, 210, TOP).set_editor_property('zone_name', 'rise town')
+area = p.spawn(unreal.StratumLoadArea, 'Area_twin', f'{p.tag}/Mechanisms')
+p.put(area, far_tag='Far_Twin')
+p.link(area, zones=[L('Zone_Twin')])
 
 # --- 3. The ceiling -----------------------------------------------------------------------------------------------------------------
 

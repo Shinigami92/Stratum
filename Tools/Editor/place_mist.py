@@ -80,7 +80,7 @@ EXIT_X, EXIT_Y = 26000.0, 13000.0
 TRAIN_YAW = -93.0
 NOSE = (42270.0, -33000.0, 300.0)
 TRAIN_SPEED, TRAIN_PUSH = 8000.0, 170.0                 # 1.7 m/s2: 340 m after 20 s, 1.3 km after 40 s
-TRAIN_WAITS = 9.0                       # seconds after the lever: first the lamps run out along its line
+TRAIN_WAITS = 6.0                       # seconds after the lever: first the line that is there already wakes up, as far as the drum on its last wagon
 
 # What the plain boxes are made of where it isn't the pale panel of this stratum, see paint() in build_kit_builders.py
 PAINT = (('Roof_A/Tar', 'M_Mist_Tar', 'SM_Block'), ('Roof_A/Glass', 'M_Mist_Glass', 'SM_Block'), ('Roof_A/Pane', 'M_Mist_Pane', 'SM_Block'), ('Roof_B/Raw', 'M_Builders_Raw_Box', 'SM_Block'),
@@ -229,6 +229,9 @@ for i, x in enumerate(plates):
             p.turned('Line/Broken', x + (18 if side < 0 else kit.PLATE[0] - 18), side * 52, G - 14, 34, 24, 3, r.uniform(-20, 20), side * r.uniform(20, 40), collide=False)
         continue
     p.add('Line/Plates', 'SM_Mist_Plate', x + kit.PLATE[0] / 2, 0, G - r.choice((0, 0.4, 0.9)), collide=True)
+# On the lonely one between two gaps lies a second one that nobody screwed down. It hangs over the second gap, so the jump from it is short, and when one is off it falls. Without it both gaps are as
+# wide as all the others
+p.loose('Mist_Plate_Loose', plates[83] + 22, 4, G + 6, 180, 22, width=150, askew=-6, lean=0.6, tremble=0.6)
 for i, x in enumerate(plates):                  # railings: on both sides close to the docks, further out only what is left of them
     end = x + kit.PLATE[0]
     if i in GAPS or any(a - 420 < end and x < b + 420 for a, b in BLOCKED):
@@ -362,15 +365,16 @@ for i, (x, y, z) in enumerate(NEAR):
     p.add('Line/Beacons', 'SM_Mist_Beacon', x, y, z - 8, yaw=0)
 p.light_row('Mist_Beacons', [(x, y, z + 254, 0) for i, (x, y, z) in enumerate(NEAR) if i % 7 != 4], fix=None, length=44, high=1.0, dead=False, interval=0.34, thud=False,
             max_lights=4, light_intensity=9.0, light_radius=900.0, cold=True)
-FAR_LAMPS = [track(kit.SPAN * (i + 0.5) / 2, -330) for i in range(-1, 42)]
-for x, y, z in FAR_LAMPS:                       # masts beside the rails, on the side one sees
-    p.add('Far/Masts', 'SM_Block', x, y, z + 480, scale=(0.5, 0.5, 9.6))
-p.light_row('Mist_Beacons_Far', [(x, y, z + 1010, TRAIN_YAW + 180) for i, (x, y, z) in enumerate(FAR_LAMPS) if i % 9 != 5], fix=None, length=260, high=9.0, dead=False,
-            interval=0.13, thud=False, max_lights=0, cold=True)
+# What the train is for (docs/spoilers/REASON.md): it lays the new line. A drum as high as a house stands on its last wagon, behind it the line hangs from mast to mast, and in front of it the masts are empty
+line = p.spawn(unreal.StratumLaidLine, 'Mist_Line', f'{p.tag}/Mechanisms', *track(0), TRAIN_YAW)
+p.put(line, drum=unreal.Vector(kit.REEL, 0, kit.REEL_Z), drum_radius=kit.WOUND, first_mast=unreal.Vector(-19.5 * kit.LINE_SPAN, -430, 0), spacing=kit.LINE_SPAN, num_masts=62)      # the first ones stand 190 m beside `chain`, in front of the hall of the planet
+for part, name in (('masts', 'Line_Mast'), ('spans', 'Line'), ('lamps', 'Line_Lamp'), ('drum_mesh', 'Reel'), ('loose_part', 'Line_Loose')):
+    line.get_editor_property(part).set_static_mesh(p.mesh(f'SM_Mist_{name}'))
+p.link(line, train=L('Mist_Train'))
 p.light_row('Mist_Dock_Lamps', [(GATE[0] - 210, 2594, 330, -90), (GATE[0] + 210, 2594, 330, -90), (MID - 330, DOCK_3[2] + 40, 262, 90)], fix=None, length=130, dead=False, interval=0.5,
             max_lights=2, light_intensity=16.0, light_radius=1300.0)
 p.lever('Lever_Beacons', lx, ly, G + 125, 125,
-        [(L('Mist_Beacons_Far'), ACT.POWER_ON, 0.6), (L('Mist_Beacons'), ACT.POWER_ON, 1.4), (L('Mist_Train'), ACT.POWER_ON, TRAIN_WAITS), (L('Mist_Dock_Lamps'), ACT.POWER_ON, 3.0),
+        [(L('Mist_Line'), ACT.POWER_ON, 0.6), (L('Mist_Beacons'), ACT.POWER_ON, 1.4), (L('Mist_Train'), ACT.POWER_ON, TRAIN_WAITS), (L('Mist_Dock_Lamps'), ACT.POWER_ON, 3.0),
          (L('Mist_Gangway'), ACT.MOVE_TO_END, 3.5), (L('Mist_Gate'), ACT.MOVE_TO_END, 4.0),
          (L('Horizon_Load'), ACT.MOVE_TO_END, 8.0)])           # of place_dawn.py: right of where the train goes, 2.8 km away, the next piece of the horizon comes down
 
@@ -1105,6 +1109,8 @@ for i in sorted((v for v in GAPS if plates[v] > CATWALK), reverse=True):        
         for x, y in ((b + 200, 0), (b + 170, -175), (a - 170, -175), (a - 200, 0)):
             go('walk', x, y, G)
     go('jump', plates[i] + kit.PLATE[0] + 42, 0, plates[i] - 62, 0, G)
+    if i == 82:
+        go('gone', 'Mist_Plate_Loose')
 go('walk', CATWALK, 0, G)
 go('shot', '13_FromTheGirder', -130, -6)
 go('walk', CATWALK, 1160, G)

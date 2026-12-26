@@ -32,6 +32,9 @@ namespace Stratum
 	STRATUM_API void PlaySound(const UObject* World, const TCHAR* Name, const FVector& Location, float Volume = 1.f, float Pitch = 1.f, float Radius = 4000.f, int32 Variants = 0,
 		EStratumSoundCategory Category = EStratumSoundCategory::Effects);
 
+	/** The same from far away: it needs its time to reach the player. Nothing happens if the owner is gone until then. */
+	STRATUM_API void PlayDistant(const AActor& Owner, const TCHAR* Name, const FVector& Location, float Volume = 1.f, float Pitch = 1.f, float Radius = 30000.f);
+
 	/**
 	 * A positioned loop that belongs to a component. The caller changes volume and pitch and stops it.
 	 * Never null, also without audio or if the sound is missing, unless Parent is null or not in a world.

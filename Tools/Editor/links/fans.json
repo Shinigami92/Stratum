@@ -120,6 +120,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Fans_Jet_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 9.1
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Fans_Dust_Ledge"
       },
       "action": {
@@ -216,6 +228,30 @@
        "A": "MOVE_TO_START"
       },
       "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Fans_Jet_2_Left"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Fans_Jet_2_Right"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
      }
     },
     {
@@ -342,6 +378,30 @@
        "A": "MOVE_TO_START"
       },
       "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Fans_Jet_2_Left"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Fans_Jet_2_Right"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
      }
     },
     {
@@ -468,6 +528,30 @@
        "A": "MOVE_TO_START"
       },
       "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Fans_Jet_2_Left"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Fans_Jet_2_Right"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
      }
     },
     {
@@ -654,6 +738,30 @@
        "A": "MOVE_TO_START"
       },
       "delay": 0.2
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Fans_Jet_2_Right"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.3
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Fans_Jet_2_Left"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.3
      }
     },
     {
@@ -1248,6 +1356,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Row_Thread_Fans"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 7.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Fans_Shutter_0"
       },
       "action": {
@@ -1788,6 +1908,8 @@
   "walk 970500 1000 -47100",
   "walk 971100 1000 -47100",
   "shot 11_ThirdFan -86 -12",
+  "gone Fans_Plate",
+  "sleep 1.5",
   "jump 971240 1000 971590 1000 -47100",
   "walk 972400 1000 -47100",
   "walk 972505 800 -47100",

@@ -401,6 +401,30 @@ for side in (-76, 76):
     p.turned('Way/Seat', *off((x, y), face, 4, side), z + 34.5, 44, 22, 110, face)
 p.rows('Things', rp.thing('SM_Toolbox', *off((x, y), face, 4, 62), z + 46, face + 164))
 
+# Whoever sat here has washed. The line goes right across the tank, so one sees it from every turn below, always closer, and in the end one stands beside it
+ENDS = [on_ramp(phi, R - 288) for phi in (SEAT + 9, 1003)]
+for k, (x, y, z) in enumerate(ENDS):
+    p.block('Way/Line', x - 3, x + 3, y - 3, y + 3, z - 30, z + 232, collide=False)
+(ax, ay, az), (bx, by, bz) = ((x, y, z + 226) for x, y, z in ENDS)
+
+
+def on_line(t):
+    return ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t - 4 * 170 * t * (1 - t)       # it sags by 1.7 m
+
+
+ALONG, PARTS = math.degrees(math.atan2(by - ay, bx - ax)), 10
+for i in range(PARTS):
+    a, b = on_line(i / PARTS), on_line((i + 1) / PARTS)
+    p.single(f'Spiral_Line_{i}', 'SM_Cable', *a, ALONG, math.degrees(math.atan2(b[2] - a[2], math.dist(a[:2], b[:2]))), scale=(math.dist(a, b) / 1000, 0.3, 0.3), folder='Way')
+for i, (t, material, high) in enumerate(((0.10, 'M_Cell_Linen', 0.9), (0.15, None, 0.7), (0.235, 'M_Mist_Cloth_Red', 1.0), (0.42, 'M_Mist_Cloth_Pale', 1.15), (0.475, 'M_Cell_Linen', 0.75), (0.66, None, 1.0),
+                                         (0.72, 'M_Mist_Cloth_Red', 0.62), (0.86, 'M_Mist_Cloth_Pale', 0.9))):
+    p.single(f'Spiral_Washing_{i}', 'SM_Cell_Cloth', *on_line(t), ALONG + 90, scale=(1.4, 2.1, 1.9 * high), material=material, folder='Way')
+for i, t in enumerate((0.19, 0.57)):        # two lamps hang between them, or nobody would see it from down there
+    x, y, z = on_line(t)
+    p.single(f'Spiral_Lantern_Glass_{i}', 'SM_Cell_Lamp_Glass', x, y, z - 26, 0, -90, scale=(0.8, 0.8, 0.8), material='M_Light_Warm', folder='Way')
+    p.single(f'Spiral_Lantern_{i}', 'SM_Lamp_Cage', x, y, z - 26, 0, -90, scale=(0.8, 0.8, 0.8), folder='Way')
+    p.lamp(f'Spiral_Lantern_Light_{i}', x, y, z - 58, 38, 1900, strip=0)
+
 # --- 5. The window into the lake that is no more ------------------------------------------------------------------------------------------------------------
 
 WIDE = R * math.sin(math.radians(WINDOW[1] - 180)) - 1.5
@@ -609,6 +633,18 @@ p.haze('Spiral_Window', *tank(-2170, 0, (LOW_W + UP_W) / 2 + 40), 230, 400, 190,
 
 # --- Sound --------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+# The last of the lake seeps out below its window, a thread of water that falls one turn deeper. On the way up one first finds where it lands
+x, y, top = tank(-(R - 18), -130, LOW_W - 198)
+foot = top
+while True:
+    angle, _, s = in_tank(x, y, foot)
+    if s <= S((angle - START) % 360) or foot < 0:
+        break
+    foot -= 1.0
+to_map = lambda z: p.to_map(0, 0, z)[2]
+p.single('Spiral_Leak', 'SM_Cistern_Stream', x, y, foot, 0, scale=(1, 1.0, 1), data=(to_map(top), to_map(foot - 40), 60, 0.4), folder='Window')
+p.lamp('Spiral_Leak_Light', x + 190, y, foot + 330, 26, 1100, color=COLD, strip=0)
+p.sound('Spiral_Leak_Sound', 'Water_Drain_Loop', x, y, foot + 60, 0.3, 1500, 1.4)
 p.sound('Spiral_Tank', 'Cavern_Loop', 2800, 0, 1500, 0.6, 5500, 0.7)
 p.sound('Spiral_Pool', 'Water_Drain_Loop', 2950, 1745, POOL + 60, 0.22, 2200, 1.25)
 p.sound('Spiral_Line', 'Chains_Loop', *tank(0, 0, HUB - 300), 0.3, 3200, 0.7)

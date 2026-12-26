@@ -839,6 +839,108 @@ def planet_chain_sleeve(s):
         s.lathe((0, 0, z), Z, [(5.6, 0), (6.0, 0.3), (6.0, 1.5), (5.6, 1.8)], 24, kind=BRASS, size=1.5)
 
 
+# --- Beside the levers that move something large ----------------------------------------------------------------------------
+# A pin through the arm of the handle takes a rack with it, the rack turns a wheel, and the wheel lifts a weight. StratumLever.cpp moves the parts and knows LINK_PIN and
+# LINK_WHEEL. To the right of the lever as one looks at it, that is -Y. The weight never comes to the left of its axis, so no hand is ever in its way.
+LINK_PIN = 18.0         # from the axis of the lever
+LINK_WHEEL = 10.4       # radius at which the teeth meet
+LINK_AXIS = -32.8       # y of the wheel
+LINK_ARM = 37.0
+
+
+def link_base(s, family):
+    s.plate(-46, -17, -40, 43, 0, 2.2, r=2.6 if family not in ('works', 'layer') else 0.8, chamfer=0.5, fine=5.0, kind=IRON if family in ('works', 'layer') else PAINT)
+    for z in (28.4, -30.4):                         # straps over the plate of the lever, they hold it where there is no wall behind
+        s.box(0, 1.5, -18, 19.5, z - 1.7, z + 1.7, chamfer=0.3, kind=IRON)
+        s.bolt((1.5, 17.0, z), r=0.9)
+        s.bolt((1.5, -15.4, z), r=0.9)
+    for y, z in ((-42.6, 39.4), (-42.6, -36.4), (-20.6, 39.8), (-20.6, -36.8)):
+        s.bolt((2.2, y, z), r=1.1)
+    # Bearing of the wheel, held by ribs
+    s.lathe((2.0, LINK_AXIS, 0), X, [(12.6, 0), (12.2, 1.2), (8.6, 3.0), (6.6, 6.2), (5.6, 6.6)], 26, kind=IRON if family != 'cisterns' else BRASS, size=6.0, fine=5.0)
+    for a in range(20, 360, 60):
+        s.bolt((3.0, LINK_AXIS + 10.6 * math.cos(math.radians(a)), 10.6 * math.sin(math.radians(a))), r=0.7, washer=False)
+    s.lathe((8.4, LINK_AXIS, 0), X, [(2.2, 0), (2.2, 13.4)], 14, kind=STEEL, grease=0.8)
+    s.lathe((21.6, LINK_AXIS, 0), X, [(3.0, 0), (3.0, 1.2), (2.3, 1.7), (0.6, 1.8)], 6, kind=STEEL, size=2.0)
+    # Two guides in which the rack runs
+    for z in (33.5, -34.0):
+        s.box(2.0, 14.8, -25.0, -16.8, z - 2.6, z + 2.6, chamfer=0.5, kind=IRON, grease=0.4)
+        s.bolt((14.8, -20.9, z), r=0.95)
+        s.lathe((11.0, -20.9, z + 2.6), Z, [(3.2, 0), (3.0, 0.7)], 14, kind=BRASS, grease=0.7, size=1.5)
+    # What the weight comes to rest on, up and down
+    for a, r in ((-3, 21.5), (163, 21.5)):
+        y, z = LINK_AXIS - r * math.sin(math.radians(a)), r * math.cos(math.radians(a))
+        s.box(2.0, 17.6, y - 1.9, y + 1.9, z - 1.4, z + 1.4, chamfer=0.3, kind=IRON)
+        s.box(14.4, 18.4, y - 2.3, y + 2.3, z - 1.9, z + 1.9, chamfer=0.6, kind=RUBBER)
+
+
+def link_rack(s, family):
+    """Goes up and down with the pin. Origin at the axis of the lever."""
+    pitch, first = math.tau * LINK_WHEEL / 14, -24.5
+    outline = [(-18.6, -49), (-18.6, 53)] + [(-22.4, 53)]
+    if s.detail < 2:
+        n = int(49 / pitch)
+        for i in range(n, 0, -1):                   # teeth, from the top down
+            z = first + pitch * i
+            outline += [(-22.4, z), (-24.2, z - 0.28 * pitch), (-24.2, z - 0.5 * pitch), (-22.4, z - 0.78 * pitch)]
+    outline += [(-22.4, -49)]
+    s.prism(outline[::-1], 9.0, 13.0, chamfer=0.2, kind=STEEL, grease=0.55, size=4.0)
+    for z in (-50.5, 53):
+        s.box(8.2, 13.8, -23.6, -17.6, z, z + 1.6, chamfer=0.4, kind=IRON)
+    # The slot for the pin
+    for z0, z1 in ((-4.6, -1.35), (1.35, 4.6)):
+        s.box(8.8, 21.6, -19.6, -17.4, z0, z1, chamfer=0.35, kind=STEEL, touch=0.35, grease=0.4)
+    s.box(20.2, 22.0, -19.7, -17.3, -4.6, 4.6, chamfer=0.4, kind=STEEL)
+    s.box(8.4, 13.6, -23.0, -17.4, -6.6, 6.6, chamfer=0.4, kind=IRON)
+
+
+def link_pin(s, family):
+    """Sits in the arm of the handle and turns with it. Origin and axis as the handle."""
+    s.lathe((LINK_PIN, 2.4, 0), (0, -1, 0), [(0.6, -0.5), (2.0, 0), (2.0, 1.0), (1.05, 1.3), (1.05, 21.6), (1.9, 21.7), (1.9, 22.7), (1.4, 23.0), (0.4, 23.0)], 12, kind=STEEL, touch=0.3, grease=0.3)
+    s.lathe((LINK_PIN, -1.6, 0), (0, -1, 0), [(1.05, 0), (2.0, 0.2), (2.0, 1.4), (1.05, 1.6)], 6, kind=STEEL, size=2.0)
+
+
+def link_weight(s, family):
+    """The wheel and what it lifts. Origin on the axis of the wheel, the arm points up."""
+    n = 14
+    if s.detail >= 2:
+        s.lathe((9.2, 0, 0), X, [(LINK_WHEEL, 0), (LINK_WHEEL, 3.6)], 12, kind=STEEL, size=4.0)
+    else:
+        teeth = []
+        for i in range(n):
+            a = 360 * (i + 0.5) / n
+            teeth += [around(LINK_WHEEL + d, a + 360 / n * q, 0)[1:] for d, q in ((-0.9, 0.0), (0.9, 0.28), (0.9, 0.5), (-0.9, 0.78))]
+        s.prism(teeth, 9.2, 12.8, chamfer=0.2, kind=STEEL, grease=0.6, size=4.0)
+    s.lathe((8.8, 0, 0), X, [(4.6, 0), (4.6, 5.0), (4.0, 5.6), (4.0, 10.4), (3.4, 11.0), (2.3, 11.0)], 18, kind=IRON, size=4.0)
+    # The arm, with a short end on the other side
+    s.prism([(-1.6, -10.5), (1.6, -10.5), (2.7, 0), (1.5, LINK_ARM + 4), (-1.5, LINK_ARM + 4), (-2.7, 0)], 14.6, 17.6, chamfer=0.45, kind=IRON, size=4.0)
+    at = LINK_ARM
+    if family == 'works':                           # plates, as many as somebody needed
+        s.lathe((16.1, 0, at - 13), Z, [(1.3, 0), (1.3, 21)], 10, kind=STEEL)
+        for i, wide in enumerate((8.0, 8.0, 7.2, 8.0, 5.6)):
+            s.box(12.6 - 0.2 * (i % 2), 20.4, -wide, wide, at - 9 + 3.1 * i, at - 6.2 + 3.1 * i, chamfer=0.4, kind=IRON if i != 2 else PAINT)
+        s.lathe((16.1, 0, at + 6.6), Z, [(2.4, 0), (2.4, 1.8)], 6, kind=STEEL, size=2.0)
+    elif family == 'cisterns':                      # a ball
+        s.lathe((16.1, 0, at), Z, [(8.2 * math.cos(math.radians(a)), 8.2 * math.sin(math.radians(a))) for a in (-80, -60, -40, -20, 0, 20, 40, 60, 80)], 22, kind=BRASS, size=9.0, fine=5.0)
+        s.lathe((16.1, 0, at), Z, [(8.2, -0.8), (8.7, -0.5), (8.7, 0.5), (8.2, 0.8)], 22, kind=PAINT, size=1.5)
+        s.lathe((16.1, 0, at + 8.0), Z, [(2.2, 0), (2.2, 1.8)], 6, kind=STEEL, size=2.0)
+    elif family == 'layer':                         # what somebody found, tied to the arm
+        for i, (y, r, long) in enumerate(((-5.0, 4.3, 15.0), (4.4, 4.9, 12.0), (-0.2, 3.4, 18.0))):
+            x = 16.1 + (3.6 if i == 2 else 0)
+            s.lathe((x, y, at - long / 2), Z, [(0.7 * r, 0.3), (0.72 * r, 0), (r, 0), (r, long), (0.72 * r, long), (0.7 * r, long - 0.3)], 14, kind=IRON if i else SECOND, size=5.0)
+        for z in (at - 3.6, at + 2.8):
+            s.path([(13.0, -8.8, z), (20.5, -8.6, z + 0.5), (23.4, -0.5, z), (20.6, 8.6, z - 0.4), (12.6, 8.4, z), (13.2, 0, z)], 0.42, 6, closed=True, kind=STEEL)
+    elif family == 'mist':                          # a drum with smooth edges
+        s.lathe((11.6, 0, at), X, [(6.6, 0), (8.6, 0.7), (9.2, 2.2), (9.2, 7.2), (8.6, 8.7), (6.6, 9.4), (2.4, 9.4)], 26, kind=PAINT, size=9.0, fine=5.0)
+        s.lathe((14.9, 0, at), X, [(9.2, 0), (9.6, 0.4), (9.6, 2.0), (9.2, 2.4)], 26, kind=RUBBER, size=1.6)
+        s.bolt((21.0, 0, at), r=1.5)
+    else:                                           # cast in one piece, with a rim
+        s.lathe((12.4, 0, at), X, [(9.4, 0), (9.8, 0.5), (9.8, 6.2), (9.2, 6.9), (7.6, 6.9), (7.0, 6.0), (3.6, 6.0), (3.2, 6.9), (1.0, 6.9)], 26, kind=IRON if family == 'shaft' else BRASS, size=8.0, fine=5.0)
+        s.bolt((19.2, 0, at), r=1.4)
+        for a in (90, 210, 330):
+            s.bar((18.5, 3.4 * math.cos(math.radians(a)), at + 3.4 * math.sin(math.radians(a))), (18.5, 7.2 * math.cos(math.radians(a)), at + 7.2 * math.sin(math.radians(a))), 1.4, 1.0, up=X)
+
+
 # --- Not a control: shows on a ruler where something that moves is ------------------------------------------------------
 
 def index(s):
@@ -897,6 +999,7 @@ LOOKS = {
                    dust=0.5, dust_color=(0.33, 0.28, 0.21), glow=(1.0, 0.50, 0.15)),
 }
 FAMILIES = tuple(LOOKS)
+LINKS = ('Link_Base', 'Link_Rack', 'Link_Pin', 'Link_Weight')
 KINDS = ('Button', 'Lever_Base', 'Lever_Handle', 'Crank_Base', 'Crank_Wheel', 'Chain_Handle', 'Chain_Sleeve')
 
 
@@ -912,6 +1015,8 @@ def cast(family, kind, detail=0):
     s = Cast(detail, seed=f'{family} {kind}')
     if kind == 'Index':
         index(s)
+    elif kind in LINKS:
+        globals()[kind.lower()](s, family.lower())
     elif kind.startswith('Button_'):
         globals()[f'{family.lower()}_button'](s, kind[7:])
     else:
@@ -925,5 +1030,5 @@ def surface(family, kind, detail=0):
     base = {'Lever_Handle': 'Lever_Base', 'Crank_Wheel': 'Crank_Base'}.get(kind)
     if base:            # the lamp sits in the other mesh and shines on this one
         return s.surface(cast(family, base, detail).lamps, wall=False, poses=on_lever if kind == 'Lever_Handle' else None)
-    wall = not kind.startswith('Chain')
+    wall = not kind.startswith('Chain') and kind not in LINKS[1:]
     return s.surface(wall=wall, open_back=0.05 if wall else None)

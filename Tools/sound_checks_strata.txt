@@ -1,0 +1,161 @@
+# What can be heard where in L_Strata. Written by Tools/make_sound_checks.py, played by Tools/run_sound_check.sh
+# loop Lever_Tank
+# from Sphere_Tank
+part -10489.45353 2259.768517 500
+sleep 3
+listen Lever_Tank 8
+sleep 2
+use Lever_Tank
+done
+# loop Lever_Power
+# from Sphere_Power
+part 3260 30 -3060
+sleep 3
+listen Lever_Power 14
+sleep 2
+use Lever_Power
+done
+# loop Lever_Descent
+# from Sphere_Engine
+part 3540 -12300 -3500
+sleep 3
+listen Lever_Descent 12
+sleep 2
+use Lever_Descent
+done
+# loop Lever_Weights
+# from Sphere_Pit
+part -15226 2150 -46800
+sleep 3
+listen Lever_Weights 14
+sleep 2
+use Lever_Weights
+done
+# loop Lever_Supply
+# from Sphere_Supply
+part -13100 16800 -43410
+sleep 3
+listen Lever_Supply 16
+sleep 2
+use Lever_Supply
+done
+# loop Chain_Valve_2
+# from Sphere_Lake
+part 977195.0487 25185.55901 -46900
+sleep 3
+listen Chain_Valve_2 12
+sleep 2
+use Chain_Valve_2
+done
+# loop Lever_Plug
+# from Sphere_Tower
+part 970873.9126 25377.74603 -46400
+sleep 3
+listen Lever_Plug 14
+sleep 2
+use Lever_Plug
+done
+# loop Lever_Wind
+# from Sphere_Axle
+part 971065 -921 -47600
+sleep 3
+listen Lever_Wind 16
+sleep 2
+use Lever_Wind
+done
+# loop Lever_Seam_1
+# from Sphere_Seam
+part 970930 -15600 -46760
+sleep 3
+listen Lever_Seam_1 10
+sleep 2
+use Lever_Seam_1
+done
+# loop Lever_Plate
+# from Sphere_Roofs
+part 993614.1081 -40300.85362 -35580
+sleep 3
+listen Lever_Plate 18
+sleep 2
+use Lever_Plate
+done
+# loop Lever_Beacons
+# from Sphere_Outpost
+part 993293 -74242 -33700
+sleep 3
+listen Lever_Beacons 24
+sleep 2
+use Lever_Beacons
+done
+# loop Lever_Column
+# from Sphere_Stacks
+part 1014860 -68390 -33200
+sleep 3
+listen Lever_Column 16
+sleep 2
+use Lever_Column
+done
+# loop Lever_Towers
+# from Sphere_Outside
+part 1083687 -65720 -27700
+sleep 3
+listen Lever_Towers 24
+sleep 2
+use Lever_Towers
+done
+# loop Lever_Ring
+# from Sphere_Ring
+part 4650 7862 9000
+sleep 3
+listen Lever_Ring 16
+sleep 2
+use Lever_Ring
+done
+# loop far_deep
+# from Sphere_Lookout
+part -18850 2470 -44900
+sleep 3
+record far_deep 14
+done
+# loop far_horizon
+# from Sphere_Dawn
+part 994340 -38620 -34700
+sleep 3
+record far_horizon 14
+done
+# loop far_stacks
+# from Sphere_Roof
+part 1025850 -72260 -29300
+sleep 3
+record far_stacks 14
+done
+# loop far_chain
+# from Sphere_Hollow
+part 1057499.819 -65805.0888 -30700
+sleep 3
+record far_chain 14
+done
+# loop far_mist
+# from Sphere_Mist
+part 994240 -42500 -34700
+sleep 3
+record far_mist 12
+done
+# loop far_rise
+# from Sphere_Rise
+part 1087500 -66040 11000
+sleep 3
+record far_rise 12
+done
+# loop quiet_seam
+# from Sphere_Seam
+part 970932.4803 -12310.73978 -47080
+sleep 3
+record quiet_seam 8
+done
+# loop quiet_spiral
+# from Sphere_Spiral
+part 971350.5178 19347.5517 -50148.60521
+sleep 3
+record quiet_spiral 8
+done

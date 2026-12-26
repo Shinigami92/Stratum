@@ -58,8 +58,12 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import kit_lib
 importlib.reload(kit_lib)
+import build_textures
+importlib.reload(build_textures)
 import round_place as rp
 importlib.reload(rp)
+import strata
+importlib.reload(strata)
 import round_lib
 importlib.reload(round_lib)
 from kit_lib import Shape, custom, existing, lib, material, mel, new_material, report, static_mesh
@@ -88,7 +92,7 @@ meshes = {}
 KINDS = unreal.CustomMaterialOutputType
 FLOAT = {'Rough': KINDS.CMOT_FLOAT1, 'Opacity': KINDS.CMOT_FLOAT1, 'Shine': KINDS.CMOT_FLOAT1}
 TARGETS = {'Normal': 'NORMAL', 'Rough': 'ROUGHNESS', 'Opacity': 'OPACITY', 'Shine': 'SPECULAR', 'Glow': 'EMISSIVE_COLOR'}
-TEXTURES = {'Clouds': 'Noise', 'Ripples': 'Ripples', 'Relief': 'Plaster_N', 'Detail': 'Detail_Rough'}      # inputs that are textures
+TEXTURES = {'Clouds': 'Noise', 'Ripples': 'Ripples', 'Relief': 'Plaster_N', 'Detail': 'Detail_Rough', 'Mirror': 'Cistern_Mirror'}      # inputs that are textures
 
 
 def hlsl_material(name, code, result, outputs=(), moved=None, **props):
@@ -172,7 +176,7 @@ slope *= 0.05 * saturate(1.15 - dist / 5000.0);
 Normal = normalize(float3(slope, 1.0));
 Rough = lerp(0.07, 0.16, saturate(dist / 6000.0));
 const float thick = max(SceneZ - PixZ, 0.0) * dist / max(PixZ, 1.0);         // cm of water behind this pixel
-Opacity = 1.0 - 0.75 * lerp(0.12, 1.0, saturate(1.6 * Parameters.CameraVector.z)) / (1.0 + thick / 700.0 + thick * thick / 1210000.0);
+Opacity = 1.0 - 0.75 * lerp(0.12, 1.0, saturate(1.6 * Parameters.CameraVector.z)) * lerp(1.0, 0.22, smoothstep(350.0, 1700.0, thick)) / (1.0 + thick / 700.0 + thick * thick / 1210000.0);
 Shine = 0.34;
 '''
 # Three arms of foam on the ridges of swirl(), torn by noise that runs along them into the throat. The light of the hall below comes up through the middle.
@@ -224,7 +228,7 @@ BRANCH if (Local.x > 3.0)
     const float2 drift = float2((World.x + World.y) / 700.0 + Seed, World.z / 520.0 - 0.05 * Time);
     const float puff = 0.45 + 1.1 * Texture2DSampleBias(Clouds, CloudsSampler, drift, 1.0).r;
     const float low = saturate(Local.z / 110.0);        // soft where it meets the water, or from above it is an egg
-    return Color * 0.75 * pow(saturate(dot(Front, Parameters.CameraVector)), 2.6) * puff * puff * low * low * saturate(1.6 - Local.z / 170.0) * flow * open
+    return Color * 0.75 * saturate(1.45 - 1.5 * abs(Parameters.CameraVector.z)) * pow(saturate(dot(Front, Parameters.CameraVector)), 2.6) * puff * puff * low * low * saturate(1.6 - Local.z / 170.0) * flow * open
         * saturate((SceneZ - PixZ) / 160.0) * exp(-dist / 9000.0) * saturate((dist - 350.0) / 500.0);
 }
 const float below = max(Edge.x - World.z, 0.0);
@@ -302,7 +306,102 @@ BEFORE = unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF
 CLEAR = dict(SURFACE, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, translucency_pass=BEFORE, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
 ADDED = dict(shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, translucency_pass=BEFORE, use_translucency_vertex_fog=False)
 BLACK = (0.0045, 0.0048, 0.0052)
-water = hlsl_material('M_Cistern_Lake', numbers(Tint=BLACK) + WATER + 'return Tint;\n', 'BASE_COLOR', ('Normal', 'Rough', 'Opacity', 'Shine'), **CLEAR)
+
+# What the lake mirrors: the lamps of the hall, painted around the axis once (T_Cistern_Mirror). Its material follows the mirrored ray to the round wall and looks up what is there,
+# so the image is in the right place for each eye and for every level of the water. Lamps that come on when the water has sunk past them need no switch: before that, no ray
+# reaches them. (direction, height, half its length or minus that for upright ones, warm). Same numbers as in place_cistern.py. Left out: what a button switches on
+MIRROR_TOP, MIRROR_HIGH, WALL_AT, ARCH_AT, ARCH_TOP = 2000.0, 6100.0, 5945.0, 4440.0, -2300.0
+MIRRORED = [(a, 288, 80, 1) for a in (192, 244.4, 212, 222, 165, 152, 142)] + [(131.5, 218, 80, 1), (330.6, -562, 80, 1), (258.3, 288, 80, 0), (225, 352, 105, 0)]
+MIRRORED += [(a, -212, 80, 0) for a in (121, 77.4, 26, 356, 101, 90, 66, 58.5, 12)] + [(a, -912, 80, 0) for a in (306, 277, 316, 293, 256)] + [(236.9, -1395, 80, 0)]
+MIRRORED += [(a, -1879, 80, 0) for a in (199, 222, 211, 185, 158)] + [(15 * k + 7.5, 1110, 110, 0) for k in range(24)]
+MIRRORED += [(a, z, 110, 0) for a, z in ((220.3, -1289), (250.5, -1331), (213.6, -1385), (258.6, -1448), (205.4, -1513), (264.3, -1578), (184.6, -1642), (275.1, -1707), (189.3, -1772),
+                                         (280.8, -1837), (176.9, -1902), (290.1, -1966))]
+MIRRORED += [(a, -2406, 110, 0) for a in (225, 210, 240, 195, 255, 270, 180, 165, 300, 120, 330, 90, 345, 15, 60, 45)]
+MIRRORED += [(15 * k + 7.5, -3460, -100, 0) for k in (0, 5, 8, 12, 17, 20, 14, 18, 10, 22, 3, 6)]
+build_textures.build('T_Cistern_Mirror', 2048, f'''
+static const int Count = {len(MIRRORED)};
+static const float4 Lamps[{len(MIRRORED)}] = {{ {', '.join('float4({:.1f}, {:.1f}, {:.1f}, {:.1f})'.format(*map(float, lamp)) for lamp in MIRRORED)} }};
+''', f'''
+// Upper half: as still water shows them. Lower half: drawn out in height by small waves. R: cold, G: warm. The root of it, or 8 bits would show steps
+const bool drawn = UV.y > 0.5;
+const float z = {MIRROR_TOP} - {MIRROR_HIGH} * (drawn ? 2.0 * UV.y - 1.0 : 2.0 * UV.y);
+float2 sum = 0.0;
+for (int i = 0; i < Count; i++)
+{{
+    const float4 lamp = Lamps[i];
+    const bool arch = lamp.y < {ARCH_TOP};
+    if (arch != (z < {ARCH_TOP})) continue;
+    const float side = abs((frac(UV.x - lamp.x / 360.0 + 0.5) - 0.5) * 6.2831853 * (arch ? {ARCH_AT} : {WALL_AT}));
+    const float up = abs(z - lamp.y);
+    const float2 size = lamp.z > 0.0 ? float2(lamp.z, 6.0) : float2(9.0, -lamp.z);
+    const float2 off = max(float2(side, up) - size, 0.0);
+    float there;
+    if (drawn) there = exp(-off.y / 280.0) * exp(-pow(off.x / (40.0 + 0.10 * up), 2.0));
+    else there = saturate(1.0 - off.x / 18.0) * saturate(1.0 - off.y / 6.0) + 0.03 * pow(1.0 + dot(off, off) / 7225.0, -1.5);
+    sum += there * (lamp.w > 0.5 ? float2(0.0, 1.0) : float2(1.0, 0.0));
+}}
+return float3(sqrt(saturate(sum)), 0.0);
+''')
+MIDDLE = strata.to_map('cistern', 7000, 0, 0)
+LAKE_CODE = WATER + '''
+const float2 hall = World.xy - Hall.xy;
+const float height = World.z - Hall.z;
+// How strongly the open plug pulls. The surface only gets that low when it is open
+const float pull = smoothstep(10.0, 260.0, Rest - height);
+
+// --- The lamps in the mirror
+const float3 ray = reflect(-Parameters.CameraVector, Normal);
+const float along = max(length(ray.xy), 0.03);
+const float2 way = ray.xy / along;
+const float climb = max(ray.z, 0.0) / along;
+const float b = dot(hall, way), aside = dot(hall, hall) - b * b;
+float run = sqrt(max(WALL * WALL - aside, 0.0)) - b;
+float z = height + climb * run;
+if (height < ARCH_TOP)          // the arches stand in front of the wall
+{
+    const float near = sqrt(max(ARCH * ARCH - aside, 0.0)) - b;
+    if (near > 0.0 && height + climb * near < ARCH_TOP) { run = near; z = height + climb * near; }
+}
+const float2 hit = hall + way * run;
+const float tower = b < 0.0 ? smoothstep(415.0, 455.0, sqrt(max(aside, 0.0))) : 1.0;
+const float turn = atan2(hit.y, hit.x) / 6.2831853;
+const float v = 0.5 * clamp((MIRROR_TOP - z) / MIRROR_HIGH, 0.01, 0.99);
+const float level = clamp(log2((dist + run) * 0.0008 / 6.0), 0.0, 4.0);
+const float2 still = pow(Texture2DSampleLevel(Mirror, MirrorSampler, float2(turn, v), level).rg, 2.0);
+const float2 drawn = pow(Texture2DSampleLevel(Mirror, MirrorSampler, float2(turn, v + 0.5), level).rg, 2.0);
+const float restless = saturate(dist / 3000.0 + 0.6 * pull);
+const float2 seen = lerp(still, DRAWN * drawn * saturate(0.8 + 14.0 * dot(slope, way)), restless);
+const float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(Parameters.CameraVector.z), 5.0);
+const float3 mirrored = (seen.x * float3(9.0, 11.0, 13.0) + seen.y * float3(13.0, 7.4, 3.2)) * fresnel * tower * smoothstep(MIRROR_TOP, MIRROR_TOP - 250.0, z);
+
+// --- Threads of foam that are drawn into the whirl, slower the further out they are, and a line of foam where the water leaves the wall
+float foam = 0.0;
+BRANCH if (pull > 0.0)
+{
+    const float2 q = World.xy - Hall.xy - SINK, qx = ddx(q), qy = ddy(q);
+    const float r = max(length(q), 60.0), s = log(r / 46.0), wide = r * r / 722500.0;
+    const float2 stepX = float2((q.x * qx.y - q.y * qx.x) / 6.2831853, dot(q, qx)) / (r * r);        // how the angle, in turns, and s change per pixel
+    const float2 stepY = float2((q.x * qy.y - q.y * qy.x) / 6.2831853, dot(q, qy)) / (r * r);
+    const float2 arm = float2(18.0 * atan2(q.y, q.x) / 6.2831853 + 7.16 * s, 0.4 * wide + 0.14 * Time);
+    const float2 armX = float2(18.0 * stepX.x + 7.16 * stepX.y, 0.8 * wide * stepX.y), armY = float2(18.0 * stepY.x + 7.16 * stepY.y, 0.8 * wide * stepY.y);
+    const float n1 = Texture2DSampleGrad(Clouds, CloudsSampler, arm, armX, armY).g;
+    const float n2 = Texture2DSampleGrad(Clouds, CloudsSampler, World.xy / 520.0 + 0.004 * Time, wx / 520.0, wy / 520.0).r;
+    const float2 patch = float2(3.0 * atan2(q.y, q.x) / 6.2831853 + 1.20 * s, 0.35 * s + 0.030 * Time);        // they come in drifts, with open water in between
+    const float n3 = Texture2DSampleGrad(Clouds, CloudsSampler, patch, float2(3.0 * stepX.x + 1.20 * stepX.y, 0.35 * stepX.y), float2(3.0 * stepY.x + 1.20 * stepY.y, 0.35 * stepY.y)).r;
+    const float drift = smoothstep(0.38, 0.66, n3);
+    foam = 0.75 * exp(-max(r - 850.0, 0.0) / 1300.0) * lerp(0.10, 1.0, drift) * smoothstep(0.54, 0.86, n1 + 0.45 * (n2 - 0.5) + 0.10 * drift);
+    const float edge = length(hall);
+    foam = max(foam, 0.7 * smoothstep(5780.0, 5960.0, edge + 260.0 * (n2 - 0.5)) * smoothstep(0.35, 0.60, n2));
+    foam *= pull;
+}
+Rough = lerp(Rough, 0.85, foam);
+Opacity = max(Opacity, foam);
+Glow = (mirrored * (1.0 - foam) + foam * FoamGlow) / max(Opacity, 0.15);
+return lerp(Tint, float3(0.28, 0.30, 0.31), foam);
+'''
+water = hlsl_material('M_Cistern_Lake', numbers(Tint=BLACK, FoamGlow=(0.036, 0.042, 0.047), Hall=MIDDLE, Rest=-1260.0, WALL=WALL_AT, ARCH=ARCH_AT, ARCH_TOP=ARCH_TOP,
+                                                  MIRROR_TOP=MIRROR_TOP, MIRROR_HIGH=MIRROR_HIGH, DRAWN=0.03) + LAKE_CODE.replace('SINK', 'float2{}'.format(SINK)),
+                      'BASE_COLOR', ('Normal', 'Rough', 'Opacity', 'Shine', 'Glow'), **CLEAR)
 whirl = hlsl_material('M_Cistern_Whirl', numbers(Tint=BLACK, Show=SHOW, FoamGlow=(0.105, 0.118, 0.128), ThroatGlow=(0.16, 0.20, 0.23)) + WHIRL, 'BASE_COLOR',
                       ('Normal', 'Rough', 'Opacity', 'Shine', 'Glow'), moved=SHRUNK, **CLEAR)
 veil = hlsl_material('M_Cistern_Fall', numbers(Color=(0.125, 0.141, 0.154)) + FALL, 'EMISSIVE_COLOR', two_sided=True, **ADDED)

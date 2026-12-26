@@ -1,0 +1,69 @@
+# The three plates that give way, see AStratumLoosePlate.
+#   LOOPFILE=Tools/loose_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops
+# loop Loose_Fans
+# from Sphere_Fans
+part 970340 1000 -47100
+sleep 2
+shot 1_far 0 0
+walk 970500 1000 -47100
+shot 2_near 0 -6
+sleep 0.5
+shot 3_a 0 -8
+sleep 0.4
+shot 4_b 0 -10
+sleep 0.3
+shot 5_c 0 -12
+sleep 0.3
+shot 6_d 0 -14
+walk 971100 1000 -47100
+shot 7_gone 0 -20
+jump 971240 1000 971590 1000 -47100
+sleep 0.5
+shot 8_back 180 -10
+walk 971580 1000 -47100
+jump 971570 1000 971210 1000 -47100
+sleep 0.5
+# loop Loose_Dawn
+# from Sphere_Roofs
+part 988690 -36500 -35340
+sleep 1
+shot 1_far -90 -6
+walk 988680 -36780 -35340
+sleep 2.5
+shot 2_near -90 -14
+jump 988680 -36966 988680 -37320 -35400
+shot 3_on -90 -40
+walk 988680 -37620 -35400
+shot 4_a 90 -14
+sleep 0.4
+shot 5_b 90 -14
+sleep 0.3
+shot 6_c 90 -16
+sleep 0.4
+shot 7_d 90 -20
+sleep 1
+walk 988680 -37330 -35400
+gone Dawn_Sheet
+jump 988680 -37290 988680 -36940 -35340
+sleep 0.5
+# loop Loose_Mist
+# from Sphere_Mist
+part 994400 -66200 -33700
+sleep 1
+shot 1_far 90 -8
+jump 994400 -65867 994400 -65498 -33700
+shot 2_near 90 -25
+sleep 1
+jump 994400 -65337 994400 -64968 -33700
+shot 3_a 270 -10
+sleep 0.4
+shot 4_b 270 -14
+sleep 0.3
+shot 5_c 270 -18
+sleep 0.4
+shot 6_d 270 -24
+gone Mist_Plate_Loose
+walk 994400 -64980 -33700
+jump 994400 -64990 994400 -65360 -33700
+jump 994400 -65480 994400 -65880 -33700
+sleep 0.5

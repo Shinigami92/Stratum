@@ -310,8 +310,14 @@ def on_gauge(z):
 
 
 carried('Descent_Gauge', 'SM_LightStrip_Dead', GX, 229, G0 + TALL / 2, 90, (0.25, 0.075, (TALL + 16) / 24))
-for i, (low, high) in enumerate(VIEWS.values()):
-    carried(f'Descent_Gauge_{i}', 'SM_LightStrip' if i < 2 else 'SM_LightStrip_Warm', GX + 11, 227.6, on_gauge((low + high) / 2), 90, (0.1, 0.006, 0.17))
+# One bar per opening, and each points to the side it is on: along the plate for the two sides, out of it for the one behind whoever reads it. The second opening goes around a corner
+for i, (sides, (low, high)) in enumerate(zip(('-x', '+x-y', '-y'), VIEWS.values())):
+    mesh, z = 'SM_LightStrip' if i < 2 else 'SM_LightStrip_Warm', on_gauge((low + high) / 2)
+    for side in (sides[k:k + 2] for k in range(0, len(sides), 2)):
+        if side[1] == 'x':
+            carried(f'Descent_Gauge_{i}_{"Left" if side[0] == "+" else "Right"}', mesh, GX + (13 if side[0] == '+' else -13), 227.6, z, 90, (0.12, 0.045, 0.17))
+        else:
+            carried(f'Descent_Gauge_{i}_Behind', mesh, GX, 218, z, 90, (1.5, 0.01, 0.17))
 gauge = p.spawn(unreal.StratumGauge, 'Gauge_Descent', f'{p.tag}/Mechanisms', GX, 226.8, on_gauge(0), 90)
 pointer = gauge.get_editor_property('pointer')
 pointer.set_static_mesh(p.mesh('SM_LightStrip_Warm'))
@@ -630,7 +636,7 @@ def ledge_way(back=False):
 
 
 fgo('part', -13100, 17550, -43410)              # the station of `board`, in front of its last lever
-for name in ('Relay_Winch', 'Row_Power_Ring', 'Row_Power_Ring_Glow', 'Row_Power_Crown', 'Row_Power_Crown_Glow'):       # used long ago, if one has played up to here
+for name in ('Relay_Winch', 'Row_Power_Ring', 'Row_Power_Ring_Glow'):       # used long ago, if one has played up to here
     p.go('power', name)
 fgo('walk', -13100, 16800)
 p.go('use', 'Lever_Supply')

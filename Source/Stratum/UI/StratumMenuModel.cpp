@@ -70,7 +70,7 @@ FText FStratumMenuModel::GetPageName(EStratumMenuPage Which)
 	case EStratumMenuPage::Sound:		return LOCTEXT("Sound", "Sound");
 	case EStratumMenuPage::Comfort:		return LOCTEXT("Comfort", "Comfort");
 	case EStratumMenuPage::About:		return LOCTEXT("About", "About");
-	case EStratumMenuPage::Ending:		return LOCTEXT("EndingTitle", "Back at the first door");
+	case EStratumMenuPage::Ending:		return LOCTEXT("EndingTitle", "Home again");
 	default:							return LOCTEXT("General", "General");
 	}
 }

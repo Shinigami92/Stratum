@@ -29,7 +29,8 @@ bool Stratum::TakePlayerAlong(const UWorld* World, const FVector& Start, const F
 	{
 		return false;
 	}
-	bFar ? Player->GetCharacterMovement()->DisableMovement() : Player->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	// The floor may not be loaded yet, so nobody walks or falls here
+	Player->GetCharacterMovement()->DisableMovement();
 	Player->SetActorLocation(Goal, false, nullptr, ETeleportType::TeleportPhysics);
 	return true;
 }

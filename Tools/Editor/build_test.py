@@ -101,7 +101,10 @@ for i, (look, (mood, color, strength)) in enumerate(LOOKS.items()):
         p.mover(f'Light_{label}', 'SM_LightStrip_Warm', x, DEEP - 6, 282, (0, 0, 70), 90, -90, None, (0.5, 0.03, 1.0))
         on, off, turn = ([(L(f'Light_{label}'), action, 0.1)] for action in (ACT.MOVE_TO_END, ACT.MOVE_TO_START, ACT.TOGGLE))
         if kind == 'Lever':
-            p.lever(label, x, DEEP, 125, -90, on)
+            if name == 'Works':         # the only one that lets off steam
+                p.jet('Jet_Works', x - 66, DEEP - 6, 232, -60, 12)
+                on = [*on, (L('Jet_Works'), ACT.POWER_ON, 0.1)]
+            p.lever(label, x, DEEP, 125, -90, on, link=True)
         elif kind == 'Lever_Back':
             p.lever(label, x, DEEP, 125, -90, turn, once=False)
         elif kind == 'Lever_Both':
@@ -181,6 +184,9 @@ p.light_row('Row_Pair', [(1950 + 200 * i, LOW_Y + 30, 260, 90) for i in range(3)
 p.relay('Relay_Test', 2150, LOW_Y + 100, 100, 2, [(L('Row_Pair'), ACT.POWER_ON, 0.2)])
 p.light_row('Row_Trigger', [(3000 + 250 * i, LOW_Y + 30, 260, 90) for i in range(5)], interval=0.25)
 p.trigger('Trigger_Test', 2850, 3150, LOW_Y, LOW_Y + 500, 0, 250, [(L('Row_Trigger'), ACT.POWER_ON, 0.1)])
+# A lamp that goes out in steps, and its cord
+p.cord_lamp('Lamp_Home', 'Cord_Home', 3750, LOW_Y, 212, 90, 97, (3750, LOW_Y + 300, 260), once=False)
+p.button('Button_Home', 3600, LOW_Y, 125, 90, [(L('Lamp_Home'), ACT.POWER_OFF, 0)])
 p.block('Hall/Shelf', 4240, 4360, LOW_Y, LOW_Y + 50, 60, 100)
 p.lamp_to_take('Lamp_Test', 4300, LOW_Y + 25, 109.2, 90)
 p.single('Hall_Motes', 'SM_Dust', 4300, LOW_Y + 200, 0)         # the menu test looks whether the setting turns it off
@@ -276,6 +282,14 @@ p.go('walk', 4300, LOW_Y + 110, 0)
 p.go('use', 'Lamp_Test')
 p.go('lamp', 0)
 p.go('lamp', 1)
+p.go('walk', 3600, LOW_Y + 90, 0)
+p.go('use', 'Button_Home')
+p.go('sleep', 8)
+p.go('walk', 3740, LOW_Y + 190, 0)
+p.go('shot', 'lamp_out', -90, 0)
+p.go('use', 'Cord_Home')
+p.go('sleep', 3)
+p.go('shot', 'lamp_on', -90, 0)
 p.go('walk', 3000, LOW_Y + 300, 0)
 p.go('sleep', 2)
 p.go('shot', 'trigger', -60, 5)

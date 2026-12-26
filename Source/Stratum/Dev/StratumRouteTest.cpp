@@ -48,6 +48,7 @@
 #include "World/StratumFallZone.h"
 #include "World/StratumLightSphere.h"
 #include "World/StratumLoadArea.h"
+#include "World/StratumLoosePlate.h"
 
 namespace
 {
@@ -837,8 +838,17 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		}
 		return;
 	}
+	if (!Listening.IsEmpty() && Time > ListenUntil)
+	{
+		UAudioMixerBlueprintLibrary::StopRecordingOutput(this, EAudioRecordingExportType::WavFile, Listening, Label);
+		Listening.Reset();
+	}
 	if (!Lines.IsValidIndex(Line) || Args[0] == TEXT("done"))
 	{
+		if (!Listening.IsEmpty())
+		{
+			return;
+		}
 		Finish();
 		return;
 	}
@@ -1189,10 +1199,11 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		const AStratumMover* Mover = Cast<AStratumMover>(Actor);
 		const AStratumBlinds* Blinds = Cast<AStratumBlinds>(Actor);
 		const AStratumLoadArea* Area = Cast<AStratumLoadArea>(Actor);
+		const AStratumLoosePlate* Plate = Cast<AStratumLoosePlate>(Actor);
 		const bool bGone = Command == TEXT("gone");
 		const bool bOpen = Command == TEXT("open");
 		const double Limit = bGone ? 180.0 : 60.0;
-		if (bGone ? !Drifter && !Mover : bOpen ? !Blinds : !Area)
+		if (bGone ? !Drifter && !Mover && !Plate : bOpen ? !Blinds : !Area)
 		{
 #if UE_BUILD_SHIPPING
 			// Drifters have no tag with their label, and shipping builds don't know the labels of the editor
@@ -1206,7 +1217,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			Fail(TEXT("no such actor"));
 			Next();
 		}
-		else if (bGone ? (Drifter ? Drifter->HasLeft() : Mover->IsGone()) : bOpen ? Blinds->IsOpen() : Area->IsReady())
+		else if (bGone ? (Drifter ? Drifter->HasLeft() : Plate ? Plate->IsGone() : Mover->IsGone()) : bOpen ? Blinds->IsOpen() : Area->IsReady())
 		{
 			Note(FString::Printf(TEXT("%s is %s after %.1f s"), *Args[1], *Command, Elapsed));
 			Next();
@@ -1617,9 +1628,21 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			Next();
 		}
 	}
+	else if (Command == TEXT("listen"))
+	{
+		// One at a time
+		if (Listening.IsEmpty())
+		{
+			Listening = Args[1];
+			ListenUntil = Time + Arg(2);
+			UAudioMixerBlueprintLibrary::StartRecordingOutput(this, Arg(2));
+			Next();
+		}
+	}
 	else if (Command == TEXT("place"))
 	{
-		// Nobody can walk to a place that is not loaded, but this command goes there anyway: held up until there is a floor. Where there is none, the player falls, as before
+		// Nobody can walk to a place that is not loaded, but this command goes there anyway: held up until there is a floor. Where there is none, the player falls.
+		// Loading takes as long as ever while the time of a test runs up to three times as fast, so 40 s are about 15
 		const FVector Feet(Target(1), Arg(3));
 		PutAt(Target(1), Arg(3));
 		if (Phase == 0)
@@ -1629,7 +1652,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		}
 		FHitResult Floor;
 		const FCollisionQueryParams Ignore(SCENE_QUERY_STAT(StratumRoutePlace), false, Player);
-		if (Time - PhaseStart > 10.0 || GetWorld()->LineTraceSingleByChannel(Floor, Feet + FVector(0.0, 0.0, 50.0), Feet - FVector(0.0, 0.0, 300.0), ECC_Pawn, Ignore))
+		if (Time - PhaseStart > 40.0 || GetWorld()->LineTraceSingleByChannel(Floor, Feet + FVector(0.0, 0.0, 50.0), Feet - FVector(0.0, 0.0, 300.0), ECC_Pawn, Ignore))
 		{
 			Next();
 		}
@@ -1704,6 +1727,12 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			Note(FString::Printf(TEXT("%d of %d parts outside stay where they are"), Still, StillParts.Num()));
 			Next();
 		}
+	}
+	else if (Command == TEXT("cmd"))
+	{
+		// The rest of the line goes to the console
+		GEngine->Exec(GetWorld(), *FString::Join(TArrayView<const FString>(Args).RightChop(1), TEXT(" ")));
+		Next();
 	}
 	else if (Command == TEXT("sleep"))
 	{

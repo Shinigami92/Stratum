@@ -1072,6 +1072,30 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Blinds_Contact"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.3
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Thread_Blinds"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 73.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Blinds_Drive_Arm_0"
       },
       "action": {

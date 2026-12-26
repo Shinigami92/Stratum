@@ -8,6 +8,7 @@
 #include "Components/AudioComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/WorldSettings.h"
 #include "HAL/PlatformProperties.h"
 #include "Kismet/GameplayStatics.h"
@@ -16,6 +17,7 @@
 #include "Sound/SoundBase.h"
 #include "Sound/SoundClass.h"
 #include "Stratum.h"
+#include "TimerManager.h"
 #include "UObject/SoftObjectPath.h"
 #include "World/StratumAmbience.h"
 
@@ -204,6 +206,24 @@ USoundBase* Stratum::FindSound(const TCHAR* Name)
 		UE_LOG(LogStratum, Warning, TEXT("Sound S_%s is missing. Run Tools/make_sounds.py and Tools/Editor/build_sounds.py."), Name);
 	}
 	return Sound;
+}
+
+void Stratum::PlayDistant(const AActor& Owner, const TCHAR* Name, const FVector& Location, float Volume, float Pitch, float Radius)
+{
+	static constexpr float SpeedOfSound = 34300.f;
+
+	const APlayerController* PC = Owner.GetWorld()->GetFirstPlayerController();
+	FVector Ears = Location;
+	FRotator Rotation;
+	if (PC)
+	{
+		PC->GetPlayerViewPoint(Ears, Rotation);
+	}
+	FTimerHandle Later;
+	Owner.GetWorldTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(&Owner, [&Owner, Sound = FString(Name), Location, Volume, Pitch, Radius]
+	{
+		PlaySound(&Owner, *Sound, Location, Volume, Pitch, Radius);
+	}), FMath::Max(FVector::Dist(Ears, Location) / SpeedOfSound, 0.001), false);
 }
 
 void Stratum::PlaySound(const UObject* World, const TCHAR* Name, const FVector& Location, float Volume, float Pitch, float Radius, int32 Variants, EStratumSoundCategory Category)

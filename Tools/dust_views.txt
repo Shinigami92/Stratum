@@ -1,0 +1,59 @@
+# The dust during rides and at a corner: it has to fly past, only outside of closed cabins, and around what stands in its way.
+#   LOOPFILE=Tools/dust_views.txt PAWNS=Flat RESX=1920 RESY=1080 Tools/run_strata.sh <label> loops [Dust_Lift+Dust_Train] [-ExecCmds="stratum.Dust 6"]
+# loop Dust_Lift
+# from Sphere_Loft
+part -10920 -4330 -4800
+power Relay_Winch
+sleep 3
+walk -10920 -4330 -4800
+use Button_Lift_Descent_Start
+walk -10920 -4060 -4800
+walk -11520 -4000 -4800
+shot lift_0_stands 270 -10
+use Button_Lift_Descent
+ride Lift_Descent 0.08 lift_1_wall 180 0
+ride Lift_Descent 0.166 lift_2_shaft 360 0
+ride Lift_Descent 0.17 lift_3_shaft 360 0
+ride Lift_Descent 0.494 lift_4_space 180 -4
+ride Lift_Descent 0.861 lift_5_wheel 106.3 -8
+wait Lift_Descent 1
+shot lift_6_arrived 180 -3
+done
+# loop Dust_Train
+# from Sphere_Yard
+part -3420 25700 -45800
+power Line_Train
+sleep 3
+walk -3420 25700 -45800
+walk -3130 25800 -45800
+use Lever_Train
+walk -3420 25766 -45800
+shot train_0_doors 90 4
+sleep 7
+shot train_1_slow 90 2
+sleep 3
+shot train_2 90 2
+shot train_3 90 2
+sleep 5
+shot train_4 90 2
+sleep 6
+shot train_5_fast 90 2
+train Line_Train 0.4012
+shot train_6_middle 90 2
+train Line_Train 0.965
+shot train_7_brakes 90 2
+train Line_Train 0.985
+shot train_8_brakes 90 2
+train Line_Train 1
+shot train_9_stands 90 2
+done
+# loop Dust_Corner
+# from Sphere_Rim
+part -9815 500 0
+sleep 4
+walk -9815 500 0
+shot corner_1 40 0
+shot corner_2 100 0
+shot corner_3 180 0
+shot corner_4 180 -50
+done

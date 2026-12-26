@@ -12,6 +12,7 @@ param(
     [Parameter(Mandatory)][ValidateSet("A", "B")][string]$Option,
     [Parameter(Mandatory)][ValidateSet("Flat", "Stereo")][string]$View,
     [string]$Cmds = "",
+    [string]$Set = "",              # renderer settings that only count at the start, over those of the option: "r.Nanite.ForceEnableMeshes=0,r.RayTracing=False"
     [string]$Label = "",
     # Map in /Game/Stratum/Maps
     [string]$Map = "L_Shaft",
@@ -64,6 +65,7 @@ if ($Option -eq "A") {
     $Renderer["r.DefaultFeature.AmbientOcclusion"] = "True"
     $Renderer["r.Nanite.ForceEnableMeshes"] = "1"
 }
+foreach ($Pair in ($Set -split "," | Where-Object { $_ })) { $Renderer[$Pair.Split("=")[0].Trim()] = $Pair.Split("=")[1].Trim() }
 $Overrides = ($Renderer.GetEnumerator() | ForEach-Object { "[/Script/Engine.RendererSettings]:$($_.Key)=$($_.Value)" }) -join ","
 
 $Csv = "$Root\Saved\Benchmarks\$Label.csv"

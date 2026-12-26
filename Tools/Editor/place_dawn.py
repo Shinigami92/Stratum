@@ -692,6 +692,8 @@ parapet('H7', 7484, -5988, 8900, -5988, -700)
 LANES_7 = [(-5880.0, -5600.0), (-5400.0, -5160.0)]
 parapet('H7', 8888, -5976, 8888, STREET - 24, -700, LANES_7)
 skylight('H7', 8160, -5530, -700, 90, True, 26)
+# A sheet lies over the edge on which one lands. It holds until one is off it
+p.loose('Dawn_Sheet', 7460 + 22, -5722, TOP - 700 + 6, 180, 22, width=160, askew=7, lean=0.6, tremble=0.6)
 thing('H7', 'SM_Dawn_Vent', 7700, -5460, -700, 0, True, 0.55)
 thing('H7', 'SM_Mist_Patch', 8560, -5700, -700, 12)
 boards('H7', -700, (7640, -5730, 356), (7900, -5790, 354), (8420, -5740, 8), (8700, -5735, 0), (8640, -5280, 2))
@@ -1258,6 +1260,16 @@ for kind, rows in PARTS.items():
 far('Under', 'SM_Dawn_Under', 0, 0, kit.UNDER / 100, shade=1.0)
 far('Hanging', 'SM_Dawn_Hanging', -214, -1213, kit.UNDER / 100, yaw=90, shade=0.9)
 glow('Under_Light', kit.HOLE[0] / 100, kit.HOLE[1] / 100, 760, 1.0, [0.040, 0.043, 0.046], (46000, 46000, 96000))
+# Light falls through it down onto the town, everywhere from the same direction: (x, y, width, height of its foot and of its head, all in meters, brightness, a number that makes it different).
+# They stand still, only the streaks in them drift. The first one comes out of the largest opening, the second one stands straight ahead of whoever comes up the stairs
+for i, (x, y, wide, foot, head, power, seed) in enumerate((
+        (2450, -3050, 1150, -260, 1560, 1.0, 0.13), (-260, -2350, 460, -240, 1500, 1.0, 0.57), (760, -1480, 210, -160, 1120, 0.8, 0.31), (-1450, -2200, 760, -260, 1530, 0.8, 0.79),
+        (1280, 3150, 900, -260, 1560, 0.9, 0.44), (3100, 380, 560, -260, 1500, 0.8, 0.92))):
+    a = p.single(f'Horizon_Beam_{i}', 'SM_Dawn_Beam', 100 * x, 100 * y, 100 * foot + TOP, math.degrees(math.atan2(-150 - y, 200 - x)), 0, (1, wide, head - foot), (2.4 * power, seed), folder='Horizon')
+    turn = a.get_actor_rotation()
+    a.set_actor_rotation(unreal.Rotator(roll=9.0 if math.sin(math.radians(turn.yaw - 45)) > 0 else -9.0, pitch=0.0, yaw=turn.yaw), False)
+    a.tags = [*a.tags, FAR]
+    p.scenery.remove(a)
 
 p.zone_box(unreal.StratumZone, 'Zone_Horizon', 'Zones', 5620, END + 200, -9000, 9000, A + 480, 15000).set_editor_property('zone_name', 'dawn')
 p.zone_box(unreal.StratumZone, 'Zone_Horizon_2', 'Zones', END, 52500, -9000, 82200, -6500, 17500).set_editor_property('zone_name', 'mist')         # `mist`, `stacks` and `chain`
@@ -1430,6 +1442,8 @@ go('walk', 6560, -5695, TOP - 640)
 go('walk', 6980, -5720, TOP - 640)
 go('shot', '21_SecondRow', 6, -5)
 go('jump', 7166, -5720, 7520, -5720, TOP - 700)
+go('walk', 7900, -5725, TOP - 700)
+go('gone', 'Dawn_Sheet')
 go('walk', 8420, -5740, TOP - 700)
 go('jump', 8866, -5740, 9230, -5740, TOP - 820)
 go('walk', 9620, -5690, TOP - 820)

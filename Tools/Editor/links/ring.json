@@ -851,6 +851,30 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Row_Power_Crown"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Power_Crown_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Row_Ring_Wreath"
       },
       "action": {
@@ -912,6 +936,18 @@
       "struct": "StratumControlEffect",
       "target": {
        "L": "Row_Ring_Down_Right_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Thread_Power"
       },
       "action": {
        "A": "POWER_ON"
@@ -1067,6 +1103,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Row_Thread_Rim"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 35.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Row_Ring_Last"
       },
       "action": {
@@ -1139,6 +1187,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Row_Home"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 43.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Lift_Home"
       },
       "action": {
@@ -1148,20 +1208,6 @@
      }
     }
    ]
-  ],
-  [
-   "Ending_6",
-   "control",
-   {
-    "L": "Lever_Ring"
-   }
-  ],
-  [
-   "Ending_6",
-   "door",
-   {
-    "L": "Ring_Home_Stool"
-   }
   ],
   [
    "Area_ring",

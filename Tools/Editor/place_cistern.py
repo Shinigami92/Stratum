@@ -648,7 +648,7 @@ EDGE = FLOOR + 1800
 map_z = lambda z: p.to_map(0, 0, z)[2]
 runoff = still('Cistern_Runoff', *c(LOOK, 4300), LAKE[0], -DRY, DRY / RUN_OFF, 0, three, hide_at_end=True, loop_sound='Water_Drain_Loop', loop_volume=0.45, sound_radius=9000.0)
 for i, (angle, wide) in enumerate(((219, 1.9), (236, 0.9), (207.5, 1.2), (248, 2.4), (262.5, 1.0), (193, 1.7), (176, 0.8), (281, 1.5), (303, 2.1), (156, 1.3), (327, 0.9), (24, 1.8), (68, 1.1))):
-    a = p.single(f'Cistern_Fall_{i}', 'SM_Cistern_Fall', *c(angle, 4406), LAKE[0], angle + 180, scale=(1, wide, 1), data=(map_z(EDGE), map_z(LAKE[3] - DRY), 45, 0.37 * i))
+    a = p.single(f'Cistern_Fall_{i}', 'SM_Cistern_Fall', *c(angle, 4406), LAKE[0], angle + 180, scale=(1, 1.7 * wide, 1), data=(map_z(EDGE), map_z(LAKE[3] - DRY), 45, 0.37 * i))
     p.attach(a, runoff)
 
 # --- 9. Controls and spheres -------------------------------------------------------------------------------------------------------------------------------------------
@@ -671,7 +671,7 @@ p.lever('Lever_Plug', *LEVER, L0 + 115, LEVER_YAW, [
     (L('Cistern_Winch'), ACT.POWER_ON, 0.1), (L('Cistern_Plug'), ACT.MOVE_TO_END, 0.5), (L('Cistern_Water_3'), ACT.MOVE_TO_END, 2.0), (L('Cistern_Catch'), ACT.MOVE_TO_END, 2.0),
     (L('Cistern_Swirl'), ACT.POWER_ON, 1.0), (L('Cistern_Whirl'), ACT.MOVE_TO_END, 2.0), (L('Cistern_Foam'), ACT.MOVE_TO_END, 0.8), (L('Cistern_Lid'), ACT.MOVE_TO_END, 5.3), (L('Cistern_Winch'), ACT.POWER_OFF, 5.6),
     (L('Cistern_Afloat'), ACT.MOVE_TO_END, 2.0), (L('Row_Cistern_Wall'), ACT.POWER_ON, ON_WALL), (L('Glow_Cistern_Wall'), ACT.POWER_ON, ON_WALL),
-    (L('Row_Cistern'), ACT.POWER_ON, CROWN), (L('Glow_Cistern'), ACT.POWER_ON, CROWN), (L('Row_Cistern_Gallows'), ACT.POWER_ON, GALLOWS),
+    (L('Row_Cistern'), ACT.POWER_ON, CROWN), (L('Glow_Cistern'), ACT.POWER_ON, CROWN), (L('Row_Cistern_Gallows'), ACT.POWER_ON, GALLOWS), (L('Row_Thread_Cistern'), ACT.POWER_ON, ON_WALL),
     (L('Row_Cistern_Columns'), ACT.POWER_ON, COLUMNS), (L('Glow_Cistern_Columns'), ACT.POWER_ON, COLUMNS), (L('Cistern_Runoff'), ACT.MOVE_TO_END, GATE_3),
     (L('Cistern_Whirl_Out'), ACT.MOVE_TO_END, 37.0), (L('Cistern_Swirl'), ACT.POWER_OFF, 47.0), (L('Cistern_Gate_3'), ACT.MOVE_TO_END, GATE_3)])
 p.sphere('Sphere_Drowned', *rooms.at(6950, -RV), LB, ROOMS + 90, view=ROOMS + 180)
@@ -861,6 +861,9 @@ p.light_row('Row_Cistern_Wall', [(*c(a, NEAR), z, a + 180) for a, _, z in wall_r
 glow_row('Glow_Cistern_Wall', [(a, wall - 14, z) for a, wall, z in wall_row], EVERY)
 for a, z in ((245.2, -1560), (174.4, -1560), (256.8, -1760)):
     p.wall_lamp('', *c(a, NEAR), z, a + 180, length=220, high=0.9, dead=True)
+
+# The line of docs/spoilers/REASON.md goes down into the lake here. Its bulbs wake with the lamps, as the water leaves them
+p.thread('Cistern', 'Row_Thread_Cistern', interval=1.3)
 
 # The crown above the arches, from behind the plug to both sides. A third of it is dead, two of these hang askew. The real lights belong to the 2nd, 6th, 10th and 14th
 crown = [225, 210, 240, 195, 255, 270, 180, 165, 300, 120, 330, 90, 345, 15, 60, 45]

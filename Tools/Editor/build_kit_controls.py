@@ -6,6 +6,7 @@ Units are cm. Safe to run again, takes about two minutes. Run build_textures.py,
     the same with _Works, _Cisterns, _Layer, _Mist, _Planet                                                         all others
     SM_Chain              1 m of chain, for all of them
     SM_Button_Layer_Left, _Down, _Right     with an arrow, for the crane in `builders`
+    SM_Link_Base, _Rack, _Pin, _Weight      what a lever for something large moves beside it: a rack, a wheel and a weight. Every family too
     SM_Control_Index      no control: a steel finger that shows on a ruler where something stands
     M_Control_<Family>    one material for all meshes of a family
 
@@ -269,6 +270,7 @@ materials = {family: existing(f'M_Control_{family}') if ONLY else control_materi
 wanted = [(f'SM_{kind}' + ('' if family == control_shapes.FAMILIES[0] else f'_{family}'), family, kind) for family in control_shapes.FAMILIES for kind in control_shapes.KINDS]
 wanted += [(f'SM_Button_Layer_{arrow}', 'Layer', f'Button_{arrow}') for arrow in control_shapes.ARROWS]
 wanted += [('SM_Control_Index', 'Works', 'Index')]
+wanted += [(f'SM_{kind}' + ('' if family == control_shapes.FAMILIES[0] else f'_{family}'), family, kind) for family in control_shapes.FAMILIES for kind in control_shapes.LINKS]
 if ONLY in 'SM_Chain':
     add('SM_Chain', chain(), existing('M_Metal'), thin=1.0)
 

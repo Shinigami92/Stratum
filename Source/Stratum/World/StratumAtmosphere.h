@@ -7,6 +7,7 @@
 
 class APostProcessVolume;
 class AStaticMeshActor;
+class AStratumMaglev;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
 class USkyLightComponent;
@@ -78,10 +79,14 @@ private:
 	void Follow(float DeltaSeconds);
 	void Enter(const AStratumMood& Mood, bool bAtOnce, double Height);
 	void Blend(float DeltaSeconds);
-	/** Keeps the box of dust around the eyes. The motes themselves stay where they are in the world, or in the cabin the player rides in. */
+	/** Keeps the box of dust around the eyes. The motes themselves stay where they are in the world: whoever rides on something sees them fly past. */
 	void MoveDust(const FVector& Eyes, float DeltaSeconds, bool bAtOnce);
-	/** How far the floor under the player has moved a point since the last call. */
-	FVector GetCarried(const FVector& Point);
+	/** How fast the world passes what the player rides on or in. Zero on solid ground. */
+	FVector UpdateRide(const FVector& Eyes, float DeltaSeconds, bool bAtOnce);
+	/** Looks for a roof over the player that belongs to the floor they stand on. Then there is a cabin, and its air is not the one outside. */
+	void FindCabin(const USceneComponent& On, const FVector& Eyes);
+	/** The train the player rides in. It stands still while everything outside moves, so its floor tells nothing. */
+	const AStratumMaglev* FindTrain() const;
 	FStratumLook ReadLook() const;
 	void Apply(const FStratumLook& Look);
 
@@ -92,8 +97,16 @@ private:
 	FStratumAir Air;
 	/** How far all motes have drifted, in boxes. */
 	FVector Drifted = FVector::ZeroVector;
+	TArray<TWeakObjectPtr<const AStratumMaglev>> Trains;
 	TWeakObjectPtr<const USceneComponent> Floor;
 	FTransform FloorWas;
+	float NextCabinLook = 0.f;
+	/** How fast the world passes, a little smoothed: motes turn into lines along it. */
+	FVector Passing = FVector::ZeroVector;
+	/** The cabin the player rides in, in the space of CabinAt, and how much of the dust in it is gone, 0 to 1. Empty without one. */
+	FBox Cabin = FBox(ForceInit);
+	FTransform CabinAt;
+	float CabinShare = 0.f;
 	float BlendTime = 0.f;
 	/** Seconds since the blend began. */
 	float Blended = 0.f;

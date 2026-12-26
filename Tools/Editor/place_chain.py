@@ -7,7 +7,8 @@ The way (own coordinates, x to the east):
   Station   gangway, the house with the wheel (Sphere_Chain), platform. Crank_Car winds the bar away that holds the cars. Six lamps, then they go
   Ride      144 m, the cable hangs 6 m through. In the middle the other car comes by, to the right hangs an old one that never arrived
   Tower     hollow, 24 sides, 70 m wide, open above and below. In its middle two weights on one rope keep the cable tight and move as long as the cars do.
-            Down along the shell to -500, with a gap and a balcony outside, Sphere_Hollow. Across, between the weights. Up on the other side: gap, ladder, gap, to 1300
+            Down along the shell to -500, with a gap and a balcony outside, Sphere_Hollow. Across, between the weights. Up on the other side: gap, ladder, then two sides of the
+            ledge are gone. Chain_Pull brings down the bridge, see 'The weight and the bridge'. To 1300
   Ride      Lever_Car, another 144 m
   Arrival   a wall without an end. From its platform one sees all of the way back: tower, mountain, shaft. Ending_5. In the hall behind it is the luggage of those who
             went on to the town, then comes the door to `blinds`
@@ -259,7 +260,7 @@ RUN = (kit.LEDGE_IN + kit.LEDGE_OUT) / 2 + 2
 DOWN = ((157.5, 'Ledge', D1), (142.5, 'Steps', D1), (127.5, 'Ledge', D1 - 300), (112.5, 'Steps', D1 - 300), (97.5, 'Broken', D1 - 600), (82.5, 'Steps', D1 - 600),
         (67.5, 'Ledge', D1 - 900), (52.5, 'Steps', D1 - 900), (37.5, 'Ledge', D1 - 1200))
 UP = ((217.5, 'Ledge', ACROSS), (232.5, 'Steps', ACROSS), (247.5, 'Broken', ACROSS + 300), (262.5, 'Steps', ACROSS + 300), (277.5, 'Ledge', ACROSS + 600),
-      (292.5, 'Ledge', ACROSS + 1200), (307.5, 'Steps', ACROSS + 1200), (322.5, 'Broken', ACROSS + 1500), (337.5, 'Steps', ACROSS + 1500))
+      (292.5, 'Ledge', ACROSS + 1200), (337.5, 'Steps', ACROSS + 1500))             # between these two: 'The weight and the bridge'
 assert D1 - 1200 == ACROSS and ACROSS + 1800 == D2
 BALCONY = 67.5
 
@@ -366,6 +367,133 @@ for k in range(3):
     p.turned('Ring/Pier', x - 66 * math.sin(t), y + 66 * math.cos(t), foot + 130 + 190 * k, kit.LEDGE_OUT - kit.LEDGE_IN + 4, 138, 26, 285, collide=False)
 LADDER = (x + 23 * math.sin(t), y - 23 * math.cos(t))
 p.ladder('Chain_Ladder', *LADDER, foot, 285 - 90, head - foot)
+
+# The weight and the bridge. Two sides of the ledge are gone. The bridge that belongs there stands upright on the other side, held by a rope that is tied to a beam, and the beam is right in the
+# way of a weight that hangs in the tower. The chain on this side pulls at the weight: like on a swing, once in every round, and after about five times it is far enough and takes the beam with it.
+# Whoever pulls at random gets there as well. Everything else follows from here: turn of the tower, height, and how long the rope is (it decides how long a swing takes)
+SWING, SWING_R, HELD = BRIDGE + 270, 2300.0, HOUSE_Z + 640 - 125        # below one of the beams that carry the house
+ROPE, STRIKE, BOB = 2900.0, 24.0, (230.0, 576.0)            # to the middle of the weight, the angle at which it gets to the beam, the weight itself: radius and height
+t = math.radians(SWING)
+swing_x, swing_y, swing_z = *at(SWING, SWING_R), HELD
+
+
+def swung(s, d, z):
+    """Point seen from where the weight hangs: s along its way (towards the other side), d away from the axis, z in the place."""
+    return swing_x - s * math.sin(t) + d * math.cos(t), swing_y + s * math.cos(t) + d * math.sin(t), z
+
+
+LOW, HIGH = ACROSS + 1200, ACROSS + 1500                    # both sides of the gap
+near, far = at(300, RUN / math.cos(kit.HALF)), at(330, RUN / math.cos(kit.HALF))
+way = math.dist(near, far)
+ux, uy = (near[0] - far[0]) / way, (near[1] - far[1]) / way                 # from the other side to this one
+SILL, WIDE, LEANS = 46.0, 190.0, 73.0                       # what sticks out on both sides, so that the bridge ends straight. Its width, and how steep it stands
+yaw = math.degrees(math.atan2(uy, ux))
+for (x, y), s, z in ((near, -1, LOW), (far, 1, HIGH)):
+    p.turned('Ring/Sills', x + s * ux * (SILL - 62), y + s * uy * (SILL - 62), z - 0.4, 124, WIDE + 14, 34, yaw)
+    p.turned('Ring/Sills', x + s * ux * (SILL - 100), y + s * uy * (SILL - 100), z - 33, 150, WIDE - 40, 60, yaw, collide=False)
+    for q in (-1, 1):                                       # torn off
+        p.turned('Ring/Sills', x + s * ux * (SILL + 14) - q * uy * 70, y + s * uy * (SILL + 14) + q * ux * 70, z - 16, 60 + 18 * q, 9, 9, yaw + 9 * q, pitch=-14 * s, collide=False)
+span = way - 2 * SILL
+LONG = math.hypot(span, HIGH - LOW) - 3
+falls = math.degrees(math.atan2(HIGH - LOW, span)) + LEANS  # how far it turns
+hinge = (far[0] + ux * SILL, far[1] + uy * SILL, HIGH)
+c, s = math.cos(math.radians(LEANS)), math.sin(math.radians(LEANS))
+along_it, off_it = unreal.Vector(ux * c, uy * c, s), unreal.Vector(-ux * s, -uy * s, c)         # along the bridge as it stands, and out of its upper side
+bridge = p.spawn(unreal.StratumTurntable, 'Chain_Bridge', f'{p.tag}/Mechanisms', *hinge, rotation=unreal.MathLibrary.make_rot_from_xz(along_it, along_it.cross(off_it * -1.0)))
+p.put(bridge, stops=[0.0, falls], speed=78.0, ramp_time=2.6, stop_time=0.05, loop_sound='None', start_sound='Structure_Groan_2', stop_sound='Mass_Set', sound_radius=16000.0)
+
+
+# From the chain one sees its lower side: red beams on dark plates, and railings that stick out to both sides. It has to look like nothing else in this tower
+PRIMER, IRON = 'M_Builders_Primer_Box', 'M_Builders_Iron_Box'
+OUT = WIDE / 2 + 13                                         # where its railings are
+
+
+def upright(v, side, up):
+    return tuple(hinge[k] + (along_it.x, along_it.y, along_it.z)[k] * v + (off_it.x, off_it.y, off_it.z)[k] * up + (-uy, ux, 0)[k] * side for k in range(3))
+
+
+def plank(name, v0, v1, side, wide, up, high, mesh='SM_Block', solid=False, paint=PRIMER):
+    size = {'SM_Block': (100, 100, 100), 'SM_LightStrip_Warm': (12, 400, 24)}[mesh]
+    p.attach(p.single(f'Chain_Bridge_{name}', mesh, *upright((v0 + v1) / 2, side, up - high / 2), yaw, LEANS, scale=((v1 - v0) / size[0], wide / size[1], high / size[2]), folder='Mechanisms',
+                      material=paint if mesh == 'SM_Block' else None, only_seen=not solid), bridge)
+
+
+plank('Deck', 0, LONG, 0, WIDE, 0, 16, solid=True, paint=None)
+for q in (-1, 1):
+    plank(f'Beam_{q > 0}', 6, LONG - 6, q * 78, 22, -15, 46)
+    plank(f'Rail_{q > 0}', 0, LONG, q * OUT, 8, 107, 8, solid=True)
+    plank(f'Rail_Low_{q > 0}', 0, LONG, q * OUT, 6, 60, 6, solid=True)
+    for i in range(9):
+        plank(f'Post_{q > 0}_{i}', 4 + (LONG - 14) / 8 * i, 12 + (LONG - 14) / 8 * i, q * OUT, 8, 104, 122)
+        plank(f'Foot_{q > 0}_{i}', 4 + (LONG - 14) / 8 * i, 12 + (LONG - 14) / 8 * i, q * (WIDE / 2 + 6), 22, -8, 10)
+for i in range(6):
+    plank(f'Rib_{i}', 120 + (LONG - 260) / 5 * i, 146 + (LONG - 260) / 5 * i, 0, WIDE - 30, -15, 34)
+plank('Lamp', LONG - 34, LONG - 22, 0, 150, 3, 12, mesh='SM_LightStrip_Warm')
+plank('Lamp_Below', LONG - 40, LONG - 28, 0, 130, -62, 12, mesh='SM_LightStrip_Warm')
+plank('Lamp_Foot', 330, 342, 0, 130, -50, 12, mesh='SM_LightStrip_Warm')
+plank('Eye', LONG * 0.8 - 20, LONG * 0.8 + 20, 40, 34, -58, 34)               # the rope is tied to this
+p.add('Ring/Sills', 'SM_Pipe', hinge[0] + uy * (WIDE / 2 + 44), hinge[1] - ux * (WIDE / 2 + 44), HIGH - 22, yaw=yaw + 90, pitch=-90, scale=(0.17, 0.17, (WIDE + 88) / 1000))         # it turns on this
+for q in (-1, 1):
+    p.turned('Ring/Sills', hinge[0] - q * uy * (WIDE / 2 + 36), hinge[1] + q * ux * (WIDE / 2 + 36), HIGH + 16, 96, 24, 74, yaw, collide=False)
+
+# The beam, the rope tied to it, and what is left when both are gone
+REACH = ROPE * math.sin(math.radians(STRIKE)) + BOB[0]      # its front gets this far
+z = HELD - ROPE * math.cos(math.radians(STRIKE)) + 60       # and here it hits
+inside, outside = -110.0, math.sqrt((kit.LEDGE_IN + 20) ** 2 - (REACH + 22) ** 2) - SWING_R
+arm = p.spawn(unreal.StratumTurntable, 'Chain_Arm', f'{p.tag}/Mechanisms', *swung(REACH + 24, outside + 10, z))         # the weight pushes it aside, and it stays there
+p.put(arm, stops=[0.0, -46.0], speed=95.0, ramp_time=0.12, stop_time=0.9, loop_sound='None', start_sound='None', stop_sound='Structure_Groan_3', sound_radius=6000.0)
+p.attach(p.single('Chain_Arm_Beam', 'SM_Block', *swung(REACH + 24, (inside + outside + 10) / 2, z), SWING, scale=((outside + 10 - inside) / 100, 0.4, 0.46), material=PRIMER, folder='Mechanisms'), arm)
+p.attach(p.single('Chain_Arm_Shoe', 'SM_Block', *swung(REACH + 2, inside + 60, z + 4), SWING, scale=(1.1, 0.12, 0.8), material=IRON, folder='Mechanisms'), arm)             # what the weight hits
+# The rope over its end. It has nothing to hold on to any more, and falls
+latch = p.mover('Chain_Latch', 'SM_Block', *swung(REACH + 24, inside + 40, z), (0, 0, -9000), 2600, SWING, sounds=None, scale=(0.34, 0.5, 0.58), acceleration=900.0, hide_at_end=True,
+                loop_sound='None', start_sound='Bolt_Stop', stop_sound='None', sound_radius=9000.0)
+a, b = swung(REACH + 24, inside + 40, z + 20), upright(LONG * 0.8, 40, -76)
+long = math.dist(a, b)
+p.attach(p.single('Chain_Latch_Rope', 'SM_Cable', *a, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), math.degrees(math.asin((b[2] - a[2]) / long)), scale=(long / 1000, 2.2, 2.2), folder='Mechanisms'), latch)
+p.turned('Ring/Latch', *swung(REACH + 24, outside + 34, 0)[:2], z + 60, 100, 90, 120, SWING, collide=False)              # it sticks in this, and this hangs from the steps
+for q in (-1, 1):
+    p.turned('Ring/Latch', *swung(REACH + 24 + q * 34, outside + 60, 0)[:2], HIGH + 90, 60, 16, HIGH + 90 - z + 20, SWING, collide=False)
+# A lamp on it, so that one sees what is in the way of the weight. It goes with it
+p.attach(p.single('Chain_Latch_Strip', 'SM_LightStrip_Warm', *swung(REACH - 2, inside + 230, z + 4), SWING + 90, scale=(1, 0.42, 0.8), folder='Mechanisms'), arm)
+p.attach(p.lamp('Chain_Latch_Lamp', *swung(REACH - 75, inside + 230, z + 10), 13, 1100, strip=0), arm)
+
+swing = p.spawn(unreal.StratumPendulum, 'Chain_Swing', f'{p.tag}/Mechanisms', swing_x, swing_y, swing_z, SWING + 90)
+pull, LOOK, TIP = (298.3, 3225.0), 70.0, 2870.0              # the chain: direction and distance from the axis. Who pulls at it looks in this direction: at the beam, with the bridge on the left and
+px, py = at(pull[0], TIP)                                   # the weight on the right. The arm above it reaches out so far that one sees the rope go to the weight
+stands = (at(*pull)[0] - 100 * math.cos(math.radians(LOOK)), at(*pull)[1] - 100 * math.sin(math.radians(LOOK)))
+dx, dy = px - swing_x, py - swing_y                         # the end of the arm above it, seen from the weight in its own directions
+p.put(swing, length=ROPE, strike_angle=STRIKE, pull_from=unreal.Vector(-dx * math.sin(t) + dy * math.cos(t), -dx * math.cos(t) - dy * math.sin(t), LOW + 322 - swing_z),
+      pull_at=unreal.Vector(0, BOB[0] * 0.55, BOB[1] / 2 - 40), pull_thickness=0.9, pull_sound='Chain_Tighten', turn_sound='Town_Creak', strike_sound='Weight_Strike', sound_radius=9000.0)
+bob = swing.get_editor_property('weight')
+bob.set_static_mesh(p.mesh('SM_Chain_Weight'))
+bob.set_relative_location(unreal.Vector(0, 0, -ROPE - BOB[1] / 2), False, False)
+bob.set_relative_scale3d(unreal.Vector(BOB[0] / kit.WEIGHT_R, BOB[0] / kit.WEIGHT_R, BOB[1] / kit.WEIGHT_H))
+swing.get_editor_property('pull_rope').set_static_mesh(p.mesh('SM_Cable'))
+for i, (qx, qy) in enumerate(((-1, -1), (-1, 1), (1, -1), (1, 1))):
+    e = p.single(f'Chain_Swing_Rope_{i}', 'SM_Cable', *swung(qx * 60, qy * 60, HELD - ROPE + BOB[1] / 2 - 4), pitch=90, scale=((ROPE - BOB[1] / 2 + 4) / 1000, 1.7, 1.7), folder='Mechanisms')
+    p.attach(e, swing, 'arm')
+    p.attach(p.single(f'Chain_Swing_Clamp_{i}', 'SM_Block', *swung(qx * 60, qy * 60, HELD - ROPE + BOB[1] / 2 + 8), SWING, scale=(0.3, 0.3, 0.34), material=IRON, folder='Mechanisms'), swing, 'arm')
+p.attach(p.single('Chain_Swing_Eye', 'SM_Block', *swung(0, BOB[0] * 0.55 + 4, HELD - ROPE + BOB[1] / 2 - 34), SWING, scale=(0.5, 0.36, 0.6), material=PRIMER, folder='Mechanisms'), swing, 'arm')
+# A bar in front of the gap, so that nobody stands where the bridge comes down. The bridge takes it along
+fall_time = math.sqrt(2 * falls / (78.0 / 2.6))
+bx, by = near[0] - ux * (SILL - 84), near[1] - uy * (SILL - 84)
+bar_there = p.mover('Chain_Bar_Gap', 'SM_Block', bx, by, LOW + 104, (0, 0, -900), 700, yaw + 90, sounds=None, scale=(WIDE / 100 - 0.1, 0.07, 0.07), acceleration=1500.0, hide_at_end=True,
+                    loop_sound='None', start_sound='Bolt_Stop', stop_sound='None', sound_radius=3000.0)
+for q in (-1, 1):
+    p.turned('Ring/Sills', bx - q * uy * (WIDE / 2 - 4), by + q * ux * (WIDE / 2 - 4), LOW + 98, 9, 9, 98, yaw)
+p.link(swing, effects=[(L('Chain_Arm'), ACT.MOVE_TO_END, 0.0), (L('Chain_Latch'), ACT.MOVE_TO_END, 0.05), (L('Chain_Bridge'), ACT.MOVE_TO_END, 0.35), (L('Chain_Bar_Gap'), ACT.MOVE_TO_END, 0.35 + fall_time)])
+p.turned('Heart', swing_x, swing_y, HELD + 2, 220, 260, 60, SWING, collide=False)                                        # what it hangs from
+p.add('Heart', 'SM_Pipe', *swung(-90, 0, HELD - 34), yaw=SWING + 90, pitch=-90, scale=(0.5, 0.5, 0.18))
+# This side: a post at the shell, an arm over the ledge, and the chain that goes over its end to the weight
+p.turned('Controls', *at(pull[0], 3352), LOW + 440, 20, 26, 441, pull[0])
+p.turned('Controls', *at(pull[0], (3362 + TIP - 30) / 2), LOW + 372, 3362 - TIP + 30, 18, 30, pull[0], collide=False)
+straight('Controls', (*at(pull[0], 3345), LOW + 236), (*at(pull[0], 3242), LOW + 346), 12, 12)
+rope('Controls', (*at(pull[0], 3352), LOW + 434), (*at(pull[0], TIP - 20), LOW + 372), 1.3)
+rope('Controls', (*at(pull[0], pull[1] - 20), LOW + 339), (*at(pull[0], TIP), LOW + 339), 0.9)
+for far_out in (pull[1] - 20, TIP):                         # over two wheels to the weight
+    p.add('Controls', 'SM_Crane_Sheave', *at(pull[0], far_out), LOW + 320, yaw=pull[0], scale=(0.34, 0.5, 0.34))
+handle = p.chain('Chain_Pull', *at(*pull), LOW + 150, LOOK + 180, [(L('Chain_Swing'), ACT.TOGGLE, 0)], travel=45, up=192)
+p.put(handle, once=False)
 
 # Outside, through a hole in the shell: somebody sat here for a long time
 bx, by = at(BALCONY, 3580)
@@ -1020,7 +1148,7 @@ p.post_lamp('Platform_Lamp_1', 3010, 330, 0, 0, 16, 1500)
 p.post_lamp('Platform_Lamp_2', 3560, -700, 0, 90, 14, 1300)
 p.post_lamp('Dock_Lamp_1', CX - 2050, -560, D1, 180, 16, 1500)
 for n, (angle, z, power) in enumerate(((157.5, D1, 13), (127.5, D1 - 300, 14), (100.5, D1 - 600, 13), (71.6, D1 - 900, 12), (42.4, ACROSS, 16),
-                                       (212.4, ACROSS, 15), (243.4, ACROSS + 300, 13), (274, ACROSS + 600, 14), (292.5, ACROSS + 1200, 14), (326.6, ACROSS + 1500, 14))):
+                                       (212.4, ACROSS, 15), (243.4, ACROSS + 300, 13), (274, ACROSS + 600, 14), (290.5, ACROSS + 1200, 14), (331.3, ACROSS + 1512, 14))):
     p.post_lamp(f'Ring_Lamp_{n + 1}', *at(angle, 3346), z, angle + 180, power, 1300)
 x, y = CX + along[0] * 215 + beside[0] * 165, along[1] * 215 + beside[1] * 165
 p.post_lamp('Hub_Lamp', x, y, ACROSS, BRIDGE + 180, 13, 1100)
@@ -1163,11 +1291,22 @@ go('shot', '16_FromTheOtherSide', 118, 10)
 t = math.radians(285)
 walk((LADDER[0] + 100 * math.sin(t), LADDER[1] - 100 * math.cos(t), ACROSS + 600))
 go('climb', *LADDER, ACROSS + 600, ACROSS + 1200, 285 - 90)
-walk((LADDER[0] - 170 * math.sin(t), LADDER[1] + 170 * math.cos(t), ACROSS + 1200), ring(292.5, ACROSS + 1200), corner(300, ACROSS + 1200), corner(315, ACROSS + 1500))
-a = at(322.5 + math.degrees(math.atan(half * math.tan(kit.HALF))), RUN / math.cos(math.atan(half * math.tan(kit.HALF))))
-b = at(322.5 + math.degrees(math.atan(0.5 * math.tan(kit.HALF))), RUN / math.cos(math.atan(0.5 * math.tan(kit.HALF))))
-go('jump', *a, *b, ACROSS + 1500)
-walk(corner(330, ACROSS + 1500), corner(345, D2), (CX + 2900, -640, D2), (CX + 2470, -630, D2), (CX + 2400, -330, D2), (CX + 2440, 0, D2))
+walk((LADDER[0] - 170 * math.sin(t), LADDER[1] + 170 * math.cos(t), ACROSS + 1200), ring(292.5, ACROSS + 1200), (*stands, ACROSS + 1200))
+go('shot', '16b_Gap', 45, 14)
+for i in range(4):                                          # as somebody who has understood it: once in every swing
+    go('use', 'Chain_Pull')
+    go('sleep', 1.5)
+    if i == 0:
+        go('shot', '16c_Weight', LOOK, 4)
+    go('sleep', 8.4)
+for i in range(6):                                          # and as somebody who just pulls
+    go('use', 'Chain_Pull')
+    go('sleep', 2.0)
+go('wait', 'Chain_Latch', 1)
+go('sleep', 3.0)
+go('shot', '16d_Bridge', 45, 4)
+walk((near[0] - ux * 60, near[1] - uy * 60, ACROSS + 1200))
+walk((*hinge[:2], ACROSS + 1500), corner(345, D2), (CX + 2900, -640, D2), (CX + 2470, -630, D2), (CX + 2400, -330, D2), (CX + 2440, 0, D2))
 go('shot', '17_SecondCar', 0, 4)
 go('use', 'Lever_Car')
 walk((CX + 2430, 330, D2), (CAR_3 + 140, 330, D2))

@@ -1,0 +1,117 @@
+# The line of docs/spoilers/REASON.md in every place, dead and live, see build_kit_thread.py.
+#   LOOPFILE=Tools/thread_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops [<loop>]
+# loop Thread_Rim
+# from Sphere_Break
+part -9600 6330 480
+sleep 2
+shot 01_corner 62 4
+shot 02_corner_wide 85 12
+place -8305 7795 480
+sleep 1
+shot 03_bow 125 -2
+shot 04_bow_low 100 -12
+shot 05_wall 40 12
+place -5200 9810 478
+sleep 1
+shot 06_along 0 18
+shot 07_back 200 8
+place 560 9810 470
+sleep 1
+shot 08_ledge 180 14
+shot 09_ledge_on 0 14
+done
+# loop Thread_Power
+# from Sphere_Power
+part 3260 30 -3060
+sleep 2
+shot 01_ring 37 40
+shot 02_down 40 5
+done
+# loop Thread_Board
+# from Sphere_Supply
+part -13100 16800 -43410
+sleep 1.5
+shot 01_station 20 25
+shot 02_box 70 18
+shot 03_taps 120 2
+use Lever_Supply
+sleep 4
+shot 04_live 30 25
+place -14300 17300 -44350
+sleep 1.5
+shot 05_from_below -20 30
+done
+# loop Thread_Cistern
+# from Sphere_Tower
+part 970775 25389 -46400
+sleep 1.5
+shot 01_before 225 -14
+use Lever_Plug
+sleep 12
+shot 02_sinks 225 -14
+sleep 12
+shot 03_sinks 215 -16
+sleep 20
+shot 04_drained 215 -16
+shot 05_left 190 -14
+done
+# loop Thread_Fans
+# from Sphere_Axle
+part 971065 -921 -47600
+sleep 1.5
+shot 01_before -50 8
+use Lever_Wind
+sleep 9
+shot 02_wakes -55 8
+sleep 8
+shot 03_live -65 8
+place 971400 -4100 -47780
+sleep 1.5
+shot 04_behind -50 14
+place 971400 -5590 -47200
+sleep 1.5
+shot 05_back 60 0
+done
+# loop Thread_Seam
+# from Sphere_Seam
+part 971900 -15120 -47000
+lamp 1
+sleep 1.5
+shot 01_hall -90 22
+shot 02_hall_right -118 24
+place 971300 -16100 -47000
+sleep 1.5
+shot 03_back 60 30
+done
+# loop Thread_Builders
+# from Sphere_Yard_2
+part 978100 -28600 -45200
+sleep 1.5
+shot 01_west 70 14
+shot 02_both 20 10
+place 978500 -29100 -45200
+sleep 1.5
+shot 03_east 2 14
+place 982600 -29100 -45170
+sleep 1.5
+shot 04_back -190 8
+done
+# loop Thread_Blinds
+# from Sphere_Outside
+part 1083300 -65680 -27700
+sleep 1.5
+shot 01_gap -178 16
+shot 02_along -150 18
+place 1083687 -65720 -27700
+sleep 1.5
+use Lever_Towers
+place 1083100 -65680 -27700
+sleep 1.5
+sleep 1
+shot 03_closed -178 20
+sleep 78
+shot 04_live -155 18
+place 1084000 -67800 -28200
+sleep 1.5
+shot 05_hall 178 12
+done

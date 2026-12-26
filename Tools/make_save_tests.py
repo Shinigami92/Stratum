@@ -19,6 +19,7 @@ TESTS = {
     'strata_save_mist': ('mist', 'wait Mist_Gate 1', 'expect Sphere_Outpost', ['wait Mist_Gate 1']),
     'strata_save_stacks': ('stacks', 'wait Stacks_Column 1', 'expect Sphere_Stacks', ['wait Stacks_Column 1']),
     'strata_save_chain': ('chain', 'expect Sphere_Hollow', 'expect Sphere_Hollow', []),
+    'strata_save_swing': ('chain', 'wait Chain_Latch 1', 'expect Sphere_Hollow', ['wait Chain_Latch 1', 'turn Chain_Bridge 1']),
     'strata_save_blinds': ('blinds', 'wait Blinds_Door_Out 1', 'expect Sphere_Center', ['wait Blinds_Bolt_0 1', 'wait Blinds_Post 0', 'wait Blinds_Door_Out 1']),
     'strata_save_towers': ('blinds', 'wait Blinds_Door_In 1', 'expect Sphere_Outside', ['wait Blinds_Door_Out 1', 'wait Blinds_Door_In 1']),
     'strata_save_rise': ('rise', 'wait Rise_Door_Drums 1', 'expect Sphere_Rise', ['wait Rise_Town 0', 'wait Rise_Gate_Pier 0']),

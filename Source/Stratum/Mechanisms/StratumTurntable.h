@@ -37,6 +37,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Turntable", meta = (ClampMin = "0", Units = "s"))
 	float RampTime = 2.f;
 
+	/** Seconds to stop from full speed. Below 0 the same as RampTime. Close to 0 for what falls down and hits the ground. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Turntable", meta = (Units = "s"))
+	float StopTime = -1.f;
+
 	/** Without power it follows no control. A turn that has begun is finished. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Turntable")
 	bool bPowered = true;

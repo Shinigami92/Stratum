@@ -44,6 +44,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lever", meta = (ClampMin = "5", Units = "cm"))
 	float Travel = 35.f;
 
+	/** A thin cord with a knob instead of a chain, like at a lamp: it only clicks, and it always goes back up. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lever", meta = (EditCondition = "bPullDown"))
+	bool bCord = false;
+
+	/** How loud the room answers when it has worked: what it switched runs through the walls, 0 to 1. One that goes back and forth gets half of it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lever", meta = (ClampMin = "0"))
+	float RoomVolume = 1.f;
+
 	/** True between the first touch and the end of its way. */
 	UFUNCTION(BlueprintPure, Category = "Lever")
 	bool IsMoving() const { return State != EState::Resting && State != EState::Down; }
@@ -71,6 +79,19 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lever")
 	TObjectPtr<UStaticMeshComponent> Handle;
+
+	/** Only levers for something large have these four, SM_Link_* of control_shapes.py: a pin in the handle moves a rack, that turns a wheel, and the wheel lifts a weight. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lever")
+	TObjectPtr<UStaticMeshComponent> LinkBase;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lever")
+	TObjectPtr<UStaticMeshComponent> LinkRack;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lever")
+	TObjectPtr<UStaticMeshComponent> LinkPin;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lever")
+	TObjectPtr<UStaticMeshComponent> LinkWeight;
 
 private:
 	enum class EState : uint8
@@ -102,6 +123,10 @@ private:
 	void ArriveBack();
 	/** The clunk at the end, in the hand that did it. */
 	void FeelEnd(bool bWorked);
+	/** The end of the way as one hears it: the handle at its stop, the switch behind the plate, then the room. */
+	void SoundEnd(bool bWorked);
+	/** One tooth after the other, as fast as the handle moves. */
+	void SoundTeeth();
 	void ApplyPull();
 
 	TWeakObjectPtr<USceneComponent> Hand;
@@ -114,6 +139,9 @@ private:
 	EState WayBack = EState::GoingUp;
 	/** The handle where the hand felt it move last. */
 	float FeltPull = 0.f;
+	/** The handle where its last tooth was heard, and when. */
+	float HeardPull = 0.f;
+	double HeardTime = 0.0;
 	FVector HandStart = FVector::ZeroVector;
 	float HandStartAngle = 0.f;
 	float HandTravel = 0.f;

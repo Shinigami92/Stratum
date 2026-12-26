@@ -306,7 +306,9 @@ for i, (side, yaw) in enumerate(((-1, 90), (1, -90))):
 p.add('Hall/Brake', 'SM_Crane_Brake_Spring', BX, DY, DZ + 392, yaw=90)
 for d in (-50, 50):
     p.block('Hall/Brake', BX - 5, BX + 5, DY + d - 5, DY + d + 5, DZ + 420, TOP, collide=False)
-p.lever('Lever_Brake', EAST - 340, Y0 + 60, LOW + 125, 90, [(L('Brake_0'), ACT.MOVE_TO_END, 0.3), (L('Brake_1'), ACT.MOVE_TO_END, 0.6), (L('Row_Winch_0'), ACT.POWER_ON, 0.8), (L('Relay_Winch'), ACT.POWER_ON, 1.0)])
+for side in (-1, 1):                    # what held the brake together lets go
+    p.jet(f'Brake_Jet_{side}', BX, DY + side * 70, DZ + 396, side * 90, 24, reach=430, burst=1.9, radius=6000, gain=1.0)
+p.lever('Lever_Brake', EAST - 340, Y0 + 60, LOW + 125, 90, [(L('Brake_Jet_-1'), ACT.POWER_ON, 0.3), (L('Brake_Jet_1'), ACT.POWER_ON, 0.6), (L('Brake_0'), ACT.MOVE_TO_END, 0.3), (L('Brake_1'), ACT.MOVE_TO_END, 0.6), (L('Row_Winch_0'), ACT.POWER_ON, 0.8), (L('Relay_Winch'), ACT.POWER_ON, 1.0)])
 p.add('Hall/Lever_Post', 'SM_Post_Pipes', EAST - 340, Y0 + 60, LOW, yaw=90, collide=True)
 conduit('Hall/Conduit', (EAST - 332, Y0 + 50, LOW + 160), (EAST - 332, Y0 + 50, LOW + 236), k=1.6)              # up to the rod of the brake
 p.block('Hall/Lever_Plate', BX - 30, BX + 30, Y0, Y0 + 44, LOW + 220, LOW + 306, collide=False)       # where the rod goes in

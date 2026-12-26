@@ -31,6 +31,13 @@
    ]
   ],
   [
+   "Mist_Line",
+   "train",
+   {
+    "L": "Mist_Train"
+   }
+  ],
+  [
    "Lever_Beacons",
    "effects",
    [
@@ -38,7 +45,7 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
-       "L": "Mist_Beacons_Far"
+       "L": "Mist_Line"
       },
       "action": {
        "A": "POWER_ON"
@@ -67,7 +74,7 @@
       "action": {
        "A": "POWER_ON"
       },
-      "delay": 9.0
+      "delay": 6.0
      }
     },
     {
@@ -624,6 +631,7 @@
   "jump 994400 -67987 994400 -67618 -33700",
   "jump 994400 -65867 994400 -65498 -33700",
   "jump 994400 -65337 994400 -64968 -33700",
+  "gone Mist_Plate_Loose",
   "walk 994400 -62520 -33700",
   "walk 994225 -62490 -33700",
   "walk 994225 -61650 -33700",

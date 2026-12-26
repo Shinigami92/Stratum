@@ -34,6 +34,9 @@ PYLON_Y = (930.0, 1290.0)               # their columns, seen from the line
 SPAN = 12000.0                          # length of a piece of the viaduct
 LOADS, LOAD_Y = ((-480, 5), (-40, 2), (400, 4)), -470          # stacks of plates on it: x and how many
 CARS, CAR = 7, 4000.0                   # the train. Its nose is at x = 0, the rest behind it
+REEL = -CAR * CARS - 120 - 2150.0       # the middle of its last wagon, which carries the drum with the new line, see AStratumLaidLine
+REEL_Z, REEL_R, WOUND = 1140.0, 930.0, 660.0
+LINE_SPAN, LINE_THICK = 6000.0, 55.0    # between two masts, and half as thick as a door is wide
 STEP = 300.0                            # floors of the mountain
 
 
@@ -261,10 +264,63 @@ def train():
     s.lamp(62, 0, 420, 14, 260, 60, 0.9).lamp(124, -150, 190, 12, 70, 40, 1.0).lamp(124, 150, 190, 12, 70, 40, 1.0)
     end = -CAR * CARS - 120
     s.box(end + 40, 0, 340, 100, 470, 430, size=460)
+    # The last wagon: a flat bed, and on both sides two legs that hold the axle of the drum
+    s.box(REEL, 0, 105, 3900, 560, 110, size=700).box(end - 60, 0, 90, 260, 180, 60, size=180)
+    for k in (-1, 1):
+        s.box(REEL + k * 1350, 0, 40, 900, 460, 100, size=460)
+        for side in (-1, 1):
+            foot, top = k * 1150, k * 60
+            long, lean = math.hypot(foot - top, REEL_Z - 150), math.degrees(math.atan2(REEL_Z - 150, top - foot))
+            s.box(REEL + (foot + top) / 2, side * 318, (150 + REEL_Z) / 2, long, 44, 130, pitch=lean, size=500)
+    for side in (-1, 1):
+        s.box(REEL, side * 318, REEL_Z, 330, 70, 300, size=330).box(REEL, side * 318, 190, 2500, 50, 60, size=300)
+    s.box(REEL - 1750, 0, 330, 260, 420, 340, size=420).box(REEL - 1750, 0, 560, 200, 300, 130, size=300)              # the brake cabin at its end
     for y in (-170, 170):
-        s.lamp(end - 16, y, 470, 12, 90, 70, 1.0)
-    s.lamp(end - 14, 0, 390, 10, 130, 90, 0.12)
+        s.lamp(REEL - 1886, y, 400, 12, 90, 70, 1.0)
+    s.lamp(REEL - 1620, -212, 420, 130, 8, 80, 0.09)
     return s
+
+
+def reel():
+    """The drum on the last wagon, as high as a house. Origin in its middle, its axis is Y."""
+    s = Far()
+    n = 22
+    for side in (-1, 1):
+        for i in range(n):                                          # the rim, straight pieces
+            a = 360 / n * i
+            c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
+            s.box((REEL_R - 55) * c, side * 245, (REEL_R - 55) * q, 2 * math.pi * REEL_R / n + 8, 40, 110, pitch=a + 90, size=300)
+        for i in range(8):
+            a = 45 * i + 12
+            c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
+            s.box(REEL_R * 0.5 * c, side * 245, REEL_R * 0.5 * q, REEL_R - 90, 30, 84, pitch=a, size=300)
+        s.tube(0, side * 262, 0, 210, 60, 14, roll=90, size=300)
+    s.tube(0, 0, 0, WOUND - 34, 450, 26, roll=90, size=900)
+    for i in range(4):                                              # what is left of the line on it
+        s.tube(0, -168 + 112 * i, 0, WOUND, 98, 26, roll=90, size=900)
+    return s
+
+
+def line_span():
+    """From mast to mast along +X, origin where it hangs at the first one."""
+    deep = 260.0
+    return Far().path([(LINE_SPAN * t / 14, 0, -4 * deep * (t / 14) * (1 - t / 14)) for t in range(15)], LINE_THICK, 8, size=900)
+
+
+def line_mast():
+    """Beside the rails and on to the planet. The line hangs 1400 above the height of the rails."""
+    s = Far().box(0, -110, 700, 70, 70, 1820, size=600).box(0, -30, 1590, 60, 260, 46, size=260).box(0, -55, 1500, 26, 150, 26, size=150)
+    s.box(0, 0, 1545, 60, 60, 60, size=60).box(0, -60, -60, 160, 260, 80, size=200)
+    for z in (300, 760, 1180):
+        s.box(0, -110, z, 110, 110, 26, size=110)
+    # It goes down into the mist on a leg of its own: the line also runs where there are no rails
+    s.box(0, -110, -2600, 170, 170, 5000, size=900).box(0, -110, -7600, 250, 250, 5200, size=900).box(0, -110, -190, 260, 260, 60, size=260)
+    return s
+
+
+def line_lamp():
+    """In the insulator over the line. Larger than it would be: one sees it over a kilometer."""
+    return Shape().box(0, 0, 80, 120, 120, 170, size=900, bevel=0).box(0, 0, 180, 70, 70, 36, size=900, bevel=0)
 
 
 def mountain():
@@ -280,7 +336,7 @@ def mountain():
             return min(13.5 + 0.34 * (i - 35) + 1.7 * (-16 - j), 30 - 0.25 * max(0, -24 - j)) - 1.4 * max(0, i - 71)
         return 6 - 0.12 * (i - 35) - 0.5 * (j - 16) if j >= 16 else min(18, 15 - 0.8 * (j + 2)) if i >= 60 else None
 
-    i = 6
+    columns, i = [], 6
     while i < 73:
         wide, j = r.randint(4, 6), -27
         while j < 27:
@@ -288,12 +344,33 @@ def mountain():
             h = height(i + wide // 2, j + deep // 2)
             if h is not None and not (i < 35 and j < 0 and j + deep > -6):
                 top, low = (h - 2 + r.choice((-2, -1, 0, 1))) * STEP, -52 * STEP         # deep enough for whoever stands on the roofs of `dawn` and looks down
-                n = max(1, round((top - low) / 1800))
+                columns.append((i, i + wide, j, j + deep, top))
+                n, shade = max(1, round((top - low) / 1800)), r.uniform(0.25, 0.75)     # in pieces, because the mist is worked out per vertex
                 for k in range(n):
-                    z = low + (top - low) * (k + 0.5) / n
-                    s.box((i + wide / 2) * STEP, (j + deep / 2) * STEP, z, wide * STEP - 40 * (k % 2) - 30, deep * STEP - 40 * (k % 2) - 30, (top - low) / n + 6, size=1500)
+                    s.lamps[len(s.parts)] = (0.0, shade, 0.0, 1.0)
+                    s.box((i + wide / 2) * STEP, (j + deep / 2) * STEP, low + (top - low) * (k + 0.5) / n, wide * STEP - 30, deep * STEP - 30, (top - low) / n, size=1500)
             j += deep
         i += wide
+
+    # Its cells: dark openings wherever no other column stands in front of them. One in ten is closed
+    r, vertices, normals, triangles = random.Random(42), [], [], []
+    for i0, i1, j0, j1, top in columns:
+        for side, (count, at) in enumerate(((j1 - j0, lambda q: (i1, j0 + q)), (i1 - i0, lambda q: (i0 + q, j1)), (j1 - j0, lambda q: (i0, j0 + q)), (i1 - i0, lambda q: (i0 + q, j0)))):
+            nx, ny = ((1, 0), (0, 1), (-1, 0), (0, -1))[side]
+            for q in range(count):
+                x, y = at(q + 0.5)
+                next_to = max((t for a, b, c, d, t in columns if a < x + 0.5 * nx < b and c < y + 0.5 * ny < d), default=-1e9)
+                for k in range(-40, round(top / STEP)):
+                    z = k * STEP
+                    if z < next_to - 60 or r.random() < 0.1:
+                        continue
+                    px, py, first = x * STEP - 3 * nx, y * STEP - 3 * ny, len(vertices)
+                    vertices += [(px - u * ny, py + u * nx, z + h) for u, h in ((-108, 34), (108, 34), (108, 252), (-108, 252))]
+                    normals += [(nx, ny, 0)] * 4
+                    triangles += [(first, first + 2, first + 1), (first, first + 3, first + 2)]
+    s.surface(vertices, normals, triangles, [0.0] * len(vertices))
+    s.smooth[len(s.parts) - 1] = [unreal.LinearColor(1.0, 0.0, 0.0, 1.0)] * len(vertices)
+    print(f'far mountain: {len(columns)} columns, {len(vertices) // 4} openings')
     return s
 
 
@@ -1106,6 +1183,11 @@ if __name__ != 'build_kit_mist':          # place_mist.py only wants the sizes
     add('SM_Mist_Beacon', beacon(), thin=4.0)
     add('SM_Mist_Viaduct', viaduct(), far, lod_scale=1.0)
     add('SM_Mist_Train', train(), far, lods=False)                              # leaves the player, so LODs would pop one after another
+    add('SM_Mist_Reel', reel(), far, lods=False)
+    add('SM_Mist_Line', line_span(), far, lods=False)
+    add('SM_Mist_Line_Loose', Far().tube(500, 0, 0, LINE_THICK, 1000, 8, pitch=90, size=900), far, lods=False)
+    add('SM_Mist_Line_Mast', line_mast(), far, lods=False)
+    add('SM_Mist_Line_Lamp', line_lamp(), existing('M_Light'), lods=False)
     add('SM_Mist_Mountain', mountain(), far, lods=False)
     add('SM_Mist_Suitcase', suitcase(), existing('M_Leather'), lod_scale=1.0)
     add('SM_Mist_Umbrella', umbrella(), existing('M_Cloth'), lod_scale=1.0)

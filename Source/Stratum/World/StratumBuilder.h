@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "StratumBuilder.generated.h"
 
+class UAudioComponent;
 class UInstancedStaticMeshComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -74,6 +75,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Builder")
 	FTransform Lamp;
 
+	/**
+	 * How far away it can be heard: the drone of the machines, and every block that is set down, which comes as late as sound does. In cm, silent at 0.
+	 * Below 0 it follows from the size of the blocks, so that something large is heard from as far as it is meant to be seen.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound")
+	float SoundRadius = -1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sound", meta = (ClampMin = "0"))
+	float SoundVolume = 1.f;
+
 	static constexpr int32 MaxMachines = 4;
 
 	virtual void OnConstruction(const FTransform& Transform) override;
@@ -110,4 +121,13 @@ private:
 	void ShowMachine(int32 Machine, double Time, double Step);
 
 	int32 NumMachines() const { return FMath::Min(Posts.Num(), MaxMachines); }
+
+	float GetSoundRadius() const;
+	/** A block was set down. */
+	void SoundBlock(const FVector& Location);
+	void SoundMachines(bool bOn);
+
+	/** The drone, at the first machine. */
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Loop;
 };

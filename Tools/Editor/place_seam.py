@@ -63,7 +63,7 @@ STEEL = {RED: ('Rooms/Hall/Lines', 'Rooms/Hall/Rails'),
 PAINT = (('Rooms/Hall/Lines', 'M_Builders_Primer', 'SM_Cable'),
          # Outside, where the builders work, everything is pale without a lamp, and what stands in front of it is black
          *((f'Rooms/Outside/{part}', material, mesh) for part, material in (('Walls', 'M_Builders_Stock_Floor'), ('Back', 'M_Builders_Stock_Up'), ('Blocks', 'M_Builders_Stock'), ('Far', 'M_Builders_Stock_Dim'),
-                                                                            ('Iron', 'M_Builders_Iron_Box'), ('Red', RED)) for mesh in ('SM_Block', 'SM_Bar')),
+                                                                            ('Iron', 'M_Builders_Iron_Box'), ('Red', RED)) for mesh in ('SM_Block', 'SM_Bar', 'SM_Builders_Stone')),
          *(('Rooms/Dead_3/Frame', 'M_Seam_Dark_Box', mesh) for mesh in ('SM_Block', 'SM_Bar')),
          *((group, material, mesh) for material, groups in STEEL.items() for group in groups for mesh in ('SM_Block', 'SM_Bar')),
          *(('', GROWN, mesh) for mesh in ('SM_Block', 'SM_Overgrown_A', 'SM_Overgrown_B', 'SM_Hanging_B', 'SM_Hanging_C')))
@@ -447,15 +447,17 @@ def outside(name, x0, x1, y0, y1, z0, z1, eye, girders):
         for j in range(lanes):
             x, y = x0 + 640 + 330 * i, y0 + 40 + (y1 - y0 - 80) * (j + 0.5) / lanes
             top = eye - 400 + 95 * i + own.uniform(-170, 130)               # higher and higher towards the back, so that one sees all of them
-            for k in range(int((top - z0) // 114)):
-                p.add('Rooms/Outside/Far' if own.random() < 0.3 else 'Rooms/Outside/Blocks', 'SM_Block', x + own.uniform(-6, 6), y + own.uniform(-8, 8), z0 + 57 + 114 * k, yaw=own.uniform(-1.5, 1.5), scale=(2, 3, 1.1), collide=False)
+            for k in range(int((top - z0) // 114)):         # the real stones in front, plain boxes only where the dust hides them
+                row = [x + own.uniform(-6, 6), y + own.uniform(-8, 8), z0 + 57 + 114 * k]
+                group, near = 'Rooms/Outside/Far' if own.random() < 0.3 else 'Rooms/Outside/Blocks', i < 3
+                p.add(group, 'SM_Builders_Stone' if near else 'SM_Block', row[0], row[1], row[2] + (55 if near else 0), yaw=own.uniform(-1.5, 1.5), scale=(1, 1, 110 / STONE[2]) if near else (2, 3, 1.1), collide=False)
     for side in (-1, 1):                                # more of them on shelves along both sides
         wall = y0 if side < 0 else y1
         for level in (-120, 170, 460):
             p.block('Rooms/Outside/Iron', x0 + 40, x1 - 20, *sorted((wall, wall - side * 170)), eye + level - 16, eye + level, False)
             for k in range(int((x1 - x0 - 80) // 340)):
                 if own.random() < 0.75:
-                    p.add('Rooms/Outside/Far' if own.random() < 0.3 else 'Rooms/Outside/Blocks', 'SM_Block', x0 + 221 + 340 * k, wall - side * 84, eye + level + 56, yaw=90 + own.uniform(-2, 2), scale=(1.5, 3, 1.1), collide=False)
+                    p.add('Rooms/Outside/Far' if own.random() < 0.3 else 'Rooms/Outside/Blocks', 'SM_Builders_Stone', x0 + 221 + 340 * k, wall - side * 84, eye + level + 111, yaw=90 + own.uniform(-2, 2), scale=(0.75, 1, 110 / STONE[2]), collide=False)
         for k in range(int((x1 - x0 - 60) // 340) + 1):
             p.block('Rooms/Outside/Iron', x0 + 42 + 340 * k, x0 + 60 + 340 * k, *sorted((wall - side * 172, wall - side * 190)), z0, z1, False)
     for x, z in girders:
@@ -629,6 +631,9 @@ for x0, y0, x1, y1, z in ((8210, 250, 9790, 1000, TOP - 90), (8210, 900, 9790, 1
 
 pipe('Rooms/Hall/Pipes', (hall.x + 2, 1010, TOP - 330), (HX + 2, 1130, TOP - 260), 0.85)          # what came through here before
 pipe('Rooms/Hall/Pipes', (hall.x + 2, 1170, TOP - 420), (9700, hall.y + 798, TOP - 380), 0.5)
+p.thread('Seam')                                                                                    # the line everything hangs on, docs/spoilers/REASON.md: the new mass has grown over it
+for x, y, s, k in ((9310, 262, 0.15, 0.105), (8590, 706, 0.11, 0.088), (9640, 34, 0.12, 0.10)):
+    p.add('Rooms/Hall/Grown', 'SM_Hanging_C', x, y, TOP + 10, yaw=37 * s * 10, scale=(s, s, k))
 machine('Hall', HX - 1, PLUG_Y - 560, HALL_Z + 330, 180, 200, phase=0.4)                         # lays the wall beside the plug, as if there was all the time in the world
 
 # The windows of both levers, with a sill that says where to go down

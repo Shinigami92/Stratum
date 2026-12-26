@@ -136,6 +136,30 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Weights_Jet_-1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.25
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Jet_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.45
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Weights_Claw_0"
       },
       "action": {

@@ -6,7 +6,6 @@
 #include "Dev/StratumPlaytest.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
-#include "GameFramework/PlayerController.h"
 #include "Stratum.h"
 #include "TimerManager.h"
 #include "World/StratumLoadArea.h"
@@ -66,6 +65,7 @@ bool AStratumLightRow::ApplyAction(EStratumControlAction Action)
 	{
 		return false;
 	}
+	PutOut();
 	bOn = true;
 	if (!PowerSound.IsNone())
 	{
@@ -104,7 +104,52 @@ void AStratumLightRow::LightNext()
 	if (NextLamp >= Lamps.Num())
 	{
 		GetWorldTimerManager().ClearTimer(NextTimer);
+		if (HoldFor > 0.f && !bFailed)
+		{
+			GetWorldTimerManager().SetTimer(NextTimer, this, &AStratumLightRow::DarkNext, FMath::Max(Interval, 0.05f), true, HoldFor);
+		}
 	}
+}
+
+void AStratumLightRow::DarkNext()
+{
+	bOn = false;
+	bFailed = true;
+	if (NextDark < Lamps.Num())
+	{
+		if (bThud)
+		{
+			Stratum::PlayDistant(*this, TEXT("Light_Thud"), GetActorTransform().TransformPosition(Lamps[NextDark].GetLocation()), 0.7f, FMath::FRandRange(0.58f, 0.66f));
+		}
+		LampInstances->RemoveInstance(0);
+		TObjectPtr<UPointLightComponent> Light;
+		if (Lights.RemoveAndCopyValue(NextDark, Light) && Light)
+		{
+			Light->DestroyComponent();
+		}
+		++NextDark;
+	}
+	if (NextDark >= Lamps.Num())
+	{
+		PutOut();
+		UStratumProgress::RequestSave(this);
+	}
+}
+
+void AStratumLightRow::PutOut()
+{
+	GetWorldTimerManager().ClearTimer(NextTimer);
+	LampInstances->ClearInstances();
+	for (const TPair<int32, TObjectPtr<UPointLightComponent>>& Pair : Lights)
+	{
+		if (Pair.Value)
+		{
+			Pair.Value->DestroyComponent();
+		}
+	}
+	Lights.Empty();
+	NextLamp = 0;
+	NextDark = 0;
 }
 
 void AStratumLightRow::ShowLamp(int32 Index)
@@ -129,38 +174,36 @@ void AStratumLightRow::ShowLamp(int32 Index)
 	Light->SetCastShadows(false);
 	Light->RegisterComponent();
 	AddInstanceComponent(Light);
+	Lights.Add(Index, Light);
 	AStratumLoadArea::Include(*Light);
 }
 
 void AStratumLightRow::Thud(const FVector& Location)
 {
-	static constexpr float SpeedOfSound = 34300.f;
-	static constexpr float Radius = 30000.f;
-
-	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	FVector Ears = Location;
-	FRotator Rotation;
-	if (PC)
-	{
-		PC->GetPlayerViewPoint(Ears, Rotation);
-	}
-	const float Delay = FMath::Max(FVector::Dist(Ears, Location) / SpeedOfSound, 0.001);
-	const float Pitch = FMath::FRandRange(0.94f, 1.06f);
-	FTimerHandle Later;
-	GetWorldTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(this, [this, Location, Pitch]
-	{
-		Stratum::PlaySound(this, TEXT("Light_Thud"), Location, 1.f, Pitch, Radius);
-	}), Delay, false);
+	Stratum::PlayDistant(*this, TEXT("Light_Thud"), Location, 1.f, FMath::FRandRange(0.94f, 1.06f));
 }
 
 void AStratumLightRow::SaveState(FStratumActorState& Out) const
 {
-	Out.bOn = bOn;
+	// A game saved while they still hold goes on with them out
+	Out.bOn = bOn && (HoldFor <= 0.f || bFailed);
+	Out.Count = HoldFor > 0.f && (bOn || bFailed) ? 1 : 0;
 }
 
 void AStratumLightRow::LoadState(const FStratumActorState& In)
 {
 	GetWorldTimerManager().ClearTimer(NextTimer);
+	if (HoldFor > 0.f)
+	{
+		bFailed = In.Count > 0 || In.bOn;
+		// Saves from before HoldFor have no count: they had stayed on
+		if (!In.bOn || In.Count == 0)
+		{
+			PutOut();
+			bOn = false;
+			return;
+		}
+	}
 	if (In.bOn)
 	{
 		bOn = true;

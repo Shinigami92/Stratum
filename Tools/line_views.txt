@@ -1,0 +1,70 @@
+# The train that lays the new line, see AStratumLaidLine and docs/spoilers/REASON.md. Then the line on the horizon, from the places after it.
+#   LOOPFILE=Tools/line_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops
+# loop Line_Train
+# from Sphere_Outpost
+part 993293 -74242 -33700
+sleep 2
+shot 01_drum -99 2
+shot 02_wide -138 2
+use Lever_Beacons
+sleep 2
+shot 03_wakes -92 2
+sleep 6.5
+shot 04_starts -102 2
+sleep 4
+shot 05_passes -112 3
+sleep 5
+shot 06_lays -135 3
+sleep 5
+shot 07_lays -152 2
+sleep 8
+shot 08_far -170 2
+sleep 14
+shot 09_behind -120 2
+shot 10_line -175 2
+gone Mist_Train
+sleep 1
+shot 11_after -175 2
+# loop Line_Stacks
+# from Sphere_Roof
+part 1025560 -69900 -29300
+sleep 2
+shot 0_roof_150 -150 -4
+shot 0_roof_115 -115 -4
+shot 0_roof_80 -80 -4
+shot 0_roof_45 -45 -4
+place 1031921.877 -67825.89763 -30200
+sleep 2
+shot 1_whole_150 -150 -4
+shot 1_whole_115 -115 -4
+shot 1_whole_80 -80 -4
+shot 1_whole_45 -45 -4
+# loop Line_Chain
+# from Sphere_Chain
+part 1037700 -67470 -30200
+sleep 2
+shot 0_car_150 -150 -4
+shot 0_car_115 -115 -4
+shot 0_car_80 -80 -4
+shot 0_car_45 -45 -4
+place 1052520 -67470 -29500
+sleep 2
+shot 1_tower_150 -150 -4
+shot 1_tower_115 -115 -4
+shot 1_tower_80 -80 -4
+shot 1_tower_45 -45 -4
+# loop Line_Hollow
+# from Sphere_Hollow
+part 1055327.734 -71048.96481 -30100
+sleep 2
+shot 0_other_150 -150 -4
+shot 0_other_115 -115 -4
+shot 0_other_80 -80 -4
+shot 0_other_45 -45 -4
+place 1057840 -67470 -28900
+sleep 2
+shot 1_end_150 -150 -4
+shot 1_end_115 -115 -4
+shot 1_end_80 -80 -4
+shot 1_end_45 -45 -4
+done

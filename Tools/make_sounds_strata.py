@@ -779,7 +779,191 @@ def chimes_loop(r):
     return settled(filtered(filtered(around(s, hits), 'low', 2600), 'high', 190), lambda x: far(x, 2.6, 1.3, 1500, 0.22, 1.0), 5.0), 0.035
 
 
+# --- Levers, in layers: the hand, the mechanism behind the plate, the room ------------------------------------------------
+
+LEVER = [(74, 0.9, 0.35), (129, 0.7, 0.33), (218, 0.5, 0.28), (357, 0.35, 0.24), (596, 0.3, 0.18), (1010, 0.18, 0.12)]
+
+
+def lever_grab(r, number=1):
+    """A glove closes around cold iron, and the play in the joint is taken up."""
+    s = 0.45
+    body = other(r, number)
+    pat = mix((full(burst(s, r, 'low', 900, 0.7, 0.028, 0.0, 0.003)), 0.8), (full(burst(s, r, 'band', 2300, 0.9, 0.03, 0.006, 0.004)), 0.16))
+    play = strike(s, body([(233, 0.6, 0.07), (391, 0.5, 0.055), (655, 0.3, 0.04), (1090, 0.12, 0.025)]), r, 0.0009, 0.055)
+    return faded(mix((pat, 0.8), (full(play), 0.7), (thump(s, 140, 80, 0.06, 0.055), 0.35)), 0.33), 0.2
+
+
+def lever_tick(r, number=1):
+    """One tooth of the arc the handle runs over. Eight on the whole way, so it is short, dry and not bright."""
+    s = 0.3
+    body = other(r, number)
+    tooth = strike(s, body([(520, 0.5, 0.05), (930, 0.35, 0.03), (1540, 0.16, 0.02)]), r, 0.0006)
+    plate = strike(s, body([(121, 0.8, 0.09), (203, 0.7, 0.08), (337, 0.4, 0.06)]), r, 0.0014, 0.002)
+    return mix((full(tooth), 0.5), (full(plate), 0.9)), 0.17
+
+
+def lever_set(r, number=1):
+    """The end of the way: the handle hits its stop, a bolt falls in behind it, and behind the plate a switch as large as a door goes over."""
+    s = 2.2
+    body = other(r, number)
+    bolt, switch = 0.075, 0.26 if number == 1 else r.uniform(0.23, 0.31)
+    stop = mix((full(strike(s, body(LEVER), r, 0.0013)), 1.0), (thump(s, 108, 45, 0.26), 0.9), (full(burst(s, r, 'low', 1500, 0.7, 0.045)), 0.45))
+    fall = full(strike(s, body([(317, 0.6, 0.12), (523, 0.45, 0.1), (870, 0.26, 0.07), (1430, 0.1, 0.045)]), r, 0.0007, bolt))
+    over = mix((full(strike(s, body([(51, 0.8, 0.6), (83, 1.0, 0.55), (137, 0.8, 0.42), (226, 0.5, 0.3), (373, 0.26, 0.2)]), r, 0.003, switch)), 1.0), (thump(s, 88, 41, 0.42, switch), 0.9),
+               (full(burst(s, r, 'low', 420, 0.8, 0.16, switch, 0.004)), 0.4))
+    dry = mix((pressed(stop, 1.8), 0.85), (fall, 0.24), (full(filtered(over, 'low', 900)), 0.7))
+    return faded(far(dry, 1.2, 0.7, 1300, 0.14, 1.0), 0.6), 0.52
+
+
+def lever_back(r, number=1):
+    """A spring takes the handle back up, over all teeth, against its upper stop."""
+    s, end = 0.9, 0.22
+    body = other(r, number)
+    teeth = [(full(strike(s, body([(560, 0.4, 0.03), (960, 0.24, 0.02), (211, 0.5, 0.05)]), r, 0.0006, 0.012 + 0.028 * k)), 0.16 + 0.02 * k) for k in range(7)]
+    spring = scaled(filtered(noise(s, r), 'band', 1300, 2.5), lambda t: smooth(t / 0.02) * smooth((end + 0.03 - t) / 0.06))
+    return mix(*teeth, (full(spring), 0.05), (full(strike(s, body(LEVER[1:]), r, 0.0012, end)), 0.8), (thump(s, 120, 62, 0.14, end), 0.4)), 0.3
+
+
+def lever_room(r, number=1):
+    """The room answers: what the switch let go runs through the walls, a load settles somewhere above, and the echo of it comes back. Soft at the start, or it would be one more hit."""
+    s, first = 7.5, 0.05
+    body = other(r, number)
+    second = first + (0.62 if number == 1 else r.uniform(0.5, 0.85))
+    run = scaled(filtered(filtered(noise(s, r), 'low', 150, 0.8), 'high', 42), lambda t: smooth((t - first) / 0.12) * math.exp(-max(t - first, 0.0) * 1.7))
+    walls = strike(s, body([(48, 0.6, 1.4), (73, 1.0, 1.5), (113, 0.95, 1.2), (181, 0.7, 0.8), (293, 0.36, 0.5), (471, 0.14, 0.3)]), r, 0.007, first)
+    settle = strike(s, body([(61, 0.8, 1.1), (101, 0.8, 0.9), (167, 0.5, 0.6), (277, 0.24, 0.35)]), r, 0.006, second)
+    strain = groan(s, r, second + 0.1, 1.9, lambda a: 26 - 9 * a, lambda a: math.sin(math.pi * a) ** 1.5, [(71, 0.7, 0.4), (117, 0.7, 0.32), (193, 0.45, 0.22), (318, 0.18, 0.15)], 0.08)
+    dry = mix((full(run), 0.55), (full(walls), 0.8), (thump(s, 76, 43, 0.7, first), 0.45), (full(settle), 0.42), (full(strain), 0.2))
+    return faded(far(filtered(dry, 'low', 900), 5.0, 2.0, 620, 0.6, 0.8), 3.5), 0.42
+
+
+def chain_tick(r, number=1):
+    """Two links slip past each other while the chain is pulled down."""
+    s = 0.35
+    body = other(r, number)
+    link = body([(610, 0.5, 0.06), (1010, 0.36, 0.045), (1660, 0.18, 0.03), (2650, 0.06, 0.018)])
+    return mix((full(strike(s, link, r, 0.0005)), 0.6), (full(strike(s, shifted(link, r), r, 0.0005, r.uniform(0.02, 0.045))), 0.34), (full(strike(s, body([(178, 0.7, 0.08), (291, 0.5, 0.07)]), r, 0.0015, 0.004)), 0.7)), 0.17
+
+
+# --- Large and far away ---------------------------------------------------------------------------------------------------
+
+def far_load_loop(r):
+    """A load as large as a house on its ropes, hundreds of meters away: the air it pushes, a drum that turns somewhere, ropes under load. What is left of all that over the distance."""
+    s = 16.0
+    push = scaled(filtered(filtered(noise(s + FADE, r), 'low', cycle(s + FADE, r, 6, 120, 230), 0.8), 'high', 45), cycle(s + FADE, r, 7, 0.6, 1.0))
+    drum = grinding(s + FADE, r, 11, [(53, 0.8, 0.5), (87, 0.9, 0.42), (143, 0.6, 0.3), (236, 0.3, 0.2), (389, 0.1, 0.12)])
+    ropes = scaled(groan(s + FADE, r, 0.0, s + FADE, lambda a: 21 + 3 * math.sin(math.tau * 2 * a), lambda a: 1.0, [(97, 0.7, 0.4), (159, 0.6, 0.3), (263, 0.3, 0.2)], 0.1), cycle(s + FADE, r, 5, 0.0, 1.0))
+    x = looped(mix((even(push), 0.8), (even(drum), 0.5), (even(ropes), 0.28)))
+    return settled(x, lambda v: far(filtered(v, 'low', 700), 5.0, 2.4, 520, 0.7, 0.6), 6.0), 0.13
+
+
+# --- Loose plates, see AStratumLoosePlate -------------------------------------------
+
+SHEET = [(127, 0.7, 0.5), (211, 0.8, 0.45), (338, 0.6, 0.4), (547, 0.45, 0.34), (871, 0.3, 0.26), (1390, 0.17, 0.17), (2210, 0.07, 0.1)]
+
+
+def plate_creak(r, number=1):
+    """A sheet of steel rubs on the edge it lies on. Short, dry, close: a warning, not a voice."""
+    s, length = 1.7, {1: 0.62, 2: 0.4, 3: 0.8}[number]
+    pitch = {1: lambda a: 46 + 30 * a, 2: lambda a: 78 - 30 * a, 3: lambda a: 38 + 22 * math.sin(math.pi * a)}[number]
+    body = other(r, number)
+    rub = groan(s, r, 0.03, length, pitch, lambda a: math.sin(math.pi * a) ** 0.7, body([(f * 1.7, a, d * 0.3) for f, a, d in SHEET[:6]]), 0.14)
+    tick = strike(s, body(SHEET[2:]), r, 0.0007, 0.03 + length)
+    dry = mix((full(filtered(rub, 'low', 3200)), 0.7), (full(tick), 0.3))
+    return faded(far(dry, 1.2, 0.8, 1700, 0.14, 1.0), 0.6), 0.3
+
+
+def plate_step(r, number=1):
+    """Somebody lands on it: it hits its edge, bounces once and lies flat."""
+    s, hit = 1.8, 0.01
+    body = other(r, number)
+    again = hit + r.uniform(0.09, 0.13)
+    dry = mix((full(strike(s, body(SHEET), r, 0.0012, hit)), 0.9), (thump(s, 112, 58, 0.2, hit), 0.7), (full(strike(s, shifted(body(SHEET), r), r, 0.0008, again)), 0.4),
+              (full(burst(s, r, 'low', 1700, 0.7, 0.04, hit)), 0.3))
+    return faded(far(pressed(dry), 1.3, 0.8, 1500, 0.15, 1.0), 0.6), 0.46
+
+
+def plate_slip(r):
+    """The last bolt tears, the plate tips over the edge and scrapes along it, and then there is only air."""
+    s, tear, off = 3.4, 0.03, 0.95
+    bolt = strike(s, [(389, 0.7, 0.16), (641, 0.6, 0.13), (1063, 0.4, 0.09), (1741, 0.2, 0.06)], r, 0.0006, tear)
+    scrape = scaled(mix((full(grinding(s, r, 170, [(f * 1.3, a, d * 0.4) for f, a, d in SHEET])), 1.0), (full(scaled(filtered(noise(s, r), 'band', 1500, 1.2), lambda t: 0.5 + 0.5 * math.sin(30 * t * t))), 0.25)),
+                    lambda t: smooth((t - 0.1) / 0.5) * smooth((off + 0.06 - t) / 0.08))
+    strain = groan(s, r, 0.12, off - 0.12, lambda a: 34 + 46 * a * a, lambda a: 0.3 + 0.7 * a, [(f, a, d * 0.4) for f, a, d in SHEET[:5]], 0.1)
+    free = strike(s, shifted(SHEET, r), r, 0.0016, off)
+    dry = mix((full(bolt), 0.5), (full(scrape), 0.5), (full(filtered(strain, 'low', 1800)), 0.4), (full(free), 0.75))
+    return faded(far(pressed(dry), 2.0, 1.2, 1600, 0.2, 1.0), 1.0), 0.48
+
+
+def plate_crash(r):
+    """Far below it hits something, turns over and hits it again. More echo than sound."""
+    s = 6.5
+    hits = [(0.02, 1.0), (0.31, 0.55), (0.52, 0.32), (1.02, 0.2)]
+    dry = mix(*((full(strike(s, shifted([(f, a, d * 1.5) for f, a, d in SHEET], r), r, 0.002, at)), loud) for at, loud in hits), (thump(s, 96, 46, 0.4, 0.02), 0.6))
+    return faded(far(filtered(dry, 'low', 1300), 4.5, 2.2, 900, 0.8, 0.3), 2.5), 0.4
+
+
 # --- Writing ----------------------------------------------------------------------
+
+def cord_click(r, number=1):
+    """The switch of a lamp at the end of its cord: a small spring goes over, and back when the cord is let go."""
+    s = 0.5
+    body = other(r, number)
+    back = 0.13 if number == 1 else r.uniform(0.11, 0.17)
+    snap = strike(s, body([(1240, 0.5, 0.022), (2070, 0.35, 0.016), (3410, 0.14, 0.01)]), r, 0.0004)
+    shell = strike(s, body([(415, 0.6, 0.05), (690, 0.45, 0.04), (1130, 0.2, 0.03)]), r, 0.0009, 0.001)
+    return mix((full(snap), 0.5), (full(shell), 0.8), (full(strike(s, body([(980, 0.4, 0.02), (1630, 0.25, 0.015)]), r, 0.0005, back)), 0.32)), 0.2
+
+
+def lamp_cool(r):
+    """What is left of a lamp that has gone out: its shell gets cold and ticks, a few times, slower and slower."""
+    s = 7.0
+    parts, t, gap = [], 0.05, 0.42
+    while t < 5.8:
+        k = r.uniform(0.94, 1.07)
+        parts.append((full(strike(s, [(1310 * k, 0.4, 0.05), (2180 * k, 0.28, 0.035), (3390 * k, 0.1, 0.02), (520 * k, 0.3, 0.06)], r, 0.0005, t)), 0.9 * math.exp(-t / 3.4) * r.uniform(0.6, 1.0)))
+        t += gap * r.uniform(0.8, 1.3)
+        gap *= 1.35
+    return mix(*parts), 0.11
+
+
+def steam_burst(r):
+    """A valve lets go: a knock, then steam under pressure that gets weaker and ends in a flutter."""
+    s = 3.0
+
+    def press(t):
+        return smooth((t - 0.02) / 0.05) * (0.35 + 0.65 * math.exp(-1.5 * t)) * smooth((1.9 - t) / 0.9)
+
+    jet = scaled(filtered(filtered(noise(s, r), 'high', lambda t: 900 + 700 * press(t)), 'low', 6200), press)
+    body = scaled(filtered(noise(s, r), 'band', lambda t: 340 + 260 * press(t), 1.0), lambda t: press(t) * (0.8 + 0.2 * math.sin(math.tau * 23.0 * t)))
+    knock = full(strike(s, [(212, 0.7, 0.05), (388, 0.5, 0.04), (940, 0.3, 0.02)], r, 0.0008, 0.02))
+    x = mix((even(jet), 0.5), (even(body), 0.5), (knock, 0.8))
+    return faded(far(pressed(x, 2.0), 1.0, 1.0, 2600, 0.15, 1.0), 0.8), 0.24
+
+
+def chalk_stroke(r):
+    """One stroke on concrete, from the top to the bottom: the chalk touches the wall, scrapes over the grain and is taken away."""
+    s, begin, end = 0.8, 0.03, 0.56
+    grain = scaled(filtered(filtered(noise(s, r), 'band', 2300, 0.9), 'low', 5200), lambda t: smooth((t - begin) / 0.03) * smooth((end - t) / 0.18) * (0.65 + 0.35 * math.sin(171 * t + 3 * math.sin(37 * t))))
+    body = scaled(filtered(noise(s, r), 'band', 640, 1.1), lambda t: smooth((t - begin) / 0.03) * smooth((end - t) / 0.18))
+    return mix((full(grain), 0.6), (full(body), 0.45), (full(strike(s, [(880, 0.5, 0.03), (1470, 0.3, 0.02), (390, 0.4, 0.04)], r, 0.0008, 0.012)), 0.7)), 0.17
+
+
+def power_down(r):
+    """The hum of a line that loses its power, over six seconds: lower and thinner, step by step, and at the end only air."""
+    s = 9.0
+
+    def pitch(t):
+        return 58 - 25 * smooth(t / 5.6)
+
+    def left(t):
+        return smooth(t / 0.35) * (1 - smooth((t - 0.6) / 5.4))
+
+    low = scaled(glide(s, pitch, [(1, 0.8), (2, 1.0), (2.008, 0.35), (3, 0.3)]), left)
+    high = scaled(glide(s, pitch, [(4, 0.5), (6, 0.32), (8, 0.18), (10.02, 0.1)]), lambda t: left(t) * (1 - smooth(t / 3.2)))
+    air = scaled(filtered(noise(s, r), 'low', 240, 0.7), lambda t: smooth(t / 1.0) * (1 - smooth((t - 3.0) / 5.0)))
+    return faded(far(mix((full(low), 1.0), (full(high), 0.4), (full(air), 0.35)), 3.0, 1.6, 900, 0.3, 1.0), 2.5), 0.42
+
 
 SOUNDS = {
     'Crank_Loop': crank_loop, 'Crank_Click': crank_click, 'Crank_Latch': crank_latch, 'Blinds_Loop': blinds_loop, 'Blinds_Clack': blinds_clack,
@@ -793,10 +977,16 @@ SOUNDS = {
     'Drips_Loop': drips_loop, 'Weld_Loop': weld_loop, 'Scrape_Loop': scrape_loop, 'Bolt_Stop': bolt_stop, 'Chimes_Loop': chimes_loop,
     'Stone_Set': stone_set, 'Mass_Set': mass_set, 'Rope_Roller': rope_roller, 'Town_Creak': town_creak, 'Fire_Loop': fire_loop,
     'Stove_Loop': stove_loop, 'Chimney_Loop': chimney_loop,
+    'Lever_Grab': lever_grab, 'Lever_Tick': lever_tick, 'Lever_Set': lever_set, 'Lever_Back': lever_back, 'Lever_Room': lever_room, 'Chain_Tick': chain_tick,
+    'Far_Load_Loop': far_load_loop,
+    'Plate_Creak': plate_creak, 'Plate_Step': plate_step, 'Plate_Slip': plate_slip, 'Plate_Crash': plate_crash,
+    'Cord_Click': cord_click, 'Lamp_Cool': lamp_cool, 'Chalk_Stroke': chalk_stroke, 'Power_Down': power_down, 'Steam_Burst': steam_burst,
 }
 # S_<Name> and its sisters S_<Name>_2, S_<Name>_3 and so on: one of them plays at random
 for family, make, count in (('Crank_Click', crank_click, 4), ('Blinds_Clack', blinds_clack, 4), ('Block_Set', block_set, 3), ('Weight_Strike', weight_strike, 3), ('Bolt_Stop', bolt_stop, 3), ('Stone_Set', stone_set, 3),
-                            ('Mass_Set', mass_set, 2), ('Rope_Roller', rope_roller, 3), ('Town_Creak', town_creak, 3)):
+                            ('Mass_Set', mass_set, 2), ('Rope_Roller', rope_roller, 3), ('Town_Creak', town_creak, 3), ('Lever_Grab', lever_grab, 3), ('Lever_Tick', lever_tick, 5),
+                            ('Lever_Set', lever_set, 3), ('Lever_Back', lever_back, 2), ('Lever_Room', lever_room, 3), ('Chain_Tick', chain_tick, 5), ('Plate_Creak', plate_creak, 3), ('Plate_Step', plate_step, 2),
+                            ('Cord_Click', cord_click, 3)):
     for variant in range(2, count + 1):
         SOUNDS[f'{family}_{variant}'] = lambda r, make=make, variant=variant: make(r, variant)
 make_sounds.SOUNDS.update({name: centered(make) if name.endswith('_Loop') else make for name, make in SOUNDS.items()})

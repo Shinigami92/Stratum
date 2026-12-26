@@ -184,7 +184,7 @@ for i, (x, y, low, high, phase, speed) in enumerate(((-420, 5620, -5200, 11200, 
     a = p.drifter(f'Outside_Weight_{i}', 'SM_Works_Weight', x, y, low, yaw=90, travel=(0, 0, high - low), speed=speed, phase=phase, scale=(1.35, 1.0, 1.5))
     if a in p.scenery:                      # Crank_Wheel starts the last two
         p.scenery.remove(a)
-    p.put(a, powered=i < 2, start_time=9.0, start_sound='Structure_Groan_2' if i == 1 else 'None', loop_sound='Weight_Loop', loop_volume=0.5, loop_radius=3500.0)
+    p.put(a, powered=i < 2, start_time=9.0, start_sound='Structure_Groan_2' if i == 1 else 'None')
     for s in (-1, 1):                       # its ropes, from somewhere below into the overhang
         cable('Loads/Ropes', (x + s * 330, y, -14000), (x + s * 330, y, LID + 40), 2.4, 6000)
     p.block('Loads/Heads', x - 420, x + 420, FACE - 40, y + 90, LID - 190, LID + 10, collide=False)

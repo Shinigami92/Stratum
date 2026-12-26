@@ -638,6 +638,17 @@ int32 AStratumMaglev::GetFirstFastPiece() const
 	return FMath::Max(Pieces - FastPieces, 0) / 2 + (bToB ? 0 : GetNumPieces(RideLength) - Pieces);
 }
 
+FVector AStratumMaglev::GetPassingSpeed() const
+{
+	if (Phase != EPhase::Riding)
+	{
+		return FVector::ZeroVector;
+	}
+	// See UpdateEnd: on the way to B everything comes from +X, unless B is along -X
+	const double Along = Ride.GetSpeed(RideTime) * (bToB == bToMinusX ? 1.0 : -1.0);
+	return GetActorTransform().TransformVectorNoScale(FVector(Along, 0.0, 0.0));
+}
+
 float AStratumMaglev::GetFastShare() const
 {
 	const int32 First = GetFirstFastPiece();

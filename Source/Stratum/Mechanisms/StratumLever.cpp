@@ -1,8 +1,18 @@
 #include "Mechanisms/StratumLever.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "TimerManager.h"
 #include "World/StratumSound.h"
+
+namespace
+{
+	/** As in Tools/Editor/control_shapes.py: LINK_PIN, LINK_WHEEL, LINK_AXIS. */
+	constexpr double LinkPinRadius = 18.0;
+	constexpr double LinkWheelRadius = 10.4;
+	constexpr double LinkAxis = -32.8;
+}
 
 AStratumLever::AStratumLever()
 {
@@ -16,6 +26,20 @@ AStratumLever::AStratumLever()
 	Handle->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	Handle->SetCollisionResponseToAllChannels(ECR_Ignore);
 	Handle->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+
+	auto MakeLink = [this](const TCHAR* Name, USceneComponent* Parent)
+	{
+		UStaticMeshComponent* Part = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Part->SetupAttachment(Parent);
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Part->SetCanEverAffectNavigation(false);
+		return Part;
+	};
+	LinkBase = MakeLink(TEXT("LinkBase"), Mesh);
+	LinkRack = MakeLink(TEXT("LinkRack"), Mesh);
+	LinkPin = MakeLink(TEXT("LinkPin"), Handle);
+	LinkWeight = MakeLink(TEXT("LinkWeight"), Mesh);
+	LinkWeight->SetRelativeLocation(FVector(0.0, LinkAxis, 0.0));
 
 	bOnce = true;
 	WorkedSound = NAME_None;
@@ -60,7 +84,11 @@ void AStratumLever::BeginInteract(const FStratumInteraction& Interaction)
 		return;
 	}
 	// The first answer comes at once, whatever the hand does then.
-	Stratum::PlaySound(this, TEXT("Lever"), Handle->GetComponentLocation(), 1.f, 1.f, 2000.f);
+	if (!bCord)
+	{
+		Stratum::PlaySound(this, TEXT("Lever_Grab"), Handle->GetComponentLocation(), 1.f, 1.f, 2000.f);
+	}
+	HeardPull = Pull;
 	FeltBy = Interaction.Pawn;
 	FeltWith = Interaction.Source;
 	FeltPull = Pull;
@@ -114,6 +142,12 @@ bool AStratumLever::GetGrip(const FStratumInteraction& Interaction, FStratumGrip
 
 	const FTransform& At = Handle->GetComponentTransform();
 	Grip.bEnds = !bPullDown;
+	if (bCord)
+	{
+		Grip.Location = At.GetLocation();
+		Grip.Axis = At.GetUnitAxis(EAxis::Z);
+		return true;
+	}
 	if (Grip.bEnds)
 	{
 		Grip.Location = At.TransformPosition(FVector(AlongHandle, 0.0, 0.0));
@@ -144,6 +178,11 @@ bool AStratumLever::GetSwingAngle(const FVector& Location, float& OutAngle) cons
 
 void AStratumLever::SetState(EState NewState)
 {
+	if (NewState == EState::GoingUp && !GoesBackNext() && Pull > 0.3f && !bCord)
+	{
+		// The spring does it, over all teeth at once
+		Stratum::PlaySound(this, TEXT("Lever_Back"), Handle->GetComponentLocation(), bPullDown ? 0.6f : 1.f, 1.f, 2000.f);
+	}
 	State = NewState;
 	if (NewState != EState::Held)
 	{
@@ -173,6 +212,7 @@ void AStratumLever::Tick(float DeltaSeconds)
 	case EState::GoingDown:
 		Pull = FMath::FInterpConstantTo(Pull, 1.f, DeltaSeconds, Step);
 		ApplyPull();
+		SoundTeeth();
 		if (Pull >= 1.f)
 		{
 			// One that was only let go on its way back up has nothing to do down here.
@@ -183,6 +223,10 @@ void AStratumLever::Tick(float DeltaSeconds)
 	case EState::GoingUp:
 		Pull = FMath::FInterpConstantTo(Pull, 0.f, DeltaSeconds, Step);
 		ApplyPull();
+		if (GoesBackNext())
+		{
+			SoundTeeth();
+		}
 		if (Pull <= 0.f)
 		{
 			GoesBackNext() ? ArriveBack() : SetState(EState::Resting);
@@ -240,6 +284,7 @@ void AStratumLever::FollowHand()
 	}
 	Pull = FMath::Clamp(PullAtGrab + Pulled, 0.f, 1.f);
 	ApplyPull();
+	SoundTeeth();
 	if (FMath::Abs(Pull - FeltPull) >= TickEvery)
 	{
 		FeltPull = Pull;
@@ -256,8 +301,9 @@ void AStratumLever::Arrive()
 {
 	const bool bWorked = Trigger();
 	FeelEnd(bWorked);
+	SoundEnd(bWorked);
 	// Down for good, down until the next use, or back up at once.
-	if (bWorked && (bCanGoBack || bOnce))
+	if (bWorked && (bCanGoBack || bOnce) && !bCord)
 	{
 		SetState(bCanGoBack ? EState::Resting : EState::Down);
 	}
@@ -272,6 +318,7 @@ void AStratumLever::ArriveBack()
 {
 	const bool bWorked = BackEffects.IsEmpty() || RunEffects(BackEffects);
 	FeelEnd(bWorked);
+	SoundEnd(bWorked);
 	Answer(bWorked);
 	bUsed = !bWorked;
 	bWorked ? SetState(EState::Resting) : GoBack(EState::GoingDown);
@@ -286,6 +333,58 @@ void AStratumLever::FeelEnd(bool bWorked)
 	{
 		FeltBy.Reset();
 	}
+}
+
+void AStratumLever::SoundTeeth()
+{
+	constexpr float Tooth = 0.125f;
+	/** Faster than this they would run into each other. */
+	constexpr double Shortest = 0.045;
+
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (bCord || FMath::Abs(Pull - HeardPull) < Tooth || Now - HeardTime < Shortest)
+	{
+		return;
+	}
+	HeardPull = Pull;
+	HeardTime = Now;
+	// The spring behind them gets tighter
+	Stratum::PlaySound(this, bPullDown ? TEXT("Chain_Tick") : TEXT("Lever_Tick"), Handle->GetComponentLocation(), 0.8f + 0.3f * Pull, 0.94f + 0.14f * Pull, 2000.f);
+}
+
+void AStratumLever::SoundEnd(bool bWorked)
+{
+	/** Between the switch and what it lets go in the walls. */
+	constexpr float RoomDelay = 0.42f;
+	constexpr float RoomRadius = 9000.f;
+
+	if (bCord)
+	{
+		Stratum::PlaySound(this, TEXT("Cord_Click"), Handle->GetComponentLocation(), 1.f, 1.f, 1500.f);
+		return;
+	}
+	if (!bWorked)
+	{
+		// Only the stop. Nothing behind it moves, the rest says Answer.
+		Stratum::PlaySound(this, TEXT("Lever_Grab"), Mesh->GetComponentLocation(), 1.3f, 0.8f, 2000.f);
+		return;
+	}
+	Stratum::PlaySound(this, TEXT("Lever_Set"), Mesh->GetComponentLocation(), 1.f, 1.f, 4000.f);
+	const float Volume = RoomVolume * (bCanGoBack || !bOnce ? 0.5f : 1.f);
+	if (Volume <= 0.f)
+	{
+		return;
+	}
+	FTimerHandle Later;
+	GetWorldTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(this, [this, Volume]
+	{
+		// It comes out of the wall behind the plate, and goes on in the hand that still holds
+		Stratum::PlaySound(this, TEXT("Lever_Room"), GetActorTransform().TransformPosition(FVector(-300.0, 0.0, 150.0)), Volume, 1.f, RoomRadius);
+		if (IsHandStillThere())
+		{
+			Feel(FeltBy.Get(), FeltWith.Get(), 0.25f * Volume, 0.35f);
+		}
+	}), RoomDelay, false);
 }
 
 void AStratumLever::ApplyPull()
@@ -304,6 +403,13 @@ void AStratumLever::ApplyPull()
 	FRotator Rotation = Handle->GetRelativeRotation();
 	Rotation.Pitch = FMath::Lerp(UpAngle, DownAngle, Pull);
 	Handle->SetRelativeRotation(Rotation);
+	if (LinkRack->GetStaticMesh())
+	{
+		const double Height = LinkPinRadius * FMath::Sin(FMath::DegreesToRadians(Rotation.Pitch));
+		LinkRack->SetRelativeLocation(FVector(0.0, 0.0, Height));
+		// The arm of the weight points up in its mesh. Its middle position is out to the side
+		LinkWeight->SetRelativeRotation(FRotator(0.0, 0.0, -80.0 - FMath::RadiansToDegrees(Height / LinkWheelRadius)));
+	}
 }
 
 void AStratumLever::SetHighlight(float Value)
@@ -321,7 +427,7 @@ void AStratumLever::SetLamp(float Value)
 void AStratumLever::LoadState(const FStratumActorState& In)
 {
 	Super::LoadState(In);
-	const bool bDown = KeepsState() && bUsed;
+	const bool bDown = KeepsState() && bUsed && !bCord;
 	Pull = bDown ? 1.f : 0.f;
 	ApplyPull();
 	SetState(bDown && !bCanGoBack ? EState::Down : EState::Resting);

@@ -147,9 +147,10 @@ void AStratumTurntable::Tick(float DeltaSeconds)
 	constexpr double Crawl = 0.15;
 
 	const double Acceleration = Speed / FMath::Max(double(RampTime), 0.01);
+	const double Braking = StopTime < 0.f ? Acceleration : Speed / FMath::Max(double(StopTime), 0.01);
 	const double Way = Goal >= Yaw ? 1.0 : -1.0;
 	const double Left = FMath::Abs(Goal - Yaw);
-	const double Allowed = FMath::Min(double(Speed), FMath::Sqrt(FMath::Square(Crawl) + 2.0 * Acceleration * Left));
+	const double Allowed = FMath::Min(double(Speed), FMath::Sqrt(FMath::Square(Crawl) + 2.0 * Braking * Left));
 	Velocity = FMath::FInterpConstantTo(Velocity, Way * Allowed, double(DeltaSeconds), Acceleration);
 	if (Velocity * Way > Allowed)
 	{

@@ -37,6 +37,18 @@ MOODS = {
                    ambient_intensity=0.09, ambient_color=(200, 190, 175), sun_intensity=0.3, sun_color=(255, 232, 200), exposure=1.9),
 }
 
+# What is large, moves far away and would be silent without this: label in the map: loop, volume, radius in m. A sound is 45 dB quieter at its radius, so about twice the distance one looks
+# at it from makes it quiet but there. Walls don't hold it back: with three times the distance it was 10 dB louder than everything else, also in quiet places. Places that are quiet on
+# purpose are not in it (`cell`, `rise`, `ring`). After a change: Tools/run_scripts.sh set_far_sounds, which also prints how far each of them is from the way
+FAR_SOUNDS = {
+    'Outside_Weight_0': ('Far_Load_Loop', 0.4, 80), 'Outside_Weight_1': ('Far_Load_Loop', 0.4, 80), 'Outside_Weight_2': ('Far_Load_Loop', 0.4, 80), 'Outside_Weight_3': ('Far_Load_Loop', 0.4, 80),
+    'Shaft_Hook': ('Far_Load_Loop', 0.5, 140), 'Wheel_Trolley': ('Chains_Loop', 0.5, 45), 'Cistern_Crane': ('Far_Load_Loop', 0.35, 90),
+    'Line_B_Space_Crane': ('Far_Load_Loop', 0.6, 1200), 'Drain_Far_Tram': ('Far_Load_Loop', 0.5, 220), 'Drain_Far_Lift': ('Far_Load_Loop', 0.4, 280),
+    'Fans_Far_Load': ('Far_Load_Loop', 0.6, 800), 'Fans_Far_Lift': ('Far_Load_Loop', 0.4, 1500), 'Basin_Ferry': ('Far_Load_Loop', 0.5, 370),
+    'Builders_Far_Hoist': ('Far_Load_Loop', 0.5, 90), 'Horizon_Crack_Block': ('Far_Load_Loop', 0.6, 200), 'Horizon_Train': ('Far_Load_Loop', 0.4, 320),
+    'Stacks_Crane_Load': ('Far_Load_Loop', 0.5, 160), 'Chain_Crane_Load': ('Far_Load_Loop', 0.5, 150),
+}
+
 # name of the mood: what is in the air around the player, see AStratumMood. The lamps of the place light it, so the color is that of the motes themselves.
 # amount: 1 is about three per cubic meter, 2 the most there is. size: cm. drift: cm/s in the directions of the map. sway: cm. After a change: Tools/run_scripts.sh set_air
 AIR = {

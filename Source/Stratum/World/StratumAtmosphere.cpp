@@ -20,6 +20,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInterface.h"
+#include "Mechanisms/StratumMaglev.h"
 #include "Stratum.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/StratumAmbience.h"
@@ -47,11 +48,32 @@ namespace
 	/** Per second, how fast the dust follows a new mood. */
 	constexpr float DustPace = 1.5f;
 
+	/** A mote that flies past is as long as its way in this many seconds: one picture of the headset, so the lines of two pictures touch and nothing flickers. */
+	constexpr float DustExposure = 1.f / 90.f;
+
+	/** In cm/s: up to here all of the dust is seen from a ride, and from there on nothing of it. */
+	constexpr float DustWhole = 700.f;
+	constexpr float DustGone = 1800.f;
+
+	/** Per second, how fast it follows a change of speed. */
+	constexpr float PassingPace = 8.f;
+
+	/** A roof is looked for this often, and up to this height over the eyes. What is larger than this is no cabin, only something with a roof. In cm. */
+	constexpr float CabinInterval = 0.5f;
+	constexpr double CabinRoof = 450.0;
+	constexpr double LargestCabin = 1400.0;
+
+	/** Seconds in which the dust in a cabin settles after the start, and is back after the stop. */
+	constexpr float CabinFade = 0.8f;
+
+	/** The walls of a train, in cm. AStratumMaglev only knows the room between them. */
+	constexpr double TrainWall = 22.0;
+
 #if !UE_BUILD_SHIPPING
 	TAutoConsoleVariable<int32> CVarMoodBlend(TEXT("stratum.MoodBlend"), 1,
 		TEXT("0: mist and light of a place are there at once when the camera gets there, for pictures and frame times."));
 
-	TAutoConsoleVariable<int32> CVarDust(TEXT("stratum.Dust"), 1, TEXT("0: no dust in the air, for comparisons. The player has a setting for it."));
+	TAutoConsoleVariable<int32> CVarDust(TEXT("stratum.Dust"), 1, TEXT("0: no dust in the air, for comparisons. The player has a setting for it. Above 1 the motes are this many times larger, for pictures of their ways."));
 #endif
 
 	bool IsDustOff(const UWorld* World)
@@ -150,6 +172,10 @@ void AStratumAtmosphere::BeginPlay()
 	CollectMoods();
 	Shown = ReadLook();
 	Dust->SetStaticMesh(DustMesh);
+	for (TActorIterator<AStratumMaglev> It(GetWorld()); It; ++It)
+	{
+		Trains.Add(*It);
+	}
 
 	// Before the first picture
 	Follow(0.f);
@@ -274,46 +300,137 @@ bool AStratumAtmosphere::IsDustShown() const
 	return Dust->GetVisibleFlag();
 }
 
-FVector AStratumAtmosphere::GetCarried(const FVector& Point)
+const AStratumMaglev* AStratumAtmosphere::FindTrain() const
+{
+	for (const TWeakObjectPtr<const AStratumMaglev>& Train : Trains)
+	{
+		if (Train.IsValid() && Train->IsRiding() && Train->HasPassenger())
+		{
+			return Train.Get();
+		}
+	}
+	return nullptr;
+}
+
+void AStratumAtmosphere::FindCabin(const USceneComponent& On, const FVector& Eyes)
+{
+	Cabin.Init();
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(StratumCabin), false, PC ? PC->GetPawn() : nullptr);
+	FHitResult Roof;
+	if (!GetWorld()->LineTraceSingleByChannel(Roof, Eyes, Eyes + FVector(0.0, 0.0, CabinRoof), ECC_Visibility, Query))
+	{
+		return;
+	}
+	const USceneComponent* Above = Roof.GetComponent();
+	if (!Above || (Above != &On && !Above->IsAttachedTo(&On) && Above->GetOwner() != On.GetOwner()))
+	{
+		return;
+	}
+	const auto Add = [this, &On](const USceneComponent* Part)
+	{
+		const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Part);
+		if (Mesh && Mesh->GetStaticMesh() && Mesh->IsCollisionEnabled())
+		{
+			const FBox Box = Mesh->GetStaticMesh()->GetBoundingBox().TransformBy(Mesh->GetComponentTransform().GetRelativeTransform(On.GetComponentTransform()));
+			if (Box.GetSize().GetMax() < LargestCabin)
+			{
+				Cabin += Box;
+			}
+		}
+	};
+	Add(&On);
+	Add(Above);
+	TArray<USceneComponent*> Parts;
+	On.GetChildrenComponents(true, Parts);
+	for (const USceneComponent* Part : Parts)
+	{
+		Add(Part);
+	}
+}
+
+FVector AStratumAtmosphere::UpdateRide(const FVector& Eyes, float DeltaSeconds, bool bAtOnce)
 {
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const ACharacter* Body = PC ? PC->GetPawn<ACharacter>() : nullptr;
 	const USceneComponent* Now = Body ? Cast<USceneComponent>(Body->GetMovementBaseObject()) : nullptr;
-	FVector Out = FVector::ZeroVector;
+	FVector Speed = FVector::ZeroVector;
+	bool bInside = false;
+	if (const AStratumMaglev* Train = FindTrain())
+	{
+		Speed = Train->GetPassingSpeed();
+		Cabin = Train->Cabin.ExpandBy(TrainWall);
+		CabinAt = Train->GetActorTransform();
+		bInside = true;
+	}
+	else if (Now && Now == Floor.Get() && DeltaSeconds > 0.f)
+	{
+		const FTransform At = Now->GetComponentTransform();
+		const FVector Moved = At.TransformPosition(FloorWas.InverseTransformPosition(Eyes)) - Eyes;
+		// Somebody who is put somewhere else together with their floor did not travel there
+		if (!Moved.IsNearlyZero(0.001) && Moved.SizeSquared() < FMath::Square(MoodJump))
+		{
+			Speed = -Moved / DeltaSeconds;
+			NextCabinLook -= DeltaSeconds;
+			if (NextCabinLook <= 0.f)
+			{
+				NextCabinLook = CabinInterval;
+				FindCabin(*Now, Eyes);
+			}
+			CabinAt = At;
+			bInside = Cabin.IsValid != 0;
+		}
+	}
+	else
+	{
+		NextCabinLook = 0.f;
+	}
 	if (Now)
 	{
-		if (Now == Floor.Get())
-		{
-			Out = Now->GetComponentTransform().TransformPosition(FloorWas.InverseTransformPosition(Point)) - Point;
-		}
 		FloorWas = Now->GetComponentTransform();
 	}
 	Floor = Now;
-	return Out;
+
+	Passing = bAtOnce ? Speed : FMath::Lerp(Passing, Speed, 1.0 - FMath::Exp(-double(PassingPace) * DeltaSeconds));
+	CabinShare = bAtOnce ? float(bInside) : FMath::FInterpConstantTo(CabinShare, float(bInside), DeltaSeconds, 1.f / CabinFade);
+	return Passing;
 }
 
 void AStratumAtmosphere::MoveDust(const FVector& Eyes, float DeltaSeconds, bool bAtOnce)
 {
-	// Without this the air of a train would fly through its walls
-	const FVector Carried = GetCarried(Eyes);
+	const FVector Pass = UpdateRide(Eyes, DeltaSeconds, bAtOnce);
 	Air = bAtOnce ? Shown.Air : FStratumAir::Blend(Air, Shown.Air, 1.f - FMath::Exp(-DustPace * DeltaSeconds));
-	const bool bShow = DustMesh && Air.Amount > 0.01f && !IsDustOff(GetWorld());
+	const AStratumMaglev* Train = FindTrain();
+	// Too fast to be seen, long before that only lines are left. In the middle of a long ride nothing outside may show any speed
+	const float Rush = FMath::GetRangePct(DustGone, DustWhole, float(Pass.Size()));
+	const float Amount = Air.Amount * FMath::Clamp(Rush, 0.f, 1.f) * (Train ? 1.f - Train->GetFastShare() : 1.f);
+	const bool bShow = DustMesh && Amount > 0.01f && !IsDustOff(GetWorld());
 	if (bShow != Dust->GetVisibleFlag())
 	{
 		Dust->SetVisibility(bShow);
 	}
+	// In whole numbers of boxes nothing changes, so both stay small and exact, 10 km from the origin and after hours.
+	const auto Part = [](const FVector& V) { return FVector(FMath::Frac(V.X), FMath::Frac(V.Y), FMath::Frac(V.Z)); };
+	Drifted = Part(Drifted + (Air.Drift + (Train ? Train->GetPassingSpeed() : FVector::ZeroVector)) * DeltaSeconds / DustBox);
 	if (!bShow)
 	{
 		return;
 	}
-	// In whole numbers of boxes nothing changes, so both stay small and exact, 10 km from the origin and after hours.
-	const auto Part = [](const FVector& V) { return FVector(FMath::Frac(V.X), FMath::Frac(V.Y), FMath::Frac(V.Z)); };
-	Drifted = Part(Drifted + (Air.Drift * DeltaSeconds + Carried) / DustBox);
 	const FVector Shift = Part(Drifted - Eyes / DustBox);
+	const FVector Along = 0.5 * Pass * DustExposure;
 	Dust->SetWorldLocation(Eyes);
-	Dust->SetCustomPrimitiveDataVector4(0, FVector4(Shift, Air.Amount));
-	Dust->SetCustomPrimitiveDataVector4(4, FVector4(Air.Color.R, Air.Color.G, Air.Color.B, Air.Size));
-	Dust->SetCustomPrimitiveDataFloat(8, Air.Sway);
+	Dust->SetCustomPrimitiveDataVector4(0, FVector4(Shift, Amount));
+	float Size = Air.Size;
+#if !UE_BUILD_SHIPPING
+	Size *= FMath::Max(CVarDust.GetValueOnGameThread(), 1);
+#endif
+	Dust->SetCustomPrimitiveDataVector4(4, FVector4(Air.Color.R, Air.Color.G, Air.Color.B, Size));
+	Dust->SetCustomPrimitiveDataVector4(8, FVector4(Air.Sway, Along.X, Along.Y, Along.Z));
+	const bool bCabin = CabinShare > 0.f && Cabin.IsValid;
+	const FVector Middle = bCabin ? CabinAt.TransformPosition(Cabin.GetCenter()) - Eyes : FVector::ZeroVector;
+	const FVector Half = bCabin ? Cabin.GetExtent() * CabinAt.GetScale3D().GetAbs() : FVector::ZeroVector;
+	Dust->SetCustomPrimitiveDataVector4(12, FVector4(Middle, FMath::DegreesToRadians(CabinAt.Rotator().Yaw)));
+	Dust->SetCustomPrimitiveDataVector4(16, FVector4(Half, bCabin ? CabinShare : 0.f));
 }
 
 void AStratumAtmosphere::Enter(const AStratumMood& Mood, bool bAtOnce, double Height)

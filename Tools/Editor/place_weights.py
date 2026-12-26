@@ -557,6 +557,8 @@ for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
     a = p.mover(f'Weights_Claw_{i}', 'SM_Works_Claw', CX + sx * 250, CY + sy * 377, HIGH - 1682, (0, -sy * 23, 0), 70, yaw=-sy * 90, sounds=None, scale=(0.54, 1, 1),
                 **({'stop_sound': 'Weight_Stop', 'sound_radius': 7000.0} if i < 1 else {}))
     p.attach(a, lift)
+for side in (-1, 1):                        # and the pressure that held them open goes off to the sides, towards whoever stands above
+    p.attach(p.jet(f'Weights_Jet_{side}', CX, CY + side * 430, HIGH - 1640, side * 90, 38, reach=700, burst=2.0, radius=9000, gain=1.2), lift)
 
 # --- 9. The rope through the slot, the lever, the exit ------------------------------------------------------------------------------------------------------
 
@@ -582,6 +584,7 @@ c, s = math.cos(math.radians(LYAW)), math.sin(math.radians(LYAW))
 p.turned('Lever/Post', LX - 13 * c, LY - 13 * s, HIGH + 172, 26, 62, 172, LYAW)
 p.turned('Lever/Post', LX - 13 * c, LY - 13 * s, HIGH + 12, 60, 84, 12, LYAW, collide=False)
 p.lever('Lever_Weights', LX, LY, HIGH + 125, LYAW, [
+    (L('Weights_Jet_-1'), ACT.POWER_ON, 0.25), (L('Weights_Jet_1'), ACT.POWER_ON, 0.45),
     *((L(f'Weights_Claw_{i}'), ACT.MOVE_TO_END, 0.1) for i in range(4)),                       # caught, wherever it is
     *((L(n), ACT.POWER_OFF, 0.4) for n in ('Weights_Load', 'Weights_Load_Step', 'Weights_Strike', 'Weights_Jolt_0', 'Weights_Jolt_1', 'Weights_Jolt_2', 'Weights_Ring', 'Weights_Dust',
                                            'Weights_Push', 'Weights_Push_Back')),

@@ -42,6 +42,11 @@ LINKS = f'{HERE}/links'                 # written by every place: connections an
 SCENERY = (unreal.StratumInstancedMesh, unreal.StaticMeshActor, unreal.PointLight, unreal.SpotLight, unreal.StratumAmbientSound, unreal.StratumBuilder, unreal.StratumDrifter)
 
 
+# Levers for something large that have the room for a mechanism beside them. Not in trains, and not where it would stand in front of what one should look at
+LINKED = {'Lever_Power', 'Lever_Hoist', 'Lever_Tank', 'Lever_Crane', 'Lever_Descent', 'Lever_Weights', 'Lever_Outside', 'Lever_Wind', 'Lever_Plug', 'Lever_Supply', 'Lever_Ring',
+          'Lever_Cable', 'Lever_Beacons'}
+
+
 class L(str):
     """The actor with this label, wherever it is in the map."""
 
@@ -390,6 +395,39 @@ class Place(map_lib.Map):
         self.lamps.append(dict(kind='row', actor=r, label=label, lamps=[(*v, 0)[:5] for v in lamps], fix=fix, length=length, high=high, dead=dead))
         return r
 
+    def thread(self, name, row=None, dead=(), lit=(), start=None, **more):
+        """The piece of the line (docs/spoilers/REASON.md) that build_kit_thread.py makes for a place, with its brackets and bulbs. `row`: label of a light row that makes it live when a control
+        gives it power. `dead`: numbers of bulbs that stay dark, `lit`: those that glow from the beginning. `start`: the point it wakes from, without it the first bulb.
+        `more`: interval, power_sound, ..."""
+        import build_kit_thread as kit
+        route = kit.route(name)
+        self.add('Thread', f'SM_Thread_{name}', 0, 0, 0)
+        self.add('Thread', f'SM_Thread_{name}_Stripe', 0, 0, 0)
+        glows, k = [], route['scale']
+        for i, (x, y, z, out, along) in enumerate(route['holders']):
+            a = math.radians(out)
+            o = unreal.Vector(math.cos(a), math.sin(a), 0)
+            f = unreal.Vector(*along)
+            if o.cross(f).z > 0:                                # the bulb belongs on top
+                f = f * -1.0
+            turn = unreal.MathLibrary.make_rot_from_xy(f, o)
+            at = dict(yaw=turn.yaw, pitch=turn.pitch, roll=turn.roll, scale=(k, k, k))
+            self.add('Thread/Holders', 'SM_Thread_Holder', x, y, z, **at)
+            self.add('Thread/Holders', 'SM_Thread_Glow' if i in lit else 'SM_Thread_Glass', x, y, z, **at)
+            if i not in dead and i not in lit:
+                glows.append(((x, y, z), turn))
+        for x, y, z, yaw, pitch in route['cuts']:
+            self.add('Thread/Holders', 'SM_Thread_End', x, y, z, yaw=yaw, pitch=pitch, scale=(k, k, k))
+        if not row:
+            return None
+        if start:
+            glows.sort(key=lambda g: math.dist(g[0], start))
+        first = glows[0][0]
+        r = self.spawn(unreal.StratumLightRow, row, f'{self.tag}/Light', *first)
+        self.put(r, **{'lamp_mesh': self.mesh('SM_Thread_Glow'), 'interval': 0.35, 'thud': False, 'max_lights': 0, **more,
+                       'lamps': [unreal.Transform(location=[q[j] - first[j] for j in range(3)], rotation=turn, scale=[k, k, k]) for q, turn in glows]})
+        return r
+
     def solid(self, on, changed=[]):
         """Everything of this place gets a collision for the rays of the lamps, and loses it again. Nothing of this is saved."""
         if on:
@@ -560,6 +598,12 @@ class Place(map_lib.Map):
         self.put(a, leaves=True, leave_acceleration=float(acceleration), **more)
         return a
 
+    def far_sound(self, a, label):
+        """What moves far away gets its sound from the table in strata.py."""
+        if label in strata.FAR_SOUNDS:
+            loop, volume, radius = strata.FAR_SOUNDS[label]
+            self.put(a, loop_sound=loop, loop_volume=float(volume), loop_radius=radius * 100.0)
+
     # --- Mechanisms ---
 
     SOUNDS = {
@@ -685,11 +729,15 @@ class Place(map_lib.Map):
         a.get_editor_property('mesh').set_static_mesh(self.mesh(self.styled('SM_Button')))
         return a
 
-    def lever(self, label, x, y, z, yaw, rows, back=None, once=True):
-        """`back`: effects when it goes up again. Then it can be used as often as one likes."""
+    def lever(self, label, x, y, z, yaw, rows, back=None, once=True, link=False):
+        """`back`: effects when it goes up again. Then it can be used as often as one likes. `link`: for levers that move something large (see LINKED), a weight beside it goes up
+        with the handle. It needs 85 to the right of the lever and 50 above and below, 25 deep."""
         a = self.control(unreal.StratumLever, label, x, y, z, yaw, rows, once=once and back is None)
         a.get_editor_property('mesh').set_static_mesh(self.mesh(self.styled('SM_Lever_Base')))
         a.get_editor_property('handle').set_static_mesh(self.mesh(self.styled('SM_Lever_Handle')))
+        if link or label in LINKED:
+            for part in ('Base', 'Rack', 'Pin', 'Weight'):
+                a.get_editor_property(f'link_{part.lower()}').set_static_mesh(self.mesh(self.styled(f'SM_Link_{part}')))
         if back is not None:
             self.put(a, can_go_back=True)
             self.link(a, back_effects=effects(back))
@@ -706,6 +754,31 @@ class Place(map_lib.Map):
         for i in range(n):
             self.add('Mechanisms', 'SM_Chain', x, y, z + 65 + (up - 65) / n * i, yaw=yaw, scale=(1, 1, (up - 65) / n / 100))
         return a
+
+    def cord_lamp(self, label, cord, x, y, z, yaw, reach, soft, bright=13, once=True):
+        """A lamp under an arm on a wall that can go out in soft steps (POWER_OFF), and the cord that switches it on. (x, y, z): where the arm sits, `yaw` points out of the wall.
+        `soft`: where the light is that the walls throw back, without shadows. Returns both actors."""
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        ex, ey = x + c * reach, y + s * reach
+        # Dull, because bare metal mirrors the room as it is with all of its lamps: once this one is out, its arm would glow
+        self.single(f'{label}_Bracket', 'SM_Lamp_Bracket', x, y, z, yaw, scale=(reach / 100, 1, 1), material='M_Cable', folder='Light')
+        low = 62                                # the light itself hangs lower than its cage
+        a = self.spawn(unreal.StratumHomeLamp, label, f'{self.tag}/Light', ex, ey, z - low)
+        for part, strength, radius, shadows in (('light', bright, 1100, True), ('soft', bright / 4, 900, False)):
+            component = a.get_editor_property(part)
+            self.put(component, intensity=strength * 0.45, attenuation_radius=float(radius), light_color=unreal.Color(r=WARM[0], g=WARM[1], b=WARM[2], a=255), cast_shadows=shadows)     # 0.45: as in lamp()
+        a.get_editor_property('soft').set_relative_location(unreal.Vector(soft[0] - ex, soft[1] - ey, soft[2] - z + low), False, False)
+        for part, mesh in (('glass', 'SM_Cell_Lamp_Glass'), ('cage', 'SM_Lamp_Cage')):
+            component = a.get_editor_property(part)
+            component.set_static_mesh(self.mesh(mesh))
+            component.set_relative_location_and_rotation(unreal.Vector(0, 0, low - 5), unreal.Rotator(roll=0, pitch=-90, yaw=yaw), False, False)
+        k = self.control(unreal.StratumLever, cord, ex - 10 * s, ey + 10 * c, z - 78, yaw, [(L(label), ACT.POWER_ON, 0.0)], once=once, pull_down=True, travel=11.0, cord=True, denied_sound='None')
+        k.get_editor_property('mesh').set_static_mesh(None)
+        handle = k.get_editor_property('handle')
+        handle.set_static_mesh(self.mesh('SM_Cell_Cord'))
+        handle.set_relative_rotation(unreal.Rotator(0, 0, 0), False, False)
+        handle.set_editor_property('cast_shadow', False)
+        return a, k
 
     def crank(self, label, x, y, z, yaw, driven=None, rows=(), turns=2.5, **more):
         """A wheel to turn by hand, `driven`: L(a mover) that follows it. `rows` run once at the end."""
@@ -737,6 +810,32 @@ class Place(map_lib.Map):
         a = self.zone_box(unreal.StratumTrigger, label, 'Mechanisms', x0, x1, y0, y1, z0, z1)
         self.put(a, once=once, **more)
         self.link(a, effects=effects(rows), leave_effects=effects(leave), after=[L(v) for v in after], **({'look_at': L(look_at)} if look_at else {}))
+        return a
+
+    def loose(self, label, x, y, z, yaw, edge, before=False, length=265, width=170, mesh='SM_Mist_Plate', material=None, askew=0.0, **more):
+        """A plate that nothing holds any more, see AStratumLoosePlate. (x, y, z): the middle of its upper side. It tips to its own +X, over an edge `edge` cm along it from the middle.
+        `before`: it goes before the player gets there, otherwise once they were on it and are off again. The way has to go on without it, in both directions."""
+        a = self.spawn(unreal.StratumLoosePlate, label, f'{self.tag}/Mechanisms', x, y, z, yaw + askew)
+        self.put(a, when=unreal.StratumLooseWhen.NEAR if before else unreal.StratumLooseWhen.LEFT, size=unreal.Vector(length, width, 6), edge=float(edge), **more)
+        c = a.get_editor_property('mesh')
+        c.set_static_mesh(self.mesh(mesh))
+        size = c.static_mesh.get_bounding_box()
+        c.set_relative_scale3d(unreal.Vector(length / (size.max.x - size.min.x), width / (size.max.y - size.min.y), 1))
+        if material:
+            c.set_material(0, unreal.EditorAssetLibrary.load_asset(f'{map_lib.KIT}/{material}'))
+        return a
+
+    def jet(self, label, x, y, z, yaw, pitch=0.0, reach=320, burst=1.6, pause=None, volume=1.0, radius=4000, gain=0.0):
+        """Steam that shoots out along `yaw` and `pitch`, once for every POWER_ON. `pause`: (shortest, longest) time between bursts on its own while the player is near."""
+        a = self.spawn(unreal.StratumSteamJet, label, f'{self.tag}/Mechanisms', x, y, z, yaw, pitch)
+        a.get_editor_property('jet').set_static_mesh(self.mesh('SM_Jet'))
+        self.put(a, reach=float(reach), burst=float(burst), volume=float(volume), sound_radius=float(radius), gain=float(gain))
+        h, v = math.radians(yaw), math.radians(pitch)       # the end of the pipe it comes out of, with a collar
+        for back, size, long in ((34, 0.075, 34), (9, 0.115, 6)):
+            self.add('Mechanisms/Vent', 'SM_Pipe', x - back * math.cos(v) * math.cos(h), y - back * math.cos(v) * math.sin(h), z - back * math.sin(v), yaw=yaw, pitch=pitch - 90,
+                     scale=(size, size, long / 1000))
+        if pause:
+            self.put(a, pause=unreal.Vector2f(*pause))
         return a
 
     def relay(self, label, x, y, z, needed, rows, lamps=(), **more):

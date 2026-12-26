@@ -10,6 +10,11 @@ Needs build_kit.py, build_kit_demo.py, build_kit_growth.py, build_kit_round.py a
                              Its first door lies 300 above the floor. Like out there: -X the wall with the door, +Y the wall with the hoist, +X the ring
   SM_Cell_Ladder             a stepladder, 190 high
   SM_Cell_Drawings, _Lines   sheets of paper on a wall, faces +X, 250 x 130, origin in the middle
+  SM_Cell_Cord               the cord of the lamp, for a lever that is pulled down. Origin at its knob, 66 high
+  SM_Cell_Lamp_Glass         the glass of SM_Lamp_Cage, it reads from custom primitive data 0 how bright it is (AStratumHomeLamp)
+  SM_Cell_Chalk              a piece of chalk, 9 long. It lies on what is behind it (-X), so its actor points up where it lies on something
+  SM_Cell_Stroke             a tenth of a stroke of chalk, faces +X, 1 high. Ten above each other are one more round
+  SM_Shaft_Last, _Glow       SM_Shaft_Lamp and its light on the wall, for AStratumLastLamps
   SM_Cell_Slit_View          what one sees through the slit in the corridor, faces +X. The depth is worked out by its material, see build_kit_wheel_views.py
 """
 import importlib
@@ -26,7 +31,7 @@ import kit_lib
 importlib.reload(kit_lib)       # an open editor would keep the old version
 import round_lib
 importlib.reload(round_lib)
-from kit_lib import custom, existing, lib, material, mel, new_material, report, static_mesh
+from kit_lib import Shape, custom, existing, lib, material, mel, new_material, report, static_mesh
 from round_lib import Round
 
 KINDS = unreal.CustomMaterialOutputType
@@ -224,6 +229,7 @@ def boards():
 def days(last=False):
     """Groups of five on the flat part of a vault, 148 from its middle. Flat strokes, one sees them from the front only."""
     r = random.Random(77 if last else 70)
+    own = random.Random(177 if last else 170)          # how the hand was that day. Its own, so that the places of the strokes stay: the next one is made by the player
     s = Round()
     strokes = []
     rows = 8
@@ -238,9 +244,10 @@ def days(last=False):
                     break
                 base = z + 0.9 * math.sin(y / 31 + wave)
                 n = 4 if not (last and row == 4 and side > 0 and y > 48) else 3
+                lean, up, tall, press = own.gauss(0, 0.55), own.gauss(0, 0.55), own.uniform(0.80, 1.16), own.choice((0.55, 0.8, 0.8, 1.0, 1.0, 1.25))
                 for k in range(n):
                     x = y + 2.3 * k + r.uniform(-0.3, 0.3)
-                    strokes.append((x, base - r.uniform(3.6, 4.6), x + r.uniform(-0.6, 0.9), base + r.uniform(3.4, 4.6), r.uniform(0.8, 1.25)))
+                    strokes.append((x, base + up - tall * r.uniform(3.6, 4.6), x + r.uniform(-0.6, 0.9) + lean, base + up + tall * r.uniform(3.4, 4.6) + own.gauss(0, 0.35), press * r.uniform(0.8, 1.25)))
                 if n == 4:
                     strokes.append((y - 1.6 + r.uniform(-0.4, 0.4), base - r.uniform(1.6, 3.2), y + 8.6 + r.uniform(-0.4, 0.4), base + r.uniform(1.6, 3.2), r.uniform(0.8, 1.25)))
                 y += 12.2 + r.uniform(0, 1.6)
@@ -490,9 +497,9 @@ def add(name, shape, mat, **more):
     meshes[name] = static_mesh(name, shape, mat, **{'lod_scale': 1.0, **more})
 
 
-def add_flat(name, shape, mat):
+def add_flat(name, shape, mat, **more):
     """Without coarser levels, and not part of the distance map that darkens edges."""
-    add(name, shape, mat, lods=False)
+    add(name, shape, mat, lods=False, **more)
     sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     settings = sms.get_lod_build_settings(meshes[name], 0)
     settings.set_editor_property('distance_field_resolution_scale', 0.0)
@@ -516,6 +523,45 @@ add_flat('SM_Cell_Model_Cold', model_cold(), existing('M_Light'))
 add('SM_Cell_Ladder', ladder(), wood, collision=Round().box(0, 0, 95, 90, 50, 190), thin=2.0)
 add_flat('SM_Cell_Drawings', drawings(False), paper)
 add_flat('SM_Cell_Drawings_Lines', drawings(True), black)
+
+
+# --- The lamp that goes out, and the ones in the shaft -------------------------------------------------------------
+
+def dimmed_material(name, instances):
+    """M_Light_Warm that gets darker, and redder first. `instances`: the amount is custom data of the instance, otherwise of the primitive."""
+    mat, node = new_material(name, used_with_instanced_static_meshes=True)
+    amount = (node(unreal.MaterialExpressionPerInstanceCustomData, -1100, 0, data_index=0, const_default_value=1.0) if instances else
+              node(unreal.MaterialExpressionScalarParameter, -1100, 0, parameter_name='Amount', default_value=1.0, use_custom_primitive_data=True, primitive_data_index=0))
+    look = custom(node, 'return float3(13.0, 7.4, 3.2) * pow(max(Amount, 0.0001), float3(1.25, 1.7, 2.2)) + 0.0015;', KINDS.CMOT_FLOAT3, Amount=passed(node, amount, 0))
+    mel.connect_material_property(node(unreal.MaterialExpressionConstant3Vector, -300, 200, constant=unreal.LinearColor(0.02, 0.018, 0.015, 1)), '', unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(node(unreal.MaterialExpressionConstant, -300, 300, r=0.5), '', unreal.MaterialProperty.MP_ROUGHNESS)
+    return finished(name, mat, look)
+
+
+def cord():
+    s = Round()
+    s.tube(0, 0, 35, 0.45, 62, 6, size=ALWAYS)
+    profile = [(0.0, -4.2)] + [(2.1 * math.sin(math.radians(a)) + 0.25, -4.2 * math.cos(math.radians(a))) for a in range(20, 161, 20)] + [(0.0, 4.2)]
+    s.lathe(0, 0, 0, profile, 14, smooth=True)
+    return s
+
+
+def lamp_glass():
+    """As in build_kit_round.py."""
+    s = Round()
+    with s.at(pitch=-90):
+        s.lathe(0, 0, 0, [(12.5, 3.5)] + [(12.5 * math.cos(math.radians(a)), 5.5 + 8.6 * math.sin(math.radians(a))) for a in range(0, 91, 10)], 28, smooth=True)
+    return s
+
+
+GLOW = (0.150, 0.089, 0.042)            # as in build_kit_shaft2.py
+add_flat('SM_Cell_Cord', cord(), material('M_Cell_Cord', (0.46, 0.36, 0.24), 0.85, highlight=(1.0, 0.45, 0.12)), collision=Round().box(0, 0, 8, 9, 9, 34))         # larger than it looks, a hand finds it
+add_flat('SM_Cell_Lamp_Glass', lamp_glass(), dimmed_material('M_Cell_Lamp_Glass', False))
+add_flat('SM_Cell_Chalk', Round().tube(0.8, 0, 0, 0.8, 9, 9, size=ALWAYS), material('M_Cell_Chalk_Piece', (0.80, 0.78, 0.72), 0.9, highlight=(1.0, 0.45, 0.12)), collision=Round().box(3, 0, 0, 6, 12, 17))
+add_flat('SM_Cell_Stroke', Round().sheet(2, 2, lambda u, v: (0.0, 1.15 * (u - 0.5), v - 0.5), size=ALWAYS, up=(1.0, 0.0, 0.0)), chalk)
+add('SM_Shaft_Last', Shape().box(11, 0, 0, 22, 1090, 60, size=60).box(9, 0, -62, 16, 1000, 12, size=12), dimmed_material('M_Shaft_Last', True), lods=False)
+add('SM_Shaft_Last_Glow', Shape().sheet(4, 4, lambda u, v: (0, (u - 0.5) * 3400, -1900 + 3000 * v)), kit_lib.wall_light_material('M_Shaft_Last_Glow', GLOW, dims=True), lods=False)
+
 view = view_material('M_Cell_Slit_View', SLIT, AIR=(0.0030, 0.0042, 0.0056), GLOW=(0.026, 0.037, 0.050), LAMP=(2.6, 1.65, 0.85))
 add_flat('SM_Cell_Slit_View', Round().sheet(2, 2, lambda u, v: (0.0, 220.0 * (u - 0.5), 170.0 * (v - 0.5)), size=ALWAYS, up=(1.0, 0.0, 0.0)), view)
 RESULT = report(meshes)

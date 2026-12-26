@@ -210,6 +210,7 @@ Together 11.8 km, 1,075 s in rides, 1,160 s for finding out: **about 123 minutes
 
 **19 `chain`** · 450 m, rides 90 s · S `Sphere_Chain`, `Sphere_Hollow`
 - A cable car over the mist. `Crank_Car` pushes it off. It ends in the middle of a hollow tower: around its inside down, across and up to the second car on the other side. A real cable, a carriage above it, soft start and stop. The shaft on the horizon once more.
+- *Does:* on the way up two sides of the ledge are gone. The bridge that belongs there stands upright on the far side, held by a rope that is tied to a beam. A weight of 30 tons hangs next to it on 29 m of rope, and `Chain_Pull` pulls at it: like a swing, it goes higher with every pull at the right moment (once in 11 s), until it takes the beam with it and the bridge comes down. Four or five good pulls, about 45 s. Whoever pulls without looking needs about twice as long, nobody can fail.
 
 ### Stratum 6: the planet
 

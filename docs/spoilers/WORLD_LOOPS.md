@@ -28,7 +28,7 @@ Smaller ways back inside one place are older: `Lift_Short` with `Door_Short`, th
 - **Before:** beside the balcony with the chair hangs a dead platform on two rails that go up into the dark. Its button only sounds dead (shot `14b_DeadPlatform` in the route of `rim`).
 - **After `Lever_Ring`:** `Lift_Home` gets power after 44 s and comes up to the pier by itself, 90 m. It stops beside the chair.
 - **The way home:** the broken bridge is whole. Instead of the three stairs of the plan a gangway leads around the tank. Both wait inside the rock and jump into place with `Ring_Arrival`, so nobody sees them before.
-- **End card:** `Ending_6` lies at the first door. Whoever stays on the pier has the lamps and the music as an ending.
+- **End card:** `Ending_6` lies in the first room and counts once the cord of the lamp was pulled, see `REASON.md`. Whoever stays on the pier has the lamps and the music as an ending.
 - **Test:** part of the route of `ring`, shots `23_ItComes` to `32_TheRing`.
 
 ### L2. Window over stage 5

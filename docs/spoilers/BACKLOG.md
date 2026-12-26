@@ -45,28 +45,30 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 
 **4. Sound**
 
-- [ ] More and better feedback when a lever is pulled.
-- [ ] Large things far away are silent, above all what a lever sets in motion.
+- [x] More and better feedback when a lever is pulled: hand, teeth, stop, and then the room answers.
+- [x] Large things far away are silent. They get their sounds from the table `FAR_SOUNDS` in `Tools/Editor/strata.py`, machines that build from the size of their blocks. How it sounds in the headset is still open.
 
 **5. Looks**
 
 - [x] Dust in the air everywhere, different in every stratum, with an option in the menu. How it looks in the headset is still open, see `HEADSET_SPOTS.md`.
-- [ ] Dust stays where it is while the player rides a lift or a train, so that it flies past and shows the motion (decided by the user on 2026-12-26). Today it travels with the floor: `GetCarried` in `AStratumAtmosphere`. In closed cabins it must not come through the walls, so there it only flies past outside. To look at: the fast part of the train rides.
-- [ ] Dust floats around corners and along walls instead of through them (wish of the user, 2026-12-26, if possible). To try first: the engine's distance map of the scene, which the materials already use for dark edges, pushes each mote away from the nearest surface. It costs no simulation. After that: swirls behind a lift or a train, streams through openings.
-- [ ] Indirect light: light does not bounce, so shadows are black or flat. Try it out and look at it (user, 2026-12-26), side by side in the test level and in two places: weak fill lights, light from the reflection captures that are there anyway, light that a script bakes into a small volume per place. The engine's own baked light needs `r.AllowStaticLighting` and lightmap UVs, which the kit does not have. Limit: 9 ms per view in stereo.
-- [ ] Far views of `line` and `dawn`, the water and the draining in `cistern`, trees and plants (`line`), jets of wind or steam. The controls still look ordinary (3 of 5), the player body is low priority.
+- [x] Dust stays in the world while the player rides, so that it flies past. In closed cabins only outside.
+- [x] Dust floats around corners and along walls: the distance map of the engine pushes it aside, in the vertex shader. Not built: swirls behind a lift or a train, streams through openings.
+- [ ] Indirect light: three ways are built as a trial, off in the game. Look at the pictures and decide whether one of them goes in, see `INDIRECT_LIGHT.md`. Suggestion: the baked volume, only in large halls.
+- [x] Water and draining in `cistern`: the lake mirrors the lamps of its hall, and foam is drawn into the whirl from the whole lake once the plug is open.
+- [x] Trees and plants in `line`: real leaves on twigs instead of diamonds.
+- [x] Far views of `dawn` and of the ride in `line`: light falls through the openings of the ceiling in wide beams with slow streaks. Quiet on purpose, `BEAM_CODE` in `build_kit_dawn.py` and the power in `Horizon_Beam_*` make it stronger.
+- [ ] Jets of wind. The player body is low priority.
+- [x] Levers looked ordinary (3 of 5): 13 of them now move a mechanism beside them. Bursts of steam where something large is let go. How both look and feel in the headset is still open, see `HEADSET_SPOTS.md`.
 
 **6. Content**
 
-- [ ] In a few places something gives way at a gap: a metal plate, for example, falls down before, between or after a jump (idea of the user, 2026-12-26). Few, so that it stays a surprise. To solve for each: the way on and the way back stay possible, also after loading, and the player sees and hears why it fell.
-- [ ] More physical puzzles like the crane, the first one in the tower of `chain`, which is too short.
-- [ ] A reason for the journey, without words: the power went out, and the player brings it back. Explains the way home, why the giant train in `mist` is sent off, and makes the ending less sudden. Decided on 2026-12-26, how it goes: `REASON.md`.
-- [ ] `rise`: looking straight up to see where the lift goes is uncomfortable. Show the goal further ahead.
-- [ ] `descent`: the lines of the lift gauge should always point to the side with the window.
+- [ ] More physical puzzles like the crane. The first one is in the tower of `chain` (2026-12-26), it still needs the headset.
+- [x] `rise`: looking straight up to see where the lift goes was uncomfortable. A second town 800 m ahead now does the same at the same time.
+- [x] `descent`: the lines of the lift gauge point to the side with the window.
 
 **7. Soon: the flat screen**
 
-- [ ] **Better graphics on the flat screen** (idea of the user, 2026-12-25). The flat version may look better than VR one day. Targets there: low quality with a soft 120 fps, high quality with 60 fps, for example with ray tracing. VR keeps its 90 fps and its renderer. To solve first: today both share one renderer (Forward, MSAA), which is a setting of the whole project, so the flat version may need a build of its own. Places must stay readable and look like the same world in both. Option B of the comparison in `../DESIGN.md` (Lumen, Nanite, virtual shadow maps) took 14.3 ms on average at 3840x2160 in the test level, 60 fps allow 16.7. The large places were never measured with it. First step: measure and look at `L_Strata` with option B, only with settings on the command line.
+- [ ] **Better graphics on the flat screen** (idea of the user, 2026-12-25). The flat version may look better than VR one day. Targets there: low quality with a soft 120 fps, high quality with 60 fps, for example with ray tracing. VR keeps its 90 fps and its renderer. Places must stay readable and look like the same world in both. **Measured in `L_Strata` on 2026-12-26:** Lumen and virtual shadow maps without Nanite take 11.9 ms on average at 3840x2160, the slowest view 14.3, so 60 fps are possible. It needs a build of its own, because the renderer can't be switched in a running game. Numbers, what breaks and what such a build needs: `../DESIGN.md`. With Nanite the planet tears open into shards, without Nanite it was not looked at yet: do that first. **Waits for a decision of the user**, pictures in `Saved/Benchmarks/Fl_A`, `Fl_B` and `Fl_BNoNan`.
 
 **Keep:** the planet with music and lights (6 of 5), the big wheel, the window that opens onto a far view (probably the shutter in `board`), the stamping machine in `weights`, paint that only the own lamp shows, its arrows and the small views as a reward on wrong ways, `fans`, the first hour as a tutorial. No need was seen for the ways back, though all four unused ones were noticed.
 
@@ -88,12 +90,11 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 
 From the fresh judges and a first-time player who only had the pictures. What they found in their last round was changed on 2026-12-25, before the first playthrough (looks of `rim`, `power`, `crane`, `chain` and `builders`, own walls per stratum, the ceilings, the yard of `line`, new things in `seam`), no judge has looked at it again since.
 
-- **Three dark places in a row:** `drain`, `spiral` and `fans`. `spiral` has a color of its own now, it is still long without a wide view.
+- **Three dark places in a row:** `drain`, `spiral` and `fans`. `spiral` has a color of its own, and since 2026-12-26 two landmarks that one sees from below: washing on a line right across the tank, and water that seeps out under its window. It is still long without a wide view.
 - **The tube lamp with three segments** is in every stratum.
-- **Old random plates** are left in `L_Strata` only on the walls of the shaft and around it (`ring`, `rim`, `crane`, `power`), but there they are in the picture for about 7 of the 123 minutes. One own kit for the shaft in the same size and one style for radius 12 in `round_place.py` cover nearly all of it, then only names change. The inside of the large ring needs no new kit: `SM_Wall_In_25_Iron_A`, `_B` and `_D` fit. List with seconds and lines: `Saved/Agents/walls/left_over.md`.
+- **Old random plates** are left in `L_Strata` only on the walls of the shaft and around it (`ring`, `rim`, `crane`, `power`), but there they are in the picture for about 7 of the 123 minutes. One own kit for the shaft in the same size and one style for radius 12 in `round_place.py` cover nearly all of it, then only names change. The inside of the large ring needs no new kit: `SM_Wall_In_25_Iron_A`, `_B` and `_D` fit. List with seconds and lines: `Saved/Agents/walls/left_over.md`. A first kit is written, never built or looked at: `Saved/Night/patches/build_kit_walls_shaft.py` (ribs, courses and slabs, `SM_Wall_Shaft_A` to `_C`). To try it: put it into `Tools/Editor`, build it, change `PANELS` in `place_shaft.py` and `place_descent.py`, and measure `403_FirstView`.
 - **The own lamp is never really needed.** The first player got through without missing it anywhere, only the old paint asks for it.
-- **White streaks on black water after the train ride** (`drain`, `cistern`, seen in `05_BlackWater`, `15_*`, `02_S*`). The water mirrors the lamps of the train cabin instead of its own hall. In Forward every object looks its reflection capture up once. If none is registered around it at that moment, it keeps capture 0, which is the smallest one: the cabin (`FPrimitiveSceneInfo::CacheReflectionCaptures`). `Drain_Water` moves its pieces for this reason, but that only helps objects that had found one before. Likely cure, not tried: `AStratumLoadArea` calls `MarkRenderStateDirty` for the water once its place is ready, a few pieces per frame. Not done yet, because it changes the loading of every place.
-- **A round shadow in the light of the own lamp** in the stairwell of `seam` (`11_Stairwell` to `11b_Closed`), once, in a run that began at `Sphere_Supply`. Not in the whole run from the first door. Not looked into.
+- **White streaks on black water after the train ride** (`drain`, `cistern`, seen in `05_BlackWater`, `15_*`, `02_S*`). The water mirrors the lamps of the train cabin instead of its own hall. In Forward every object looks its reflection capture up once. If none is registered around it at that moment, it keeps capture 0, which is the smallest one: the cabin (`FPrimitiveSceneInfo::CacheReflectionCaptures`). `Drain_Water` moves its pieces for this reason, but that only helps objects that had found one before. Likely cure, not tried: `AStratumLoadArea` calls `MarkRenderStateDirty` for the water once its place is ready, a few pieces per frame. Not done yet, because it changes the loading of every place. **2026-12-26:** the cause is narrower than that: an object that was added before any capture is registered around it is never asked again, `RemoveCachedReflectionCapture` only marks objects that had one. A fix is written, neither applied nor tested: `Saved/Night/patches/patch_captures.py` takes the captures out of the data layers, so that all 107 are there from the start (about 1 MB each). It changes metal and water in all 22 places, so all of them have to be looked at before and after.
 - **Indirect light** is missing everywhere, see "Looks".
 
 ## Along the way

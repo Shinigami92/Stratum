@@ -9,9 +9,9 @@ Units are meters in the map, +X is north, +Y is east. The middle of the shaft is
 
 | | Place | Entrance (x / y / z) | What it is, and what the player does | Light spheres |
 |---|---|---|---|---|
-| **1** | `cell` | begins about 90 m behind the first door | A round room somebody lives in, a corridor full of chalk strokes, a model of the shaft built of scrap, the first door | |
+| **1** | `cell` | begins about 90 m behind the first door | A round room somebody lives in, whose lamp goes out, a corridor full of chalk strokes, a model of the shaft built of scrap, the first door: the last lamps of the shaft go out | |
 | | `rim` | -100 / 5 / 0 | Ledges around the shaft, the first gap, a ladder, `Lever_Tank` inside a leaning tank. The dark ring is seen for the first time | `Rim` `Tank` `Break` (`Balcony` `Gangway` `Pier` only on the way home) |
-| | `power` | -15 / 52 / -24 | Jumps around the pillar, the own lamp, `Lever_Power`: lamps go on up to the ring, which stays dark | `Power` `Dark` |
+| | `power` | -15 / 52 / -24 | Jumps around the pillar, the own lamp, `Lever_Power`: lamps go on up to the ring. The ring lights up for a breath and goes out again, it stays dark until the end | `Power` `Dark` |
 | | `crane` | -10 / -30 / -40 | A gantry carries the player along the wall, `Lever_Brake` and `Lever_Crane` for one goal, `Lever_Descent` | `Crane` `Engine` `Loft` |
 | | `descent` | -112 / -40 / -48 | The long lift, 452 m, with four openings and views into the depth | `Deep` |
 | **2** | `weights` | -126 / -40 / -500 | Weights that move by themselves, `Lever_Weights` stops them | `Pit` `Weights` |
@@ -27,10 +27,10 @@ Units are meters in the map, +X is north, +Y is east. The middle of the shaft is
 | | `dawn` | 9944 / -298 / -382 | Out of the layer: the first horizon. The bridge onwards has a gap, so down and over eight roofs, through an attic full of kites, to `Lever_Plate`: the crane lays the roof plate into the gap | `Dawn` `Roofs` |
 | **5** | `mist` | 9944 / -418 / -347 | A giant platform between docks, `Lever_Beacons`, a train that leaves for good | `Mist` `Outpost` |
 | | `stacks` | 10074 / -678 / -347 | A mountain of cells. Lamps notice the player, `Lever_Column` moves a whole column | `Stacks` `Roof` |
-| | `chain` | 10334 / -678 / -302 | Two cable cars, started by hand, a hollow tower in between | `Chain` `Hollow` |
+| | `chain` | 10334 / -678 / -302 | Two cable cars, started by hand, a hollow tower in between, in it a weight that opens the way | `Chain` `Hollow` |
 | **6** | `blinds` | 10764 / -678 / -282 | The hall in front of the planet. `Lever_Blinds`, then `Lever_Towers` wakes everything up | `Center` `Outside` |
 | | `rise` | 10856 / -678 / -282 | Half a town rises and carries the player 390 m up, then a train back | `Rise` |
-| | `ring` | the ring in the shaft, 90 m above the first door | `Crank_Ring`, `Lever_Ring`: the lamps of the first hour finish their way. Down with `Lift_Home` and home to the first door | `Ring` |
+| | `ring` | the ring in the shaft, 90 m above the first door | `Crank_Ring`, `Lever_Ring`: the lamps of the first hour finish their way. Down with `Lift_Home` and home, through the first door to the first room | `Ring` |
 
 Exact positions are in `Tools/Editor/strata.py`.
 
@@ -38,7 +38,7 @@ Exact positions are in `Tools/Editor/strata.py`.
 
 | | Way | Opens with |
 |---|---|---|
-| L1 | From the ring down to the balcony of `rim`, over the mended bridge to the first door. There comes the end card | `Lever_Ring`, on the way |
+| L1 | From the ring down to the balcony of `rim`, over the mended bridge through the first door. A stroke on the wall (`Cell_Chalk`), then the cord of the lamp (`Cell_Cord`), then the end card | `Lever_Ring`, on the way |
 | L2 | A window high above stage 5: the own trail of lamps, the cars, the outpost from above | on the way in `rise` |
 | L3 | From the top of the spiral to the first ledge of the lake | `Button_Lake` |
 | L4 | From `board` to the foot of the shaft, 485 m below the first door, and up with the long lift and the short lift to the first ledge | `Lever_Supply` |
@@ -53,7 +53,7 @@ A control answers at once with something small and with something big that can b
 
 | Control | What happens |
 |---|---|
-| `Lever_Power` | Lamps up the shaft, they stop right below the ring |
+| `Lever_Power` | Lamps up the shaft, then all around the ring, but there they only hold 2.4 s: the line up there is dead |
 | `Lever_Descent` | The long lift comes |
 | `Lever_Weights` | The pounding stops, a rope starts to pull the wheel |
 | `Crank_Wheel` | The wheel gets its first push, a chain tightens, then the hall moves |
@@ -67,10 +67,15 @@ A control answers at once with something small and with something big that can b
 | `Lever_Plate` | The crane over the first horizon lifts the last roof plate, turns and lays it into the broken bridge |
 | `Lever_Beacons` | Lamps along the girders, the giant train leaves for good, at the horizon the building goes on |
 | `Lever_Column` | A column of cells moves and becomes a stair |
+| `Chain_Pull` | A weight in the hollow tower swings, higher with every pull at the right moment, until it knocks away what holds the bridge |
 | `Lever_Cable` | Lamps at both ends of the ropeway, the hut on the roof of `dawn` opens, both cars go |
 | `Button_Site_On`, `Button_Site_Back`, `Button_Site_Hook` | The crane goes on by one step, back by one step, and lowers what hangs on it or takes it up. Every order works. With the way built, a house of four storeys comes down beside it |
 | `Lever_Blinds`, `Lever_Towers` | The view opens. Then the hall, the towers, the lights of the planet, and a town rises |
 | `Lever_Ring` | The lamps reach the ring and run down again through all strata. `Lift_Home` gets power |
+
+## What gives way
+
+Three plates that nothing holds any more, one each in strata 3 to 5 (`AStratumLoosePlate`): `Fans_Plate` lies over the gap of the crossing and goes before one gets there, `Dawn_Sheet` holds until one has landed on it and is off again, `Mist_Plate_Loose` lies between two gaps of the girder. They creak and tremble from 15 m on. The gaps below them are as wide as all the others, so the way on and the way back are the same without them.
 
 ## Rules for new places
 

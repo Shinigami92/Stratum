@@ -43,6 +43,9 @@ A new kind of control or mechanism gets its place in there, together with its li
 |---|---|---|---|
 | Lever, two for one goal | `Sphere_Crane`, `Sphere_Engine` | `crane` | `Lever_Crane` on the gantry, `Lever_Brake` and `Lever_Descent` in the engine hall |
 | Lever in a tight, leaning room | `Sphere_Tank` | `rim` | `Lever_Tank`, and a ladder before it |
+| Mechanism beside a lever: rack, wheel and a weight that goes up | `Sphere_Dark`, `Sphere_Axle`, `Sphere_Outpost` | `power`, `fans`, `mist`, also in `L_Test`, once per stratum | 13 levers that move something large, `LINKED` in `place_lib.py` |
+| Burst of steam | `Sphere_Engine`, `Sphere_Fans` | `crane`, `fans`, also at `Lever_Works` in `L_Test` | `Lever_Brake`, `Lever_Fan_2A`, `AStratumSteamJet`. `LOOPFILE=Tools/steam_views.txt` shows it |
+| Water that mirrors its lamps, a lake that drains | `Sphere_Lake`, `Sphere_Tower` | `cistern` | `M_Cistern_Lake`, `Lever_Cisterns`. `LOOPFILE=Tools/looks_views.txt` with `Look_Lake` and `Look_Tower` shows it, `Look_Dawn` and `Look_Void` the beams of light, `Look_Garden` the plants |
 | Chain | `Sphere_Loft`, `Sphere_Lake`, `Sphere_Drain` | `crane`, `cistern`, `drain` | `Chain_Loft`, `Chain_Valve_2`, `Chain_Lid` |
 | Wheel | `Sphere_Wheel`, `Sphere_Lake`, `Sphere_Center` | `wheel`, `cistern`, `blinds` | `Crank_Bridge`, `Crank_Valve_1`, the two bolts |
 | Wheel on something that moves with it | `Sphere_Hub` | `wheel` | the cradle on the outer wall |
@@ -50,11 +53,15 @@ A new kind of control or mechanism gets its place in there, together with its li
 | Covers, what has power and what has not | `Sphere_Board` | `board` | `Lever_A`, `Lever_B`, `Lever_Supply` |
 | Ladders | `Sphere_Tank`, `Sphere_Stacks`, `Sphere_Spiral` | `rim`, `stacks`, `spiral` | short, several in a row, on a leaning wall |
 | Jumps and coming back after a fall | `Sphere_Rim`, `Sphere_Power`, `Sphere_Weights` | `rim`, `power`, `weights` | the first gap, jumps around a pillar, platforms that move |
+| Plates that give way | `Sphere_Fans`, `Sphere_Roofs`, `Sphere_Mist` | `fans`, `dawn`, `mist` | `Fans_Plate` before the jump, `Dawn_Sheet` after it, `Mist_Plate_Loose` between two. `LOOPFILE=Tools/loose_views.txt` shows all three |
 | The lamp in the hand | `Sphere_Power`, `Sphere_Seam` | `power`, `seam` | where it is found, and where only it shows the way |
 | Long lift, gauge | `Sphere_Engine` | `crane`, `descent` | `Lift_Descent` |
 | Platforms that go to and fro | `Sphere_Weights`, `Sphere_Mist` | `weights`, `mist` | weights, the giant platform |
 | Carriers on a closed way | `Sphere_Wheel`, `Sphere_Rift` | `wheel`, `builders` | cabins, blocks |
 | Cable cars | `Sphere_Chain`, `Sphere_Roof` | `chain`, `stacks` | `Crank_Car`, `Lever_Cable` |
+| Weight that swings, chain that can be pulled again and again | `Sphere_Hollow` | `chain` | `Chain_Pull`, `AStratumPendulum` |
+| Lamp that goes out in steps, cord of a lamp, control that is dead until another one was used | new game, `Sphere_Ring` | `cell`, also in `L_Test` | `Cell_Home`, `Cell_Cord`, `Cell_Chalk` |
+| Lamps that go out one after another | new game | `cell`, seen from the first door | `Shaft_Last`, `AStratumLastLamps` |
 | Train | `Sphere_Line`, `Sphere_Rise` | `line`, `rise` | `AStratumMaglev`, both rides |
 | Wagons, waiting for each other | `Sphere_Yard` | `line` | `Lever_Wagon_1` to `4` |
 | Water | `Sphere_Lake`, `Sphere_Drowned` | `cistern` | the lake that sinks, the flooded hall |

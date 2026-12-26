@@ -25,6 +25,12 @@ struct FStratumGrip
 
 	/** Only for whoever is held: what it chose when the hand took hold, for example one side of a handle. Zero until then. */
 	FVector Choice = FVector::ZeroVector;
+
+	/** Only for what goes along with the hand: how the fist is turned. Left out, the hand turns to what it holds. */
+	TOptional<FQuat> Rotation;
+
+	/** Too thick for a fist, like a stone. The hand lies around it. */
+	bool bThick = false;
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))

@@ -18,6 +18,7 @@ namespace StratumHand
 		{ 0.95f, 0.92f, 0.94f, 0.95f, 0.96f },		// Grip
 		{ 0.90f, 0.88f, 0.92f, 0.93f, 0.95f },		// Lamp
 		{ 0.80f, 0.58f, 0.64f, 0.57f, 0.40f },		// Knob
+		{ 0.30f, 0.40f, 0.42f, 0.43f, 0.46f },		// Ball
 	};
 
 	/** Degrees at knuckle, middle and last joint of a fist. */

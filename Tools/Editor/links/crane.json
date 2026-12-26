@@ -132,6 +132,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Row_Lobby_0"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.8
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Relay_Winch"
       },
       "action": {
@@ -163,6 +175,18 @@
       "struct": "StratumControlEffect",
       "target": {
        "L": "Row_Winch_1"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Lobby_1"
       },
       "action": {
        "A": "POWER_ON"
@@ -222,6 +246,18 @@
        "A": "POWER_ON"
       },
       "delay": 1.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Descent_Lift"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
      }
     },
     {

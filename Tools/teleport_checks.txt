@@ -1,0 +1,6 @@
+# VR: teleports up the broken steps in the west of the crane, where one stood in front of a higher step and nothing happened. MAP=L_Strata PAWNS=VR PARTS=1 Tools/run_route.sh Teleport Tools/teleport_checks.txt
+part -9835 -5150 -4800
+teleport -9835 -5317 1 -4730 trigger
+teleport -9835 -5389 1 -4662 trigger
+teleport -9835 -5461 1 -4594
+teleport -9835 -5600 1 -4560 trigger

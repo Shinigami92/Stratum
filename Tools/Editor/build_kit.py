@@ -180,7 +180,7 @@ meshes['SM_Stair'] = static_mesh('SM_Stair', shape, metal, hull, thin=5.0)
 shape, hull = lift()
 meshes['SM_Lift'] = static_mesh('SM_Lift', shape, metal, hull, lods=False)
 meshes['SM_Truss'] = static_mesh('SM_Truss', truss(), metal, Shape().box(500, 0, 0, 1000, 324, 324), thin=10.0)
-meshes['SM_Pipe'] = static_mesh('SM_Pipe', pipe(), metal, Shape().box(0, 0, 500, 120, 120, 1000))
+# build_kit_fine.py makes SM_Pipe, pipe() is its first version
 block = Shape().box(0, 0, 0, 100, 100, 100)
 meshes['SM_Block'] = static_mesh('SM_Block', block, concrete_block, block, lods=False)
 strip = Shape().box(0, 0, 0, 12, 400, 24)

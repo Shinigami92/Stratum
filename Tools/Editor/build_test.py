@@ -25,8 +25,10 @@ if HERE not in sys.path:
     sys.path.append(HERE)
 import place_lib
 import surface_lib
+import loose_lib
 importlib.reload(place_lib)
 importlib.reload(surface_lib)
+importlib.reload(loose_lib)
 import strata
 from place_lib import ACT, COLD, L, WARM
 
@@ -191,6 +193,13 @@ p.block('Hall/Shelf', 4240, 4360, LOW_Y, LOW_Y + 50, 60, 100)
 p.lamp_to_take('Lamp_Test', 4300, LOW_Y + 25, 109.2, 90)
 p.single('Hall_Motes', 'SM_Dust', 4300, LOW_Y + 200, 0)         # the menu test looks whether the setting turns it off
 
+# One of every loose thing on a bench. What one takes with the hand lies at the height of a table
+LOOSE_X = {name: 4560 + 45 * i for i, name in enumerate(sorted(loose_lib.LOOSE))}
+p.block('Hall/Bench', min(LOOSE_X.values()) - 40, max(LOOSE_X.values()) + 40, LOW_Y, LOW_Y + 60, 0, 78)
+p.thing_to_take('Loose_Rider', 'SM_Loose_Stone_2', LX + 45, LY - 60, 0.5, 30)       # goes up with the lift
+for name, x in LOOSE_X.items():
+    p.thing_to_take('Loose_' + name.replace('SM_Loose_', ''), name, x, LOW_Y + 34, 78, 90)
+
 # --- The automatic player -------------------------------------------------------------------------------------------------
 
 HEAD = '''# L_Test, written by Tools/Editor/build_test.py. Tools/test_level.sh plays it'''
@@ -273,6 +282,7 @@ p.go('walk', 1350, LY, 0)
 p.go('walk', LX, LY + 60)
 p.go('use', 'Button_Lift_Test')
 p.go('wait', 'Lift_Test', 1)
+p.go('carry', 'Loose_Rider', LX + 40, LY - 30, GALLERY + 110)
 p.go('walk', PART_1[0] + 210, LY, GALLERY)
 p.go('walk', PART_1[1] - 90, LY, GALLERY)
 p.go('arrive', 'Platform_Test', 0)
@@ -307,6 +317,23 @@ p.go('walk', TX + 410, TY, 0)
 p.go('use', 'Button_Turntable')
 p.go('turn', 'Turntable_Test', 1)
 end('Mechanisms')
+
+loop('Loose', 4700, LOW_Y + 400)
+for i, (name, x) in enumerate(LOOSE_X.items()):
+    label = 'Loose_' + name.replace('SM_Loose_', '')
+    p.go('walk', x, LOW_Y + 125, 0)
+    p.go('carry', label, x, LOW_Y + 88, 112, label.lower())
+    p.go('walk', x, LOW_Y + 200, 0)
+p.go('walk', LOOSE_X['SM_Loose_Stone_1'], LOW_Y + 200, 0)
+end('Loose')
+
+loop('Throw', 4700, LOW_Y + 400)
+for name, yaw, speed, least in (('Stone_1', 60, 7, 3), ('Spanner', 90, 5, 2), ('Mug', 120, 4, 1.2), ('Stone_2', 90, 9, 4)):
+    p.go('walk', LOOSE_X['SM_Loose_' + name], LOW_Y + 125, 0)
+    p.go('throw', 'Loose_' + name, yaw, speed, least)
+p.go('walk', LOOSE_X['SM_Loose_Pipe'], LOW_Y + 125, 0)
+p.go('carry', 'Loose_Pipe', LOOSE_X['SM_Loose_Pipe'], LOW_Y - 12, 125, 'wall')      # into the wall: it stops there and comes down on this side
+end('Throw')
 
 RESULT = p.finish()
 everything = [a for a in p.actors.get_all_level_actors() if a.actor_has_tag(p.tag)]

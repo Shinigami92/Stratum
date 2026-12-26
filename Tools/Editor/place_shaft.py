@@ -109,7 +109,9 @@ for side, (at, yaw) in SIDES.items():
             u = -HALF + 500 + i * 1000
             if not left_out(side, u, z):
                 x, y = at(u)
-                p.add(f'Walls/{side}_{(z - Z_MIN) // 10000}', r.choice(PANELS), x, y, z, yaw=yaw, collide=True)
+                # Under the first ledge its pipes would come out of the floor there. The walls above begin at -5
+                low = side == 'South' and z == -1000 and -2000 <= u < 1000
+                p.add(f'Walls/{side}_{(z - Z_MIN) // 10000}', r.choice(PANELS), x, y, z, yaw=yaw, scale=(1, 1, 0.997 if low else 1), collide=True)
         for u in (-8200, -7900, -5400, 4300, 4600, 8300):
             x, y = at(u)
             if not left_out(side, u, z) and keep.free((x - 260, y - 260, z), (x + 260, y + 260, z + 1000), 300, views=False):
@@ -248,20 +250,46 @@ for face, u, z, along, flights, missing in (('West', -6800, 1300, 1, 4, (2,)), (
         fx, fy = x + dx * 1600 * back, y + dy * 1600 * back
         if i not in missing:
             grow('SM_Stair_Concrete', fx, fy, z + i * 1000, math.degrees(math.atan2(dy * sign, dx * sign)), group='Lost/Stairs')
-        ex, ey, top = fx + dx * sign * 1795, fy + dy * sign * 1795, z + (i + 1) * 1000 - 3
-        if keep.free((ex - 200, ey - 200, top - 45), (ex + 200, ey + 200, top), 900):
-            p.block('Lost/Stairs', ex - 200, ex + 200, ey - 200, ey + 200, top - 45, top, collide=False)
+        ends = [(fx + dx * sign * 1795, fy + dy * sign * 1795, z + (i + 1) * 1000 - 3)] + ([(fx - dx * sign * 195, fy - dy * sign * 195, z - 3)] if i == 0 else [])
+        for ex, ey, top in ends:                # landings, 80 deep in the wall, or stairs and landings float in front of it
+            wx, wy = (round(v) for v in forward(yaw))
+            low, high = (ex - 200 - 130 * (wx > 0), ey - 200 - 130 * (wy > 0), top - 45), (ex + 200 + 130 * (wx < 0), ey + 200 + 130 * (wy < 0), top)
+            if keep.free(low, high, 900):
+                p.block('Lost/Stairs', low[0], high[0], low[1], high[1], low[2], high[2], collide=False)
 
 # --- Bridges that nobody can reach -------------------------------------------------------------
 
 for z, offset, along_x, gone in ((14200, -6200, True, (9, 10, 11)), (19800, 3300, False, ()), (24600, -7400, True, ()), (31000, 5200, True, (4,)), (-9200, 6900, True, (12, 13)),
                                  (-14600, -3600, False, ()), (-19200, 2600, True, (7, 8)), (-24800, -6600, False, ()), (-31500, 4200, True, ()), (7600, -8800, True, (15,))):
+    there = []
     for i in range(20):
         u = -HALF + i * 1000
         x, y, yaw = (u, offset, 0) if along_x else (offset, u, 90)
         if i in gone or not keep.free((x - 200, y - 200, z - 400), (x + 1000, y + 1000, z + 200), 1200, views=False):
             continue
+        there.append(i)
         p.add(f'Bridges/{int(z - Z_MIN) // 20000}', 'SM_Shaft_Bridge', x, y, z, yaw=yaw)
+    # A half that is left of a broken bridge hangs on ropes from its wall, two at its end and two half way, or it floats
+    if there and p.mesh('SM_Shaft_Bridge'):
+        wide = p.mesh('SM_Shaft_Bridge').get_bounding_box().max.y - 12
+        first = next((i for i in range(20) if i not in there), None)
+        last = next((i for i in reversed(range(20)) if i not in there), None)
+        for wall, end in ((-HALF, first), (HALF, last)):
+            long = 0 if end is None else (end * 1000 if wall < 0 else (19 - end) * 1000)
+            for part in (1.0, 0.5):
+                run, up = long * part - 60, max(long, 4000) * 0.45
+                if long < 2000:
+                    continue
+                for side in (-wide, wide):
+                    u = wall + math.copysign(run, -wall)
+                    a = (u, offset + side, z + 10) if along_x else (offset + side, u, z + 10)
+                    b = (wall, offset + side, z + up) if along_x else (offset + side, wall, z + up)
+                    points = [tuple(a[k] + (b[k] - a[k]) * j / 20 for k in range(3)) for j in range(1, 20)]
+                    if not keep.free_path(points, 20, 700, views=True) or any(in_home([v - 20 for v in q], [v + 20 for v in q]) for q in points):
+                        left.append(f'rope of a bridge from {a} to {b}')
+                        continue
+                    p.add(f'Bridges/Ropes_{int(z - Z_MIN) // 20000}', 'SM_Cable', *a, yaw=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), pitch=math.degrees(math.atan2(up - 10, run)),
+                          scale=(math.dist(a, b) / 1000, 2.0, 2.0))
 
 # --- The hook --------------------------------------------------------------------------------------
 # It goes up and down in the depth for ever. The first opening of the long lift looks at it, 60 m away

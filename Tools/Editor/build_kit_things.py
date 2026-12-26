@@ -1222,7 +1222,7 @@ add('SM_Bed_Blanket', bed_blanket(), woollen)
 add('SM_Bed_Pallets', bed_pallets(), planks)
 add('SM_Boots', boots(), leather)
 add('SM_Boots_Soles', boots_soles(), black)
-add('SM_Coat', coat(), cloth)
+# build_kit_fine.py makes SM_Coat, coat() is its first version
 add('SM_Coat_Hook', coat_hook(), metal)
 
 add('SM_Hose_Coil', Thing().path(HOSE, 1.45, 10, size=ALWAYS), black)

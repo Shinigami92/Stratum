@@ -241,7 +241,7 @@ for s in (-1, 1):                           # between the wall of the line and t
 p.block('Inlet/Entry', 0, 64, -262, 262, 291, 401)
 collar(INLET, 0, 0)
 collar(INLET, BACK, BACK_Z, small=True)
-p.ring_of_blocks('Inlet/Hoops', *INLET, 700, 572, 64, 46, 24)
+p.ring_of_blocks('Inlet/Hoops', *INLET, 700, 572, 64, 46, 24, collide=True)
 p.ring_of_blocks('Inlet/Hoops', *INLET, 60, 578, 60, 62, 24, lambda a: not 24 < a % 360 < 160 and not 200 < a % 360 < 336 or 270 < a % 360 < 316)         # not where the steps come out
 for a, size in ((63, 0.42), (70, 0.26), (117.5, 0.34)):         # pipes down the wall that end above the floor
     p.add('Inlet/Pipes', 'SM_Pipe', *d(INLET, a, 536 - 60 * size), 130, yaw=a, scale=(size, size, 0.95))

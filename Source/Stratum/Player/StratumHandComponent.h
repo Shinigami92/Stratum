@@ -24,7 +24,9 @@ enum class EStratumHandPose : uint8
 	/** Closed around the handle of the lamp. */
 	Lamp,
 	/** Around something thick that ends at the thumb, like the knob of a wheel. */
-	Knob
+	Knob,
+	/** Around something as thick as a fist, like a stone. */
+	Ball
 };
 
 /**

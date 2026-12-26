@@ -318,11 +318,10 @@ def rope_material(name):
     return mat
 
 
-add('SM_Hoist_Wheel', hoist_wheel(), hoist)
+# build_kit_fine.py makes SM_Hoist_Wheel and SM_Loft_Wheel with the materials from here, hoist_wheel() and loft_wheel() are their first versions
 add('SM_Hoist_Pinion', hoist_pinion(), wheel_material('M_Hoist_Pinion', (0.120, 0.090, 0.040), (0.125, 0.056, 0.026), 0.20, 178.0, 85.0))
 add('SM_Hoist_Rope', Round().tube(0, 0, 0, ROPE_RADIUS, 100, 10, size=ALWAYS), rope_material('M_Hoist_Rope'))
 add('SM_Hoist_Rope_Arc', Round().path([(ROPE_AT * math.cos(math.pi * i / 24), 0, ROPE_AT * math.sin(math.pi * i / 24)) for i in range(25)], ROPE_RADIUS, 10, size=ALWAYS), existing('M_Crane_Rope'))
-add('SM_Loft_Wheel', loft_wheel(), loft)
 
 # --- Hall and loft --------------------------------------------------------------------------------------------------------
 

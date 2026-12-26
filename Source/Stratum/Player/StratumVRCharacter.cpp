@@ -31,6 +31,7 @@
 #include "Player/StratumBodyComponent.h"
 #include "Player/StratumHandComponent.h"
 #include "Player/StratumInputSet.h"
+#include "Stratum.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/StratumLampPickup.h"
@@ -42,6 +43,8 @@ namespace
 	constexpr float StandingEyeHeight = 165.f;
 	constexpr int32 ArcPoints = 24;
 	constexpr float TeleportPush = 0.7f;
+	/** Holding the trigger this long aims a teleport. Whoever only missed a button stays where they are. */
+	constexpr double TriggerAimTime = 0.1;
 	constexpr float SnapPush = 0.7f;
 	constexpr float StickRelease = 0.3f;
 	const FName HeadsetTag(TEXT("StratumHeadset"));
@@ -157,6 +160,8 @@ AStratumVRCharacter::AStratumVRCharacter()
 		Interactor->Reach = 25.f;
 		Interactor->Radius = 8.f;
 		Interactor->FarReach = 160.f;
+		Interactor->HandSide = Glove->bLeft ? -1.f : 1.f;
+		Interactor->ThrowScale = 1.15f;
 
 		Glove->SetupAttachment(Interactor);
 	};
@@ -166,6 +171,8 @@ AStratumVRCharacter::AStratumVRCharacter()
 	// See UpdateTrackedBody
 	VisibleBody->PrimaryComponentTick.bCanEverTick = true;
 	VisibleBody->PrimaryComponentTick.bStartWithTickEnabled = true;
+	// What a hand carries is where it belongs only after the physics.
+	VisibleBody->PrimaryComponentTick.TickGroup = TG_PostPhysics;
 
 	LampHolder = CreateDefaultSubobject<USceneComponent>(TEXT("LampHolder"));
 	LampHolder->SetupAttachment(RightInteractor);
@@ -214,6 +221,8 @@ void AStratumVRCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	UStratumGraphics::Follow(this, &UStratumUserSettings::VRPicture);
+
+	LeftInteractor->FistTurn = RightInteractor->FistTurn = FRotator(GloveAngle, 0.0, 0.0).Quaternion();
 
 	// The body comes last. The controllers and the movement tick in any order with this pawn, and arms that were posed before them trail behind the hands.
 	VisibleBody->HangForearms(LeftGlove, RightGlove);
@@ -298,6 +307,7 @@ void AStratumVRCharacter::Tick(float DeltaSeconds)
 		bLeftPressed = false;
 		bRightPressed = false;
 		GetHold(true).ReachedAt = GetHold(false).ReachedAt = -1.0;
+		GetHold(true).IdleSince = GetHold(false).IdleSince = -1.0;
 	}
 	if (bAimingTeleport && (IsMoveInputIgnored() || !GetCharacterMovement()->IsMovingOnGround()))
 	{
@@ -305,6 +315,7 @@ void AStratumVRCharacter::Tick(float DeltaSeconds)
 		bAimingTeleport = false;
 		HideTeleportAim();
 	}
+	UpdateTriggerAim();
 	if (bAimingTeleport)
 	{
 		UpdateTeleportAim();
@@ -451,12 +462,16 @@ EStratumHandPose AStratumVRCharacter::GetHandPose(bool bLeft) const
 {
 	if (const FHold& Hold = GetHold(bLeft); Hold.bGrips)
 	{
-		return Hold.bToMe ? EStratumHandPose::Knob : EStratumHandPose::Grip;
+		return Hold.Grip.bThick ? EStratumHandPose::Ball : Hold.bToMe ? EStratumHandPose::Knob : EStratumHandPose::Grip;
 	}
 	const bool bLamp = IsLampIn(bLeft);
 	if (bLamp && GetHold(bLeft).RoomFor <= 0.f)
 	{
 		return EStratumHandPose::Lamp;
+	}
+	if (bAimingTeleport && bLeft == bAimsLeft)
+	{
+		return EStratumHandPose::Point;
 	}
 	if (bLeft ? bLeftPressed : bRightPressed)
 	{
@@ -468,7 +483,7 @@ EStratumHandPose AStratumVRCharacter::GetHandPose(bool bLeft) const
 		return EStratumHandPose::Open;
 	}
 	// The menu is operated by pointing as well.
-	if (Focused || (bLeft && bAimingTeleport) || (IsMoveInputIgnored() && !IsRecovering()))
+	if (Focused || (IsMoveInputIgnored() && !IsRecovering()))
 	{
 		return EStratumHandPose::Point;
 	}
@@ -758,7 +773,11 @@ void AStratumVRCharacter::UpdateHolds(float DeltaSeconds)
 			continue;
 		}
 		FTransform Goal = Free;
-		if (bGrips)
+		if (bGrips && Hold.Grip.Rotation)
+		{
+			Goal = FTransform(*Hold.Grip.Rotation, Hold.Grip.Location);
+		}
+		else if (bGrips)
 		{
 			Goal = FTransform(GetHoldRotation(Hold, Free.GetRotation(), bLeft, DeltaSeconds), Hold.Grip.Location);
 			if (Hold.bToMe)
@@ -919,7 +938,7 @@ void AStratumVRCharacter::Move(const FInputActionValue& Value)
 	{
 		if (!bAimingTeleport && Axis.Y > TeleportPush && GetCharacterMovement()->IsMovingOnGround())
 		{
-			bAimingTeleport = true;
+			StartTeleportAim(true, false);
 		}
 		else if (bAimingTeleport && Axis.Size() < StickRelease)
 		{
@@ -964,6 +983,49 @@ void AStratumVRCharacter::StopMove()
 	bStickPushed = false;
 	bStickSpent = false;
 	bWalking = false;
+	if (!bTriggerAims)
+	{
+		FinishTeleport();
+	}
+}
+
+bool AStratumVRCharacter::IsTriggerDown(bool bLeft) const
+{
+	// The grip button uses things too, but who closes a fist wants to take something.
+	static const FKey Touch[] = { FKey(TEXT("OculusTouch_Left_Trigger_Click")), FKey(TEXT("OculusTouch_Right_Trigger_Click")) };
+	static const FKey Index[] = { FKey(TEXT("ValveIndex_Left_Trigger_Click")), FKey(TEXT("ValveIndex_Right_Trigger_Click")) };
+	const APlayerController* PC = GetController<APlayerController>();
+	const int32 Side = bLeft ? 0 : 1;
+	return PC && (PC->IsInputKeyDown(Touch[Side]) || PC->IsInputKeyDown(Index[Side]));
+}
+
+void AStratumVRCharacter::UpdateTriggerAim()
+{
+	if (bAimingTeleport || !UStratumUserSettings::Get()->bTeleportMovement || IsClimbing() || bStepping || !GetCharacterMovement()->IsMovingOnGround())
+	{
+		return;
+	}
+	for (const bool bLeft : { true, false })
+	{
+		const double Since = GetHold(bLeft).IdleSince;
+		if (Since >= 0.0 && GetWorld()->GetTimeSeconds() - Since >= TriggerAimTime && IsTriggerDown(bLeft))
+		{
+			StartTeleportAim(bLeft, true);
+			return;
+		}
+	}
+}
+
+void AStratumVRCharacter::StartTeleportAim(bool bLeft, bool bTrigger)
+{
+	bAimingTeleport = true;
+	bTeleportValid = false;
+	bAimsLeft = bLeft;
+	bTriggerAims = bTrigger;
+}
+
+void AStratumVRCharacter::FinishTeleport()
+{
 	if (!bAimingTeleport)
 	{
 		return;
@@ -976,22 +1038,25 @@ void AStratumVRCharacter::StopMove()
 		bTeleportValid = false;
 		const FVector Start = GetActorLocation();
 		Fade(1.f, 0.f, 0.2f);
-		TeleportTo(TeleportTarget, GetActorRotation());
+		if (!TeleportTo(TeleportTarget, GetActorRotation()))
+		{
+			UE_LOG(LogStratum, Warning, TEXT("No room for a teleport to %s, although it was shown as possible"), *TeleportTarget.ToCompactString());
+		}
 		Stratum::Track(this, TEXT("Teleport"), FString::Printf(TEXT("%.1f"), FVector::Dist(Start, GetActorLocation()) / 100.0));
 	}
 }
 
 void AStratumVRCharacter::UpdateTeleportAim()
 {
-	const USceneComponent* Pointer = GetPointer(true);
+	const USceneComponent* Pointer = GetPointer(bAimsLeft);
 	FPredictProjectilePathParams Params(4.f, Pointer->GetComponentLocation(), Pointer->GetForwardVector() * TeleportThrowSpeed, 3.f, ECC_Pawn, this);
 	Params.SimFrequency = 15.f;
 	FPredictProjectilePathResult Path;
 	const bool bHit = UGameplayStatics::PredictProjectilePath(this, Params, Path);
 
 	// A hand can reach through a wall, but teleporting from there must not work.
-	bTeleportValid = !bHeadBlocked && !IsLineBlocked(Camera->GetComponentLocation(), LeftHand->GetComponentLocation())
-		&& ((bHit && AimAtFloor(Path.HitResult)) || AimAtLadder(Path));
+	bTeleportValid = !bHeadBlocked && !IsLineBlocked(Camera->GetComponentLocation(), GetHand(bAimsLeft)->GetComponentLocation())
+		&& ((bHit && AimAtFloor(Path.HitResult)) || AimAtLadder(Path)) && SettleBody(TeleportTarget);
 
 	TArray<FTransform> Points;
 	const int32 Count = Path.PathData.Num();
@@ -1012,6 +1077,28 @@ void AStratumVRCharacter::UpdateTeleportAim()
 	TeleportArc->SetVisibility(true);
 	TeleportMarker->SetWorldLocation(TeleportTarget - FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.f));
 	TeleportMarker->SetVisibility(bTeleportValid);
+}
+
+bool AStratumVRCharacter::SettleBody(FVector& Target) const
+{
+	// The checks of the aim leave out what is below step height, but there the body can stand only on top of it.
+	const float Step = GetCharacterMovement()->MaxStepHeight;
+	const FCollisionShape Body = FCollisionShape::MakeCapsule(GetCapsuleComponent()->GetScaledCapsuleRadius(), GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumTeleportSettle), false, this);
+	for (const float Raise : { Step, Step * 0.5f })		// less where the ceiling is low
+	{
+		FHitResult Hit;
+		if (!GetWorld()->SweepSingleByChannel(Hit, Target + FVector(0.0, 0.0, Raise), Target, FQuat::Identity, ECC_Pawn, Body, Params))
+		{
+			return true;
+		}
+		if (!Hit.bStartPenetrating)
+		{
+			Target.Z = Hit.Location.Z + 1.0;
+			return true;
+		}
+	}
+	return !GetWorld()->OverlapBlockingTestByChannel(Target, FQuat::Identity, ECC_Pawn, Body, Params);
 }
 
 bool AStratumVRCharacter::AimAtFloor(const FHitResult& Hit)
@@ -1207,7 +1294,7 @@ void AStratumVRCharacter::BeginInteract(bool bLeft)
 	else
 	{
 		GrabLadder(bLeft);
-		GetHold(bLeft).ReachedAt = IsHolding(bLeft) ? -1.0 : GetWorld()->GetTimeSeconds();
+		GetHold(bLeft).ReachedAt = GetHold(bLeft).IdleSince = IsHolding(bLeft) ? -1.0 : GetWorld()->GetTimeSeconds();
 	}
 }
 
@@ -1235,9 +1322,13 @@ void AStratumVRCharacter::UpdateReach()
 void AStratumVRCharacter::EndInteract(bool bLeft)
 {
 	(bLeft ? bLeftPressed : bRightPressed) = false;
-	GetHold(bLeft).ReachedAt = -1.0;
+	GetHold(bLeft).ReachedAt = GetHold(bLeft).IdleSince = -1.0;
 	GetInteractor(bLeft)->EndInteract();
 	ReleaseLadder(bLeft);
+	if (bTriggerAims && bLeft == bAimsLeft)
+	{
+		FinishTeleport();
+	}
 }
 
 void AStratumVRCharacter::GrabLadder(bool bLeft)

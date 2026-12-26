@@ -382,7 +382,7 @@ for d in (-50, 50):
     p.block('Hall/Brake', BX - 5, BX + 5, DY + d - 5, DY + d + 5, DZ + 420, TOP, collide=False)
 for side in (-1, 1):                    # what held the brake together lets go
     p.jet(f'Brake_Jet_{side}', BX, DY + side * 70, DZ + 396, side * 90, 24, reach=430, burst=1.9, radius=6000, gain=1.0)
-p.lever('Lever_Brake', EAST - 340, Y0 + 60, LOW + 125, 90, [(L('Brake_Jet_-1'), ACT.POWER_ON, 0.3), (L('Brake_Jet_1'), ACT.POWER_ON, 0.6), (L('Brake_0'), ACT.MOVE_TO_END, 0.3), (L('Brake_1'), ACT.MOVE_TO_END, 0.6), (L('Row_Winch_0'), ACT.POWER_ON, 0.8), (L('Relay_Winch'), ACT.POWER_ON, 1.0)])
+p.lever('Lever_Brake', EAST - 340, Y0 + 60, LOW + 125, 90, [(L('Brake_Jet_-1'), ACT.POWER_ON, 0.3), (L('Brake_Jet_1'), ACT.POWER_ON, 0.6), (L('Brake_0'), ACT.MOVE_TO_END, 0.3), (L('Brake_1'), ACT.MOVE_TO_END, 0.6), (L('Row_Winch_0'), ACT.POWER_ON, 0.8), (L('Row_Lobby_0'), ACT.POWER_ON, 0.8), (L('Relay_Winch'), ACT.POWER_ON, 1.0)])
 p.add('Hall/Lever_Post', 'SM_Post_Pipes', EAST - 340, Y0 + 60, LOW, yaw=90, collide=True)
 conduit('Hall/Conduit', (EAST - 332, Y0 + 50, LOW + 160), (EAST - 332, Y0 + 50, LOW + 236), k=1.6)              # up to the rod of the brake
 p.block('Hall/Lever_Plate', BX - 30, BX + 30, Y0, Y0 + 44, LOW + 220, LOW + 306, collide=False)       # where the rod goes in
@@ -409,7 +409,7 @@ for x, y in ((5950, -11740), (5950, Y0 + 380), (4860, Y0 + 290), (5220, Y0 + 290
     p.block('Hall/Posts', x - 22, x + 22, y - 22, y + 22, LOW if x < 5900 else Z, UP - 40)
     p.block('Hall/Posts', x - 34, x + 34, y - 34, y + 34, UP - 70, UP - 40, collide=False)
 # Upper lever: the lift. Beside it hangs a plan, on which lamps run along the rope, from the winch over the two wheels to the cage
-p.lever('Lever_Descent', X0, -12300, UP + 125, 0, [(L('Row_Plan'), ACT.POWER_ON, 0.3), (L('Row_Winch_1'), ACT.POWER_ON, 0.4), (L('Relay_Winch'), ACT.POWER_ON, 0.8)])
+p.lever('Lever_Descent', X0, -12300, UP + 125, 0, [(L('Row_Plan'), ACT.POWER_ON, 0.3), (L('Row_Winch_1'), ACT.POWER_ON, 0.4), (L('Row_Lobby_1'), ACT.POWER_ON, 0.4), (L('Relay_Winch'), ACT.POWER_ON, 0.8)])
 PLAN = (-11880, UP + 226)                       # its middle
 for part in ('SM_Crane_Plan', 'SM_Crane_Plan_Red', 'SM_Crane_Plan_Shaft'):
     p.add('Hall/Signs', part, X0 + 1, PLAN[0], PLAN[1], yaw=0)
@@ -419,7 +419,7 @@ p.light_row('Row_Plan', [(X0 + 4, PLAN[0] + u, PLAN[1] + v, 0) for u, v in ((-19
 for i, (x0, name, at) in enumerate(((4240, 'Brake', 4060), (5280, 'Lift', 5920))):
     p.light_row(f'Row_Winch_{i}', [(x0 + 160 * k, Y1 - 5, TOP - 160 - 60 * n, -90) for k in range(4) for n in (0, 1)], length=130, high=0.7, interval=0.09, cold=True, light_intensity=8, light_radius=1100.0, max_lights=1 - i)
     sign('Hall/Signs', name, at, Y1 - 1, TOP - 190, -90)
-p.relay('Relay_Winch', DX, DY, TOP - 100, 2, [(L('Winch_Drum'), ACT.POWER_ON, 1.2), (L('Winch_Gears'), ACT.POWER_ON, 1.2), (L('Lift_Descent'), ACT.POWER_ON, 1.4), (L('Row_Lobby'), ACT.POWER_ON, 1.6), (L('Row_Winch_2'), ACT.POWER_ON, 2.0), (L('Loft_Wheel'), ACT.POWER_ON, 2.2)])
+p.relay('Relay_Winch', DX, DY, TOP - 100, 2, [(L('Winch_Drum'), ACT.POWER_ON, 1.2), (L('Winch_Gears'), ACT.POWER_ON, 1.2), (L('Lift_Descent'), ACT.POWER_ON, 1.4), (L('Row_Descent_Lift'), ACT.POWER_ON, 1.5), (L('Row_Lobby'), ACT.POWER_ON, 1.6), (L('Row_Winch_2'), ACT.POWER_ON, 2.0), (L('Loft_Wheel'), ACT.POWER_ON, 2.2)])
 p.light_row('Row_Winch_2', [(x, Y0 + 5, TOP - 200, 90) for x in (3560, 4060, 4340, 4860, 5140, 5660, 5940, 6440)], length=170, high=0.9, interval=0.12, light_intensity=20, light_radius=1700.0, max_lights=2)
 
 # The walls are full of what once ran here
@@ -662,6 +662,10 @@ for x0, x1, wide, high in ((-W - 84, -W - 58, 150, 96), (LX - 1, LX + 24, 130, 9
     p.block('Lobby/Cable', x0, x1, LOBBY[1] - 60 - wide / 2, LOBBY[1] - 60 + wide / 2, CEIL - 74 - high / 2, CEIL - 74 + high / 2, collide=False)
 
 sign('Lobby/Signs', 'Lift', LX + 121, -4355, FLOOR + 322, 0, 1.1)            # the same sign as at the upper lever. On the pillar beside the lift, 170 wide, over the button that calls it
+# Between sign and button: what the lift still waits for, the two signs of the engine hall, each with its lamp. They come on with the levers there
+for i, (name, y) in enumerate((('Brake', -4396), ('Lift', -4309))):
+    sign('Lobby/Signs', name, LX + 121, y, FLOOR + 204, 0, 0.4)
+    p.light_row(f'Row_Lobby_{i}', [(LX + 160, y, FLOOR + 158, 0)], length=54, high=0.45, cold=True)
 
 SX, SY = -10800, -1500                          # the small lift
 A0, A1 = -10500, -10240                         # corridor from the lobby
@@ -680,7 +684,22 @@ for z in range(FLOOR + 500, 0, 600):            # rings that pass by
     for y in (SY - HOLE + 5, SY + HOLE - 5):
         p.block('Back/Shaft_Rings', SX - HOLE, SX + HOLE, y - 5, y + 5, z - 14, z + 14, collide=False)
     p.block('Back/Shaft_Rings', SX - HOLE, SX - HOLE + 1, SY - HOLE + 10, SY + HOLE - 10, z - 14, z + 14, collide=False)       # flat, this side of the lift is open
-p.lift('Lift_Short', SX, SY, FLOOR, -FLOOR, speed=420, acceleration=70.0, inside=(0, 218, 0), calls=[(A1, SY + 60, 180, 'start'), (-10300, SY - 120, 90, 'end')])
+# Its walls are only 15 cm away. At 420 they made the first guest sick, so it is slower now (24 s instead of 20 s), and sheets of steel on all sides ride along up to its frame. Only the way
+# in and out stays open, as wide as the doors
+short = p.lift('Lift_Short', SX, SY, FLOOR, -FLOOR, speed=260, acceleration=70.0, inside=(0, 218, 0), calls=[(A1, SY + 60, 180, 'start'), (-10300, SY - 120, 90, 'end')])
+for name, x, y, z, long, wide, high in (('Left', 0, -240, 145, 451, 3, 286), ('Right', 0, 240, 145, 451, 3, 286), ('Back', -240, 0, 145, 3, 451, 286),
+                                        ('Front_0', 240, -176, 145, 3, 100, 286), ('Front_1', 240, 176, 145, 3, 100, 286), ('Front_Edge_0', 239, -127, 144, 7, 6, 288), ('Front_Edge_1', 239, 127, 144, 7, 6, 288),
+                                        ('Bar_Across', 0, 0, 306, 14, 470, 14), ('Bar_Along', 0, 0, 307.2, 470, 12, 14.5), ('Yoke', 0, 0, 320, 62, 62, 10), ('Sockets', 0, 0, 331, 44, 44, 12),
+                                        *((f'Shoe_{k}', 12 * u, 247 * s, z, 6, 9, 24) for k, (u, s, z) in enumerate((u, s, z) for u in (-1, 1) for s in (-1, 1) for z in (296, -16)))):
+    p.attach(p.single(f'Lift_Short_{name}', 'SM_Bar', SX + x, SY + y, FLOOR + z, scale=(long / 100, wide / 100, high / 100)), short)
+# It hangs on four ropes. They move with it and end in the ceiling: M_Hoist_Rope is not drawn above the height it gets as data
+for k, (x, y) in enumerate(((-15, -15), (-15, 15), (15, -15), (15, 15))):
+    p.attach(p.single(f'Lift_Short_Rope_{k}', 'SM_Cable', SX + x, SY + y, FLOOR + 334, pitch=90, scale=((420 - 334 - FLOOR + 40) / 1000, 0.42, 0.42), data=(p.to_map(0, 0, 440)[2],), material='M_Hoist_Rope'), short)
+p.add('Back/Shaft_Rails', 'SM_Bar', SX, SY, 414, scale=(0.8, 0.8, 0.14))
+for y in (SY - 254, SY + 254):                  # two rails, its shoes hold on to them
+    p.add('Back/Shaft_Rails', 'SM_Bar', SX, y, (FLOOR - 90 + 420) / 2, scale=(0.14, 0.17, (420 - FLOOR + 90) / 100))
+p.attach(p.lamp('Lift_Short_Lamp', SX, SY, FLOOR + 262, 8, 520, strip=0), short)          # or one sees neither the ropes nor the cabin on the way
+p.attach(p.single('Lift_Short_Glow', 'SM_LightStrip_Warm', SX, SY, FLOOR + 295, scale=(0.9, 0.4, 0.4)), short)
 p.room('Back/Top', SX + HOLE + 50, -W - 160, SY - 120, SY + 120, 0, 270, wall=50, sides='-y+y')
 # It opens the short way for good, so it is a lever and the place answers: a lamp on each side of the door comes on, then it goes up
 p.light_row('Row_Short', [(-10260, SY - 60, 215, 90), (-W + 60, SY, 478, 0)], length=110, interval=0.45, max_lights=1, light_intensity=12, light_radius=1000.0)

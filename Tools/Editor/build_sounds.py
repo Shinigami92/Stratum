@@ -20,6 +20,10 @@ if not files:
     raise RuntimeError(f'No sounds in {SOURCE}. Run Tools/make_sounds.py, make_sounds_strata.py and make_music.py first.')
 
 
+# Wind is never far away and plays for minutes. At full volume it hurt the ears of the first guest, with 80% in the menu
+QUIETER = {'Wind_Loop': 0.5, 'Wind_Open_Loop': 0.45, 'Wind_Strong_Loop': 0.5, 'FallWind_Loop': 0.5, 'Rumble_Loop': 0.7}
+
+
 def is_music(file):
     return file.startswith('Music_')
 
@@ -66,6 +70,7 @@ for file in files:
     if not isinstance(sound, unreal.SoundWave):
         raise RuntimeError(f'{name} was not imported')
     sound.set_editor_property('looping', name.endswith('_Loop'))
+    sound.set_editor_property('volume', QUIETER.get(name, 1.0))
     if is_music(file):
         # Minutes long and played once: compressed, and read from disk while it plays
         choose(sound, 'sound_asset_compression_type', 'SoundAssetCompressionType', 'BINK_AUDIO')

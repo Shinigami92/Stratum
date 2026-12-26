@@ -268,6 +268,18 @@ for y in (-250, 420):
     p.add('Way/Brackets', 'SM_Works_Bracket', WEST, y, -75, scale=(1.5, 1.2, 1.1))
 for x in (2480, 3080):
     p.add('Way/Brackets', 'SM_Works_Bracket', x, NORTH, -75, yaw=-90, scale=(1.05, 1.2, 1))
+# Whoever missed the lamp in `power`, as the first guest did, finds one beside the first stairs of this hall
+# The crates are open at the top. Whatever carries something stands upside down
+p.rows('Way/Things', rp.thing('SM_Crate_Plastic', 2030, -292, 0, 8))
+p.rows('Way/Things', rp.thing('SM_Crate_Plastic', 2030, -292, 56, -14, 180))
+p.lamp_to_take('Lamp_Weights', 2028, -290, 56 + 9.2, yaw=200, spare=True)
+# The first things of the world that can be taken and thrown, where one has time: over this rail it goes down a long way
+p.rows('Way/Things', rp.thing('SM_Crate_Plastic', 2094, -292, 0, -5))
+p.rows('Way/Things', rp.thing('SM_Crate_Plastic', 2094, -294, 56, 6, 180))
+p.rows('Way/Things', rp.thing('SM_Crate_Plastic', 2160, -290, 28, 3, 180))
+for name, x, y, up, turn in (('Mug', 2092, -278, 56, 150), ('Spanner', 2091, -308, 56, 12), ('Hammer', 2160, -292, 28, 78), ('Pipe', 2262, -176, 0, 84),
+                             ('Stone_1', 2226, -300, 0, 20), ('Stone_2', 2246, -268, 0, 140), ('Stone_3', 2210, -316, 0, 250)):
+    p.thing_to_take(f'Loose_Weights_{name}', f'SM_Loose_{name}', x, y, up, turn)
 p.add('Way/Stairs', 'SM_Stair', 1800, -1150, -500.5, yaw=90, collide=True)
 slab('Way/Stairs', WEST - 40, 1960, -1450, -1150, -500)
 p.rail('Way/Rail', 1951, -1450, 1951, -1150, -500)
@@ -378,7 +390,7 @@ for x, yaw in ((744, 0), (1056, 180)):
     p.add('Gallery/Things', 'SM_Hammock_Hook', x, -5420, PIT + 138, yaw=yaw)
 p.rows('Gallery/Things', rp.thing('SM_Hammock', 900, -5420, PIT + 138))
 p.block(CLIP, 757, 1043, -5464, -5376, PIT + 60, PIT + 92)         # the body stops at it, too. Hands feel the cloth itself
-p.rows('Gallery/Things', rp.thing('SM_Crate_Plastic', 1118, -5430, PIT, 12))
+p.rows('Gallery/Things', rp.thing('SM_Crate_Plastic', 1118, -5430, PIT + 28, 12, 180))
 p.rows('Gallery/Things', rp.thing('SM_Radio', 1116, -5428, PIT + 28, 100))
 
 # --- 6. Above the pit, and up to the lever ----------------------------------------------------------------------------------------------------------
@@ -405,7 +417,7 @@ for x in (4350, 4560):
 edge(3517, -5360, LAND, 700)
 
 
-def flight(group, x, y, z, yaw, rails, strings):
+def flight(group, x, y, z, yaw, rails, strings, below=()):
     """As in place_crane.py: SM_Stair, whose railings are part of its mesh, with railings and stringers only where there is room for them. They are at these distances from its
     middle, + is to the right when going up. What one feels and hears is still SM_Stair, which nobody sees, so no side is open."""
     a, pitch, long = math.radians(yaw), 32.005, 943.4
@@ -418,6 +430,8 @@ def flight(group, x, y, z, yaw, rails, strings):
         put('SM_Bar', 32 * (i + 0.5), 0, 20 * (i + 1) - 4, (35, 290, 8))
     for v in strings:
         put('SM_Bar', 400, v, 235, (long, 10, 40), pitch)
+    for v in below:
+        put('SM_Bar', 400, v, 228, (long, 12, 30), pitch)
     for v in rails:
         for h in (55, 110):
             put('SM_Bar', 400, v, 250 + h, (long, 5, 5), pitch)
@@ -426,7 +440,7 @@ def flight(group, x, y, z, yaw, rails, strings):
         put('SM_Block', 400, v, 300, (long, 10, 110), pitch, CLIP, True)
 
 
-flight('Way/Stairs', 4250, -6545, LAND - 0.5, 180, rails=(-131,), strings=(-131,))      # on the other side the steps end at the wall
+flight('Way/Stairs', 4250, -6545, LAND - 0.5, 180, rails=(-131,), strings=(-131,), below=(118,))      # on the other side the steps end at the wall and lie on a beam
 
 HOLE = 2250, 2650, SOUTH, -6350             # in front of the slot, so that one can look down through it
 slab('Way/Top', WEST - 40, HOLE[0], SOUTH - 40, -6010, HIGH)
@@ -467,6 +481,19 @@ for i, s in enumerate((-1, 1)):
     p.attach(p.single(f'Weights_Hoist_Roller_{i}', 'SM_Block', HOIST0[0] + s * 20, HOIST0[1], HOIST0[2] + ROPE + 16 + s * 20 * rise, pitch=math.degrees(math.atan(rise)), scale=(0.22, 0.5, 0.12)), hoist)
 p.attach(p.single('Weights_Hoist_Plate', 'SM_LightStrip_Dead', HOIST0[0] + 60, HOIST0[1] - 156, HOIST0[2] + 121, yaw=90, scale=(1.25, 0.1, 2.4)), hoist)
 p.attach(p.button('Button_Weights_Hoist', HOIST0[0] + 60, HOIST0[1] - 148, HOIST0[2] + 125, 90, [(L('Weights_Hoist'), ACT.TOGGLE, 0)]), hoist)
+# What lets it down: a thinner rope above the one it runs on. It moves with the car, over a wheel below the ceiling into the wall, and M_Hoist_Rope is not drawn above the height it gets as data
+HAUL, tilt = 30, math.atan(rise)
+p.attach(p.single('Weights_Hoist_Clamp', 'SM_Bar', HOIST0[0], HOIST0[1], HOIST0[2] + ROPE + 22, scale=(0.1, 0.59, 0.44)), hoist)
+long = (EAST + 40 - HOIST1[0]) * steep
+for i in range(3):
+    x, y, z = on_rope(HOIST0[0] + long / steep * i / 3)
+    p.attach(p.single(f'Weights_Hoist_Haul_{i}', 'SM_Cable', x, y, z + HAUL, pitch=math.degrees(tilt), scale=(long / 3000, 0.5, 0.5), data=(p.to_map(0, 0, on_rope(EAST + 16)[2] + HAUL)[2],), material='M_Hoist_Rope'), hoist)
+x, y, z = on_rope(EAST - 62)
+x, z = x - 36.6 * math.sin(tilt), z + HAUL + 36.6 * math.cos(tilt)
+p.add('Way/Hoist', 'SM_Crane_Sheave', x, y, z, scale=(0.4, 0.4, 0.4))
+for s in (-1, 1):
+    p.block('Way/Hoist', x - 5, x + 5, *sorted((y + s * 9, y + s * 13)), z - 6, TOP + 4, collide=False)
+p.block('Way/Hoist', x - 3, x + 3, y - 12, y + 12, z - 3, z + 3, collide=False)
 # Dark until Lever_Wheel_Gate gives power: in the first playthrough the lit lift was taken for the way on
 p.attach(p.single('Weights_Glow_Hoist', 'SM_LightStrip_Dead', HOIST0[0], HOIST0[1], HOIST0[2] + 338, scale=(0.8, 0.2, 0.5)), hoist)
 p.attach(p.light_row('Row_Weights_Hoist', [(HOIST0[0] - 8, HOIST0[1], HOIST0[2] + 338, 0)], fix=None, length=80, high=0.5, dead=False, cold=True, max_lights=1,
@@ -530,6 +557,10 @@ ropes('Lift', lift, CX, CY, HIGH + 500, TOP + 30 - 500)
 p.attach(p.button('Button_Weight_Lift', CX - 432, CY, HIGH + 125, 0, [(L('Weight_Lift'), ACT.TOGGLE, 0)]), lift)
 p.attach(p.single('Weights_Glow_Lift', 'SM_LightStrip', CX, CY, HIGH + 411, yaw=90, scale=(0.9, 0.9, 0.5)), lift)
 p.attach(p.lamp('Weights_Lamp_Lift', CX, CY, HIGH + 370, 10, 1300, color=COLD, strip=0), lift)
+# The masts pass 70 cm beside the deck, and that makes some people dizzy: a sheet of steel stands on both of these sides up to above the eyes. The other two are open towards the hall
+for i, s in enumerate((-1, 1)):
+    p.attach(p.single(f'Weight_Lift_Side_{i}', 'SM_Bar', CX + s * 478, CY, HIGH + 118.5, scale=(0.036, 9.5, 2.35)), lift)
+    p.attach(p.single(f'Weight_Lift_Side_Edge_{i}', 'SM_Bar', CX + s * 476, CY, HIGH + 238, scale=(0.06, 9.5, 0.05)), lift)
 p.add('Hall/Sheaves', 'SM_Works_Sheave', CX, CY, TOP, scale=(1.3, 1.3, 1.5))
 for s in (-1, 1):
     stack('Hall/Masts', 'SM_Works_Lattice', CX + s * 660, CY, BOTTOM, TOP)
@@ -743,6 +774,10 @@ p.go('expect', 'Sphere_Weights')
 p.go('walk', 2200, -170, 0)
 p.go('arrive', 'Weights_Load_Step', 1)
 p.go('shot', '03_LoadUp', -72, 12)
+p.go('walk', 2092, -205, 0)
+p.go('carry', 'Loose_Weights_Spanner', 2080, -246, 118)
+p.go('walk', 2226, -215, 0)
+p.go('throw', 'Loose_Weights_Stone_1', -90, 6, 3)
 p.go('walk', 1800, -320, 0)
 p.go('walk', 1800, -1190, -500)
 p.go('walk', 1800, -1420, -500)

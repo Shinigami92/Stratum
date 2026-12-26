@@ -371,7 +371,7 @@ def gear():
     return s.tube(0, 0, 0, 130, 260, 16, size=200)
 
 
-add('SM_Shaft_Gear', gear(), lod_scale=1.0)
+# build_kit_fine.py makes SM_Shaft_Gear, gear() is its first version
 
 
 # --- Lamps that one sees from 200 m ---------------------------------------------------------------------------------

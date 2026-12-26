@@ -91,6 +91,8 @@ powershell -ExecutionPolicy Bypass -File Tools\play.ps1           # in VR, with 
 | Hands, controls, walking, doors, lifts | `Tools/test_level.sh`, a level with one of every kind. Try it yourself with `Tools\play.ps1 -Test`, `-Flat` for the screen |
 | Settings, menu | `Tools/run_menu_test.sh` |
 | Hands that touch things | `PAWNS=VR LOOPFILE=Tools/touch_checks.txt Tools/run_strata.sh <label> loops` |
+| Things to take and throw | `Tools/test_level.sh Loose+Throw` |
+| Teleport up steps | `MAP=L_Strata PAWNS=VR PARTS=1 Tools/run_route.sh <label> Tools/teleport_checks.txt` |
 | Marks in the recording | `LOOPFILE=Tools/mark_checks.txt Tools/run_strata.sh <label> loops` |
 | Floors, edges, fall zones | `Tools/run_drops.sh <label> <place+place>`: every drop up to 7 m needs a way on. Also lists what one can walk through |
 | Walls, large scenery | `Tools/check_holes.sh <label> <recording>`: looks for holes in the world along a recorded playthrough |

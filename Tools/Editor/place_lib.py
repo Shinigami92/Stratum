@@ -365,16 +365,17 @@ class Place(map_lib.Map):
 
     # --- Lamps that find what they are fixed to ---
 
-    def wall_lamp(self, label, x, y, z, out, intensity=12, radius=1300, length=160, gap=0, color=WARM, light=True, dead=False, shadows=False, high=1.0, glow=0, slope=0.0):
+    def wall_lamp(self, label, x, y, z, out, intensity=12, radius=1300, length=160, gap=0, color=WARM, light=True, dead=False, shadows=False, high=1.0, glow=0, slope=0.0, lean=0.0):
         """A strip of light on a wall. `out`: the direction from the wall towards the lamp. x and y may be up to 4 m away from the wall, it is found by a ray.
-        `gap`: cm between wall and lamp, with brackets. `slope`: turns the strip along the wall, 90 is upright. Without a `label` it gets no real light."""
+        `gap`: cm between wall and lamp, with brackets. `slope`: turns the strip along the wall, 90 is upright. `lean`: how far the wall looks up, in degrees, or the
+        lamp would stand in it with one edge and off it with the other. Without a `label` it gets no real light."""
         self.lamps.append(dict(kind='wall', label=label, at=(x, y, z), out=out, intensity=intensity, radius=radius, length=length, gap=gap, color=color,
-                               light=light and not dead, dead=dead, shadows=shadows, high=high, glow=glow, slope=slope))
+                               light=light and not dead, dead=dead, shadows=shadows, high=high, glow=glow, slope=slope, lean=lean))
 
     def ceiling_lamp(self, label, x, y, z, yaw=0.0, intensity=9, radius=1100, length=140, gap=0, color=WARM, light=True, dead=False, shadows=False, wide=1.0, glow=0):
         """A strip below a ceiling up to 10 m above z. `yaw`: across its length. `gap`: hangs that much lower on two rods."""
         self.lamps.append(dict(kind='ceiling', label=label, at=(x, y, z), out=yaw, intensity=intensity, radius=radius, length=length, gap=gap, color=color,
-                               light=light and not dead, dead=dead, shadows=shadows, high=wide, glow=glow, slope=0.0))
+                               light=light and not dead, dead=dead, shadows=shadows, high=wide, glow=glow, slope=0.0, lean=0.0))
 
     def post_lamp(self, label, x, y, floor, yaw=0.0, intensity=16, radius=1300, height=230, color=WARM, glow=0, shadows=False):
         """A lamp on a pole that stands on the floor."""
@@ -384,14 +385,14 @@ class Place(map_lib.Map):
         return self.lamp(self.name_of(label), x, y, floor + height, intensity, radius, shadows, yaw, color, glow, 140, height)
 
     def light_row(self, label, lamps, fix='wall', length=160, high=0.7, dead=True, **more):
-        """Lamps that come on one after another. Dark until a control gives power. lamps: (x, y, z, yaw) or (x, y, z, yaw, gap).
+        """Lamps that come on one after another. Dark until a control gives power. lamps: (x, y, z, yaw), with `gap` and `lean` of wall_lamp() behind it if needed.
         `fix`: 'wall' or 'ceiling' finds the surface as above, None leaves them where they are (then something has to hold them).
         `more`: interval, thud, power_sound, max_lights, light_intensity, light_radius, light_color"""
         x0, y0, z0 = lamps[0][:3]
         r = self.spawn(unreal.StratumLightRow, label, f'{self.tag}/Light', x0, y0, z0)
         r.set_editor_property('lamp_mesh', self.mesh('SM_LightStrip' if more.pop('cold', False) else 'SM_LightStrip_Warm'))
         self.put(r, **{k: float(v) if k in ('interval', 'light_intensity', 'light_radius') else v for k, v in more.items()})
-        self.lamps.append(dict(kind='row', actor=r, label=label, lamps=[(*v, 0)[:5] for v in lamps], fix=fix, length=length, high=high, dead=dead))
+        self.lamps.append(dict(kind='row', actor=r, label=label, lamps=[(*v, 0, 0)[:6] for v in lamps], fix=fix, length=length, high=high, dead=dead))
         return r
 
     def thread(self, name, row=None, dead=(), lit=(), start=None, **more):
@@ -458,18 +459,19 @@ class Place(map_lib.Map):
                                                      True, list(ignore), unreal.DrawDebugTrace.NONE, True)
         return hit.to_tuple()[3] if hit else None
 
-    def hold(self, name, at, out, length, slope=0.0, upwards=False):
-        """Where the surface behind a lamp is, measured against `out` at the middle and both ends. The closest one counts, so nothing ends up in the wall. If there is a rib,
+    def hold(self, name, at, out, length, slope=0.0, upwards=False, lean=0.0):
+        """Where the surface behind a lamp is, measured against `out` every 20 cm along the lamp, so that no rib goes through it. The closest one counts, so nothing ends up in the wall. If there is a rib,
         an edge or an opening, the lamp moves along the wall to the next even spot, up to 180 cm."""
-        a = math.radians(out)
-        o = (0.0, 0.0, -1.0) if upwards else (math.cos(a), math.sin(a), 0.0)        # away from the surface
+        a, t = math.radians(out), math.radians(lean)
+        o = (0.0, 0.0, -1.0) if upwards else (math.cos(a) * math.cos(t), math.sin(a) * math.cos(t), math.sin(t))        # away from the surface
         s = math.radians(slope)
         along = (-math.sin(a) * math.cos(s), math.cos(a) * math.cos(s), math.sin(s))
         before, behind = (0.0, 1000.0) if upwards else (120.0, 420.0)
 
         def measure(shift):
             found = []
-            for t in (0.0, -0.5, 0.5, -0.25, 0.25):
+            n = max(4, math.ceil(length / 20))
+            for t in (0.0, *(i / n - 0.5 for i in range(n + 1))):
                 q = [at[k] + along[k] * (length * t + shift) for k in range(3)]
                 d = self.ray([q[k] + o[k] * before for k in range(3)], [q[k] - o[k] * behind for k in range(3)])
                 found.append(None if d is None else before - d)         # positive: the surface is in front of `at`
@@ -522,17 +524,17 @@ class Place(map_lib.Map):
                 self.place_row(d)
                 continue
             label, length = d['label'], d['length']
-            found = self.hold(label or 'lamp', d['at'], d['out'], length, d['slope'], d['kind'] == 'ceiling')
+            found = self.hold(label or 'lamp', d['at'], d['out'], length, d['slope'], d['kind'] == 'ceiling', d['lean'])
             if not found:
                 continue
             at, o, uneven = found
             mesh = 'SM_LightStrip_Dead' if d['dead'] else 'SM_LightStrip_Warm' if d['color'] == WARM else 'SM_LightStrip'
-            place = self.strip(mesh, at, o, d['out'], length, d['high'], max(d['gap'], 0), d['kind'] == 'ceiling', d['slope'], uneven, d['color'] == WARM or d['color'] == COLD)
+            place = self.strip(mesh, at, o, d['out'], length, d['high'], max(d['gap'], 0), d['kind'] == 'ceiling', d['slope'], uneven, d['color'] == WARM or d['color'] == COLD, d['lean'])
             if d['light'] and label:
                 away = 30 if d['kind'] == 'ceiling' else 28
                 self.lamp(self.name_of(label), *(place[k] + o[k] * away for k in range(3)), d['intensity'], d['radius'], d['shadows'], d['out'], d['color'], d['glow'], 0)
 
-    def strip(self, mesh, at, o, out, length, high, gap, ceiling, slope=0.0, uneven=0.0, glowing=True):
+    def strip(self, mesh, at, o, out, length, high, gap, ceiling, slope=0.0, uneven=0.0, glowing=True, lean=0.0):
         """One strip at a surface, and what holds it. Returns its middle."""
         half = 12 * 0.6 if ceiling else 6
         away = gap + half + 1.5
@@ -540,10 +542,10 @@ class Place(map_lib.Map):
         if ceiling:
             self.add('Light', mesh, *q, yaw=out, scale=(high, length / 400, 0.6))
         else:
-            self.add('Light', mesh, *q, yaw=out, roll=slope, scale=(1, length / 400, high))
+            self.add('Light', mesh, *q, yaw=out, pitch=lean, roll=slope, scale=(1, length / 400, high))
         a, s = math.radians(out), math.radians(slope)
         along = (-math.sin(a) * math.cos(s), math.cos(a) * math.cos(s), math.sin(s))
-        self.housing(at, o, along, out, length, high / 2 if ceiling else high, gap, slope, -90.0 if ceiling else 0.0)
+        self.housing(at, o, along, out, length, high / 2 if ceiling else high, gap, slope, -90.0 if ceiling else lean)
         if gap > 4 or uneven > 6:
             deep = gap + uneven + 3
             for t in (-0.32, 0.32):
@@ -551,7 +553,7 @@ class Place(map_lib.Map):
                 if ceiling:
                     self.add('Light/Holders', 'SM_Block', *e, yaw=out, scale=(0.03, 0.03, deep / 100))
                 else:
-                    self.add('Light/Holders', 'SM_Block', *e, yaw=out, scale=(deep / 100, 0.05, 0.05))
+                    self.add('Light/Holders', 'SM_Block', *e, yaw=out, pitch=lean, scale=(deep / 100, 0.05, 0.05))
         return q
 
     def housing(self, at, o, along, out, length, high, gap, slope=0.0, pitch=0.0, tray=True):
@@ -570,10 +572,10 @@ class Place(map_lib.Map):
     def place_row(self, d):
         r, (x0, y0, z0) = d['actor'], d['lamps'][0][:3]
         placed = []
-        for x, y, z, yaw, gap in d['lamps']:
+        for x, y, z, yaw, gap, lean in d['lamps']:
             ceiling = d['fix'] == 'ceiling'
             if d['fix']:
-                found = self.hold(d['label'], (x, y, z), yaw, d['length'], 0.0, ceiling)
+                found = self.hold(d['label'], (x, y, z), yaw, d['length'], 0.0, ceiling, lean)
                 if not found:
                     continue
                 at, o, uneven = found
@@ -581,11 +583,11 @@ class Place(map_lib.Map):
                 a = math.radians(yaw)
                 at, o, uneven = (x, y, z), (math.cos(a), math.sin(a), 0.0), 0.0
             if d['dead']:
-                q = self.strip('SM_LightStrip_Dead', at, o, yaw, d['length'], d['high'], gap, ceiling, 0.0, uneven)
+                q = self.strip('SM_LightStrip_Dead', at, o, yaw, d['length'], d['high'], gap, ceiling, 0.0, uneven, lean=lean)
             else:
                 q = [at[k] + o[k] * (gap + 8) for k in range(3)]
             # The lamp that glows lies around the dead one, a little larger
-            placed.append(unreal.Transform(location=[q[0] - x0, q[1] - y0, q[2] - z0], rotation=unreal.Rotator(yaw=yaw),
+            placed.append(unreal.Transform(location=[q[0] - x0, q[1] - y0, q[2] - z0], rotation=unreal.Rotator(pitch=lean, yaw=yaw),
                                            scale=[d['high'] + 0.06, d['length'] / 400 + 0.01, 0.66] if ceiling else [1.12, d['length'] / 400 + 0.01, d['high'] + 0.06]))
         r.set_editor_property('lamps', placed)
 
@@ -871,6 +873,10 @@ class Place(map_lib.Map):
         a = self.spawn(unreal.StratumLadder, label, f'{self.tag}/Mechanisms', x, y, z, yaw)
         self.put(a, height=float(height), segment_mesh=self.mesh('SM_Ladder'))
         a.rebuild()
+        # Its holders reach 20 back. Not everywhere is a wall there, and below a ledge there is none: so they end at two flat bars that stand on the floor and end at the edge above
+        t = math.radians(yaw)
+        for side in (-25, 25):
+            self.add('Ladders', 'SM_Bar', x - 20 * math.cos(t) - side * math.sin(t), y - 20 * math.sin(t) + side * math.cos(t), z + height / 2 - 0.5, yaw=yaw, scale=(0.04, 0.08, (height - 1) / 100))
         return a
 
     def sphere(self, label, x, y, z, yaw, view, later=(), touch=300, lamps=(), stand=150, side=0, power=None):
@@ -925,8 +931,10 @@ class Place(map_lib.Map):
             v[0] += turn
         elif command == 'ride':
             v[3] += turn
-        elif command == 'carrier':
+        elif command in ('carrier', 'carry'):
             v[1:4] = self.to_map(*v[1:4])
+        elif command == 'throw':
+            v[1] += turn
         self.route.append(' '.join([command, *(t if isinstance(t, str) else f'{t:.10g}' for t in v)]) + more)
 
     def light_area(self, light, zones):

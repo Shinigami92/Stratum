@@ -214,6 +214,8 @@ private:
 		bool bThrough = false;
 		/** When the button was pressed without anything to grab. Negative if that is over. */
 		double ReachedAt = -1.0;
+		/** When its button was pressed with nothing there to use. */
+		double IdleSince = -1.0;
 	};
 
 	void Move(const FInputActionValue& Value);
@@ -294,7 +296,15 @@ private:
 	bool IsHandThere(bool bLeft) const;
 	void UpdateGloves(float DeltaSeconds);
 
+	/** For who would rather aim with the trigger than with the stick. Only a hand that has nothing else to do. */
+	void UpdateTriggerAim();
+	bool IsTriggerDown(bool bLeft) const;
+	void StartTeleportAim(bool bLeft, bool bTrigger);
 	void UpdateTeleportAim();
+	/** Goes where the aim points to, if it can. */
+	void FinishTeleport();
+	/** Raises the target until the whole body fits there, as on a step in front of a higher one. False: it does not fit. */
+	bool SettleBody(FVector& Target) const;
 	bool AimAtFloor(const FHitResult& Hit);
 	bool AimAtLadder(const FPredictProjectilePathResult& Path);
 	bool IsWalkableLine(const FVector& From, const FVector& To) const;
@@ -306,6 +316,9 @@ private:
 	float HeadFade = 0.f;
 	bool bAimingTeleport = false;
 	bool bTeleportValid = false;
+	/** The hand that aims, and whether its trigger does it, not the stick. */
+	bool bAimsLeft = true;
+	bool bTriggerAims = false;
 	bool bSnapTurnReady = true;
 	bool bSmoothTurning = false;
 	FVector TeleportTarget = FVector::ZeroVector;

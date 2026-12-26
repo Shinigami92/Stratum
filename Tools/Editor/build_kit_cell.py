@@ -15,7 +15,7 @@ Needs build_kit.py, build_kit_demo.py, build_kit_growth.py, build_kit_round.py a
   SM_Cell_Chalk              a piece of chalk, 9 long. It lies on what is behind it (-X), so its actor points up where it lies on something
   SM_Cell_Stroke             a tenth of a stroke of chalk, faces +X, 1 high. Ten above each other are one more round
   SM_Shaft_Last, _Glow       SM_Shaft_Lamp and its light on the wall, for AStratumLastLamps
-  SM_Cell_Slit_View          what one sees through the slit in the corridor, faces +X. The depth is worked out by its material, see build_kit_wheel_views.py
+  SM_Cell_Slit_View          what one sees through the slit in the corridor, faces +X. The depth is worked out by its material, like the mouth in build_kit_shaft3.py
 """
 import importlib
 import math
@@ -244,12 +244,15 @@ def days(last=False):
                     break
                 base = z + 0.9 * math.sin(y / 31 + wave)
                 n = 4 if not (last and row == 4 and side > 0 and y > 48) else 3
+                first = len(strokes)
                 lean, up, tall, press = own.gauss(0, 0.55), own.gauss(0, 0.55), own.uniform(0.80, 1.16), own.choice((0.55, 0.8, 0.8, 1.0, 1.0, 1.25))
                 for k in range(n):
                     x = y + 2.3 * k + r.uniform(-0.3, 0.3)
                     strokes.append((x, base + up - tall * r.uniform(3.6, 4.6), x + r.uniform(-0.6, 0.9) + lean, base + up + tall * r.uniform(3.4, 4.6) + own.gauss(0, 0.35), press * r.uniform(0.8, 1.25)))
                 if n == 4:
                     strokes.append((y - 1.6 + r.uniform(-0.4, 0.4), base - r.uniform(1.6, 3.2), y + 8.6 + r.uniform(-0.4, 0.4), base + r.uniform(1.6, 3.2), r.uniform(0.8, 1.25)))
+                if y - 2.5 < side * 95.2 + 1.5 and y + 9.5 > side * 95.2 - 1.5:       # nobody writes across the gap between two plates
+                    del strokes[first:]
                 y += 12.2 + r.uniform(0, 1.6)
 
     def build(out, error):

@@ -2,10 +2,19 @@
 
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Interaction/StratumInteractable.h"
+
+namespace
+{
+	/** Around the fist, and around the spot that is pointed at. */
+	constexpr float GraspAround = 13.f;
+	constexpr float GraspAhead = 6.f;
+	constexpr float PointAround = 11.f;
+}
 
 UStratumInteractorComponent::UStratumInteractorComponent()
 {
@@ -66,6 +75,10 @@ FStratumInteraction UStratumInteractorComponent::MakeInteraction()
 AActor* UStratumInteractorComponent::FindInteractable()
 {
 	AActor* Near = FindWithin(Reach);
+	if (!Near && HandSide != 0.f)
+	{
+		Near = FindLoose(GetComponentLocation() + GetForwardVector() * GraspAhead, GraspAround);
+	}
 	bFocusNear = Near != nullptr;
 	if (Near || FarReach <= Reach)
 	{
@@ -89,7 +102,28 @@ AActor* UStratumInteractorComponent::FindWithin(float Distance)
 
 	AActor* Actor = Hit.GetActor();
 	const IStratumInteractable* Interactable = Cast<IStratumInteractable>(Actor);
-	return Interactable && Interactable->CanInteract(MakeInteraction()) ? Actor : nullptr;
+	return Interactable && Interactable->CanInteract(MakeInteraction()) ? Actor : FindLoose(Hit.ImpactPoint, PointAround);
+}
+
+AActor* UStratumInteractorComponent::FindLoose(const FVector& Location, float Around)
+{
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumInteract), false, GetOwner());
+	TArray<FOverlapResult> Found;
+	GetWorld()->OverlapMultiByObjectType(Found, Location, FQuat::Identity, FCollisionObjectQueryParams(ECC_PhysicsBody), FCollisionShape::MakeSphere(Around), Params);
+	AActor* Best = nullptr;
+	double BestDistance = UE_BIG_NUMBER;
+	for (const FOverlapResult& Overlap : Found)
+	{
+		AActor* Actor = Overlap.GetActor();
+		const IStratumInteractable* Interactable = Cast<IStratumInteractable>(Actor);
+		const double Distance = Interactable && Overlap.GetComponent() ? FVector::DistSquared(Overlap.GetComponent()->Bounds.Origin, Location) : UE_BIG_NUMBER;
+		if (Distance < BestDistance && Interactable->CanInteract(MakeInteraction()))
+		{
+			Best = Actor;
+			BestDistance = Distance;
+		}
+	}
+	return Best;
 }
 
 void UStratumInteractorComponent::SetFocused(AActor* NewFocus)

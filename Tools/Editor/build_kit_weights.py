@@ -125,9 +125,10 @@ def plate():
 
 metal = existing('M_Metal')
 meshes = {}
+# build_kit_fine.py makes SM_Weight_Wheel, wheel() is its first version
 for name, shape, options in (
         ('SM_Weight_A', weight(3), {'lods': False}), ('SM_Weight_B', weight(8), {'lods': False}),
         ('SM_Weight_Far', (far_weight(5), None), {'lods': False}),
-        ('SM_Weight_Rail', rail(), {}), ('SM_Weight_Wheel', (wheel(), None), {}), ('SM_Weight_Plate', (plate(), None), {'lods': False})):
+        ('SM_Weight_Rail', rail(), {}), ('SM_Weight_Plate', (plate(), None), {'lods': False})):
     meshes[name] = static_mesh(name, shape[0], metal, shape[1], **options)
 RESULT = report(meshes)

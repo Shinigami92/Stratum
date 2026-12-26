@@ -55,6 +55,8 @@ AStratumFlatCharacter::AStratumFlatCharacter()
 
 	Interactor = CreateDefaultSubobject<UStratumInteractorComponent>(TEXT("Interactor"));
 	Interactor->SetupAttachment(Camera);
+	// Turning the view is all the swing there is.
+	Interactor->ThrowScale = 2.f;
 
 	// Slightly off the eye, so the light shows shape instead of flattening it.
 	Lamp->SetupAttachment(Camera);

@@ -347,8 +347,10 @@ for i, k in enumerate((14, 11, 8, 5, 2)):   # the oldest one is at the top. Only
     for n in range(i + 1):
         p.block('Inside/Torn', 1398, 1401, middle - 46 - 6 * n, middle - 43.5 - 6 * n, z - 8, z + 8, collide=False)
 for k in range(3):                          # pipes under the ceiling
-    wire('Inside/Pipes', (2688 + 9 * k, -700, DECK + 255.5), (2688 + 9 * k, lower(DECK) + 20, DECK + 255.5), 0.7)
-    wire('Inside/Pipes', (3010 - 9 * k, -1040, L4 + 255.5), (3010 - 9 * k, -215, L4 + 255.5), 0.7)
+    wire('Inside/Pipes', (2688 + 9 * k, -712, DECK + 255.5), (2688 + 9 * k, lower(DECK) + 20, DECK + 255.5), 0.7)
+    wire('Inside/Pipes', (3010 - 9 * k, -1052, L4 + 255.5), (3010 - 9 * k, -215, L4 + 255.5), 0.7)
+for x, y, z in ((2697, lower(DECK) + 18, DECK), (3001, -219, L4)):       # they end in a box where the corridor ends
+    p.block('Inside/Pipes', x - 19, x + 19, y - 9, y + 9, z + 244, z + 261, collide=False)
 p.rows('Inside/Things', rp.thing('SM_Notches', 2680, -40, DECK + 134))
 
 # --- 4. The deck with the switch plate ---------------------------------------------------------------------------------------
@@ -505,6 +507,13 @@ for i in range(3):
 
 # The bridge
 bridge = p.mover('Board_Bridge', 'SM_Board_Bridge', EDGE - 10, sum(LANE) / 2, BRIDGE_Z, (BRIDGE_WAY, 0, 0), BRIDGE_SPEED, sounds='weight', acceleration=80.0)
+# It runs on rollers, and a rope beside it goes across the gap to the winch. A clamp at its tip holds on to that one
+for x in (2300, EDGE - 12, SHORE - 30):
+    for y in (sum(LANE) / 2 - 128, sum(LANE) / 2 + 128):
+        p.add('Deck/Rollers', 'SM_Cable', x, y - 20, DECK - 99.5, yaw=90, scale=(0.04, 0.72, 0.72))
+wire('Winch/Rope', (1218, LANE[1] - 2, DECK - 70), (SHORE + 6, LANE[1] - 2, DECK - 70), 0.45)
+p.block('Winch/Rope', 1205, 1231, LANE[1] - 14, 1900, DECK - 84, DECK - 38, collide=False)
+p.attach(p.single('Board_Bridge_Clamp', 'SM_Bar', EDGE - 50, LANE[1] - 12, DECK - 70, scale=(0.3, 0.32, 0.12), folder='Mechanisms'), bridge)
 
 # The lift goes up on rails that lie on the lower wall
 LIFT_Y = lower(DECK) + LIFT_OUT
@@ -523,6 +532,23 @@ for x in (LIFT_X - 150, LIFT_X + 150):
             p.add('Lift/Rails', 'SM_Block', x, lower(h) + 22 * C, h + 22 * S, yaw=90, pitch=LEAN, scale=(0.44, 1.5, 0.24))
     for name, y, z, size in (('Shoe', LIFT_Y - 222, DECK - 62, (0.36, 0.5, 0.5)), ('Arm', LIFT_Y - 150, DECK - 50, (0.3, 2.2, 0.36))):
         p.attach(p.single(f'Board_Lift_{name}_{x}', 'SM_Block', x, y, z, scale=size, folder='Mechanisms'), lift)
+# Six ropes pull it. They run up along the wall between the rails to two wheels below the ceiling. They move with the lift, so they are longer than their way: M_Hoist_Rope is not drawn above
+# the height it gets as data
+ROPE_Y, ROPE_Z, HEAD = LIFT_Y - 235, DECK + 312, TOP - 90
+p.attach(p.single('Board_Lift_Yoke', 'SM_Bar', LIFT_X, ROPE_Y, ROPE_Z, 90, LEAN, (1.3, 0.9, 0.2), folder='Mechanisms'), lift)
+long = (HEAD - ROPE_Z) / C + 60
+for i in range(4):
+    d = long * i / 4
+    p.attach(p.single(f'Board_Lift_Ropes_{i}', 'SM_Works_Ropes', LIFT_X, ROPE_Y - d * S, ROPE_Z + d * C, 90, LEAN, (0.75, 0.75, long / 4000), data=(p.to_map(0, 0, HEAD - 25)[2],),
+                      material='M_Hoist_Rope', folder='Mechanisms'), lift)
+y = ROPE_Y - (HEAD - ROPE_Z) * T
+p.add('Lift/Head', 'SM_Works_Sheave', LIFT_X, y, HEAD, yaw=90, pitch=LEAN, scale=(0.75, 0.75, 0.75))
+for x in (LIFT_X - 62, LIFT_X + 62):        # it hangs from the ceiling and is held off the wall
+    p.block('Lift/Head', x - 9, x + 9, y - 9, y + 9, HEAD - 12, TOP + 5, collide=False)
+    p.block('Lift/Head', x - 8, x + 8, lower(HEAD) - 10, y, HEAD - 9, HEAD + 9, collide=False)
+# The wall passes close by behind its railing, and that makes some people dizzy: a sheet of steel in front of it up to above the eyes. The other three sides look into the hall
+p.attach(p.single('Board_Lift_Back', 'SM_Bar', LIFT_X, LIFT_Y - 240, DECK + 118, scale=(4.5, 0.03, 2.32), folder='Mechanisms'), lift)
+p.attach(p.single('Board_Lift_Back_Edge', 'SM_Bar', LIFT_X, LIFT_Y - 239, DECK + 236, scale=(4.5, 0.06, 0.05), folder='Mechanisms'), lift)
 p.attach(p.single('Board_Lift_Strip', 'SM_LightStrip_Dead', LIFT_X, LIFT_Y + 220, DECK + 268, -90, scale=(1, 0.4, 0.7), folder='Mechanisms'), lift)
 glow_lift = switch('Board_Glow_Lift', LIFT_X, LIFT_Y, DECK + 270, DEEP, True, 0.9)
 hang(glow_lift, lambda dx, dy, dz: p.single('Board_Glow_Lift_Strip', 'SM_LightStrip_Warm', LIFT_X + dx, LIFT_Y + 220 + dy, DECK + 268 + dz, -90, scale=(1.12, 0.41, 0.76), folder='Mechanisms'))
@@ -601,6 +627,9 @@ p.lamp(p.name_of('Plumb_Work'), *spot, 7, 620, strip=0)
 wire('Plumb/Gauge', (px - 170.5, py + 165, DECK + 186), (px - 170.5, py + 165, DECK + 1), 0.25)
 wire('Plumb/Gauge', (px - 170.5, py + 165, DECK + 1.5), (px - 170.5, lower(DECK) + 10, DECK + 1.5), 0.25)
 p.rows('Plumb/Things', rp.thing('SM_Stool', px - 330, 1300, DECK, -40))
+p.thing_to_take('Loose_Board_Mug', 'SM_Loose_Mug', px - 328, 1302, DECK + 44.1, 35)
+p.thing_to_take('Loose_Board_Bolt', 'SM_Loose_Bolt', WINCH[0] + 96, 1836, DECK, 25)
+p.thing_to_take('Loose_Board_Spanner', 'SM_Loose_Spanner', WINCH[0] + 118, 1862, DECK, 70)
 p.rows('Plumb/Things', rp.thing('SM_Books', px - 372, 1216, DECK, 25))
 p.rows('Plumb/Things', rp.thing('SM_Candle', px - 300, 1214, DECK))
 p.rows('Plumb/Things', rp.thing('SM_Broom', WINCH[0] + 78, 1902, DECK, -90))
@@ -734,9 +763,16 @@ for d, side, name, up, turn in ((1660, 1, 'SM_Coat', 172, 180), (1620, 1, 'SM_Bo
 
 # --- 10. Light, mist and sound -------------------------------------------------------------------------------------------------------------------
 
+def leaning(side, x, z):
+    """A lamp for light_row() that touches the wall at (x, z): it is looked for from 60 in front of it."""
+    out = 1 if side == 'low' else -1
+    return x, (lower(z) if side == 'low' else upper(z)) + out * 60 * C, z + out * 60 * S, out * 90, 0, out * LEAN
+
+
 def on_wall(label, side, x, z, *more, **values):
-    """A lamp on a leaning wall"""
-    p.wall_lamp(label, x, lower(z) + 60 if side == 'low' else upper(z) - 60, z, 90 if side == 'low' else -90, *more, **values)
+    """A lamp on a leaning wall, square to it"""
+    x, y, z, out, _, lean = leaning(side, x, z)
+    p.wall_lamp(label, x, y, z, out, *more, lean=lean, **values)
 
 
 DIM = 204, 224, 208                         # the light that is always there. Its strips glow in a dull green, see works_look.py
@@ -806,8 +842,8 @@ p.ceiling_lamp('', 2900, -480, L4 + 160, 0, length=110, color=DIM)
 p.ceiling_lamp('', 2800, -160, DECK + 160, 0, length=110, color=DIM)
 p.ceiling_lamp('', 11800, -2560, L3 + 160, 90, length=120, color=DIM)
 
-p.light_row('Row_Board', [(5480, lower(STATION + 235) + 60, STATION + 235, 90), (5080, lower(L1 + 480) + 60, L1 + 480, 90), (6900, lower(L2 + 240) + 60, L2 + 240, 90), (7165, upper(-600) - 60, -600, -90),
-                          (8860, upper(-900) - 60, -900, -90), (9880, face + 60, L3 + 560, 90), (10720, face + 60, L3 + 560, 90)],
+p.light_row('Row_Board', [leaning('low', 5480, STATION + 235), leaning('low', 5080, L1 + 480), leaning('low', 6900, L2 + 240), leaning('high', 7165, -600),
+                          leaning('high', 8860, -900), (9880, face + 60, L3 + 560, 90), (10720, face + 60, L3 + 560, 90)],
             length=200, interval=0.45, thud=True, max_lights=0, cold=True)               # cold means power. One of them hangs above the window
 
 # To the long lift: over the door, down the stairs, along the tunnel. Dark until the last lever

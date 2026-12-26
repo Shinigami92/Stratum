@@ -376,7 +376,7 @@ def add(name, shape, material=metal, **more):
 add('SM_Wheel_Hub', hub(), lod_scale=1.0)
 add('SM_Wheel_Spoke', spoke(), lod_scale=1.0, thin=9.0)
 add('SM_Wheel_Rim', rim(), lod_scale=1.0, thin=9.0)
-add('SM_Wheel_Pinion', pinion(), lod_scale=1.0)
+# build_kit_fine.py makes SM_Wheel_Pinion, pinion() is its first version
 add('SM_Wheel_Axle', axle(), thin=5.0)
 add('SM_Wheel_Pylon', pylon())
 add('SM_Wheel_Clamp', clamp(), lod_scale=1.0)

@@ -116,7 +116,7 @@ Left over
 
 Ideas of the user, not decided
 
-- Small things that react to a hand, for example fall over. Open question: why can one take the lamp and nothing else (3, 25)?
+- Small things that react to a hand, for example fall over. Open question: why can one take the lamp and nothing else (3, 25)? A first example of things to take is in the second level, see 13.
 - After the 2 hours: the big lift goes up, and below it comes a second one that leads down into a new level (51).
 
 **11. Marks of the run through the first and second stratum, 2026-12-26** (VR, 32 minutes, from the first door to the tree, 31 marks, all answered by the user). Pictures and data in `Saved/Playtests/2026-12-26_15-35-58_VR_markNN.*`. Four marks in the first stratum instead of 56, 14 minutes instead of 22.
@@ -140,6 +140,55 @@ Left over
 
 Hands that stop at things are "better than before", levers feel right, what the big levers change was noticed (three questions on the page).
 
+**12. Marks of the short run through `wheel`, 2026-12-26 18:59** (VR, 6.5 minutes, 2 marks, both explained by the user). Pictures and data in `Saved/Playtests/2026-12-26_18-59-29_VR_markNN.*`.
+
+- [x] `wheel`, bottom of the hall: the bridge from the foundation to the stairs at the wall looks clipped into the ground and the round hall (1). It is the last plate of `Stairs/Landings` ("From the last landing over to the foundation" in `place_wheel.py`): it runs diagonally into the foundation, 0.7 cm below its surface, without a joint, and its railings go on over the ground. It needs a real end on both sides: a support, a threshold, railings that meet. Both bridges now meet the ground square, with a threshold and railings that end at posts.
+- [x] `wheel`, second ledge: the rooms behind the round opening and behind the window need details, "they look very cheap" (2). Both are only painted by a material (`HOLE` and `ROOM` in `build_kit_wheel_views.py`). Build them for real, like the hall behind the window at the hub (`behind_the_port()` in `place_wheel.py`). Built as a workshop and a shaft. The old meshes and materials (`SM_Wheel_Hole_View`, `SM_Wheel_Room_View` and their materials) are not used any more.
+
+Seen in the recording by Claude, not decided
+
+- [x] `Lever_Wheel_Gate` was missed at first: the user stood 2 m in front of it, ran on to the closed gate and came back, about 38 seconds. In the run before it was found at once. A pipe with small lamps now leads from the gate to the lever, and the lever has a light of its own.
+- [x] The falling dust in `wheel` shone in the dark hall (`M_Wheel_Fall` ignores the light around it), from close by it looked like a curtain. Dimmer now.
+
+**13. The first player who did not know the game, 2026-12-26 19:37** (VR, 34 minutes from the start to the hall of `weights`, 19 marks, 1 fall). Recording in `Saved/Guests/nxtman`. He answered 55 of the 61 questions on the survey page. 4 of 5 for fun, "especially the scale of the world", he would go on at once. The best moment was the giant hook. Lowest: sound 2 of 5, the picture 3 of 5, finding the way 3 of 5.
+
+Done for his second level, from `Sphere_Weights` on
+
+- [x] Teleport did nothing although the marker showed that it works, 17 times, 11 of them at the broken steps west of the crane. He gave up on teleport there ("I could not get further"). The aim tested a slimmer body than the teleport itself. It now settles the whole body on the step first (`SettleBody`).
+- [x] Teleport with the trigger, "way more intuitive for me": in teleport mode, holding the trigger with a hand that has nothing to use aims, letting go teleports. The stick works as before.
+- [x] "The wind sounds are way too loud and hurt in my ears", at 80% volume. All wind and the rumble are about half as loud (`QUIETER` in `build_sounds.py`).
+- [x] The crane: `Lever_Crane` pulled twice within 2 seconds turned the ride around, so the engine hall was missed. It cost about 8 minutes. A mover now ignores a second pull until it has arrived (`bFinishFirst`, on by default).
+- [x] The lamp of a button or lever blinks while what it sent is on its way.
+- [x] The big lift in the lobby: 20 presses without power, then 4 minutes of searching. It stays dark until it has power, and over its button hang the two signs of the engine hall, each with a lamp that comes on with its lever.
+- [x] The gloves looked like polished steel: the surface of every part was read as the one before it in the list.
+- [x] "Weird dots on the floor" (16): cut ends of wall pipes that came out of the first ledge.
+- [x] His one wish, "More detailed models. Especially cables, pipes and gears" (9, 12, 14, 17, 18, 19): new wire rope with strands, pipes with flanges and bolts, gears, rope wheels and the coat (`build_kit_fine.py`). They replace the old ones in all places.
+- [x] "Lift pulled by nothing" (15) and "walls zipping by in the elevators": every lift from `crane` to `board` now has ropes, rails and shoes that one can see, solid sides where a wall passes close by, and `Lift_Short` is slower (260 instead of 420 cm/s, 4 s longer).
+- [x] Lamps that hang in the air or in the wall (2, 3): on the leaning walls of `board` they lie flat, and in every place that was built since they look for a spot without a rib. Ladder holders end at a bar (4, 5). Pipes in `board` and `outside` end in boxes.
+- [x] He never noticed the lamp that can be taken along. Whoever has none finds one beside the first stairs of `weights`.
+- [x] In the first level: chalk lines ran across a gap in the wall (1), the "pipe" in the ledge above the platform of `power` was the top of the door frame below (11), a window of the station looked at the open side of a ledge (13). The "free-floating catwalks" are the halves of a broken bridge in the shaft, which now hang on ropes from their walls (7), and the landings of the stairs in the far wall reach into it (6).
+- [x] Seen in pictures along his next way: the falling dust in `wheel` had a hard edge, and the steps up to the lever of `weights` seemed to hang beside the wall.
+
+Checked on 2026-12-26: both pawns through every place that was built again, the test level, the menu, saving in `crane`, `deep` and `wheel`, teleport up steps, a copy of his own save through all of `weights`, and `weights` and `wheel` in the packaged game. No failures. His next level takes 5.8 to 8.2 ms per frame in stereo (limit 11.1).
+
+Left over
+
+- [ ] Mark 10, "pulled up and down by what": there is no lift where he took the picture, ask him.
+- [ ] The places after `line` still have lamps from before the search for ribs. They get it when they are built again.
+
+Not needed after his answers: the return point after the fall is fair, brightness was only tried out and the darkness is part of the mood, the button of the small lift was fun to press, no words is good.
+
+Decided by the user (2026-12-26)
+
+- [x] **Things to pick up:** an example in the second level, because that is his next playtest. He said it three times ("I want to be able to pick up the stuff that's in the world", "Everything's immovable"). Seven things lie beside `Sphere_Weights`, over a rail with 70 m below it, more in `wheel`, `board` and `outside`: stones, spanner, hammer, bolt, pipe, mug, kettle, bucket. One takes, carries and throws them, they knock against things, ride on lifts, and fall for good if they fall deep enough.
+- [x] **Music:** no more of it. It is only for a few moments, by design.
+- [x] **The long lift** stays as long as it is.
+
+After his next run
+
+- [ ] Did he find the loose things, throw them, take them along? His recording has `TakeThing`, `DropThing` (with the speed in m/s) and `LostThing`. If he likes them: the same in the other places, and the things that only look loose (`SM_Cup`, books, stools, crates).
+- [ ] Things behind `line` stand on open crates (`SM_Crate_Plastic`, `SM_Crate_Wood`) and hover in them. Look for them when a place is built again. In `weights` and `wheel` such crates are upside down now.
+
 **8. Ideas after the night of 2026-12-26**
 
 From Claude, checked against the recording of the first playthrough. The user wants them kept here (2026-12-26), none is decided yet. The world must not get longer because of them.
@@ -148,7 +197,7 @@ From Claude, checked against the recording of the first playthrough. The user wa
 - [ ] **The own lamp is needed once.** A short stretch of the pipe in `drain` without any light, where only the old paint shows the way. It answers "The own lamp is never really needed" below and gives one of the three dark places a reason to be dark.
 - [ ] **Levers with weight.** The handle of a heavy lever follows the hand more slowly and pulses harder, on the flat screen the button is held longer. In the headset first: the glove must not come off the handle, and light levers stay as they are.
 - [ ] **The stretch before the planet.** From `Sphere_Hollow` to the first crank in `blinds` it took about 8 minutes in the first playthrough, maybe with a pause after loading. The puzzle in `chain` adds 1 to 2. Look at the next recording. If it drags, shorten the second cable car ride, not the puzzle.
-- [ ] **Somebody else plays the first 30 minutes**, on the flat screen or in VR, without help. User and Claude know the way too well to see where it is unclear, see point 2 of "What only a person can still tell".
+- [x] **Somebody else plays the first 30 minutes**: done on 2026-12-26, see 13.
 
 **Keep:** the planet with music and lights (6 of 5), the big wheel, the window that opens onto a far view (probably the shutter in `board`), the stamping machine in `weights`, paint that only the own lamp shows, its arrows and the small views as a reward on wrong ways, `fans`, the first hour as a tutorial. No need was seen for the ways back, though all four unused ones were noticed.
 

@@ -247,7 +247,7 @@ add('SM_Bucket', bucket(), metal)
 add('SM_Blanket', blanket(), cloth)
 add('SM_Cup', cup(), enamel)
 add('SM_Tower_Ring', tower_ring(), concrete, lods=False)
-add('SM_Cable', Shape().tube(500, 0, 0, 6, 1000, 8, pitch=90), cable, lods=False)
+# build_kit_fine.py makes SM_Cable, with a material of its own. M_Cable is for hoses and rubber
 strip = Shape().box(0, 0, 0, 12, 400, 24)
 add('SM_LightStrip_Dead', strip, dead, collision=strip, lods=False)
 

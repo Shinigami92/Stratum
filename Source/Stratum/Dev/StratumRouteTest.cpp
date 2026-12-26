@@ -49,6 +49,7 @@
 #include "World/StratumLightSphere.h"
 #include "World/StratumLoadArea.h"
 #include "World/StratumLoosePlate.h"
+#include "World/StratumLooseThing.h"
 
 namespace
 {
@@ -367,6 +368,158 @@ void UStratumRouteTest::CheckGlove(bool bHolds, double MostAskew)
 	if (Off > Tolerance || Askew > (bKnob ? MostAskew + 16.0 : MostAskew) || Player->IsGloveHolding(false) != bHolds)
 	{
 		Fail(TEXT("the glove is not where it belongs"));
+	}
+}
+
+void UStratumRouteTest::TickCarry(float DeltaTime)
+{
+	const UStratumInputSet* Set = UStratumSettings::GetInputSet();
+	AStratumLooseThing* Thing = Cast<AStratumLooseThing>(FindLabel(Args[1]));
+	if (!Thing)
+	{
+		Fail(TEXT("no such thing"));
+		Next();
+		return;
+	}
+	const bool bThrow = Args[0] == TEXT("throw");
+	const AStratumCharacterBase* Player = GetPlayer(GetWorld());
+	const FVector Eyes = Player->FindComponentByClass<UCameraComponent>()->GetComponentLocation();
+	const FVector Middle = Thing->GetComponentsBoundingBox().GetCenter();
+	const double Elapsed = Time - PhaseStart;
+	constexpr double SwingTime = 0.18;
+	const FVector Direction = bThrow ? FRotator(12.0, Arg(2), 0.0).Vector() : FVector::ZeroVector;
+	const auto Enter = [this](int32 NewPhase) { Phase = NewPhase; PhaseStart = Time; };
+	const auto MoveHand = [this](const FVector& Location, const FVector& Ahead)
+	{
+		GetHand(false)->SetWorldLocationAndRotation(Location, Ahead.Rotation());
+	};
+	if (Phase > 0 && Phase < 4)
+	{
+		Press(bVR ? Set->InteractRight : Set->Interact);
+	}
+	if (bVR)
+	{
+		// The head follows it, for the pictures
+		Player->FindComponentByClass<UCameraComponent>()->SetWorldRotation((Middle - Eyes).Rotation());
+	}
+	switch (Phase)
+	{
+	case 0:
+		if (bVR)
+		{
+			// From above and from the side of the player, as one reaches onto a table
+			AimAt(Middle, ((Eyes - Middle).GetSafeNormal2D() * 0.7 + FVector(0.0, 0.0, 0.7)).GetSafeNormal());
+		}
+		else
+		{
+			AimAt(Middle, FVector::ZeroVector);
+		}
+		if (Elapsed > 0.35)
+		{
+			CheckFocus(Thing);
+			Enter(1);
+		}
+		break;
+	case 1:
+		// Until it is in the hand
+		if (Elapsed > 0.5)
+		{
+			if (!Thing->IsHeld())
+			{
+				Fail(TEXT("it was not taken"));
+				Next();
+				return;
+			}
+			CarryFrom = bVR ? GetHand(false)->GetComponentLocation() : Player->GetControlRotation().Vector();
+			Enter(2);
+		}
+		break;
+	case 2:
+	{
+		constexpr double MoveTime = 0.7;
+		const FVector Chest = Eyes + FRotator(0.0, Player->GetActorRotation().Yaw, 0.0).RotateVector(FVector(38.0, 12.0, -30.0));
+		const FVector To = bThrow ? Chest - Direction * Arg(3) * 100.0 * SwingTime * 0.5 : FVector(Arg(2), Arg(3), Arg(4));
+		const double Share = FMath::SmoothStep(0.0, MoveTime, Elapsed);
+		if (bVR)
+		{
+			const FVector At = FMath::Lerp(CarryFrom, To, Share);
+			MoveHand(At, bThrow ? Direction : (To - Eyes).GetSafeNormal2D());
+		}
+		else
+		{
+			const FRotator Aim = FMath::Lerp(CarryFrom, bThrow ? FRotator(5.0, Arg(2) - 90.0, 0.0).Vector() : (To - Eyes).GetSafeNormal(), Share).Rotation();
+			Look(Aim.Yaw, Aim.Pitch);
+		}
+		if (Elapsed > MoveTime + 0.25)
+		{
+			const UStratumHandComponent* Glove = nullptr;
+			Player->ForEachComponent<UStratumHandComponent>(false, [&Glove](const UStratumHandComponent* Found) { Glove = Found->bLeft ? Glove : Found; });
+			const double Off = bVR && Glove ? FVector::Dist(GetInteractor(false)->GetComponentLocation(), Glove->GetComponentLocation()) : 0.0;
+			Note(FString::Printf(TEXT("carries %s, the glove is %.1f cm from the hand"), *Args[1], Off));
+			if (!Thing->IsHeld() || (bThrow && Off > 2.0))
+			{
+				Fail(Thing->IsHeld() ? TEXT("it does not follow the hand") : TEXT("it slipped out of the hand"));
+			}
+			if (!bThrow && Args.IsValidIndex(5))
+			{
+				Shot(Args[5] + TEXT("_held"));
+			}
+			CarryFrom = bVR ? GetHand(false)->GetComponentLocation() : FVector::ZeroVector;
+			Enter(3);
+		}
+		break;
+	}
+	case 3:
+		if (bThrow && bVR)
+		{
+			MoveHand(CarryFrom + Direction * Arg(3) * 100.0 * Elapsed, Direction);
+		}
+		else if (bThrow)
+		{
+			// Turning by as much as gives this speed at the end of the arms
+			Look(Arg(2) - 90.0 + FMath::RadiansToDegrees(Arg(3) * 100.0 / GetInteractor(false)->CarryDistance / GetInteractor(false)->ThrowScale) * Elapsed, 5.0);
+		}
+		LetGoAt = Middle;
+		if (Elapsed > (bThrow ? SwingTime : 0.1))
+		{
+			Enter(4);
+		}
+		break;
+	case 4:
+		if (bThrow && bVR && Elapsed < 0.1)
+		{
+			MoveHand(CarryFrom + Direction * Arg(3) * 100.0 * (SwingTime + Elapsed * 0.5), Direction);
+		}
+		else if (Elapsed > 0.5)
+		{
+			RestHand();
+		}
+		if (Thing->IsAtRest() || Thing->IsGone() || Elapsed > 16.0)
+		{
+			const double Way = FVector::Dist2D(Middle, LetGoAt) / 100.0;
+			Note(FString::Printf(TEXT("%s %s after %.1f s, %.2f m away and %.2f m deeper"), *Args[1], Thing->IsGone() ? TEXT("is gone") : TEXT("lies still"), Elapsed, Way, (LetGoAt.Z - Middle.Z) / 100.0));
+			if (!Thing->IsAtRest() && !Thing->IsGone())
+			{
+				Fail(TEXT("it does not come to rest"));
+			}
+			else if (bThrow ? Way < Arg(4) : Way > 1.5)
+			{
+				Fail(TEXT("it is not where it should be"));
+			}
+			if (!bThrow && Args.IsValidIndex(5))
+			{
+				AimAt(Middle, FVector::UpVector);
+				RestHand();
+				Shot(Args[5] + TEXT("_rest"));
+			}
+			Enter(5);
+		}
+		break;
+	default:
+		if (Elapsed > 0.15)
+		{
+			Next();
+		}
 	}
 }
 
@@ -1099,6 +1252,10 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	{
 		TickPull();
 	}
+	else if (Command == TEXT("carry") || Command == TEXT("throw"))
+	{
+		TickCarry(DeltaTime);
+	}
 	else if (Command == TEXT("touch"))
 	{
 		TickTouch();
@@ -1470,12 +1627,33 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			const double Root = V2 * V2 - G * (G * D * D + 2.0 * H * V2);
 			const double Pitch = Root > 0.0 ? FMath::RadiansToDegrees(FMath::Atan2(V2 - FMath::Sqrt(Root), G * D)) : 45.0;
 			Hand->SetWorldRotation(FRotator(Pitch, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), 0.0));
+			// With "trigger" at the end of the line the way of the real key, otherwise the stick
+			const bool bTrigger = Args.IsValidIndex(5) && Args[5] == TEXT("trigger");
+			const auto Pull = [this](EInputEvent Event)
+			{
+				UGameViewportClient* Client = GetWorld()->GetGameViewport();
+				Client->InputKey(FInputKeyEventArgs(Client->Viewport, FInputDeviceId::CreateFromInternalId(0), FKey(TEXT("OculusTouch_Left_Trigger_Click")), Event,
+					FPlatformTime::Cycles64()));
+			};
+			if (bTrigger && !bPulled)
+			{
+				bPulled = true;
+				Pull(IE_Pressed);
+			}
 			if (Elapsed < 0.6)
 			{
-				Press(Set->Move, FVector(0.0, 1.0, 0.0));
+				if (!bTrigger)
+				{
+					Press(Set->Move, FVector(0.0, 1.0, 0.0));
+				}
 			}
 			else
 			{
+				if (bTrigger)
+				{
+					bPulled = false;
+					Pull(IE_Released);
+				}
 				Phase = 2;
 			}
 		}

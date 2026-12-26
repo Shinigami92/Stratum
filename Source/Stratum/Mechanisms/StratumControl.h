@@ -142,7 +142,10 @@ protected:
 private:
 	bool RunEffect(AActor* Receiver, EStratumControlAction What);
 	void Flicker();
+	/** On while a press would do something, and blinking while what it sent is still on its way. */
 	void UpdateLamp();
+	/** True while something moves because of it. Not for a control that rides along: whoever stands there sees and feels it. */
+	bool IsUnderWay() const;
 	/** Without power the pilot lamp flares up and dies away again: the control works, only nothing feeds it. */
 	void StepDyingLamp();
 
@@ -151,4 +154,6 @@ private:
 	FTimerHandle DyingLampTimer;
 	int32 DyingLampStep = 0;
 	bool bLampOn = false;
+	/** Above 0 while the lamp blinks, counts the calls of UpdateLamp. */
+	int32 BlinkStep = 0;
 };

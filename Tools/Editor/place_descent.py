@@ -272,11 +272,30 @@ def across(group, d0, d1, u0, u1, z0, z1, collide=True):
     p.turned(group, CX + WAY[0] * d - WAY[1] * u, WAY[1] * d + WAY[0] * u, z1, d1 - d0, u1 - u0, z1 - z0, AIM, collide=collide)
 
 
+# Two openings in its wall at -half, where one looks from the hall into a round shaft and into somebody's room, see behind_the_hole() and behind_the_window() in place_wheel.py. For every step: distance
+# and height of the middle, and rows from below: half width, from, to. The round one is cut as a cross, the ring around it covers the corners
+HOLES = {6: (6512.4, 2230 - 42000, ((172, -264, -198), (264, -198, 198), (172, 198, 264))), 7: (7382.4, 2120 - 42000, ((266, -156, 156),))}
+
+
+def around_hole(d0, d1, z0, z1, d, z, rows):
+    """The parts of a wall that are left around a hole: from, to, low, high."""
+    wide = max(half for half, _, _ in rows)
+    yield d0, d - wide, z0, z1
+    yield d + wide, d1, z0, z1
+    yield d - wide, d + wide, z0, z + rows[0][1]
+    yield d - wide, d + wide, z + rows[-1][2], z1
+    for half, low, high in rows:
+        if half < wide:
+            yield d - wide, d - half, z + low, z + high
+            yield d + half, d + wide, z + low, z + high
+
+
 for i in range(STEPS):
     half, z0, z1 = step(i)
     d0, d1 = FROM + (UNTIL - FROM) * i / STEPS, FROM + (UNTIL - FROM) * (i + 1) / STEPS
     for a, b in ((-half - 80, -half), (half, half + 80)):
-        across('View_3/Steps', d0, d1, a, b, z0 - 80, z1 + 80)
+        for q0, q1, low_z, high_z in around_hole(d0, d1, z0 - 80, z1 + 80, *HOLES[i]) if a < 0 and i in HOLES else ((d0, d1, z0 - 80, z1 + 80),):
+            across('View_3/Steps', q0, q1, a, b, low_z, high_z)
     across('View_3/Steps', d0, d1, -half, half, z0 - 80, z0)
     across('View_3/Steps', d0, d1, -half, half, z1, z1 + 80)
     h0, a0, a1 = step(i - 1) if i else (HALF + 20, low, high)       # the face between two steps
@@ -337,7 +356,13 @@ p.link(gauge, mover=L('Lift_Descent'))
 p.attach(gauge, lift)
 # Two bars across the top of the frame carry the lamp in its trough, and where they cross the lift hangs on four ropes. They go up through the ceiling and move with it. A shoe on every corner
 # runs along the rails in the walls
-carried('Descent_Lamp', 'SM_LightStrip_Warm', CX, 0, 284, 0, (0.9, 0.5, 0.6))
+carried('Descent_Lamp', 'SM_LightStrip_Dead', CX, 0, 284, 0, (0.9, 0.5, 0.6))
+# It only shines once the lift has power. With light in it the lift looked ready to go, and the first guest pressed its buttons 20 times instead of looking for what is missing
+row = p.spawn(unreal.StratumLightRow, 'Row_Descent_Lift', f'{p.tag}/Light', CX, 0, 284)
+row.set_editor_property('lamp_mesh', p.mesh('SM_LightStrip_Warm'))
+row.set_editor_property('lamps', [unreal.Transform(location=[0, 0, 0], scale=[0.96, 0.51, 0.66])])
+p.put(row, interval=0.1, max_lights=1, light_intensity=11.0, light_radius=620.0)
+p.attach(row, lift)
 for name, x, y, z, long, wide, high in (('Bar_Across', 0, 0, 306, 14, 470, 14), ('Bar_Along', 0, 0, 307.2, 470, 12, 14.5), ('Yoke', 0, 0, 320, 62, 62, 10), ('Sockets', 0, 0, 331, 44, 44, 12),
                                         ('Trough', 0, 0, 295.6, 20, 214, 7), ('Trough_Left', -9, 0, 288, 2, 213, 12), ('Trough_Right', 9, 0, 288, 2, 213, 12),
                                         ('Trough_End_0', 0, -105.5, 286.5, 19, 3, 13), ('Trough_End_1', 0, 105.5, 286.5, 19, 3, 13),
@@ -345,7 +370,6 @@ for name, x, y, z, long, wide, high in (('Bar_Across', 0, 0, 306, 14, 470, 14), 
     carried(f'Descent_{name}', 'SM_Bar', CX + x, y, z, 0, (long / 100, wide / 100, high / 100))
 for k, (x, y) in enumerate(((-15, -15), (-15, 15), (15, -15), (15, 15))):           # long enough for the whole way: above the shaft is only rock
     p.attach(p.single(f'Descent_Rope_{k}', 'SM_Cable', CX + x, y, 334, pitch=90, scale=((TOP - 334 - DEEP + 20) / 1000, 0.42, 0.42)), lift)
-p.attach(p.lamp('Descent_Lift', CX, 0, 262, 11, 620, strip=0), lift)
 
 # --- The hall below --------------------------------------------------------------------------------------------------------------
 

@@ -146,6 +146,7 @@ void AStratumControl::Answer(bool bWorked)
 			Stratum::PlaySound(this, *WorkedSound.ToString(), Location, 1.f, 1.f, 1500.f);
 		}
 		Stratum::Track(this, TEXT("Control"), Stratum::GetLabel(this));
+		UpdateLamp();
 		if (KeepsState())
 		{
 			UStratumProgress::RequestSave(this);
@@ -251,11 +252,32 @@ void AStratumControl::SetHighlight(float Value)
 void AStratumControl::UpdateLamp()
 {
 	const bool bOn = !IsSpent() && !IsBusy() && HasPower();
-	if (bOn != bLampOn)
+	if (bOn && IsUnderWay())
+	{
+		// Half a second dim, half a second bright. Dim first, so that the press itself is answered.
+		constexpr int32 HalfPeriod = 2;
+		constexpr float Dim = 0.12f;
+		bLampOn = true;
+		SetLamp((BlinkStep / HalfPeriod) % 2 ? 1.f : Dim);
+		++BlinkStep;
+	}
+	else if (bOn != bLampOn || BlinkStep > 0)
 	{
 		bLampOn = bOn;
+		BlinkStep = 0;
 		SetLamp(bOn ? 1.f : 0.f);
 	}
+}
+
+bool AStratumControl::IsUnderWay() const
+{
+	const AActor* Carrier = GetAttachParentActor();
+	const auto Moves = [Carrier](const AActor* Receiver)
+	{
+		const AStratumMover* Mover = Cast<AStratumMover>(Receiver);
+		return Mover && Mover != Carrier && !Mover->IsCycling() && !Mover->IsDriven() && Mover->IsMoving();
+	};
+	return Moves(Target) || Effects.ContainsByPredicate([&Moves](const FStratumControlEffect& Effect) { return Moves(Effect.Target); });
 }
 
 void AStratumControl::SetLamp(float Value)

@@ -313,6 +313,8 @@ namespace StratumMenuPages
 			Fact(LOCTEXT("LampHands", "Lamp, once found"), LOCTEXT("ButtonB", "B"));
 			Heading(LOCTEXT("BothHands", "Both"));
 			Fact(LOCTEXT("UseHands", "Use, take, pull"), LOCTEXT("Trigger", "Trigger or grip"));
+			Fact(LOCTEXT("CarryHands", "Carry something loose"), LOCTEXT("CarryHandsHow", "Hold it, let go to throw"));
+			Fact(LOCTEXT("AimHands", "Aim a teleport, if chosen"), LOCTEXT("AimHandsHow", "Hold the trigger"));
 			Fact(LOCTEXT("PassLamp", "Lamp to the other hand"), LOCTEXT("PassLampHow", "Take it over"));
 			Fact(LOCTEXT("ClimbHands", "Climb"), LOCTEXT("Rungs", "Grab the rungs"));
 			Note(LOCTEXT("HandsNote", "Other buttons can be chosen in SteamVR, under controller bindings."));
@@ -334,7 +336,7 @@ namespace StratumMenuPages
 			Entry.Keyboard = Row.Keyboard;
 			Entry.Gamepad = Row.Gamepad;
 		}
-		Note(LOCTEXT("FixedKeys", "Always: look with the mouse or the right stick, walk with the left stick, open this menu with Esc."));
+		Note(LOCTEXT("FixedKeys", "Always: look with the mouse or the right stick, walk with the left stick, open this menu with Esc. Hold the key for Use to carry something loose, turn and let go to throw it."));
 		Defaults();
 	}
 
@@ -363,7 +365,7 @@ namespace StratumMenuPages
 
 	void FPage::Comfort()
 	{
-		Connect(Choice(TEXT("Movement"), LOCTEXT("Movement", "Movement"), LOCTEXT("MovementHelp", "Teleport is easier on the stomach than walking with the stick."),
+		Connect(Choice(TEXT("Movement"), LOCTEXT("Movement", "Movement"), LOCTEXT("MovementHelp", "Teleport is easier on the stomach than walking with the stick. Aim with the left stick or hold a trigger."),
 			{ 0.0, 1.0 }, [](double Value) { return Value > 0.0 ? LOCTEXT("Teleport", "Teleport") : LOCTEXT("Smooth", "Smooth"); }),
 			&UStratumUserSettings::bTeleportMovement, StratumDefaults::bTeleportMovement);
 

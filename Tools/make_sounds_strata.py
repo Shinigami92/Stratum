@@ -903,6 +903,53 @@ def plate_crash(r):
     return faded(far(filtered(dry, 'low', 1300), 4.5, 2.2, 900, 0.8, 0.3), 2.5), 0.4
 
 
+# --- Small things that are thrown or fall, see AStratumLooseThing ----------------------------
+
+# The code turns them down and changes their pitch for weak hits, so each is a hard one. Nothing rings above 4 kHz and what is left up there is cut: heard often and close by, that hurts
+
+def hit_steel(r, number=1):
+    """A spanner, a hammer or a bolt lands on concrete: dense and short. The bar wants to ring, but it lies on the floor right away."""
+    s, again = 0.55, r.uniform(0.018, 0.034)
+    bar = other(r, number)([(338, 0.35, 0.16), (566, 0.8, 0.42), (927, 0.5, 0.33), (1510, 0.42, 0.25), (2140, 0.15, 0.13), (3020, 0.06, 0.07)])
+    dry = mix((full(strike(s, bar, r, 0.00055)), 0.85), (full(strike(s, shifted(bar, r), r, 0.0007, again)), 0.3), (thump(s, 205, 96, 0.07), 0.55),
+              (full(burst(s, r, 'low', 1700, 0.7, 0.022)), 0.4))
+    return faded(filtered(pressed(dry, 1.6), 'low', 4600), 0.2), 0.36
+
+
+def hit_tin(r, number=1):
+    """A mug, a kettle or a bucket: thin and hollow. The air in it answers lower than the sheet, and the sheet rattles a moment."""
+    s = 0.5
+    body = other(r, number)
+    sheet = body([(421, 0.6, 0.24), (683, 0.7, 0.26), (1058, 0.5, 0.19), (1597, 0.3, 0.12), (2310, 0.13, 0.07), (3180, 0.04, 0.04)])
+    air = body([(196, 0.7, 0.09), (287, 0.6, 0.08)])
+    rattle = [(full(strike(s, shifted(sheet, r, 0.1), r, 0.0006, 0.022 + 0.026 * k + r.uniform(0.0, 0.012))), 0.24 * 0.55 ** k) for k in range(3)]
+    dry = mix((full(strike(s, sheet, r, 0.0007)), 0.75), (full(strike(s, air, r, 0.0018)), 0.55), (full(burst(s, r, 'low', 1500, 0.7, 0.018)), 0.3), *rattle)
+    return faded(filtered(pressed(dry, 1.5), 'low', 4400), 0.18), 0.36
+
+
+def hit_stone(r, number=1):
+    """Concrete on concrete: a dry knock without any ring, then a few crumbs."""
+    s = 0.42
+    body = other(r, number)
+    lump = strike(s, body([(236, 0.8, 0.045), (397, 0.8, 0.038), (662, 0.55, 0.028), (1090, 0.3, 0.02), (1760, 0.12, 0.012)]), r, 0.0008)
+    crumbs, t = [], 0.045
+    for _ in range(r.randint(4, 6)):
+        t += r.uniform(0.018, 0.055)
+        k = r.uniform(0.8, 1.35)
+        crumbs.append((full(strike(s, [(870 * k, 0.5, 0.012), (1430 * k, 0.4, 0.009), (2350 * k, 0.14, 0.006)], r, 0.0006, t)), 0.13 * r.uniform(0.35, 1.0) * math.exp(-5.0 * t)))
+    dry = mix((pressed(mix((full(lump), 0.9), (thump(s, 172, 82, 0.075), 0.75), (full(burst(s, r, 'low', 1900, 0.7, 0.02)), 0.5)), 1.8), 1.0), *crumbs,
+              (full(hump(s, r, 700, 2600, 0.09, 0.035)), 0.035))
+    return faded(filtered(dry, 'low', 4400), 0.12), 0.42
+
+
+def hit_deep(r):
+    """What was thrown over an edge arrives, very far below: a soft dull knock, and then only the shaft. Without an edge at the start, or it would be close by."""
+    s = 5.2
+    knock = mix((full(strike(s, [(97, 0.5, 0.36), (158, 1.0, 0.34), (247, 0.95, 0.26), (389, 0.5, 0.17), (587, 0.16, 0.1)], r, 0.007, 0.02)), 1.0), (thump(s, 128, 72, 0.26, 0.02), 0.4),
+                (full(strike(s, [(171, 0.8, 0.24), (276, 0.6, 0.18), (433, 0.25, 0.12)], r, 0.007, 0.37)), 0.2))
+    return faded(filtered(far(filtered(knock, 'low', 620), 3.7, 2.3, 640, 1.0, 0.35), 'low', 900), 3.0), 0.26
+
+
 # --- Writing ----------------------------------------------------------------------
 
 def cord_click(r, number=1):
@@ -980,6 +1027,7 @@ SOUNDS = {
     'Lever_Grab': lever_grab, 'Lever_Tick': lever_tick, 'Lever_Set': lever_set, 'Lever_Back': lever_back, 'Lever_Room': lever_room, 'Chain_Tick': chain_tick,
     'Far_Load_Loop': far_load_loop,
     'Plate_Creak': plate_creak, 'Plate_Step': plate_step, 'Plate_Slip': plate_slip, 'Plate_Crash': plate_crash,
+    'Hit_Deep': hit_deep,
     'Cord_Click': cord_click, 'Lamp_Cool': lamp_cool, 'Chalk_Stroke': chalk_stroke, 'Power_Down': power_down, 'Steam_Burst': steam_burst,
 }
 # S_<Name> and its sisters S_<Name>_2, S_<Name>_3 and so on: one of them plays at random
@@ -988,6 +1036,10 @@ for family, make, count in (('Crank_Click', crank_click, 4), ('Blinds_Clack', bl
                             ('Lever_Set', lever_set, 3), ('Lever_Back', lever_back, 2), ('Lever_Room', lever_room, 3), ('Chain_Tick', chain_tick, 5), ('Plate_Creak', plate_creak, 3), ('Plate_Step', plate_step, 2),
                             ('Cord_Click', cord_click, 3)):
     for variant in range(2, count + 1):
+        SOUNDS[f'{family}_{variant}'] = lambda r, make=make, variant=variant: make(r, variant)
+# Counted from 1, like the steps
+for family, make in (('Hit_Steel', hit_steel), ('Hit_Tin', hit_tin), ('Hit_Stone', hit_stone)):
+    for variant in range(1, 5):
         SOUNDS[f'{family}_{variant}'] = lambda r, make=make, variant=variant: make(r, variant)
 make_sounds.SOUNDS.update({name: centered(make) if name.endswith('_Loop') else make for name, make in SOUNDS.items()})
 

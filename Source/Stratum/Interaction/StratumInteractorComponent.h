@@ -29,6 +29,26 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Interaction", meta = (Units = "cm"))
 	float FarReach = 0.f;
 
+	/** 1 for a right hand, -1 for a left one. 0 is no hand, then things are carried in front of the eyes. */
+	float HandSide = 0.f;
+
+	/** Where the closed fist is, seen from here. X is where the fingers would point, Z the side of the thumb. */
+	FQuat FistTurn = FQuat::Identity;
+
+	/** Without a hand: how far ahead of the eyes and how far below the view something is carried. */
+	UPROPERTY(EditAnywhere, Category = "Interaction", meta = (Units = "cm"))
+	float CarryDistance = 65.f;
+
+	UPROPERTY(EditAnywhere, Category = "Interaction", meta = (Units = "cm"))
+	float CarryBelow = 12.f;
+
+	/** How much faster than the hand something flies that is thrown. */
+	UPROPERTY(EditAnywhere, Category = "Interaction")
+	float ThrowScale = 1.f;
+
+	/** The fist in the world. */
+	FTransform GetFist() const { return FTransform(GetComponentQuat() * FistTurn, GetComponentLocation()); }
+
 	/** Returns true if something was operated. */
 	bool BeginInteract();
 	void EndInteract();
@@ -56,6 +76,8 @@ private:
 	AActor* FindInteractable();
 	/** The first thing within Distance, if the player can operate it. */
 	AActor* FindWithin(float Distance);
+	/** Something loose around a point. It is small and lies on something, so pointing at it often hits what it lies on. */
+	AActor* FindLoose(const FVector& Location, float Around);
 	void SetFocused(AActor* NewFocus);
 
 	TWeakObjectPtr<AActor> Focused;

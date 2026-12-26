@@ -237,6 +237,7 @@ for a in (181.3, 196.3, 211.3):
 FLIGHT = math.degrees(2 * math.asin(400 / 2780))        # a flight of 8 m is the chord of a circle in the middle of the stairs
 REST = 5.5                                              # degrees between two flights
 FIRST = 224.5
+BX0, BX1, BY = 1250, 6150, 1000                         # the foundation, see 3.
 stairs = []                                 # points in the middle of the way down, for the automatic player
 for side in (1, -1):                        # down along -Y, up along +Y
     def at(angle, reach):
@@ -268,22 +269,34 @@ for side in (1, -1):                        # down along -Y, up along +Y
         m = side * (a1 + REST / 2)
         p.turned('Stairs/Brackets', *at(a1 + REST / 2, 2810), z - 29, 330, 40, 44, m, collide=False)
         p.turned('Stairs/Brackets', *at(a1 + REST / 2, 2842), z - 190, 380, 26, 30, m, pitch=-46, collide=False)
-    # From the last landing over to the foundation
-    a = a1 + math.degrees(165 / 2780)
-    x, y = at(a, 2950)
-    t = (abs(y) - 940) / abs(math.sin(math.radians(a)))                                 # until it lies on the foundation
-    x1, y1 = at(a, 2950 - t)
-    yaw = side * a
-    p.turned('Stairs/Landings', (x + x1) / 2, (y + y1) / 2, BASE - 0.7, t, 320, 32, yaw)
-    cx, cy = rp.direction(yaw)
-    gx, gy = -cy, cx
-    for s in (-1, 1):
-        near = 2950 - 26 if s * side > 0 else 2600                                      # on the side of the stairs only where the landing ends
-        q0, q1 = at(a, near), at(a, 2950 - t + 40)
-        p.rail('Stairs/Rail', q0[0] + gx * s * 151, q0[1] + gy * s * 151, q1[0] + gx * s * 151, q1[1] + gy * s * 151, BASE)
-        p.turned('Stairs/Brackets', (x + x1) / 2 + gx * s * 110, (y + y1) / 2 + gy * s * 110, BASE - 32, t, 26, 60, yaw, collide=False)
-    points.append((*at(a, 2700), BASE))
-    points.append((*at(a, 2950 - t - 60), BASE))
+    # From the last landing a bridge goes over to the foundation, square to the stairs and as wide as the landing is long. It ends at the edge of the foundation, which lies 0.7 above it
+
+    def deck(u, v):                         # `u` along the landing from the foot of the stairs, `v` from its middle towards the foundation
+        return x + hx * u + nx * v, y + hy * u + ny * v
+
+    def until(u, out=0.0):                  # `v` where it reaches the edge of the foundation, or `out` in front of it
+        return (-side * (BY + out) - y - hy * u) / ny
+
+    p.turned('Stairs/Landings', *deck(163, 405), BASE - 0.7, 326, 570, 32, heading)
+    p.turned('Stairs/Sills', *deck(163, 160), BASE + 1.2, 322, 18, 4, heading)          # steel over both joints
+    p.block('Stairs/Sills', deck(0, until(0, 7))[0], deck(326, until(326))[0], *sorted((-side * (BY + 7), -side * (BY - 12))), BASE - 4, BASE + 1.2)
+    for u, v in ((8, 150), (318, -152)):    # from the railing of the stairs and from the wall to the corner posts on the foundation. There `Base/Rail` goes on
+        p.rail('Stairs/Rail', *deck(u, v), *deck(u, until(u, -9)), BASE - 0.8)
+    gate = [deck(u, until(u, -9))[0] for u in (8, 318)]
+    a = 331.85                              # the landing is straight and the wall is round: an iron along the wall carries it and closes the gap, and a kerb lies on it
+    p.turned('Stairs/Landings', *at(a, 2970), BASE - 1.4, 70, 326, 26, side * a)
+    p.turned('Stairs/Sills', *at(a, 2992), BASE + 12, 18, 322, 13, side * a, collide=False)
+    for u, wall in ((40, -222), (286, -176)):                                           # two girders from the wall to the foundation. There each one ends in a shoe on a corbel
+        v = until(u)
+        p.turned('Stairs/Brackets', *deck(u, (wall + v + 18) / 2), BASE - 29, v + 18 - wall, 26, 60, heading + 90, collide=False)
+        p.turned('Stairs/Brackets', *deck(u, wall + 121), BASE - 233, 430, 20, 30, heading - 90 * side, pitch=-46, collide=False)
+        x0 = deck(u, v)[0] + 21             # they arrive at an angle
+        for half, out, z0, z1 in ((52, 36, -91, -34), (66, 84, -150, -90.5), (46, 52, -205, -149.5)):
+            p.block('Stairs/Brackets', x0 - half, x0 + half, *sorted((-side * (BY - 10), -side * (BY + out))), BASE + z0, BASE + z1, collide=False)
+    for v in (60, 200):
+        p.turned('Stairs/Brackets', *deck(163, v), BASE - 38, 246, 14, 36, heading, collide=False)
+    points.append((*deck(163, 20), BASE))
+    points.append((*deck(163, until(163) + 60), BASE))
     stairs.append(points)
 down, up = stairs[0], stairs[1][::-1]
 
@@ -330,24 +343,22 @@ p.put(goods, carrier_mesh=p.mesh('SM_Crate_Plastic'), path=[unreal.Vector(0, y, 
       loop_sound='Chains_Loop', loop_volume=0.7, sound_radius=2200.0)
 p.rows('Things', [q for name, out, side, high, yaw, pitch in (
     ('SM_Crate_Plastic', 3262, 116, 0, 72, 0), ('SM_Crate_Plastic', 3264, 114, 28.4, 76, 0),
-    ('SM_Crate_Plastic', 3261, 117, 56.8, 70, 0), ('SM_Crate_Plastic', 3204, 118, 0, 70, 0), ('SM_Crate_Plastic', 3206, 115, 28.4, 74, 0), ('SM_Crate_Plastic', 3120, 84, 14, 118, 90),
-    ('SM_Cup', 3205, 112, 57, 20, 0)) for q in rp.thing(name, *niche(out, side), NICHE + high, yaw, pitch)])
+    ('SM_Crate_Plastic', 3261, 117, 56.8, 70, 0), ('SM_Crate_Plastic', 3204, 118, 0, 70, 0), ('SM_Crate_Plastic', 3206, 115, 56.4, 74, 180), ('SM_Crate_Plastic', 3120, 84, 14, 118, 90),
+    ('SM_Cup', 3205, 112, 56.4, 20, 0)) for q in rp.thing(name, *niche(out, side), NICHE + high, yaw, pitch)])
 for name, solid in (('SM_Bed_Pallets', True), ('SM_Bed', True), ('SM_Bed_Blanket', False)):          # the head lies at the back wall. The body steps onto it, the blanket only stops hands
     p.add('Things/Bed', name, *niche(3160, -90), NICHE - 0.7, yaw=72.4, collide=solid)
 
 # --- 3. The foundation ----------------------------------------------------------------------------------------------
 
-BX0, BX1, BY = 1250, 6150, 1000
 p.block('Base', BX0, BX1, -BY, BY, LOW, BASE)
 p.block('Base/Edge', BX0 - 24, BX1 + 24, -BY - 24, BY + 24, BASE - 130, BASE - 62, collide=False)
 for i in range(8):
     for s in (-1, 1):
         p.add('Base/Pilasters', 'SM_Pilaster_Round', BX0 + 280 + 620 * i, s * BY, LOW, yaw=90 * s, scale=(1, 1, 0.97), collide=False)
-GX = d(332.6, 2950)[0] - 880                # roughly where the stairs arrive, the railing leaves this part open
 for s in (-1, 1):
     p.rail('Base/Rail', BX0 + 420, s * (BY - 9), 3130, s * (BY - 9), BASE)
-    p.rail('Base/Rail', 4300, s * (BY - 9), 5050, s * (BY - 9), BASE)
-    p.rail('Base/Rail', 6000, s * (BY - 9), BX1 - 9, s * (BY - 9), BASE)
+    p.rail('Base/Rail', 4300, s * (BY - 9), gate[0], s * (BY - 9), BASE)                # between these two lies the bridge from the stairs, on both sides at the same x
+    p.rail('Base/Rail', gate[1], s * (BY - 9), BX1 - 9, s * (BY - 9), BASE)
 p.rail('Base/Rail', BX1 - 9, -BY + 9, BX1 - 9, BY - 9, BASE)
 p.rail('Base/Rail', BX0 + 9, -620, BX0 + 9, 620, BASE)
 for x0, x1, y0, y1 in ((3240, 4160, -640, 640), (1560, 2960, -330, 330)):               # plates under the wheel and the bridge
@@ -447,6 +458,11 @@ for x in (1500, 3010):                      # it runs between four columns
     for y in (-260, 260):
         p.block('Bridge', x - 22, x + 22, y - 22, y + 22, BASE, -10)
         p.block('Bridge', x - 34, x + 34, y - 34, y + 34, BASE, BASE + 26, collide=False)
+        # A rope at every corner pulls it, into a box on top of the column. M_Hoist_Rope is not drawn above the height it gets as data
+        in_y = math.copysign(226, y)
+        p.attach(p.single(f'Bridge_Wheel_Rope_{x}_{"N" if y > 0 else "S"}', 'SM_Cable', x, in_y, -RISE - 40, pitch=90, scale=((RISE + 40) / 1000, 0.4, 0.4), data=(p.to_map(0, 0, -6)[2],),
+                          material='M_Hoist_Rope', folder='Mechanisms'), bridge)
+        p.block('Bridge/Heads', x - 19, x + 19, *sorted((in_y - math.copysign(9, y), y + math.copysign(20, y))), -11, 19)
 for y in (-260, 260):
     for z in (-60, -860, -1660):
         p.block('Bridge', 1500, 3010, y - 12, y + 12, z - 44, z, collide=False)
@@ -727,6 +743,34 @@ for a in range(170, 196, 5):
 p.turned('Lever/Line', *d(6.3, 2944), HIGH + 330, 14, 14, HIGH - SECOND + 312, 6.3, collide=False)
 p.turned('Lever/Line', *d(3.4, 2948), HIGH + 424, 14, 330, 14, 3.4, collide=False)
 p.turned('Lever/Line', *d(6.3, 2944), HIGH + 424, 13, 13, 100, 6.3, collide=False)
+for reach in (2765, 2835, 2905):            # small lamps where it crosses the floor to the lever: there one stands with the back to it and looks into the other shaft
+    p.add('Light', 'SM_LightStrip_Warm', *d(LENS - 1.2, reach), SECOND + 5.4, yaw=LENS - 1.2, scale=(1.2, 0.015, 0.1))
+# A thin one with small lamps leads from the lever along the railing and through the corridor to `Wheel_Shortcut`: whoever missed the lever stands in front of that door
+PIPE = SECOND + 92                          # between the two upper bars of the railing
+
+
+def pipe(*points):
+    for a, b in zip(points, points[1:]):
+        p.add('Lever/Line', 'SM_Conduit', *a, PIPE, yaw=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), scale=((math.dist(a, b) + 2.6) / 100, 1.6, 1.6))
+
+
+def pilot(x, y, out):
+    """A clamp around the pipe with a small lamp that looks towards `out`, away from what carries it."""
+    c, s = rp.direction(out)
+    p.turned('Lever/Line', x - 1.5 * c, y - 1.5 * s, PIPE + 7, 17, 16, 14, out, collide=False)
+    p.add('Light', 'SM_LightStrip_Warm', x + 8 * c, y + 8 * s, PIPE, yaw=out, scale=(0.25, 0.028, 0.25))
+
+
+holds = [197.7 + 5.138 * i for i in range(16)]                      # the posts of the railing behind the lever
+pipe(d(LENS + 0.3, 2686), d(LENS + 0.3, 2661), *(d(a, 2661) for a in holds), d(279.55, 2661), d(279.55, 2974))      # at the end of the ledge into the frame of the door, and out of it on the other side
+pipe(pat(-160, -1147), pat(507, -1147), pat(507, -590))
+for a in holds[2::2]:
+    pilot(*d(a, 2661), a)
+pilot(*d(279.55, 2800), 189.55)
+for u in (20, 300):
+    pilot(*pat(u, -1147), YAW - 90)
+pilot(*pat(507, -850), YAW)
+p.turned('Lever/Line', *pat(508, -590), PIPE + 9.5, 18, 40, 19, YAW, collide=False)          # the box at the door, below its lamp
 
 # --- 11. The exit -----------------------------------------------------------------------------------------------------
 
@@ -828,6 +872,11 @@ p.rows('Ways/Things', rp.thing('SM_Crate_Plastic', 5290, 3500, SECOND, 78))
 p.rows('Things', rp.thing('SM_Blankets', *d(209, 2905), SECOND, 209 + 90))
 p.rows('Things', rp.thing('SM_Books', *d(212.5, 2925), SECOND, 150))
 p.rows('Things', rp.thing('SM_Candle', *d(212.2, 2880), SECOND, 20))
+p.thing_to_take('Loose_Wheel_Kettle', 'SM_Loose_Kettle', *d(213.6, 2895), SECOND, 75)
+p.thing_to_take('Loose_Wheel_Mug', 'SM_Loose_Mug', *d(213.0, 2862), SECOND, 190)
+for i, (a, reach, turn) in enumerate(((153.2, 2842, 30), (151.2, 2838, 170))):
+    p.thing_to_take(f'Loose_Wheel_Stone_{i + 1}', f'SM_Loose_Stone_{i + 1}', *d(a, reach), 0, turn)
+p.thing_to_take('Loose_Wheel_Bucket', 'SM_Loose_Bucket', 4850, 940, BASE, 110)
 p.rows('Things', rp.thing('SM_Stones', *d(152, 2890), 0, 40))
 p.rows('Things', rp.thing('SM_Stones', 4900, 850, BASE, 200))
 
@@ -980,13 +1029,77 @@ def seen(a, b):
     return MX + ox * a - oy * b, oy * a + ox * b
 
 
-def level(name, a, b, z, out=0.0):
-    p.single(f'Wheel_{name}', f'SM_Wheel_{name}', *seen(a, b - out), z, yaw=BACKWARDS)
-    p.single(f'Wheel_{name}_View', f'SM_Wheel_{name}_View', *seen(a, b - out - 1), z, yaw=BACKWARDS)
+def behind(a, b, z):
+    """What belongs to an opening in the right wall is given from its middle: `x` out of the wall, `y` along it and away from the hall, `up`. With yaw=BACKWARDS it looks out."""
+    return lambda x, y, up=0.0: (*seen(a + y, b - x), z + up)
 
 
-level('Room', 3560, 1500, 2120, 12)
-level('Hole', 4430, 1343, 2230, 4)
+def behind_the_window():
+    """Somebody's room, 4.6 m deep, and a piece of a second one behind its door. Everybody looks in from the right, so the back wall and the left one count, and from far below the ceiling.
+    The wall is 9 cm further back than seen() says and 80 thick, HOLES in place_descent.py has the hole in it."""
+    G, at = 'View_Room', behind(3560, 1499.2, 2120)
+    p.single('Wheel_Room', 'SM_Wheel_Room', *at(0, 0), yaw=BACKWARDS)
+    for part in ('In', 'Wood', 'Iron'):
+        p.add(G, f'SM_Wheel_Room_{part}', *at(0, 0), yaw=BACKWARDS)
+    floor, table, board, sill = -150, -76, 90, -147.6       # what things stand on. The board is the long shelf on the left wall
+    for name, x, y, up, turn, size in (
+            ('SM_Table_Folding', -255, 40, floor, 0, 1), ('SM_Chair_Wood', -248, -62, floor, 74, 1), ('SM_Stool', -205, 158, floor, 20, 1), ('SM_Books', -266, 74, table, 205, 1), ('SM_Cup', -240, 6, table, 40, 1),
+            ('SM_Kettle', -332, 322, -74, 200, 1), ('SM_Coat', -553.4, 345, 18, 0, 1), ('SM_Crate_Wood', -262, 400, board, 94, 1), ('SM_Books', -196, 404, board, 70, 1),
+            ('SM_Bucket', -146, 404, board, 0, 1), ('SM_Crate_Plastic', -522, 166, floor, 3, 1), ('SM_Toolbox', -64, -158, sill, 84, 1), ('SM_Bucket', -66, 132, sill, 0, 0.8), ('SM_Rise_Plant', -66, 132, sill + 19, 60, 1)):
+        for part, *place, _ in rp.thing(name, *at(x, y, up), BACKWARDS + turn, scale=(size, size, size)):
+            p.add(f'{G}/Things', part, *place)
+    p.add(f'{G}/Things', 'SM_Cell_Stove', *at(-330, 318, floor), yaw=BACKWARDS - 90, scale=(1, 1, 0.93))
+    p.single('Wheel_Room_Embers', 'SM_Cell_Stove_Glow', *at(-330, 318, floor), yaw=BACKWARDS - 90, scale=(1, 1, 0.93))
+    for part in ('SM_Cell_Shelf', 'SM_Cell_Tins'):          # on the sideboard
+        p.add(f'{G}/Things', part, *at(-549, 45, -60), yaw=BACKWARDS)
+    for y, turn, wide in ((-192, 0, 1), (226, 180, 0.5)):   # curtains, drawn to both sides. The second one hangs in front of what everybody looks at, so it is a narrow one
+        p.add(f'{G}/Things', 'SM_Mist_Curtain', *at(-112, y), yaw=BACKWARDS + turn, scale=(1, wide, 2.62))
+    # What moves a little in the draft: the lamp above the table, a cloth in half of the door, and one over the railing outside
+    for part in ('', '_Glow'):
+        p.single(f'Wheel_Room_Pendant{part}', f'SM_Mist_Pendant{part}', *at(-255, 40, 190), yaw=BACKWARDS, scale=(1, 1, 0.9))
+    p.single('Wheel_Room_Door', 'SM_Mist_Hanging', *at(-567, 297.5, 53), yaw=BACKWARDS - 90, scale=(0.38, 1, 1.55), material='M_Mist_Cloth_Red')
+    p.single('Wheel_Room_Cloth', 'SM_Mist_Hanging', *at(58.6, -40, -95), yaw=BACKWARDS - 90, scale=(0.5, 0.6, 0.5))
+    p.add('Light', 'SM_LightStrip_Warm', *at(-873, 346, 44), yaw=BACKWARDS, scale=(1, 0.10, 0.6))           # in the second room, one sees it through the open half of the door
+    p.light_area(p.lamp('Wheel_Room_Light', *at(-185, -10, 0), 22, 700, strip=0), ['Here_wheel_1'])
+
+
+def behind_the_hole():
+    """Another shaft, 15 m across and 42 m high, with cold light. Its axis stands 9 m behind the wall and 4 m to the left, because everybody looks in from the right: so one never sees that the
+    side towards the opening is missing. From below one sees up to its top, from the top ledge down to its foot."""
+    G, at, cold, warm = 'View_Shaft', behind(4430, 1349.1, 2230), 'SM_LightStrip', 'SM_LightStrip_Warm'
+
+    def on(angle, reach):
+        """`angle` around the axis: 0 straight away from the opening, 90 to the left."""
+        c, s = rp.direction(angle)
+        return -906 - reach * c, 400 + reach * s
+
+    p.single('Wheel_Hole', 'SM_Wheel_Hole', *at(0, 0), yaw=BACKWARDS)
+    for k, turn in enumerate((0, 15, -15, 0, 15)):          # two floors each, turned by one of their flat pieces, or all of them would be the same
+        for part in ('SM_Wheel_Shaft', 'SM_Wheel_Shaft_Iron'):
+            p.add(G, part, *at(-906, 400, 840 * k - 1014), yaw=BACKWARDS + 180 + turn)
+    p.add(G, 'SM_Wheel_Shaft_Foot', *at(-906, 400, -1010), yaw=BACKWARDS + 180)
+    for a, b, up, truss in ((-45, 135, -121.5, True), (-60, 100, 718.5, False), (-60, 130, -961.5, False)):         # bridges from ledge to ledge. The first one is right in front of the opening
+        (x0, y0), (x1, y1) = on(a, 612), on(b, 612)
+        long, yaw = math.hypot(x1 - x0, y1 - y0), BACKWARDS + math.degrees(math.atan2(y1 - y0, x1 - x0))
+        p.add(f'{G}/Bridges', 'SM_Walkway', *at(x0, y0, up), yaw=yaw, scale=(long / 1000, 0.35, 1))
+        if truss:
+            p.add(f'{G}/Bridges', 'SM_Truss', *at(x0, y0, up - 128), yaw=yaw, scale=(long / 1105, 0.42, 0.42))
+    x, y = on(45, 470)                      # a cage that goes up and down between two ropes
+    for name, mesh, up, scale in (('', 'SM_Wheel_Trolley', 0, None), ('_Lamp', warm, -152, (0.8, 0.13, 0.4))):              # the same numbers, so they stay together
+        p.drifter(f'Wheel_Shaft_Cage{name}', mesh, *at(x, y, -480 + up), yaw=BACKWARDS + 45, travel=(0, 0, 3200), speed=130.0, phase=0.15, scale=scale)
+    for s in (-1, 1):
+        p.add(f'{G}/Ropes', 'SM_Cable', *at(x + 74 * s, y + 74 * s, -1060), pitch=90, scale=(4.24, 0.4, 0.4))
+    for a, up, mesh, long, high in ((47.5, 118, cold, 0.30, 0.9), (77.5, 118, cold, 0.30, 0.9), (32.5, -20, warm, 0.10, 1.6), (77.5, 958, cold, 0.30, 0.9), (47.5, 958, cold, 0.30, 0.9),
+                                    (107.5, 1798, cold, 0.30, 0.9), (62.5, 2638, cold, 0.30, 0.9), (62.5, -722, cold, 0.30, 0.9)):
+        p.add('Light', mesh, *at(*on(a, 743), up), yaw=BACKWARDS - a, scale=(1, long, high))
+    zones = ['Here_wheel_1']                # the light has no shadows, so it ends before it reaches the room behind the window
+    p.light_area(p.lamp('Wheel_Shaft_Light', *at(-1071, 620, 300), 75, 1100, color=COLD, strip=0), zones)
+    p.light_area(p.haze('Wheel_Shaft_Deep', *at(-1153, 647, 500), 420, 420, 1700, (0.021, 0.029, 0.037), noise=0.3, size=3.0), zones)          # the further away, the paler
+    p.light_area(p.haze('Wheel_Shaft_Top', *at(-1000, 500, 2300), 700, 700, 950, (0.018, 0.025, 0.032), noise=0.3, size=3.0), zones)
+
+
+behind_the_window()
+behind_the_hole()
 # Without anything on them the walls of the funnel look empty: the fine grain of the concrete ends 60 m from the camera. So they carry plates, bands and dark streaks, which one also sees from the
 # other end of the hall. Free stay the window (3560), the round opening with its gutter (4430) and the door (5313)
 clad = random.Random(77)
@@ -1087,7 +1200,12 @@ p.wall_lamp('Far_Side', *d(-26, 2940), 300, 154, 13, 1700, 150)
 p.ceiling_lamp('Landing_First', *pat(720, 250), 200, YAW, 10, 1200, 150)
 p.ceiling_lamp('Landing_Second', *pat(720, 250), SECOND + 200, YAW, 9, 1200, 150)
 p.ceiling_lamp('Landing_Top', *pat(720, 250), HIGH + 200, YAW, 10, 1200, 150)
-p.post_lamp('Lever', *d(201.5, 2690), SECOND, 201.5, 24, 2600, 240, glow=240)             # seen from everywhere across the hall
+p.post_lamp('Lever', *d(201.5, 2690), SECOND, 201.5, 24, 2600, 240, glow=120)             # seen from everywhere across the hall
+c, s = rp.direction(LENS)                   # but along the ledge one sees it from its narrow end, and the lever in front of it is dark. So the post of the lever has an upright lamp on both sides
+for k in (-1, 1):
+    p.wall_lamp('', LX - 13 * c - 31 * k * s, LY - 13 * s + 31 * k * c, SECOND + 118, LENS + 90 * k, light=False, length=90, high=0.5, slope=90)
+p.lamp('Wheel_Lever_Side', LX + 30 * c + 62 * s, LY + 30 * s - 62 * c, SECOND + 150, 8, 620, strip=0)            # on the side one comes from, it reaches the front of the lever
+p.wall_lamp('', *pat(500, -590), SECOND + 158, YAW, light=False, length=90, high=0.5, slope=90)          # the same one beside the door that waits for the lever, see `pipe`
 p.wall_lamp('', *pat(620, -1440), SECOND + 230, 30, light=False, length=120)
 p.ceiling_lamp('Exit', 7205, 0, HIGH + 200, 0, 7, 1000, 130)
 p.wall_lamp('Way_Out', 5770, 3330, SECOND + 230, 180, 7, 1000, 120)

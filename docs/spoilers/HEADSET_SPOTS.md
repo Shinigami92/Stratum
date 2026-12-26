@@ -23,6 +23,24 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 | anywhere | Menu, Comfort, "Walk towards": view, left hand, first look, one minute each. Look to the side while walking, turn with the right stick | Which one do you keep? With the left hand and the first look, looking around must not bend the way |
 | anywhere | "Stick dead zone" at 0 and at 10 degrees. Walk straight ahead with a careless thumb | At 0 every small push to the side counts, at 10 the way stays straight. No movement while the thumb only rests on the stick |
 
+## After the first guest, about 15 minutes
+
+New since the evening of 2026-12-26. Section 13 of `BACKLOG.md` says why.
+
+| Start at | Try | Look for |
+|---|---|---|
+| Sphere_Weights | The crates at the rail: take the mug, the spanner, the hammer and the stones, with each hand and also with the one that has the lamp. Pass one from hand to hand. Knock on the rail. Throw the stones over it, softly and hard | Does the hand lie right around each of them, and does nothing trail or shake? Do they fly as you threw them? Does the stone hit the ground far below? Knocks: sound and pulse fit? |
+| Sphere_Weights | Take the pipe on the floor without bending down, point at it. Then push it against a wall | It shines a little while you point at it and comes to the hand. It stops at the wall, and slips out of the hand if you push further |
+| Sphere_Wheel | The bucket and the kettle: carry them, turn the hand | They hang upright. Does the hand turn in a believable way? |
+| Sphere_Weights | Menu, Comfort, movement "Teleport". Hold the trigger with an empty hand, aim, let go. Then up a few stairs. Then with the stick | The arc starts at once and the hand points. Every place with a marker works. At a lever or a rung the trigger still grabs, no arc |
+| Sphere_Weights | Stand still at the edge of the hall for a minute, menu volume as always | Is the wind still there, but no longer too loud? |
+| Sphere_Weights | The ropes and the large rope wheels, up close and from far away. Move the head slowly | Wire rope with strands, not a rod. Does anything flicker on the thin ones? |
+| Sphere_Weights | Both lifts, look at the wall while riding, then up | Do the steel sides help against dizziness? Does one see what pulls the lift? |
+| Sphere_Wheel | The bridge that comes up, at the first crank. Then the bridge at the bottom of the hall | Four ropes pull it. The ends at the bottom sit on the ground, nothing cuts into it |
+| Sphere_Hub | The round opening and the window on the second ledge | Real rooms with depth? Any flicker on railings and shelves? |
+| Sphere_Hub | Go to the closed gate on the second ledge | Do the small lamps lead you to the lever? |
+| anywhere | Look at your gloves near a lamp | Worn leather, not metal |
+
 ## After the marks of 2026-12-26, about 15 minutes
 
 All from the run up to the tree, in the order of the way. Section 11 of `BACKLOG.md` says what was changed.

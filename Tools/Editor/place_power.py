@@ -106,8 +106,10 @@ p.rows('Pillar/Frames', sized([rp.on_wall('SM_Portal', IN, (leave[0] + leave[1])
 for a, b, *_ in (into, out):
     # The frame outside has the same opening as the one inside, 238 wide. Both are open at the back, so one lining of steel covers the joint, and one sill the edges of the floors
     a = (a + b) / 2
-    p.rows('Pillar/Frames', sized([rp.on_wall('SM_Portal', IN, a, z=F, side='Out', scale=(1 / K, 1 / K, 1), out=10)], K))
-    for r0, r1, u0, u1, low, high in ((1225, 1296, -150, -116.5, -3, 301), (1225, 1296, 116.5, 150, -3, 301), (1228, 1293, -130, 130, 286, 304), (1151, 1366, -122, 122, -3.5, 2)):
+    # Lower at 0 degrees: a ledge runs 3.6 m above that floor, and the top of the frame would come out of it
+    squat = 0.91 if abs(rp.wrapped(a)) < 5 else 1.0
+    p.rows('Pillar/Frames', sized([rp.on_wall('SM_Portal', IN, a, z=F, side='Out', scale=(1 / K, 1 / K, squat), out=10)], K))
+    for r0, r1, u0, u1, low, high in ((1225, 1296, -150, -116.5, -3, 301), (1225, 1296, 116.5, 150, -3, 301), (1228, 1293, -130, 130, 286 - 290 * (1 - squat), 304), (1151, 1366, -122, 122, -3.5, 2)):
         x, y = (v + w for v, w in zip(d(a, (r0 + r1) / 2), d(a + 90, (u0 + u1) / 2)))
         p.turned('Pillar/Frames', x, y, F + high, r1 - r0, u1 - u0, high - low, a, collide=False)
 for z in (HIGH, LOW + 60):                      # rims where it gets thicker
@@ -135,6 +137,14 @@ for i, (a, long, z) in enumerate(PARTS):
             long_ = r.uniform(30, 75)
             x, y = d(end + way * math.degrees(long_ / 2 / t), t)
             p.turned('Ring/Iron', x, y, z - r.uniform(12, 30), long_, 2.4, 2.4, end + 90 + r.uniform(-18, 18), r.uniform(-22, 14), collide=False)
+# Two windows of the station look at the side of a ledge that lies against the wall everywhere else, so it has none there
+for a, b, *_ in views:
+    for start, long, z in PARTS:
+        if (a - start) % 360 < long and F + 130 < z < F + 420 + rp.THICK:
+            n = math.ceil((b - a + 2) / 3)
+            for i in range(n):
+                mid = a - 1 + (b - a + 2) * (i + 0.5) / n
+                p.turned('Ring/Backs', *d(mid, 1301), z - 0.7, 5, 2 * 1304 * math.tan(math.radians((b - a + 2) / n / 2)) + 0.5, rp.THICK - 1, mid, collide=False)
 last = PARTS[-1][0] + PARTS[-1][1]
 x, y = d(last - 0.6, 1480)
 p.turned('Ring/End', x, y, F + 112, 300, 8, 112, last)
@@ -160,7 +170,7 @@ for a, size, z0, z1 in ((214, 0.34, LOW, HIGH), (216, 0.2, LOW, HIGH), (252.7, 0
                         (379, 0.2, LOW, HIGH), (431.5, 0.45, LOW, HIGH), (487, 0.3, LOW, HIGH)):        # what runs up the pillar
     n = 4
     for i in range(n):
-        p.add('Pillar/Pipes', 'SM_Pipe', *d(a, WALL + 36 + 60 * size), z0 + (z1 - z0) * i / n, yaw=a, scale=(size, size, (z1 - z0) / n / 1000))
+        p.add('Pillar/Pipes', 'SM_Pipe', *d(a, WALL + 36 + 60 * size), z0 + (z1 - z0) * i / n, yaw=a, scale=(size, size, (z1 - z0) / n / 1000), collide=True)
 
 # What this pillar is for: two bars of copper on insulators run up around it above the ledges, dead until the lever. Then every insulator glows a little (GLOWS)
 BUS, GLOWS = 112, []                             # distance of the bars from the wall

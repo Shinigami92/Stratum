@@ -118,8 +118,8 @@ for x, z0, z1, size in ((7180, -5000, LID, 1.1), (7330, -5000, LID, 0.6), (2840,
     n = round((z1 - z0) / 1500)
     for i in range(n):
         p.add('Wall/Pipes', 'SM_Pipe', x, FACE + 40 + 45 * size, z0 + (z1 - z0) * i / n, yaw=0, scale=(size, size, (z1 - z0) / n / 1000))
-    if z0 > FLOOR:                          # it comes out of a box on the wall
-        p.block('Wall/Pipes', x - 85 * size, x + 85 * size, FACE - 5, FACE + 48 + 120 * size, z0 - 130, z0 + 12, collide=False)
+    for z in (z0 - 130, z1 - 12) if z1 < LID else (z0 - 130,):      # it comes out of a box on the wall, and goes into another one
+        p.block('Wall/Pipes', x - 85 * size, x + 85 * size, FACE - 5, FACE + 48 + 120 * size, z, z + 142, collide=False)
     for z in range(int(z0) + 300, int(z1), 1100):
         p.block('Wall/Pipes', x - 60 * size, x + 60 * size, FACE - 5, FACE + 40 + 100 * size, z - 14, z + 14, collide=False)
 for i, x in enumerate((-6900, -3600, 700, 3500, 5900)):         # hangs from the overhang in front of the wall
@@ -290,6 +290,9 @@ p.rows('Camp', rp.thing('SM_Candle', TX + 52, TY - 36, base, 20))
 p.rows('Camp', rp.thing('SM_Crate_Wood', -1072, 4070, FLOOR, 8))
 p.rows('Camp', rp.thing('SM_Coat', PILLAR - 31, 4000, FLOOR + 178, 180))
 p.rows('Camp', rp.thing('SM_Stones', -800, 4560, FLOOR, 60))
+p.thing_to_take('Loose_Outside_Kettle', 'SM_Loose_Kettle', -1140, 4100, FLOOR, 40)
+p.thing_to_take('Loose_Outside_Mug', 'SM_Loose_Mug', -1172, 4128, FLOOR, 200)
+p.thing_to_take('Loose_Outside_Hammer', 'SM_Loose_Hammer', TX - 104, 4425, FLOOR, 130)
 
 p.sphere('Sphere_Lookout', WIN1, 4010, FLOOR, 180, view=180, later=[(L('Lever_Outside'), 45)])
 p.lever('Lever_Outside', WIN0, 4000, FLOOR + 125, 0, [

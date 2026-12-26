@@ -28,6 +28,9 @@ class USceneComponent;
  *                                    at least this many cm behind the hand (0.5), and be back in it afterwards
  *   pull <label> [pitch yaw roll]    VR: take hold of the handle of a lever or a chain with a hand turned like this, pull it all the way and let go. The glove has to
  *                                    stay on it, and to come back afterwards. Flat: the same as use
+ *   carry <label> <x y z> [shot]     takes something loose, moves the hand there (flat: looks there), and lets go. It has to follow all the way, to fall from there and to
+ *                                    come to rest. With a name, pictures of it in the hand and afterwards
+ *   throw <label> <yaw> <speed> <least>    takes something loose, swings it in this direction at this speed (m/s) and lets go. It has to fly at least this far (m)
  *   stick <head|hand|kept> <dead zone in degrees> <right> <forward> <turn> <expected> [hand]     VR: walks, turns the view by this on the way, and then has to walk to
  *                                    this side (degrees to the right of where it began), or not at all (-). `hand`: where the left hand points, seen from the view
  *   mark                             press the key that marks a place in the recording, there has to be one more afterwards
@@ -51,7 +54,7 @@ class USceneComponent;
  *   at x y floor                     the player has to be there now
  *   view yaw tolerance               the player has to look in this direction now, for example after a fall
  *   fall x y [label]                 walk there and fall, the player has to come back to the last sphere, or to the place of this fall zone
- *   teleport x y <0|1> floor         VR only: teleport there. 0 means it has to be refused
+ *   teleport x y <0|1> floor [trigger]   VR only: teleport there. 0 means it has to be refused. Aims with the stick, or with the trigger
  *   act name right forward seconds yaw pitch [jump after]     moves without turning, then takes a picture while still moving.
  *                                    Sprints if the name starts with it
  *   card name                        the card at the end of the demo has to open and to ignore all input for 2 s, also what is held
@@ -102,6 +105,8 @@ private:
 	void TickUse();
 	void TickPull();
 	void TickTouch();
+	/** Also for `throw`. */
+	void TickCarry(float DeltaTime);
 	void TickStick();
 	/** The glove of the right hand is at what it holds, or where the controller is. */
 	void CheckGlove(bool bHolds, double MostAskew = 2.0);
@@ -149,6 +154,9 @@ private:
 	bool bLeftHolds = false;
 	bool bWasRecovering = false;
 	bool bWasUsed = false;
+	/** For carry and throw: where the hand began, and where the thing was let go. */
+	FVector CarryFrom = FVector::ZeroVector;
+	FVector LetGoAt = FVector::ZeroVector;
 	/** For `pull`: where the handle was at first, and which way it pointed. */
 	FVector PullFrom = FVector::ZeroVector;
 	/** From the bar of a lever to its axis, when it is taken. */
@@ -158,6 +166,7 @@ private:
 	double Deadline = 0.0;
 	FVector LastLocation = FVector::ZeroVector;
 	FVector Mark = FVector::ZeroVector;
+	bool bPulled = false;
 
 	// Wandering at random
 	FRandomStream Stray;

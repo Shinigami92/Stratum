@@ -238,6 +238,15 @@ def report(path, samples, events, zones, order, everything=False):
         times = ','.join(f'{event["time"]:.1f}' for event in marks)
         print(f'  drawn again: MAP={WORLD if world else "L_Test"} Tools/check_views.sh Marks {path.name} "" -StratumViewsAt={times}')
 
+    loose = [event for event in events if event['event'] in ('TakeThing', 'PassThing', 'DropThing', 'LostThing')]
+    if loose:
+        taken = [event for event in loose if event['event'] == 'TakeThing']
+        thrown = [event for event in loose if event['event'] == 'DropThing' and float(event['detail'].rsplit(' ', 1)[-1]) >= 3.0]
+        print(f'\nLoose things: {len(taken)} times taken ({len({event["detail"] for event in taken})} different ones), {len(thrown)} thrown, '
+              f'{sum(event["event"] == "PassThing" for event in loose)} passed to the other hand, {sum(event["event"] == "LostThing" for event in loose)} lost in the deep')
+        for event in loose if everything else taken[:1] + taken[-1:] if len(taken) > 1 else taken:
+            print(f'  {clock(event["time"]):>6}  {event["event"]:10} {event["detail"]}  ({event["zone"]})')
+
     print('\nEvents:')
     for event in events:
         if world and not everything and event['event'] not in PLAYER_EVENTS:

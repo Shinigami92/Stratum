@@ -163,11 +163,6 @@ def scaled(a, t):
     return a[0] * t, a[1] * t, a[2] * t
 
 
-def stored(value):
-    """Vertex colors are stored as sRGB. With this the material gets exactly `value`."""
-    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
-
-
 class Parts(Shape):
     """A Shape for small, round things that are seen from close up. look() says what the parts after it are made of."""
 
@@ -204,8 +199,8 @@ class Parts(Shape):
             for v in range(len(colors), kit_lib.QUERIES.get_vertex_count(m)):
                 p = kit_lib.QUERIES.get_vertex_position(m, v)[0] if any(callable(value) for value in values) else None
                 shade, worn, dirt = [min(max(value(p.x, p.y * self.side, p.z) if callable(value) else value, 0.0), 1.0) for value in values]
-                # Alpha is stored as it is
-                colors.append(unreal.LinearColor(stored(shade), stored(kind / (KIND_COUNT - 1)), stored(worn), 1.0 - dirt))
+                # The material gets exactly these numbers. With a conversion to sRGB on top every kind became the one before it, and leather was shown as steel
+                colors.append(unreal.LinearColor(shade, kind / (KIND_COUNT - 1), worn, 1.0 - dirt))
         unreal.GeometryScript_VertexColors.set_mesh_per_vertex_colors(m, unreal.GeometryScript_List.convert_array_to_color_list(colors))
         return m
 
@@ -1114,11 +1109,11 @@ def add(name, shape, mat, **options):
 
 # Color, roughness, metallic, and the same three where it is worn
 player = player_material('M_Player', [
-    ((0.036, 0.034, 0.030), 0.95, 0.0, (0.072, 0.068, 0.060), 0.92, 0.0, (0.018, 0.05, 0.05, 0.0)),     # canvas of the trousers
+    ((0.036, 0.034, 0.030), 0.95, 0.0, (0.072, 0.068, 0.060), 0.92, 0.0, (0.018, 0.05, 0.025, 0.0)),     # canvas of the trousers
     ((0.016, 0.016, 0.017), 0.62, 0.0, (0.045, 0.044, 0.042), 0.82, 0.0, (0.0, 0.06, 0.0, 0.0)),        # rubber
     ((0.075, 0.078, 0.080), 0.50, 0.6, (0.260, 0.255, 0.240), 0.38, 0.9, (0.0, 0.02, 0.0, 1.0)),        # plates and buckles
-    ((0.056, 0.044, 0.033), 0.70, 0.0, (0.128, 0.100, 0.073), 0.60, 0.0, (0.0, 0.10, 0.06, 0.0)),       # leather
-    ((0.024, 0.028, 0.032), 0.93, 0.0, (0.055, 0.060, 0.064), 0.90, 0.0, (0.014, 0.05, 0.06, 0.0)),     # the jacket
+    ((0.056, 0.044, 0.033), 0.70, 0.0, (0.098, 0.077, 0.057), 0.62, 0.0, (0.0, 0.08, 0.025, 0.0)),       # leather
+    ((0.024, 0.028, 0.032), 0.93, 0.0, (0.055, 0.060, 0.064), 0.90, 0.0, (0.014, 0.05, 0.03, 0.0)),     # the jacket
     ((0.044, 0.043, 0.036), 0.90, 0.0, (0.090, 0.086, 0.074), 0.92, 0.0, (0.022, 0.03, 0.0, 0.0)),      # webbing, laces and yarn
 ], rim=0.004)
 enamel = player_material('M_Player_Lamp', [

@@ -450,6 +450,21 @@ def button_denied(r):
                         (burst(s, r, 'low', 500, 0.7, 0.05, 0.16), 2.2)), 'low', 1100), 0.4
 
 
+def note(s, r, pitch, at, hold):
+    return strike(s, [(pitch, 1.0, hold), (2.0 * pitch, 0.25, 0.6 * hold), (3.0 * pitch, 0.08, 0.35 * hold)], r, 0.0012, at)
+
+
+def mark(r):
+    """Saved a mark in the recording. The only sounds that are meant to beep: they belong to the test, not to the world, and nobody should take them for something in it."""
+    s = 0.7
+    return mix((note(s, r, 784.0, 0.0, 0.2), 0.8), (note(s, r, 1174.7, 0.12, 0.45), 1.0)), 0.42
+
+
+def mark_failed(r):
+    s = 0.8
+    return mix((note(s, r, 415.3, 0.0, 0.2), 1.0), (note(s, r, 277.2, 0.16, 0.4), 1.0)), 0.42
+
+
 def lever(r):
     s = 1.3
     body = [(74, 0.9, 0.35), (129, 0.7, 0.33), (218, 0.5, 0.28), (357, 0.35, 0.24), (596, 0.3, 0.18), (1010, 0.18, 0.12)]
@@ -679,6 +694,28 @@ def weight_stop(r, number=1):
     return scaled(space(x, 2.6, 1.7, 0.6, 0.24), lambda t: smooth((s - t) / 0.8)), 0.5
 
 
+def winch_loop(r):
+    """The winch of the long lift at work: a motor under load, the teeth of a wheel of 7 m that come around 1.5 times per second, rope that tightens turn beside turn, and the bearings."""
+    s, teeth = 16.0, 24
+    long = s + FADE
+    load = cycle(s, r, 12, 0.7, 1.0)
+    motor = scaled(tones(s, [(24, 0.4), (48, 1.0), (48.25, 0.45), (72, 0.35), (96, 0.8), (96.5, 0.3), (144, 0.6), (192.25, 0.42), (289, 0.26), (433.5, 0.12), (578, 0.06)]), load)
+    slide = scaled(grinding(long, r, 70, RAIL), drift(long, r, 0.9, 0.5, 1.0))
+    drag = scaled(filtered(noise(long, r), 'band', drift(long, r, 0.8, 180, 340), 0.9), drift(long, r, 1.5, 0.4, 1.0))
+    tooth = [(61, 0.9, 0.4), (103, 0.75, 0.34), (171, 0.5, 0.28), (287, 0.34, 0.2), (468, 0.2, 0.15), (793, 0.09, 0.1)]
+    hits = []
+    for k in range(teeth):      # evenly spaced, also across the seam. Every hit has two sides, because the wheel has two rims
+        a = strike(1.4, shifted(tooth, r), r, r.uniform(0.0022, 0.0034))
+        b = strike(1.4, shifted(tooth, r), r, 0.004, r.uniform(0.03, 0.06))
+        hits.append((space(mix((a, 1.0), (b, 0.45), (thump(1.4, 78, 42, 0.22), 7.0)), 1.6, 1.4, 0.55, 0.25), s * k / teeth, r.uniform(0.7, 1.0)))
+    strands = []
+    for at in (1.1, 4.6, 7.0, 10.9, 13.7):
+        body = [(f * r.uniform(0.94, 1.07), amount, decay) for f, amount, decay in ((137, 0.45, 0.3), (223, 0.4, 0.26), (359, 0.25, 0.2), (587, 0.1, 0.12))]
+        strands.append((filtered(stick_slip(2.6, r, 0.05, r.uniform(0.9, 1.7), 38, 14, body), 'low', 1300), at, r.uniform(0.5, 1.0)))
+    noises = looped(filtered(mix((slide, 0.25), (drag, 2.2)), 'high', 30))
+    return mix((motor, 0.3), (noises, 1.0), (around(s, hits), 0.055), (around(s, strands), 0.17)), 0.17
+
+
 def cavern_loop(r):
     """Quiet air of a very large deep hall. Twice in the loop something of metal booms, extremely far away."""
     s = 20.0
@@ -699,9 +736,10 @@ SOUNDS = {
     'Wind_Loop': wind_loop, 'Wind_Open_Loop': wind_open_loop, 'Hum_Loop': hum_loop, 'Rumble_Loop': rumble_loop, 'FallWind_Loop': fall_wind_loop,
     'Jump': jump, 'Land_Soft': land_soft, 'Land_Hard': land_hard, 'Door_Loop': centered(door_loop), 'Door_Stop': door_stop,
     'Lift_Loop': lift_loop, 'Lift_Start': lift_start, 'Lift_Stop': lift_stop, 'Button': button, 'Button_Denied': button_denied,
+    'Mark': mark, 'Mark_Failed': mark_failed,
     'Lever': lever, 'Light_Thud': light_thud, 'Sphere_Wake': sphere_wake, 'Sphere_Loop': sphere_loop, 'Drip': drip,
     'Maglev_Loop': maglev_loop, 'Maglev_Start': maglev_start, 'Maglev_Stop': maglev_stop, 'Power_Up': power_up, 'Wake': wake,
-    'Weight_Loop': centered(weight_loop), 'Weight_Start': weight_start, 'Weight_Stop': weight_stop, 'Cavern_Loop': centered(cavern_loop),
+    'Weight_Loop': centered(weight_loop), 'Weight_Start': weight_start, 'Weight_Stop': weight_stop, 'Winch_Loop': centered(winch_loop), 'Cavern_Loop': centered(cavern_loop),
 }
 for family, make, count in (('Step_Concrete', step_concrete, 4), ('Step_Metal', step_metal, 4), ('Step_Bridge', step_bridge, 4), ('Ladder', ladder, 4), ('Cloth', cloth, 2)):
     for variant in range(1, count + 1):

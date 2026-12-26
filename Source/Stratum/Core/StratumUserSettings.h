@@ -39,9 +39,8 @@ namespace StratumDefaults
 {
 	constexpr bool bTeleportMovement = false;
 	constexpr EStratumWalkDirection WalkDirection = EStratumWalkDirection::Head;
-	/** The mapping of the sticks already takes this much away, see create_input.py. So there can't be less. */
-	constexpr float StickDeadZone = 0.2f;
-	constexpr float MaxStickDeadZone = 0.6f;
+	constexpr float StraightAngle = 0.f;
+	constexpr float MaxStraightAngle = 15.f;
 	constexpr bool bSnapTurn = true;
 	constexpr float SnapTurnDegrees = 30.f;
 	constexpr float SmoothTurnDegreesPerSecond = 90.f;
@@ -117,9 +116,9 @@ public:
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
 	EStratumWalkDirection WalkDirection = StratumDefaults::WalkDirection;
 
-	/** VR: part of the way that a stick has to be pushed before it does something. For sticks that don't stand still, and thumbs that rest on them. */
+	/** VR: a stick that is pushed up to this many degrees beside straight ahead still walks straight ahead, the same backwards. How far it is pushed has a dead zone of its own, see create_input.py. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
-	float StickDeadZone = StratumDefaults::StickDeadZone;
+	float StraightAngle = StratumDefaults::StraightAngle;
 
 	/** VR: turn in steps instead of smoothly. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")

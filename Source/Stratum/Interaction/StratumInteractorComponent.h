@@ -36,6 +36,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Interaction")
 	AActor* GetFocusedActor() const { return Focused.Get(); }
 
+	/** False if it is only pointed at from further away than Reach. */
+	bool IsFocusNear() const { return Focused.IsValid() && bFocusNear; }
+
 	/** What is being used, from the press until the button is released. */
 	UFUNCTION(BlueprintPure, Category = "Interaction")
 	AActor* GetHeldActor() const { return Held.Get(); }
@@ -57,4 +60,5 @@ private:
 
 	TWeakObjectPtr<AActor> Focused;
 	TWeakObjectPtr<AActor> Held;
+	bool bFocusNear = false;
 };

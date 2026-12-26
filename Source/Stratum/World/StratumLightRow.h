@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Core/StratumSaveable.h"
 #include "GameFramework/Actor.h"
+#include "Mechanisms/StratumControl.h"
 #include "Mechanisms/StratumSwitchable.h"
 #include "StratumLightRow.generated.h"
 
@@ -59,6 +60,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights", meta = (ClampMin = "0", Units = "s"))
 	float HoldFor = 0.f;
 
+	/** With HoldFor: only go out while the middle of all lamps is at most this many degrees off the middle of the view. 0: no matter where the player looks. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights", meta = (ClampMin = "0", ClampMax = "180", Units = "deg"))
+	float DarkLookAngle = 0.f;
+
+	/** They wait at most this long for that look. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights", meta = (ClampMin = "0", Units = "s"))
+	float DarkPatience = 10.f;
+
+	/** With HoldFor: happens once, after the last one went out again. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights")
+	TArray<FStratumControlEffect> DarkEffects;
+
 	UFUNCTION(BlueprintPure, Category = "Lights")
 	bool IsOn() const { return bOn; }
 
@@ -77,7 +90,10 @@ protected:
 
 private:
 	void LightNext();
+	void WaitForLook();
+	bool IsLookedAt() const;
 	void DarkNext();
+	void RunDarkEffects();
 	void PutOut();
 	void ShowLamp(int32 Index);
 	void Thud(const FVector& Location);
@@ -92,5 +108,11 @@ private:
 	bool bOn = false;
 	/** They have been out again once. */
 	bool bFailed = false;
+	/** All of DarkEffects have happened. */
+	bool bDarkDone = false;
+	int32 PendingEffects = 0;
+	/** How long they have waited for a look, and how long they have been looked at. */
+	float Waited = 0.f;
+	float Seen = 0.f;
 	FTimerHandle NextTimer;
 };

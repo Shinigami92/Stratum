@@ -20,7 +20,7 @@ See a distant landmark → find a route → get a mechanism working (door, lever
 | Topic | Decision | Consequence |
 |---|---|---|
 | Traversal | Walk, sprint, jump, stairs, ladders, lifts. Maybe a grappling hook to unlock, not before the 2-hour part is finished | Ladder movement mode for both pawns. In VR: hand over hand, or skip by teleport |
-| Falling | About 9 m of fall, then fade and return to the last light sphere. Drops up to 2.5 m are survived, and up to 4 m when letting go of a ladder above its foot (after the first playthrough) | Before the first sphere, the last safe ledge is used. If the ground is closer, the fade starts earlier |
+| Falling | About 9 m of fall, then fade and return to the last light sphere. Whoever lands on solid ground after up to 7 m goes on from there: people jump down on purpose, and being put back for it is annoying (playtests of 2026-12-25 and 2026-12-26). Inside a fall zone, over a pit without a way out, it is 2.5 m, or 4 m above the foot of a ladder | Before the first sphere, the last safe ledge is used. If the ground is closer, the fade starts earlier |
 | Challenges | Jumping puzzles and other parkour parts instead of enemies, some with a point of no return | The limits must be learned without text. Every point of no return leads back into the loop |
 | Inhabitants | None | No AI, combat or damage |
 | World | One continuous World Partition map for the whole game, no loading screens. Places are connected by routes, and lifts and the maglev are routes too (confirmed on 2026-12-24) | The map is `L_Strata`, its route and rules are in `spoilers/WORLD_ROUTE.md`. The scenery of every place has its own data layer. The place before and the one after are loaded, the rest is not (`AStratumLoadArea`, `strata.py`). Doors and lifts wait until the next place is ready. What can be seen from afar is made for that view and always loaded, instead of HLODs. Mechanisms are always loaded, so their state never depends on streaming |
@@ -48,7 +48,7 @@ The mix makes the world. Straight ways and right angles are fine and fit the str
 
 The player must be able to judge how far they can jump and how deep they can drop before it matters. No text, only the layout:
 
-- **Fixed measures.** Jump 3.4 m far and 0.7 m high, deepest safe drop 2.5 m, the same everywhere and for both pawns (`StratumLimits.h`). Sprinting makes long ways shorter, but not jumps longer. Railings are 1.1 m and cannot be jumped. Gaps and drops are clearly possible or clearly not, never close to the limit.
+- **Fixed measures.** Jump 3.4 m far and 0.7 m high, deepest drop that belongs to a way 2.5 m, the same everywhere and for both pawns (`StratumLimits.h`). Players may jump down up to 7 m on their own, so everything that deep below a way needs a way out or a fall zone: `Tools/run_drops.sh` finds the rest. Sprinting makes long ways shorter, but not jumps longer. Railings are 1.1 m and cannot be jumped. Gaps and drops are clearly possible or clearly not, never close to the limit.
 - **The same at every frame rate.** Up to 2026-12-25 one could not get over a sill of 25 cm at 165 frames per second and more, because the engine moves the body only by the way of one frame when it steps up. `UStratumMovementComponent` tries a failed step again with 6 cm. Walk new places with `FPS=240 Tools/run_strata.sh` too.
 - **A ruler in the world.** Concrete slabs are 2 m high: dropping down one slab is safe, two are not.
 - **Practice first.** The first gap sits above a shallow drop where a miss costs nothing. The first drops grow step by step on the normal route.
@@ -75,13 +75,15 @@ The player must be able to judge how far they can jump and how deep they can dro
 - **World and state (shared):** mechanisms, their state, light spheres, fall recovery, saving.
 - **Interaction (shared):** a mechanism exposes one interface. Pawns only supply *how* it is pointed at and driven: view ray + button on flat, hand + grip/trigger in VR.
 - **Holding (VR):** a mechanism also says where a hand holds it (`GetGrip`), ladders do the same. As long as the trigger is pressed, the glove closes around that place and stays there, wherever the controller goes, up to 60 cm away. Only the picture knows about it: what a lever or the climbing does still comes from the controller. A lever has to be pulled 85 % of the way, ticks in the hand that pulls it, and stays down until that hand lets go. A lamp in that hand hangs from the wrist and still shines where the controller points.
+- **In front of things (VR):** all fingers stretch out before a hand takes a lever, a chain, a wheel or the lamp (`IsForWholeHand`), only buttons get a pointing finger. The own lamp makes room at once and hangs on the wrist.
+- **Touching (VR):** gloves stop at the real surface of walls and things and glide along it, up to 30 cm in front of the hand, then they go through. Only the picture, see `KeepOut` in `StratumVRCharacter.cpp`. Trace channel `Hand`. What has no collision for the body gets the profile `HandOnly` from `map_lib.py`, except light, mist and paint. Places that were not built again since 2026-12-26 don't have it yet.
 - **Pawns (separate):** a flat pawn (mouse/keyboard, gamepad) and a VR pawn (motion controllers), chosen once at launch.
 - **VR is opt-in:** it starts only with `-vr`. `bStartInVR` stays off.
 
 ## VR comfort rules
 
 - Smooth and teleport movement, snap and smooth turning, vignette (off, while moving, always; off by default). All are player settings. "While moving" includes rides faster than 1.5 m/s.
-- Pushing the stick forward leads to where the player looks (default), to where the left hand points, or to where the player looked when the walk began. Within 15 degrees of straight ahead the stick counts as straight. The dead zone is a setting, 20 to 60 %.
+- Pushing the stick forward leads to where the player looks (default), to where the left hand points, or to where the player looked when the walk began. "Stick dead zone" in the menu is the angle around straight ahead that still counts as straight, 0 to 15 degrees, 0 by default.
 - The game never moves or rotates the camera on its own. Lifts are the exception: they move the player at constant speed, with a visible fixed frame around them. The long one speeds up and slows down softly, at most 1.6 m/s².
 - Walls are solid for the body, but nothing can stop the player's head. When the head gets into something solid the view fades to black within 0.12 s and comes back outside. The camera is never pushed back. Teleport does not work through walls.
 - Falls fade to black after about 1.4 s and never show the landing. Somebody who jumps off a rising lift is faster than that sooner, so the speed counts as well as the depth.

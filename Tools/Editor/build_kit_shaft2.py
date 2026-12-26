@@ -34,6 +34,8 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
 import kit_lib
 importlib.reload(kit_lib)   # an open editor would keep the old version
 from kit_lib import Shape, custom, existing, lib, material, mel, new_material, report, static_mesh
+import far_shapes
+importlib.reload(far_shapes)
 import round_lib
 importlib.reload(round_lib)
 from round_lib import Round
@@ -91,46 +93,90 @@ add('SM_Shaft_Ropes', ropes, thin=5.0)
 # --- What moves in the black space beside the long lift -------------------------------------------------------
 
 def carrier():
-    s = Shape()
+    """The lift passes it 50 m away: 8 cm are 2 pixels there. Everything that is turned to the lift is at -X."""
+    s = far_shapes.Far(relief=False)
+
+    def plate(x0, x1, outline, size=400):
+        """An outline in the plane that one looks at, (y, z)"""
+        s.hexa([(x0, y, z) for y, z in outline], [(x1, y, z) for y, z in outline], size)
+
     for x in (-500, 500):                               # runs on two rails
-        s.box(x, 0, 60, 260, 2300, 200, size=200)
-        for y in (-950, -520, 520, 950):
-            s.tube(x, y, 150, 150, 120, 12, pitch=90, size=150)
+        s.box(x, 0, 60, 260, 2300, 150, size=200)
+        for y in (-735, 735):                           # with four wheels on each, in pairs
+            plate(x - 150, x + 150, [(y - 440, 60), (y + 440, 60), (y + 300, -90), (y - 300, -90)], 200)
+            for side in (-215, 215):
+                s.tube(x, y + side, 150, 150, 120, 12, pitch=90, size=150)
     s.box(0, -700, 40, 900, 200, 150, size=150).box(0, 700, 42, 900, 200, 150, size=150)
     for x in (-440, 440):                               # neck
         limb(s, (-820, 0), (-560, -2500), 170, 150, x, size=170)
         limb(s, (820, 0), (760, -2300), 150, 150, x, size=170)
-        limb(s, (-760, -300), (760, -1300), 80, 70, x, size=80)
-        limb(s, (740, -1300), (-600, -2300), 80, 70, x, size=80)
-        s.box(x, 0, -1290, 90, 1500, 90, size=90)
+        left, right = [(x, -820 + 260 * t, -2500 * t) for t in (0.1, 0.32, 0.54, 0.76, 0.97)], [(x, 820 - 60 * t, -2300 * t) for t in (0.1, 0.35, 0.6, 0.85, 1.0)]
+        s.struts([(a, b, 80) for a, b in zip(left, right[1:])] + [(b, a, 60) for a, b in zip(left[1:], right[1:])], 80)
+    s.struts([((-440, y, z), (440, y, z)) for y, z in ((-740, -760), (-650, -1650), (800, -760), (780, -1650))], 90)
     # The body. Nothing about it is symmetrical
-    s.box(0, 60, -3150, 1500, 2500, 900, size=800)
-    s.box(0, 900, -2560, 1100, 1000, 560, size=500).box(0, 1180, -2180, 700, 420, 460, size=300)
-    s.box(0, -1080, -2700, 900, 520, 420, size=300)
-    s.box(0, -300, -3780, 1250, 1500, 520, size=500).box(0, 720, -3690, 1000, 620, 340, size=300)
-    limb(s, (-1180, -2750), (-1760, -3500), 420, 900, size=400)
-    limb(s, (1300, -2800), (1680, -3400), 300, 700, size=300)
-    s.box(0, -1560, -3560, 760, 620, 240, size=200)
+    plate(-750, 750, [(-1190, -2920), (-960, -2700), (1170, -2700), (1310, -2840), (1310, -3420), (1110, -3600), (-1010, -3600), (-1190, -3440)], 800)
+    plate(-550, 550, [(400, -2840), (400, -2400), (560, -2280), (1290, -2280), (1400, -2420), (1400, -2840)], 500)
+    s.box(0, 1180, -2180, 700, 420, 300, size=300)
+    s.tube(0, -1080, -2660, 260, 860, 12, pitch=90, size=300).box(0, -1080, -2830, 900, 620, 200, size=200)
+    plate(-625, 625, [(-1050, -3560), (450, -3560), (330, -3900), (150, -4040), (-800, -4040), (-1050, -3860)], 500)
+    s.box(0, 720, -3690, 1000, 620, 340, size=300)
+    for side, outline in ((-1, [(-1100, -2760), (-1320, -2690), (-1880, -3290), (-1930, -3520), (-1700, -3740), (-1460, -3640), (-1100, -3330)]),      # shoulders: two cheeks, open between them
+                          (1, [(1240, -2790), (1420, -2760), (1790, -3330), (1770, -3490), (1590, -3500), (1240, -3260)])):
+        for x in (-400, 400):
+            plate(x - 45, x + 45, outline, 300)
+            s.struts([((x * 1.14, *a), (x * 1.14, *b)) for a, b in zip(outline, outline[1:])], 46)
+        s.struts([((-400, side * y, z), (400, side * y, z)) for y, z in (((1240, -2850), (1560, -3130), (1340, -3420)) if side < 0 else ((1420, -2900), (1650, -3380)))], 120)
     for i, y in enumerate((-980, -640, -300, 40, 380, 720, 1060)):
         s.box(0, y, -3120 - 12 * (i % 3), 1620, 90, 860 - 60 * (i % 2), size=90)
+    for i, (y, z, w, h) in enumerate(((-810, -2990, 200, 300), (-470, -3260, 210, 380), (210, -3040, 200, 420), (890, -3240, 210, 300))):       # hatches between its ribs
+        s.box(-756, y, z, 44, w, h, size=60)
+    s.tube(-770, -130, -3300, 105, 90, 10, pitch=90, size=120)
     for y, top, wide in ((-420, -2350, 260), (-60, -2480, 340), (330, -2260, 180)):
         s.box(0, y, (top - 2720) / 2, 520, wide, top + 2720, size=160)
+        s.box(0, y, top - 30, 600, wide + 90, 44, size=60)
+    for z, y0, y1 in ((-2690, -960, 60), (-3610, -1180, 200)):          # walkways, the one thing that has the size of people. The wheel of place_descent.py turns beside them
+        s.box(-890, (y0 + y1) / 2, z, 180, y1 - y0, 14, size=60)
+        n = round((y1 - y0) / 230)
+        s.struts([((-972, y0, z + 110), (-972, y1, z + 110)), ((-972, y0, z + 58), (-972, y1, z + 58))] + [((-972, y0 + (y1 - y0) * k / n, z), (-972, y0 + (y1 - y0) * k / n, z + 112)) for k in range(n + 1)], 8)
+        s.struts([((-972, y0 + (y1 - y0) * k / 4, z - 6), (-752, y0 + (y1 - y0) * k / 4, z - 170)) for k in range(5)], 22)
+    s.hexa([(-850, -1500, -3680), (-430, -1500, -3680), (-430, -1160, -3680), (-850, -1160, -3680)], [(-800, -1500, -3330), (-430, -1500, -3280), (-430, -1160, -3280), (-800, -1160, -3330)], 200)      # the cab
+    s.box(-630, -1330, -3275, 480, 400, 26, size=60)
+    s.box(0, -1560, -3560, 760, 620, 240, size=200)
     # Arms. The long one is folded, the second carries a block, the third hangs loose
     for x in (-210, 210):
         limb(s, (-1680, -3480), (-2020, -5000), 190, 120, x, size=190)
         limb(s, (-2020, -4900), (-1240, -6500), 150, 110, x, size=150)
-    s.tube(0, -2020, -4960, 210, 620, 14, pitch=90, size=300).tube(0, -1700, -3480, 230, 660, 14, pitch=90, size=300)
-    s.tube(0, -1240, -6500, 170, 560, 12, pitch=90, size=250)
+    s.struts([((-210 if k % 2 else 210, -1700 - 75 * k, -3600 - 330 * k), (210 if k % 2 else -210, -1700 - 75 * (k + 1), -3600 - 330 * (k + 1))) for k in range(4)], 60)
+    s.struts([((-210 if k % 2 else 210, -1960 + 158 * k, -5050 - 325 * k), (210 if k % 2 else -210, -1960 + 158 * (k + 1), -5050 - 325 * (k + 1))) for k in range(4)], 56)
+    for y, z, radius, long in ((-2020, -4960, 210, 620), (-1700, -3480, 230, 960), (-1240, -6500, 170, 560)):           # its joints
+        s.tube(0, y, z, radius, long, 14, pitch=90, size=300).tube(0, y, z, 0.55 * radius, long + 90, 10, pitch=90, size=200)
+        for x in (-0.36, 0.36):
+            s.tube(x * long, y, z, 1.22 * radius, 44, 14, pitch=90, size=200)
+    for x in (-105, 105):                               # what moves them: cylinder and rod
+        s.path([(x, -1180, -3700), (x, -1560, -4270)], 62, 8, size=120).path([(x, -1500, -4180), (x, -1880, -4750)], 34, 6, size=68)
+        s.path([(x, -2230, -5080), (x, -1960, -5650)], 54, 8, size=100).path([(x, -1990, -5590), (x, -1620, -5760)], 30, 6, size=60)
+    s.path([(-290, -1720, -3420), (-300, -2060, -3900), (-300, -2300, -4700), (-300, -2290, -5180), (-290, -1990, -5560), (-280, -1560, -6200), (-260, -1330, -6480)], 26, 6, size=52)
+    s.path([(-320, -1560, -3560), (-330, -1800, -4100), (-330, -2180, -4600), (-320, -2060, -4900)], 20, 6, size=40)
     for y0, y1, y2 in ((-1240, -1620, -1420), (-1240, -1200, -1130), (-1240, -830, -960)):      # its claw
         limb(s, (y0, -6480), (y1, -7060), 100, 110, size=100)
-        limb(s, (y1, -7020), (y2, -7620), 84, 90, size=84)
-    limb(s, (420, -3850), (520, -5400), 230, 260, size=230)
-    s.box(0, 530, -5560, 760, 900, 420, size=400).box(0, 760, -5900, 520, 300, 420, size=250).box(0, 300, -5830, 420, 200, 260, size=200)
+        s.tube(0, y1, -7040, 74, 170, 8, pitch=90, size=120)
+        plate(-45, 45, [(y1 - 52, -7020), (y1 + 52, -7020), (y2 + 16, -7620), (y2 - 16, -7620)], 84)
+    limb(s, (420, -3850), (520, -5150), 230, 260, size=230)
+    s.box(0, 432, -4080, 340, 320, 90, size=90).box(0, 508, -5060, 360, 330, 90, size=90)
+    s.struts([((x, 512, -5120), (1.75 * x, y, -5400)) for x in (-190, 190) for y in (180, 880)], 46)                     # it is a motor, on slings
+    plate(-380, 380, [(80, -5480), (220, -5370), (840, -5370), (980, -5480), (980, -5680), (860, -5770), (200, -5770), (80, -5680)], 400)
+    for y in (250, 440, 630, 820):
+        s.box(0, y, -5570, 800, 46, 440, size=60)
+    s.box(0, 760, -5900, 520, 300, 300, size=250).tube(0, 300, -5860, 130, 420, 10, pitch=90, size=200)
     limb(s, (1040, -3700), (1290, -4600), 130, 130, size=130)
     limb(s, (1290, -4560), (1120, -5200), 100, 100, size=100)
+    s.tube(0, 1290, -4580, 105, 210, 10, pitch=90, size=150).box(0, 1110, -5230, 150, 260, 60, size=60)
     for y, z in ((-560, -6900), (-140, -5700), (900, -6700), (1500, -5300)):        # what still hangs from it
         s.tube(0, y, (z - 3600) / 2, 20, -3600 - z, 6, size=40)
-        s.box(0, y, z - 90, 150, 150, 200, size=150)
+        s.taper(0, y, z - 190, z + 10, (170, 170), (90, 90))
+    s.box(0, 1500, -3570, 160, 520, 90, size=90)
+    s.rope((-300, 150, -4000), (-300, -740, -4020), 420, 20, 9, 6).rope((-420, 470, -3700), (-420, 1030, -3830), 380, 20, 8, 6).rope((-560, -980, -3560), (-300, -1690, -3560), 330, 24, 7, 6)
+    s.struts([((-250, -500, -2420), (-815, -500, -2420)), ((-540, 1010, -2300), (-815, 1010, -2300)), ((-370, 420, -5450), (-815, 420, -5450)), ((-370, 640, -5450), (-815, 420, -5450))], 24)      # they hold its lamps
     return s
 
 

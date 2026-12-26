@@ -359,12 +359,11 @@ for k, off in enumerate((-92, -80, -70)):         # cables along the ceiling of 
     x0, x1 = DOOR[0] - (BACK - 10000) - 700, DOOR[0] - (BACK - 10000)
     p.add('Corridor/Cables', 'SM_Cable', x0, DOOR[1] + off, 252 - k, scale=((x1 - x0) / 1000, 0.55, 0.55))
 
-# A slit in the wall, and in front of it the stool of somebody who has looked out often. Behind it lies one sheet, its material works out how deep it is there, see build_kit_cell.py.
+# A slit in the wall, and in front of it the stool of somebody who has looked out often. What one sees there is real, see behind_the_slit().
 # The wall of the corridor there is one block with the slit cut into it
 SLIT = (-10560, 128, 104, 176)          # x, width, from, to
 wall_y = DOOR[1] + 120
 p.cut_block('Corridor/Low', (SLIT[0], wall_y + 20, 130), SLIT[1], 60, SLIT[2], SLIT[3])
-p.single('Cell_Slit_View', 'SM_Cell_Slit_View', SLIT[0], wall_y + 56, 142, yaw=-90, folder='Corridor')
 for x0, x1, z0, z1 in ((-74, 74, SLIT[2] - 9, SLIT[2]), (-74, 74, SLIT[3], SLIT[3] + 9), (-74, -64, SLIT[2], SLIT[3]), (64, 74, SLIT[2], SLIT[3])):      # its frame
     p.block('Corridor/Frames', SLIT[0] + x0, SLIT[0] + x1, wall_y - (12 if z1 == SLIT[2] else 4), wall_y + 20, z0, z1, collide=False)
 p.rows('Corridor/Watch', rp.thing('SM_Stool', SLIT[0] + 16, wall_y - 44, 0, 25))
@@ -373,6 +372,146 @@ p.add('Corridor/Watch', 'SM_Cup', SLIT[0] - 40, wall_y - 4, SLIT[2], yaw=200)
 p.rows('Corridor/Watch', rp.thing('SM_Candle', SLIT[0] + 47, wall_y - 2, SLIT[2], 0))
 p.rows('Corridor/Watch', rp.thing('SM_Crate_Wood', SLIT[0] - 66, wall_y - 32, 0, 95, scale=(0.8, 0.8, 0.7)))
 p.sound('Cell_Slit', 'Cavern_Loop', -10540, 900, 150, 0.4, 1500, 0.7)
+
+
+def behind_the_slit():
+    """The back of the tank from place_rim.py, which stands right there: 13 m away, half buried in the wall of the shaft on the left. Right of it a hall goes 43 m back and 50 m down.
+    On the tank a ledge with a door and the only warm lamp, a bridge from there to the other wall, pipes and cables across, mist below. Nobody can get in here, so nothing is solid.
+    Front to back: cables and pipes (3 to 9 m), the door (15 m), the bridge, a lantern on its rope (26 m), thick pipes and a second bridge in front of the pale back of the hall."""
+    x0, x1, y0, y1, z0, z1 = -13200, -10104, wall_y + 48, 5000, -5000, 3600
+    tx, ty, k, low, high = -10000, 3200, 1310 / 1200, -1000, 1500            # the tank, as TX, TY, K, LOW, HIGH in place_rim.py
+
+    def on_tank(angle, reach=1310):
+        return tx + reach * math.cos(math.radians(angle)), ty + reach * math.sin(math.radians(angle))
+
+    def outer(rows):
+        return [(n, tx + (x - tx) * k, ty + (y - ty) * k, z, yaw, pitch, (s[0] * k, s[1] * k, s[2]), False) for n, x, y, z, yaw, pitch, s, _ in rows]
+
+    def box(group, *where):
+        p.block(f'Gap/{group}', *where, collide=False)
+
+    def line(group, a, b, mesh, wide):
+        """A cable or pipe (radius `wide`) from a to b."""
+        yaw, pitch = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), math.degrees(math.atan2(b[2] - a[2], math.dist(a[:2], b[:2])))
+        if mesh == 'SM_Cable':
+            p.add(f'Gap/{group}', mesh, *a, yaw=yaw, pitch=pitch, scale=(math.dist(a, b) / 1000, wide / 6, wide / 6))
+        else:
+            p.add(f'Gap/{group}', mesh, *a, yaw=yaw, pitch=pitch - 90, scale=(wide / 60, wide / 60, math.dist(a, b) / 1000))
+
+    def hanging(group, a, b, sag, wide, n=10):
+        at = [[a[i] + (b[i] - a[i]) * j / n - (4 * sag * j / n * (1 - j / n) if i == 2 else 0) for i in range(3)] for j in range(n + 1)]
+        for j in range(n):
+            line(group, at[j], at[j + 1], 'SM_Cable', wide)
+
+    # The shell, closed on all sides: panels where light falls, plain blocks where it stays dark
+    for i in range(3):
+        for j, z in enumerate((-3000, -1000, 1000)):
+            p.add('Gap/Walls', f'SM_Wall_{"ACB"[(i + 2 * j) % 3]}', x0, y0 - 28 + 1453 * (i + 0.5), z, yaw=0, scale=(1.6, 1.456, 2.0))
+            if not i:
+                p.add('Gap/Walls', f'SM_Wall_{"BAC"[j]}', x0 + 735, y1, z, yaw=-90, scale=(1.6, 1.47, 2.0))
+    for z, name in ((-1000, 'B'), (0, 'A')):
+        p.add('Gap/Walls', f'SM_Wall_{name}', x1 - 18, 1285, z, yaw=180, scale=(1, 1.24, 1))
+    box('Shell', x0 - 160, x0, y0 - 28, y1 + 60, z0, -3000)
+    box('Shell', x0 - 160, x0, y0 - 28, y1 + 60, 3000, z1)
+    box('Shell', x0 + 1470, x1, y1, y1 + 60, z0, z1)
+    box('Shell', x0, x0 + 1470, y1, y1 + 60, z0, -3000)
+    box('Shell', x0, x0 + 1470, y1, y1 + 60, 3000, z1)
+    box('Shell', x1 - 16, x1, y0 - 28, y1, z0, low)
+    box('Shell', x1 - 16, x1, y0 - 28, y1, 2060, z1)
+    box('Shell', x1 - 16, x1, y0 - 28, 1961, 1000, 2060)                         # up to the recess above the tank
+    box('Shell', x1 - 16, x1, 4500, y1, low, 2060)
+    box('Shell', x0 - 160, x1, y0 - 28, y0, 300, z1)                          # the side with the slit, around the corridor
+    box('Shell', x0 - 160, x1, y0 - 28, y0, z0, -40)
+    box('Shell', x0 - 160, -11112, y0 - 20, y0, -40, 300)
+    box('Shell', x0 - 160, x1, y0 - 28, y1 + 60, z0 - 60, z0)
+    box('Shell', x0 - 160, x1, y0 - 28, y1 + 60, z1, z1 + 60)
+
+    # The tank. place_rim.py has its outside from 255 degrees on, where the shaft sees it
+    ledge = -350
+    opening, frame = rp.door(12, 236, z=ledge - low, x=tx, y=ty, base=low, side='Out')
+    door = (opening[0] + opening[1]) / 2
+    p.rows('Gap/Tank', outer(rp.round_room(12, high - low, [opening], tx, ty, low, side='Out', seed=5, sectors=range(12, 17))))
+    for z in (low + 60, -180, 820, high - 30):
+        p.ring_of_blocks('Gap/Hoops', tx, ty, z + 20, 1352, 34, 40, 36, lambda a: abs(rp.wrapped(a)) <= 95 or (z == -180 and abs(a - door) < 14))
+    p.ring_of_blocks('Gap/Collar', tx, ty, low - 4, 1475, 450, 180, 24, lambda a: not 100 < a < 258)              # it stands on a collar, and that on legs that go down into the mist
+    box('Collar', -10420, x1 - 4, 1850, 2650, low - 180, low - 6)
+    for a in (187, 217, 247):
+        x, y = on_tank(a, 1480)
+        p.turned('Gap/Collar', x, y, low - 150, 240, 170, low - 150 - z0, a, collide=False)
+        for z in (-1900, -2900, -3900):
+            p.turned('Gap/Collar', x, y, z, 290, 220, 70, a, collide=False)
+    for a, r in ((205, 26), (209, 15), (249, 32), (253, 12)):
+        for z in range(low, high, 1250):
+            p.add('Gap/Pipes', 'SM_Pipe', *on_tank(a, 1378 + r), z, yaw=a, scale=(r / 60, r / 60, 1.25))
+
+    # The ledge, its door, and the ladder that goes on from there
+    p.rows('Gap/Ledge', outer(rp.ring_ledge(12, ledge, 195, 255, [(195, 206)], tx, ty, side='Out')))
+    p.rows('Gap/Door', outer(frame))
+    p.turned('Gap/Door', *on_tank(door, 1310), ledge + 296, 12, 292, 296, door, collide=False)
+    for h in (70, 150, 230):
+        p.turned('Gap/Door', *on_tank(door, 1319), ledge + h, 10, 258, 12, door, collide=False)
+    cx, cy = math.cos(math.radians(222)), math.sin(math.radians(222))
+    for side in (-24, 24):
+        x, y = on_tank(222, 1402)
+        p.turned('Gap/Ladder', x - cy * side, y + cx * side, high + 60, 6, 6, high + 60 - ledge, 222, collide=False)
+    for i in range(46):
+        p.turned('Gap/Ladder', *on_tank(222, 1402), ledge + 40 + 41 * i, 4, 46, 4, 222, collide=False)
+    rows, at = rp.bracket_lamp(*on_tank(227, 1340), ledge + 330, 227, 100)
+    p.rows('Gap/Lamps', rows)
+    p.light_area(p.lamp('Cell_Gap_Door', *at, 30, 1300, strip=0), ['Here_cell_2'])
+    p.haze('Cell_Gap_Door', at[0] - 30, at[1] - 30, at[2] - 6, 230, 230, 170, (0.034, 0.020, 0.009), noise=-1.6)
+
+    def bridge(name, x, y, z, yaw, long, wide, n):
+        """Walkways on a lattice, from one end along yaw."""
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        for i in range(n):
+            u = long / n * i
+            p.add(f'Gap/{name}', 'SM_Walkway', x + c * u, y + s * u, z, yaw=yaw, scale=(long / n / 1000, wide / 400, 1))
+            p.add(f'Gap/{name}', 'SM_Truss', x + c * u, y + s * u, z - 124, yaw=yaw, scale=(long / n / 1000, wide / 400, 0.6))
+
+    bridge('Bridge', -11430, 2700, ledge - 6, 180, 1800, 220, 2)               # from the ledge to the other wall
+    bridge('Bridge', -13180, 4330, 930, 0, 2400, 300, 2)                        # behind the tank
+    bridge('Bridge', -13180, 1500, -1900, 0, 3070, 300, 3)                     # deep below, right across
+
+    # What runs through the hall. The thick ones stand in front of the pale back wall
+    for x, y, r in ((-12620, 3420, 170), (-12180, 4560, 120), (-12960, 2250, 70), (-12960, 2080, 40)):
+        for z in range(z0, z1, 1720):
+            p.add('Gap/Pipes', 'SM_Pipe', x, y, z, yaw=20, scale=(r / 60, r / 60, 1.72))
+            p.turned('Gap/Pipes', x, y, z + 60, 2.5 * r, 2.5 * r, 46, 20, collide=False)
+    for x, y, r in ((-11180, 1010, 24), (-11120, 1050, 11), (-10250, 1120, 17)):            # close to the slit
+        for z in range(-2000, 2000, 1000):
+            p.add('Gap/Pipes', 'SM_Pipe', x, y, z, yaw=0, scale=(r / 60, r / 60, 1.0))
+            if x < -11150 or x > -10300:
+                p.turned('Gap/Pipes', x - 25, y, z + 512, 110, 2.6 * r, 16, 0, collide=False)
+    line('Pipes', (x1 - 10, 1330, 470), (x0 + 10, 2050, 640), 'SM_Pipe', 42)
+    line('Pipes', (x1 - 10, 1450, 500), (x0 + 10, 2170, 670), 'SM_Pipe', 20)
+    line('Pipes', (x1 - 10, 1700, -900), (x0 + 10, 1300, -760), 'SM_Pipe', 55)
+    hanging('Cables', (x1 - 20, 1720, 760), (x0 + 30, 1380, 560), 420, 4.5)
+    hanging('Cables', (x1 - 20, 1660, 720), (x0 + 30, 1560, 610), 540, 3)
+    hanging('Cables', (-11000, 2230, 1420), (x0 + 30, 3000, 900), 620, 5)
+    hanging('Cables', (-11100, 2330, 1420), (x0 + 30, 3250, 1300), 380, 3.5)
+    hanging('Cables', (x1 - 20, 1500, -200), (x0 + 30, 2500, -900), 500, 6)
+
+    # Small lamps far away, nothing but their glass, and a lantern that somebody lets down on a rope
+    for x, y, z, yaw, wide in ((x0 + 78, 1750, -1720, 0, 0.12), (x0 + 78, 2900, 1180, 0, 0.12), (x0 + 78, 4100, -900, 0, 0.12), (x0 + 78, 3300, -2300, 0, 0.12),
+                               (-12500, y1 - 78, 1130, -90, 0.14), (-12900, y1 - 78, -1500, -90, 0.12), (-11990, y1 - 78, -420, -90, 0.12)):
+        p.add('Gap/Lamps', 'SM_LightStrip_Warm', x, y, z, yaw=yaw, scale=(1, wide, 0.9))
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        p.turned('Gap/Lamps', x - 24 * c, y - 24 * s, z + 34, 50, 400 * wide + 24, 10, yaw, collide=False)
+    p.drifter('Cell_Lantern', 'SM_Lamp_Cage_Glow', -11760, 2990, 1500, travel=(0, 0, -2700), speed=24, phase=0.35, scale=(1.7, 1.7, 1.7), rotation=unreal.Rotator(roll=0, pitch=-90, yaw=0))
+    p.turned('Gap/Lamps', -11760, 2990, z1, 2.4, 2.4, z1 + 1250, 0, collide=False)
+
+    # Cold light down the other wall, so that everything in front of it is a black shape. Mist in the depth and at the back
+    p.add('Gap/Lamps', 'SM_LightStrip', -11700, 4300, 1716, yaw=30, scale=(1, 0.5, 1))
+    for u in (-70, 70):
+        p.turned('Gap/Lamps', -11700 - 0.5 * u, 4300 + 0.866 * u, z1, 5, 5, z1 - 1726, 30, collide=False)
+    p.light_area(p.spot('Cell_Gap_Back', -11700, 4300, 1700, (-13200, 3100, -900), 420, 3700, 62, 15, shadows=False, color=COLD), ['Here_cell_2'])
+    p.light_area(p.haze('Cell_Gap_Deep', -11600, 2650, -1800, 1400, 1900, 1400, (0.024, 0.036, 0.049), noise=0.5, size=3.0), ['Here_cell_2'])
+    p.light_area(p.haze('Cell_Gap_Far', -12250, 3900, 350, 860, 1000, 1900, (0.013, 0.019, 0.027), noise=0.35, size=2.5), ['Here_cell_2'])
+    p.lamp('Cell_Slit', SLIT[0], wall_y + 88, 124, 0.16, 240, strip=0, color=COLD)          # the pale light that falls in: only as far as the frame, whose upper side was black
+
+
+behind_the_slit()
 
 # --- The first door, in the wall of the shaft ---------------------------------------------------------------
 

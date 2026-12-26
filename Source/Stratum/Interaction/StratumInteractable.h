@@ -23,7 +23,7 @@ struct FStratumGrip
 	/** What is held runs along this through the fist, in either direction. With bEnds it points from the hand into the thing. */
 	FVector Axis = FVector::UpVector;
 
-	/** It ends in the palm, like the handle of a lever, and the fingers lie along it. */
+	/** It ends in the palm, like the knob of a wheel, and the fingers lie along it. */
 	bool bEnds = false;
 
 	/** Only for whoever is held: what it chose when the hand took hold, for example one side of a handle. Zero until then. */
@@ -46,6 +46,9 @@ public:
 
 	/** Something to take can also be taken by a hand that only points at it, so nobody has to bend down to the floor. */
 	virtual bool CanTakeFromAfar() const { return false; }
+
+	/** Something to close the whole hand around, so all fingers stretch out in front of it. In front of anything else one of them points. */
+	virtual bool IsForWholeHand() const { return false; }
 
 	/** Called once per source that starts or stops pointing here. Two hands can focus the same object. */
 	virtual void AddFocus() {}

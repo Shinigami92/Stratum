@@ -135,23 +135,24 @@ void AStratumLever::EndInteract(const FStratumInteraction& Interaction)
 
 bool AStratumLever::GetGrip(const FStratumInteraction& Interaction, FStratumGrip& Grip) const
 {
-	// Of every handle, see control_shapes.py
+	// The bar across the end of every handle, see control_shapes.py
 	constexpr double AlongHandle = 33.0;
 	/** The pilot lamp is in the middle of a handle on a chain, and there is room for a second hand. */
 	constexpr double BesideLamp = 7.5;
 
 	const FTransform& At = Handle->GetComponentTransform();
-	Grip.bEnds = !bPullDown;
+	Grip.bEnds = false;
 	if (bCord)
 	{
 		Grip.Location = At.GetLocation();
 		Grip.Axis = At.GetUnitAxis(EAxis::Z);
 		return true;
 	}
-	if (Grip.bEnds)
+	if (!bPullDown)
 	{
+		// The bar lies level however the handle stands, so the wrist is free to bend while it goes down
 		Grip.Location = At.TransformPosition(FVector(AlongHandle, 0.0, 0.0));
-		Grip.Axis = -At.GetUnitAxis(EAxis::X);
+		Grip.Axis = At.GetUnitAxis(EAxis::Y);
 		return true;
 	}
 	if (Grip.Choice.IsZero() && Interaction.Source)

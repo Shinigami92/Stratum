@@ -83,8 +83,11 @@ private:
 	void MoveDust(const FVector& Eyes, float DeltaSeconds, bool bAtOnce);
 	/** How fast the world passes what the player rides on or in. Zero on solid ground. */
 	FVector UpdateRide(const FVector& Eyes, float DeltaSeconds, bool bAtOnce);
-	/** Looks for a roof over the player that belongs to the floor they stand on. Then there is a cabin, and its air is not the one outside. */
-	void FindCabin(const USceneComponent& On, const FVector& Eyes);
+	/**
+	 * Looks for a roof over the player that belongs to the floor they stand on. Then there is a cabin, and its air is not the one outside.
+	 * On an open lift the air goes around the floor and never through it: going down, everything right above the floor would have come through it. Speed: how fast the world passes.
+	 */
+	void FindCabin(const USceneComponent& On, const FVector& Eyes, const FVector& Feet, const FVector& Speed);
 	/** The train the player rides in. It stands still while everything outside moves, so its floor tells nothing. */
 	const AStratumMaglev* FindTrain() const;
 	FStratumLook ReadLook() const;

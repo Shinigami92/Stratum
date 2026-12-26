@@ -434,7 +434,7 @@ class Cast:
     def surface(self, lamps=None, wall=True, poses=None, open_back=None):
         """Lists of (point, normal, uv0, uv1, uv2, uv3) and triangles.
         `lamps`: those that shine on it, its own if left out. `poses`: turns a point into the places where it may be while a lamp shines on it, with their weights.
-        `wall`: there is a wall at x = 0. `open_back`: faces that look into the wall behind this x are left out."""
+        `wall`: there is a wall at x = 0, for everything in front of it. `open_back`: faces that look into the wall and lie on it, up to this x, are left out."""
         lamps = self.lamps if lamps is None else lamps
         vertices, triangles = [], []
         near = [(p.solid, p.middle, p.reach) for p in self.parts if p.solid]
@@ -459,7 +459,7 @@ class Cast:
             index = {}
             for i, f in enumerate(faces):
                 n, key = normals[i]
-                if not n or (open_back is not None and n[0] < -0.99 and all(points[c][0] <= open_back + 0.01 for c in f)):
+                if not n or (open_back is not None and n[0] < -0.99 and all(-0.05 <= points[c][0] <= open_back + 0.01 for c in f)):
                     continue
                 row = []
                 for k, c in enumerate(f):
@@ -484,7 +484,7 @@ class Cast:
         for p, n, uv, part in vertices:
             key = round(p[0], 1), round(p[1], 1), round(p[2], 1), round(n[0], 1), round(n[1], 1), round(n[2], 1)
             if key not in known:
-                known[key] = shade(p, n, near, wall), spill(p, n, near, lamps, poses)
+                known[key] = shade(p, n, near, wall and p[0] > -0.05), spill(p, n, near, lamps, poses)
             dark, lit = known[key]
             touch = part.touch(p) if callable(part.touch) else part.touch
             grease = part.grease(p) if callable(part.grease) else part.grease

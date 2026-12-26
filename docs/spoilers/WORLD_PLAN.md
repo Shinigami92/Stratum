@@ -125,7 +125,7 @@ Together 11.8 km, 1,075 s in rides, 1,160 s for finding out: **about 123 minutes
 **4 `crane`** · 600 m, ride 80 s · S `Sphere_Crane`, `Sphere_Engine`
 - *Shape:* a gantry, 14 m wide, that hangs from two rails below the south ledge and runs in a straight line along the wall. Its hook and cable swing free below.
 - *Does:* `Lever_Crane` on it, buttons at every stop. Three stops: the pier, the engine hall in the wall, the lobby of the lift. The engine hall has two floors around the winch of the lift: `Lever_Brake` below and `Lever_Descent` above. Only both together let the winch turn, and its cable runs visibly down to the lobby.
-- *Loop:* from the lobby `Button_Short` opens `Door_Short` to the first ledge.
+- *Loop:* from the lobby `Lever_Short` opens `Door_Short` to the first ledge.
 
 **5 `descent`** · 120 m, ride 85 s · S `Sphere_Deep`
 - The long lift with the light on its plate. Fast past blank walls, slow at three openings: the shaft from below with the lamps of `power` in it, the wheel of stratum 2 that stands still, a black space in which something huge moves. All the way down a dull pounding gets louder.

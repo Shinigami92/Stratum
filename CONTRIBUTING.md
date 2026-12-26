@@ -90,6 +90,10 @@ powershell -ExecutionPolicy Bypass -File Tools\play.ps1           # in VR, with 
 | One place, one mesh | `PAWNS="Flat VR" Tools/run_strata.sh <label> <place+place>` |
 | Hands, controls, walking, doors, lifts | `Tools/test_level.sh`, a level with one of every kind. Try it yourself with `Tools\play.ps1 -Test`, `-Flat` for the screen |
 | Settings, menu | `Tools/run_menu_test.sh` |
+| Hands that touch things | `PAWNS=VR LOOPFILE=Tools/touch_checks.txt Tools/run_strata.sh <label> loops` |
+| Marks in the recording | `LOOPFILE=Tools/mark_checks.txt Tools/run_strata.sh <label> loops` |
+| Floors, edges, fall zones | `Tools/run_drops.sh <label> <place+place>`: every drop up to 7 m needs a way on. Also lists what one can walk through |
+| Walls, large scenery | `Tools/check_holes.sh <label> <recording>`: looks for holes in the world along a recorded playthrough |
 | Code that all places share | `Tools/test_level.sh`, then one place of every kind that uses it, see [`TEST_PLACES.md`](docs/spoilers/TEST_PLACES.md) (spoilers) |
 | Saving, loading, what a mechanism remembers | `MAP=L_Strata Tools/run_save_check.sh <name> -StratumNoEnding` with the files `Tools/strata_save_*` |
 | Before a release | All of it, then the packaged game |

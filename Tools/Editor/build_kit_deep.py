@@ -1,5 +1,5 @@
 """The far megastructure of build_kit_far.py once more, for the places of L_Strata: the same shapes and the same shader, but with the light where it is needed.
-Safe to run again. Needs nothing but kit_lib.py, build_kit_far.py (only read, it builds nothing here) and the line of the place in strata.py.
+Safe to run again. Needs nothing but kit_lib.py, build_kit_far.py (only read, it builds nothing here), far_shapes.py and the line of the place in strata.py.
 
 What it makes for every row of LOOKS below, here for 'Deep':
     M_Deep_Far                                                              the material: unlit, black, with one soft light above and one below
@@ -12,6 +12,7 @@ For the other far views (packages P4 `fans`, `drain` and P5 `dawn` in docs/spoil
 - The light belongs to fixed points in the map. Within about 1 km of `deep` SM_Deep_Far_* can be used as they are, further away they are black.
 - So add a row to LOOKS, for example 'Fans', and run this script again. It gives M_Fans_Far and SM_Fans_Far_*. `meshes` limits it to what is needed.
 - Keep the middle of the upper light BEHIND the things, as seen by the player. Then the sides turned to him stay dark, and everything stands as a shape in front of the mist.
+- `fine` takes the detailed shapes of far_shapes.py instead of the plain ones: lattices, torn edges, cranes. About twice the triangles, so measure before turning it on for a look.
 - All shapes come from the mist and the haze behind, not from this light: see the mood `deep` in strata.py and the hazes at the end of place_deep.py.
 """
 import ast
@@ -26,6 +27,8 @@ if HERE not in sys.path:
     sys.path.append(HERE)
 import kit_lib
 importlib.reload(kit_lib)       # an open editor would keep the old version
+import far_shapes
+importlib.reload(far_shapes)
 import strata
 importlib.reload(strata)
 from kit_lib import report, static_mesh
@@ -39,7 +42,7 @@ def at(place, x, y, z):
 # `above`: the light that falls through the upper layer, `below`: the glow under the lower one. Middle, distance in cm at which a third is left, linear color.
 # The colors are those of the old map. `deep` is half as large as that one, so its light reaches half as far.
 LOOKS = {
-    'Deep': dict(above=(at('deep', 1450, 200, 720), 82000, (0.115, 0.16, 0.21)), below=(at('deep', 1150, 20, -720), 45000, (0.075, 0.105, 0.135))),
+    'Deep': dict(fine=True, above=(at('deep', 1450, 200, 720), 82000, (0.115, 0.16, 0.21)), below=(at('deep', 1150, 20, -720), 45000, (0.075, 0.105, 0.135))),
     # For two views that are 700 m apart: the upper light stands behind the wall that grows (V5, `fans`), the lower one below the crack in the pipe (V4, `drain`)
     'Fans': dict(above=(at('fans', 260, -1750, 480), 90000, (0.075, 0.170, 0.165)), below=(at('drain', 87, 0, -640), 26000, (0.045, 0.120, 0.090))),
     # Over the sea of mist above stage 5 (V7, `rise`): a cool light far behind everything, and from below, right under the window, the gold that falls in through the open blinds
@@ -81,6 +84,6 @@ for look, row in LOOKS.items():
         short = name.removeprefix('SM_Far_')
         if short in row.get('meshes', (short,)):
             copy = f'SM_{look}_Far_{short}'
-            meshes[copy] = static_mesh(copy, shape, material, lods=False)
+            meshes[copy] = static_mesh(copy, row.get('fine') and far_shapes.fine(short) or shape, material, lods=False)
 
 RESULT = report(meshes)

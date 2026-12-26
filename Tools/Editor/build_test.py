@@ -237,11 +237,12 @@ for number, looks in enumerate((('shaft', 'works', 'cisterns'), ('layer', 'mist'
     end(f'Controls_{number + 1}')
 
 loop('Walking', 250, -500)
-for more in ('head 20 0 1 60 60', 'kept 20 0 1 60 0', 'hand 20 0 1 0 -40 -40', 'hand 20 0 1 30 -10 -40', 'head 20 0.25 1 0 0', 'head 20 1 1 0 36', 'head 20 0 -1 0 180', 'head 20 1 0 0 90',
-             'head 60 0 0.4 0 -', 'head 60 0 0.9 0 0'):
+for more in ('head 15 0 1 60 60', 'kept 15 0 1 60 0', 'hand 15 0 1 0 -40 -40', 'hand 15 0 1 30 -10 -40', 'head 15 0.25 1 0 0', 'head 15 1 1 0 36', 'head 15 0 -1 0 180', 'head 15 1 0 0 90',
+             'head 0 0.25 1 0 14', 'head 0 1 1 0 45'):
     p.go('place', 800, -500, 0)
     p.go('sleep', 0.3)
     p.go('stick', more=' ' + more)
+p.go('mark')
 p.go('walk', 250, CY, 0)
 p.go('expect', 'Sphere_Course')
 p.go('walk', 1000, CY, UP)
@@ -250,7 +251,11 @@ for (_, a), (b, _) in zip(STONES, STONES[1:]):
 p.go('climb', 3100, CY, UP, TOP, 180)
 p.go('walk', 3300, CY, TOP)
 p.go('shot', 'tower', 0, -20)
-p.go('fall', 3300, CY + 420)
+p.go('drop', 3300, CY + 100, 3300, CY + 290, 0)          # 6 m are a jump, not a fall: one lands and goes on
+p.go('at', 3300, CY + 290, 0)
+p.go('place', 3300, CY, TOP)
+p.fall_zone('Fall_Test', 3100, 3500, CY - 700, CY - HALF - 40, -50, TOP - 100, (3300, CY, TOP), 0)       # on the other side is a pit, and that leads back
+p.go('fall', 3300, CY - 420, more=' Fall_Test')
 p.go('place', 3300, CY, TOP)
 for (x0, x1, top) in (*DROPS, (4500, 4900, 0)):
     p.go('drop', x0 - 60, CY, x0 + 130, CY, top)

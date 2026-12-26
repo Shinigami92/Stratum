@@ -307,11 +307,12 @@ sleep 4.5
 shot 10_LampsUp 37.22189942 26
 sleep 4
 shot 11_LampsRing 37.22189942 44
-sleep 3
+sleep 7.5
 shot 12_AllLamps 78 10
-wait Lid_Power_1 1
 walk 2900 0 -3060
 walk 900 0 -3060
+shot 12b_LidOpens 180 -22
+wait Lid_Power_1 1
 shot 13_LidOpen 180 -22
 walk 800 0 -3060
 walk 755.1066642 -264.2232496 -3060
@@ -377,7 +378,6 @@ walk -590.0883217 -811.1798366 -4000
 walk -577.8216192 -904.3546928 -4000
 walk -590.0883217 -997.5295491 -4000
 walk -626.0524738 -1084.354693 -4000
-walk -631 -1092.92406 -4000
 walk -919.6152423 -1592.820323 -4000
 walk -979.5554958 -1737.528896 -4000
 walk -1000 -1892.820323 -4000
@@ -502,7 +502,7 @@ walk -10800 -1430 -4800
 use Button_Lift_Short
 wait Lift_Short 1
 walk -10230 -1500 0
-use Button_Short
+use Lever_Short
 wait Door_Short 1
 walk -9820 -1500 0
 shot 16_FirstLedge 60 10
@@ -534,7 +534,7 @@ ride Lift_Descent 0.861 04_Wheel 106.3 -8
 wait Lift_Descent 1
 shot 05_Arrival 180 -3
 walk -12040 -4000 -50000
-walk -12020 -4200 -50000
+walk -12160 -4200 -50000
 expect Sphere_Deep
 walk -12160 -4000 -50000
 shot 06_Hall 180 0

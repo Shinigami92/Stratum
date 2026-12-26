@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Dev/StratumDropCheck.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "StratumRouteTest.generated.h"
 
@@ -19,12 +20,17 @@ class USceneComponent;
  *   walk x y [floor]                 straight there. With a floor height, the feet have to be at it (40 cm tolerance)
  *   jump x0 y0 x1 y1 floor           walk to x0/y0, jump there, land at x1/y1
  *   drop x0 y0 x1 y1 floor           walk to x0/y0, then over the edge without a jump, slowly enough to land at x1/y1
+ *   seed x y z length                a point on the way for the next `drops`, and how long the way is up to there, in meters
+ *   drops from to                    whoever jumps down up to 7 m between these two lengths of the way must find back, see StratumDropCheck.h
  *   climb x y z0 z1 yaw              up a ladder at x/y, which faces the climber with this yaw
  *   use <label>                      point at a control and press it. A lever that can go back up has to reach its other side
+ *   touch <x y z> <pitch yaw roll> [least]    VR: moves the right hand there from near the eyes, like somebody who touches something, and back. The glove has to stay
+ *                                    at least this many cm behind the hand (0.5), and be back in it afterwards
  *   pull <label> [pitch yaw roll]    VR: take hold of the handle of a lever or a chain with a hand turned like this, pull it all the way and let go. The glove has to
  *                                    stay on it, and to come back afterwards. Flat: the same as use
- *   stick <head|hand|kept> <dead zone in %> <right> <forward> <turn> <expected> [hand]     VR: walks, turns the view by this on the way, and then has to walk to
+ *   stick <head|hand|kept> <dead zone in degrees> <right> <forward> <turn> <expected> [hand]     VR: walks, turns the view by this on the way, and then has to walk to
  *                                    this side (degrees to the right of where it began), or not at all (-). `hand`: where the left hand points, seen from the view
+ *   mark                             press the key that marks a place in the recording, there has to be one more afterwards
  *   crank <label> [part]             point at a crank and hold it until it is all the way round, or only this part of it (0 to 1). In VR the hand turns the wheel
  *   wait <label> <0|1>               until a mover arrived at its start or end, also if a crank drives it. 0.5: until it is half way
  *   still <label>                    a mover must not move
@@ -95,6 +101,7 @@ private:
 	void TickStray();
 	void TickUse();
 	void TickPull();
+	void TickTouch();
 	void TickStick();
 	/** The glove of the right hand is at what it holds, or where the controller is. */
 	void CheckGlove(bool bHolds, double MostAskew = 2.0);
@@ -142,7 +149,8 @@ private:
 	bool bWasUsed = false;
 	/** For `pull`: where the handle was at first, and which way it pointed. */
 	FVector PullFrom = FVector::ZeroVector;
-	FVector PullAxis = FVector::ZeroVector;
+	/** From the bar of a lever to its axis, when it is taken. */
+	FVector PullIn = FVector::ZeroVector;
 	bool bPullEnds = false;
 	/** When to give up, for steps that know how long they may take. */
 	double Deadline = 0.0;
@@ -151,6 +159,7 @@ private:
 
 	// Wandering at random
 	FRandomStream Stray;
+	TArray<FStratumDropCheck::FSeed> DropSeeds;
 	float StrayYaw = 0.f;
 	double StrayTurn = 0.0;
 	double StrayJump = 0.0;

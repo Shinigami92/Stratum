@@ -33,6 +33,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shared")
 	TObjectPtr<UInputAction> Menu;
 
+	/** Notes a place in the recording, see AStratumCharacterBase::MarkPlace. Does nothing in the released game. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shared")
+	TObjectPtr<UInputAction> Mark;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flat")
 	TObjectPtr<UInputMappingContext> FlatContext;
 

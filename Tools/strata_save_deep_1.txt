@@ -10,7 +10,7 @@ sleep 30
 sleep 30
 wait Lift_Descent 1
 walk -12040 -4000 -50000
-walk -12020 -4200 -50000
+walk -12060 -4200 -50000
 expect Sphere_Deep
 sleep 2
 done

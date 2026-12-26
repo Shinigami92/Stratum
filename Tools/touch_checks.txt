@@ -1,0 +1,22 @@
+# Gloves stop at things, see KeepOut in StratumVRCharacter.cpp. Where the user touched them on 2026-12-26. Only the VR pawn is of interest:
+#   PAWNS=VR LOOPFILE=Tools/touch_checks.txt Tools/run_strata.sh Touch loops all
+
+# loop Room
+# from Sphere_Rim
+part -15281.8 -1107.4 0
+sleep 1
+touch -15285.3 -1066.5 112.8 38.4 39.1 27.0
+place -15105.6 -1188.1 0
+sleep 0.3
+touch -15066.5 -1161.2 113.9 30.4 -20.0 -3.8
+place -15621.5 -1465.6 0
+sleep 0.3
+touch -15630.8 -1505 105 19.5 -84.4 -7.3
+done
+
+# loop Ladder
+# from Sphere_Rim
+part -13255.6 -689.7 -239.5
+sleep 1
+touch -13236.7 -655.9 -128.4 30.6 8.4 2.8
+done

@@ -3,6 +3,7 @@
 #include "Async/ParallelFor.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumSaveable.h"
 #include "Core/StratumSaveGame.h"
@@ -10,6 +11,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
@@ -65,6 +67,23 @@ void UStratumViewCheck::OnWorldBeginPlay(UWorld& InWorld)
 	NewCamera->GetCameraComponent()->SetFieldOfView(90.f);
 	NewCamera->GetCameraComponent()->SetConstraintAspectRatio(false);
 	Camera = NewCamera;
+	bHoles = FParse::Param(FCommandLine::Get(), TEXT("StratumViewsHoles"));
+	if (bHoles)
+	{
+		DepthPicture = NewObject<UTextureRenderTarget2D>(this);
+		DepthPicture->RenderTargetFormat = RTF_R32f;
+		DepthPicture->ClearColor = FLinearColor::Black;
+		DepthPicture->InitAutoFormat(1280, 720);
+		DepthPicture->UpdateResourceImmediate(true);
+		DepthCamera = NewObject<USceneCaptureComponent2D>(NewCamera);
+		DepthCamera->SetupAttachment(NewCamera->GetCameraComponent());
+		DepthCamera->CaptureSource = ESceneCaptureSource::SCS_SceneDepth;
+		DepthCamera->TextureTarget = DepthPicture;
+		DepthCamera->FOVAngle = 90.f;
+		DepthCamera->bCaptureEveryFrame = false;
+		DepthCamera->bCaptureOnMovement = false;
+		DepthCamera->RegisterComponent();
+	}
 	PictureHandle = UGameViewportClient::OnScreenshotCaptured().AddUObject(this, &UStratumViewCheck::OnPicture);
 	if (Views.IsEmpty())
 	{
@@ -211,8 +230,10 @@ void UStratumViewCheck::Tick(float DeltaTime)
 			Aim(0);
 			if (const APawn* Pawn = Views[ViewIndex].bMeasured ? PC->GetPawn() : nullptr)
 			{
-				PlayerStart = PlayerStart.Get(Pawn->GetActorLocation());
-				if (Stratum::TakePlayerAlong(GetWorld(), *PlayerStart, Views[ViewIndex].Eyes, Views[ViewIndex].Rotation))
+				// Always right behind the view: a large map only shows what belongs to the place where the player is
+				const FVector Behind = Views[ViewIndex].Eyes - 60.0 * FRotator(0.0, Views[ViewIndex].Rotation.Yaw, 0.0).Vector();
+				const bool bFar = FVector::Dist(Pawn->GetActorLocation(), Behind) > 2000.0;
+				if (Stratum::TakePlayerAlong(GetWorld(), Behind, Views[ViewIndex].Eyes, Views[ViewIndex].Rotation) && bFar)
 				{
 					Settle = FMath::Max(Settle, 60);	// another place may have to be shown
 				}
@@ -221,6 +242,19 @@ void UStratumViewCheck::Tick(float DeltaTime)
 			{
 				++ViewIndex;
 				Frames = 0;
+			}
+		}
+		else if (Frames > Settle && bHoles)
+		{
+			Settle = 6;
+			Frames = 0;
+			if (FindHoles())
+			{
+				Picture = 0;
+			}
+			else
+			{
+				++ViewIndex;
 			}
 		}
 		else if (Frames > Settle)
@@ -254,8 +288,15 @@ void UStratumViewCheck::OnPicture(int32 Width, int32 Height, const TArray<FColor
 	}
 	bWaiting = false;
 	Size = FIntPoint(Width, Height);
-	Pictures.Add(Pixels);
 	Frames = 0;
+	if (bHoles)
+	{
+		SaveHoles(Pixels);
+		Picture = -1;
+		++ViewIndex;
+		return;
+	}
+	Pictures.Add(Pixels);
 	if (++Picture < StratumViewCheck::NumPictures)
 	{
 		Aim(Picture);
@@ -461,8 +502,132 @@ void UStratumViewCheck::NameFighters(const TArray<uint8>& Fighting, const FIntPo
 	}
 }
 
+bool UStratumViewCheck::FindHoles()
+{
+	/** Further than any wall one can see here, and how near something around the spot has to be. */
+	constexpr float Nothing = 60000.f;
+	constexpr float Near = 25000.f;
+	/** Larger ones are meant to be there. */
+	constexpr double LargestShare = 0.004;
+
+	DepthCamera->CaptureScene();
+	const FIntPoint Pixels(DepthPicture->SizeX, DepthPicture->SizeY);
+	TArray<FLinearColor> Depth;
+	if (!DepthPicture->GameThread_GetRenderTargetResource()->ReadLinearColorPixels(Depth) || Depth.Num() != Pixels.X * Pixels.Y)
+	{
+		UE_LOG(LogStratum, Error, TEXT("View check: no picture of the depth"));
+		return false;
+	}
+	const auto IsNothing = [&Depth](int32 i) { return Depth[i].R <= 0.f || Depth[i].R > Nothing; };
+
+	const FView& View = Views[ViewIndex];
+	const FRotationMatrix Axes(View.Rotation);
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumViewHoles), true);
+	HoleBoxes.Reset();
+	TBitArray<> Done(false, Depth.Num());
+	TArray<int32> Open;
+	for (int32 First = 0; First < Depth.Num(); ++First)
+	{
+		if (Done[First] || !IsNothing(First))
+		{
+			continue;
+		}
+		Done[First] = true;
+		Open.Reset();
+		Open.Add(First);
+		FBox2D Box(ForceInit);
+		float Closest = Nothing;
+		int32 ClosestAt = First, Around = 0, AroundNear = 0;
+		bool bAtEdge = false;
+		for (int32 k = 0; k < Open.Num(); ++k)
+		{
+			const FIntPoint P(Open[k] % Pixels.X, Open[k] / Pixels.X);
+			Box += FVector2D(P);
+			for (const FIntPoint& Step : { FIntPoint(1, 0), FIntPoint(-1, 0), FIntPoint(0, 1), FIntPoint(0, -1) })
+			{
+				const FIntPoint Next = P + Step;
+				if (Next.X < 0 || Next.Y < 0 || Next.X >= Pixels.X || Next.Y >= Pixels.Y)
+				{
+					bAtEdge = true;
+					continue;
+				}
+				const int32 i = Next.Y * Pixels.X + Next.X;
+				if (IsNothing(i))
+				{
+					if (!Done[i])
+					{
+						Done[i] = true;
+						Open.Add(i);
+					}
+					continue;
+				}
+				++Around;
+				AroundNear += Depth[i].R < Near;
+				if (Depth[i].R < Closest)
+				{
+					Closest = Depth[i].R;
+					ClosestAt = i;
+				}
+			}
+		}
+		if (bAtEdge || Open.Num() > LargestShare * Depth.Num() || AroundNear * 10 < Around * 9)
+		{
+			continue;
+		}
+		const double X = ((ClosestAt % Pixels.X + 0.5) / Pixels.X - 0.5) * 2.0;
+		const double Y = (0.5 - (ClosestAt / Pixels.X + 0.5) / Pixels.Y) * 2.0 * Pixels.Y / Pixels.X;
+		const FVector Way = (Axes.GetUnitAxis(EAxis::X) + Axes.GetUnitAxis(EAxis::Y) * X + Axes.GetUnitAxis(EAxis::Z) * Y) * Closest;
+		FHitResult Hit;
+		GetWorld()->LineTraceSingleByChannel(Hit, View.Eyes, View.Eyes + Way * 1.02, ECC_Visibility, Params);
+		const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Hit.GetComponent());
+		const FVector At = View.Eyes + Way;
+		Holes += FString::Printf(TEXT("%.2f,%d,%.0f,%s,%s,%d,%.0f,%.0f,%.0f\n"), View.Time, Open.Num(), Closest, *Stratum::GetLabel(Hit.GetActor()),
+			Mesh && Mesh->GetStaticMesh() ? *Mesh->GetStaticMesh()->GetName() : TEXT("-"), Hit.Item, At.X, At.Y, At.Z);
+		HoleBoxes.Add(FBox2D(Box.Min / FVector2D(Pixels), (Box.Max + 1.0) / FVector2D(Pixels)));
+	}
+	return !HoleBoxes.IsEmpty();
+}
+
+void UStratumViewCheck::SaveHoles(const TArray<FColor>& Pixels)
+{
+	TArray<FColor> Marked = Pixels;
+	for (FColor& Pixel : Marked)
+	{
+		Pixel.A = 255;
+	}
+	const auto Set = [this, &Marked](int32 X, int32 Y)
+	{
+		if (X >= 0 && Y >= 0 && X < Size.X && Y < Size.Y)
+		{
+			Marked[Y * Size.X + X] = FColor(255, 0, 90);
+		}
+	};
+	for (const FBox2D& Box : HoleBoxes)
+	{
+		constexpr int32 Beside = 8;
+		const FIntPoint A(FMath::FloorToInt32(Box.Min.X * Size.X) - Beside, FMath::FloorToInt32(Box.Min.Y * Size.Y) - Beside);
+		const FIntPoint B(FMath::CeilToInt32(Box.Max.X * Size.X) + Beside, FMath::CeilToInt32(Box.Max.Y * Size.Y) + Beside);
+		for (int32 X = A.X; X <= B.X; ++X)
+		{
+			Set(X, A.Y);
+			Set(X, B.Y);
+		}
+		for (int32 Y = A.Y; Y <= B.Y; ++Y)
+		{
+			Set(A.X, Y);
+			Set(B.X, Y);
+		}
+	}
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("ViewChecks") / Label / FString::Printf(TEXT("%07.2f_holes.png"), Views[ViewIndex].Time);
+	FImageUtils::SaveImageByExtension(*Path, FImageView(Marked.GetData(), Size.X, Size.Y));
+}
+
 void UStratumViewCheck::Finish()
 {
+	if (bHoles)
+	{
+		FFileHelper::SaveStringToFile(TEXT("time,pixels,distance,actor,mesh,instance,x,y,z\n") + Holes, *(FPaths::ProjectSavedDir() / TEXT("ViewChecks") / Label + TEXT("_holes.csv")));
+	}
 	FFileHelper::SaveStringToFile(TEXT("time,cells,actor,mesh,instance,x,y,z\n") + Fighters, *(FPaths::ProjectSavedDir() / TEXT("ViewChecks") / Label + TEXT("_fighters.csv")));
 	bDone = true;
 	GNearClippingPlane = NearPlane;

@@ -47,6 +47,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "VR")
 	bool IsGloveHolding(bool bLeft) const { return GetHold(bLeft).bGrips; }
 
+	EStratumHandPose GetHandPose(bool bLeft) const;
+
 	virtual void Feel(const USceneComponent* Source, float Strength, float Seconds) override;
 
 	/** True while this hand holds on to a ladder. */
@@ -189,6 +191,19 @@ private:
 		FQuat Slip = FQuat::Identity;
 		/** Pitch of a free glove relative to where the controller points. */
 		double Angle = 0.0;
+		/** How far the lamp in this hand has made room for something else, from 0 in the hand to 1 at the wrist. */
+		float Room = 0.f;
+		/** What the hand could grab may slip out of its reach for a moment. The lamp must not jump back and forth because of that. */
+		float RoomFor = 0.f;
+		/** From where the hand really is to where the glove stopped at a surface. */
+		FVector Stop = FVector::ZeroVector;
+		/** Where it stopped last, in the world, and seen from what the player stood on if that can move. */
+		FVector Last = FVector::ZeroVector;
+		FVector LastThere = FVector::ZeroVector;
+		TWeakObjectPtr<const UPrimitiveComponent> LastOn;
+		bool bHasLast = false;
+		/** The hand is so far behind a surface that the glove went through as well. Until it is out again, nothing stops it. */
+		bool bThrough = false;
 		/** When the button was pressed without anything to grab. Negative if that is over. */
 		double ReachedAt = -1.0;
 	};
@@ -208,8 +223,14 @@ private:
 	/** Turns what hangs on the hands to where the controllers point. */
 	void UpdatePointers();
 	void UpdateLamp();
-	/** In the hand, or at its wrist while the hand holds something else. */
-	void HangLamp();
+	/** In the hand, or at its wrist while the hand holds something else or is about to. */
+	void HangLamp(float DeltaSeconds);
+	/** Gloves stop at walls and things and glide along them. Only the picture: whatever the hand does comes from where it really is. */
+	void KeepOut(bool bLeft, FHold& Hold, const FTransform& Free, float DeltaSeconds);
+	FVector SlideHand(const FVector& From, const FVector& To) const;
+	bool SweepHand(const FVector& From, const FVector& To, float Radius, FHitResult& Hit) const;
+	/** True if the hand could grab what is right in front of it. */
+	bool CanGrab(bool bLeft) const;
 	bool IsLampIn(bool bLeft) const;
 
 	FHold& GetHold(bool bLeft) { return Holds[bLeft ? 0 : 1]; }
@@ -263,7 +284,6 @@ private:
 	UStratumHandComponent* GetGlove(bool bLeft) const { return bLeft ? LeftGlove : RightGlove; }
 	/** False as long as this controller was never seen. */
 	bool IsHandThere(bool bLeft) const;
-	EStratumHandPose GetHandPose(bool bLeft) const;
 	void UpdateGloves(float DeltaSeconds);
 
 	void UpdateTeleportAim();

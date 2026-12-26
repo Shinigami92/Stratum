@@ -40,19 +40,13 @@ namespace StratumMenuPanel
 		return FRotator(FMath::Clamp(FRotator::NormalizeAxis(View.Pitch), -30.0, 30.0), View.Yaw, 0.0);
 	}
 
-	/** Optional: a material that ignores depth, so nothing can cut through the panel. */
-	const TCHAR* const OnTopMaterial = TEXT("/Game/Stratum/UI/M_Menu.M_Menu");
-	const TCHAR* const BeamMaterial = TEXT("/Game/Stratum/Greybox/M_Control.M_Control");
-
-	static UMaterialInterface* LoadMaterial(const TCHAR* Path)
-	{
-		return LoadObject<UMaterialInterface>(nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
-	}
 }
 
 AStratumMenuPanel::AStratumMenuPanel()
 {
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Glow(TEXT("/Game/Stratum/Greybox/M_Control.M_Control"));
+	BeamMaterial = Glow.Object;
 
 	PrimaryActorTick.bCanEverTick = false;
 
@@ -92,18 +86,13 @@ void AStratumMenuPanel::Show(const APlayerController& PC, const APawn& Body, con
 	Menu = InMenu;
 	Player = &Body;
 	bFollow = bInFollow;
-	if (UMaterialInterface* Material = LoadMaterial(OnTopMaterial))
-	{
-		Panel->SetMaterial(0, Material);
-	}
 	Panel->SetSlateWidget(SNew(SScaleBox).Stretch(EStretch::ScaleToFit)[InMenu]);
 
-	UMaterialInterface* Glow = LoadMaterial(BeamMaterial);
 	for (UStaticMeshComponent* Beam : { LeftBeam.Get(), RightBeam.Get() })
 	{
-		if (Glow)
+		if (BeamMaterial)
 		{
-			Beam->SetMaterial(0, Glow);
+			Beam->SetMaterial(0, BeamMaterial);
 		}
 		Beam->SetCustomPrimitiveDataFloat(0, 0.3f);
 	}

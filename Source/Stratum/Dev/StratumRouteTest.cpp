@@ -368,6 +368,49 @@ void UStratumRouteTest::CheckGlove(bool bHolds, double MostAskew)
 	}
 }
 
+void UStratumRouteTest::TickTouch()
+{
+	if (!bVR)
+	{
+		Next();
+		return;
+	}
+	// Seconds: reach out, look at it, take the hand back
+	constexpr double There = 0.6, Look1 = 0.8, Leave = 0.9, Back = 1.5, Over = 1.8;
+	const double Elapsed = Time - StepStart;
+	const FVector Eye = GetPlayer(GetWorld())->FindComponentByClass<UCameraComponent>()->GetComponentLocation();
+	const FVector Goal(Arg(1), Arg(2), Arg(3));
+	const FVector From = Eye + (Goal - Eye).GetSafeNormal() * 15.0 - FVector(0.0, 0.0, 20.0);
+	const double Part = Elapsed < Leave ? FMath::SmoothStep(0.0, There, Elapsed) : 1.0 - FMath::SmoothStep(Leave, Back, Elapsed);
+	const FRotator Aim = (Goal - Eye).Rotation();
+	Look(Aim.Yaw, Aim.Pitch);
+	GetHand(false)->SetWorldLocationAndRotation(FMath::Lerp(From, Goal, Part), FRotator(Arg(4), Arg(5), Arg(6)));
+
+	const AStratumVRCharacter* Player = CastChecked<AStratumVRCharacter>(GetPlayer(GetWorld()));
+	const USceneComponent* Glove = nullptr;
+	Player->ForEachComponent<UStratumHandComponent>(false, [&Glove](const UStratumHandComponent* Found) { Glove = Found->bLeft ? Glove : Found; });
+	const double Behind = FVector::Dist(Glove->GetComponentLocation(), GetHand(false)->GetComponentLocation());
+	if (Phase == 0 && Elapsed > Look1)
+	{
+		Phase = 1;
+		Note(FString::Printf(TEXT("the glove stopped %.1f cm before the hand"), Behind));
+		Shot(FString::Printf(TEXT("touch_%d"), Line));
+		if (Behind < (Args.Num() > 7 ? Arg(7) : 0.5))
+		{
+			Fail(TEXT("the glove went through"));
+		}
+	}
+	if (Elapsed > Over)
+	{
+		if (Behind > 0.5)
+		{
+			Fail(FString::Printf(TEXT("the glove is still %.1f cm away from the hand"), Behind));
+		}
+		RestHand();
+		Next();
+	}
+}
+
 void UStratumRouteTest::TickPull()
 {
 	if (!bVR)
@@ -394,9 +437,12 @@ void UStratumRouteTest::TickPull()
 		FStratumGrip Grip;
 		Lever->GetGrip({ GetPlayer(GetWorld()), GetInteractor(false) }, Grip);
 		PullFrom = Grip.Location;
-		PullAxis = Grip.Axis;
-		bPullEnds = Grip.bEnds;
 		bWasUsed = Lever->IsUsed();
+		{
+			const double Stands = FMath::DegreesToRadians(bWasUsed ? Lever->DownAngle : Lever->UpAngle);
+			PullIn = -(Lever->GetActorForwardVector() * FMath::Cos(Stands) + FVector::UpVector * FMath::Sin(Stands));
+		}
+		bPullEnds = !Lever->bPullDown;
 	}
 	const FVector Out = Lever->GetActorForwardVector();
 	const double Part = Elapsed < Start ? 0.0 : Elapsed < Most ? MostPart * (Elapsed - Start) / (Most - Start) : Elapsed < Wait ? MostPart
@@ -405,7 +451,7 @@ void UStratumRouteTest::TickPull()
 	if (bPullEnds)
 	{
 		// Around the axis of the lever, which is 33 cm further along the handle
-		const FVector Axis = PullFrom + PullAxis * 33.0;
+		const FVector Axis = PullFrom + PullIn * 33.0;
 		const double Degrees = FMath::Abs(Lever->UpAngle - Lever->DownAngle) * Part;
 		const FVector Around = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
 		const double Sign = bWasUsed ? -1.0 : 1.0;
@@ -432,6 +478,11 @@ void UStratumRouteTest::TickPull()
 	{
 	case 1:
 		CheckFocus(Lever);
+		if (Cast<AStratumVRCharacter>(GetPlayer(GetWorld()))->GetHandPose(false) != EStratumHandPose::Open)
+		{
+			Fail(TEXT("the hand does not open in front of the lever"));
+		}
+		Shot(TEXT("pull_") + Args[1] + TEXT("_0"));
 		break;
 	case 2:
 		Shot(TEXT("pull_") + Args[1] + TEXT("_1"));
@@ -476,7 +527,7 @@ void UStratumRouteTest::TickStick()
 	{
 		Phase = 1;
 		Settings->WalkDirection = Args[1] == TEXT("hand") ? EStratumWalkDirection::Hand : Args[1] == TEXT("kept") ? EStratumWalkDirection::Kept : EStratumWalkDirection::Head;
-		Settings->StickDeadZone = Arg(2) / 100.0;
+		Settings->StraightAngle = Arg(2);
 		StrayYaw = GetPlayer(GetWorld())->GetActorRotation().Yaw;
 		Mark = Location;
 	}
@@ -501,7 +552,7 @@ void UStratumRouteTest::TickStick()
 		Fail(TEXT("walked the wrong way"));
 	}
 	Settings->WalkDirection = StratumDefaults::WalkDirection;
-	Settings->StickDeadZone = StratumDefaults::StickDeadZone;
+	Settings->StraightAngle = StratumDefaults::StraightAngle;
 	GetHand(true)->SetRelativeRotation(FRotator::ZeroRotator);
 	Look(StrayYaw, 0.f);
 	Next();
@@ -1028,9 +1079,29 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	{
 		TickPull();
 	}
+	else if (Command == TEXT("touch"))
+	{
+		TickTouch();
+	}
 	else if (Command == TEXT("stick"))
 	{
 		TickStick();
+	}
+	else if (Command == TEXT("mark"))
+	{
+		if (Phase == 0)
+		{
+			Phase = 1 + Player->GetMarks();
+			Press(UStratumSettings::GetInputSet()->Mark);
+		}
+		else if (Elapsed > 0.2)
+		{
+			if (Player->GetMarks() != Phase)
+			{
+				Fail(TEXT("no mark was set"));
+			}
+			Next();
+		}
 	}
 	else if (Command == TEXT("crank"))
 	{
@@ -1732,6 +1803,42 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	{
 		// The rest of the line goes to the console
 		GEngine->Exec(GetWorld(), *FString::Join(TArrayView<const FString>(Args).RightChop(1), TEXT(" ")));
+		Next();
+	}
+	else if (Command == TEXT("seed"))
+	{
+		// As many as there are at once, a tick for each would take minutes
+		while (Args.Num() > 4 && Args[0] == TEXT("seed"))
+		{
+			DropSeeds.Add({ FVector(Arg(1), Arg(2), Arg(3)), Arg(4) });
+			Next();
+		}
+	}
+	else if (Command == TEXT("drops"))
+	{
+		FStratumDropCheck Check(*Player);
+		const TArray<FStratumDropCheck::FFinding> Findings = Check.Run(DropSeeds, Arg(1), Arg(2));
+		for (const FStratumDropCheck::FFinding& Found : Findings)
+		{
+			const FString Text = FString::Printf(TEXT("from %.0f %.0f %.0f to %.0f %.0f %.0f, %.1f m deep"), Found.From.X, Found.From.Y, Found.From.Z, Found.To.X, Found.To.Y, Found.To.Z,
+				(Found.From.Z - Found.To.Z) / 100.0);
+			if (Found.DeadEnd > 0)
+			{
+				Fail(FString::Printf(TEXT("dead end %s, %d spots"), *Text, Found.DeadEnd));
+			}
+			else
+			{
+				Note(FString::Printf(TEXT("shortcut %s, leaves out %.0f m"), *Text, Found.Skips));
+			}
+		}
+		Note(FString::Printf(TEXT("drops: %d seeds, %d spots, %d deep drops, %d findings"), DropSeeds.Num(), Check.NumSpots(), Check.NumDrops(), Findings.Num()));
+		FString Table = TEXT("actor,mesh,instance,x,y,z,spots\n");
+		for (const FStratumDropCheck::FClip& Clip : Check.FindClips())
+		{
+			Table += FString::Printf(TEXT("%s,%s,%d,%.0f,%.0f,%.0f,%d\n"), *Clip.Actor, *Clip.Mesh, Clip.Instance, Clip.Feet.X, Clip.Feet.Y, Clip.Feet.Z, Clip.Spots);
+		}
+		FFileHelper::SaveStringToFile(Table, *(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label + TEXT("_clips.csv")));
+		DropSeeds.Reset();
 		Next();
 	}
 	else if (Command == TEXT("sleep"))

@@ -1,6 +1,15 @@
 {
  "links": [
   [
+   "Area_Light_Shaft_Hook_Work",
+   "zones",
+   [
+    {
+     "L": "Here_descent_0"
+    }
+   ]
+  ],
+  [
    "Area_shaft",
    "zones",
    []

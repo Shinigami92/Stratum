@@ -363,7 +363,7 @@
   "wait Lift_Descent 1",
   "shot 05_Arrival 180 -3",
   "walk -12040 -4000 -50000",
-  "walk -12020 -4200 -50000",
+  "walk -12160 -4200 -50000",
   "expect Sphere_Deep",
   "walk -12160 -4000 -50000",
   "shot 06_Hall 180 0"

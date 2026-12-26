@@ -51,11 +51,13 @@ def cable(group, a, b, thick=1.0, mesh='SM_Cable'):
 # --- 1. The last part of the pier from the wall ------------------------------------------------------
 
 Z0 = -2400
+PIER_END = 428                              # as in build_kit_power.py. The last piece is cut to fit the ledge around the pillar
+long = (5200 - PIER_END) / 5
 for i in range(5):
-    p.add('Pier', 'SM_Walkway', -1500, 5200 - 974 * i, Z0 - 0.5, yaw=-90, scale=(0.974, 1, 1), collide=True)
+    p.add('Pier', 'SM_Walkway', -1500, 5200 - long * i, Z0 - 0.5, yaw=-90, scale=(long / 1000, 1, 1), collide=True)
     if i < 3:
-        p.add('Pier', 'SM_Truss', -1500, 5200 - 974 * i, Z0 - 221, yaw=-90, scale=(0.974, 1, 1))
-p.block('Pier', -1704, -1606, 326, 336, Z0 - 60, Z0 + 112)          # end of its railing
+        p.add('Pier', 'SM_Truss', -1500, 5200 - long * i, Z0 - 221, yaw=-90, scale=(long / 1000, 1, 1))
+p.add('Pier', 'SM_Power_Pier_End', -1500, PIER_END, Z0 - 0.5, yaw=-90, collide=True)
 for y in (4300, 2500):                      # it hangs from above
     for x in (-1715, -1285):
         p.turned('Pier/Rods', x, y, 1600, 7, 7, 4180, 0, collide=False)
@@ -69,17 +71,39 @@ for x in (-1640, -1360):                    # and rests on the pillar. Flat enou
 into, frame_in = rp.door(IN, 190, x=0, y=0, base=F)
 out, frame_out = rp.door(IN, 0, x=0, y=0, base=F)
 views = [(-52.5, -37.5, 130, 420), (37.5, 52.5, 130, 420), (102.5, 107.5, 130, 420)]
-p.rows('Station/Walls', rp.round_room(IN, 1000, [into, out, *views], 0, 0, F, roof='dome', seed=11))
+
+
+
+def above(hole):
+    """The wall over a door begins a little higher, inside its frame. Otherwise its lower side lies in one plane with that of the frame."""
+    return hole[0], hole[1], hole[2], hole[3] + 8
+
+
+p.rows('Station/Walls', rp.round_room(IN, 1000, [above(into), above(out), *views], 0, 0, F, roof='dome', seed=11))
 p.rows('Station/Frames', frame_in + frame_out)
 EXIT = 240
 leave, _ = rp.door(IN, EXIT, base=DEEP)
 SLITS = (0, 180)                            # narrow windows of the passage
 up = F - LOW
-openings = [(a, b, z0 + up, z1 + up) for a, b, z0, z1 in [into, out, *views]] + [(leave[0], leave[1], DEEP - LOW, DEEP - LOW + 290)]
+openings = [(a, b, z0 + up, z1 + up) for a, b, z0, z1 in [above(into), above(out), *views]] + [(leave[0], leave[1], DEEP - LOW, DEEP - LOW + 298)]
 openings += [(a - 1.25, a + 1.25, DEEP - LOW + 60, DEEP - LOW + 225) for a in SLITS]
-p.rows('Pillar/Walls', sized(rp.round_room(IN, HIGH - LOW, openings, z=LOW, side='Out', seed=5), K))
-for (a, b, *_), z in ((into, F), (out, F), (leave, DEEP)):
-    p.rows('Pillar/Frames', sized([rp.on_wall('SM_Portal', IN, (a + b) / 2, z=z, side='Out')], K))
+SUNK = 20                                   # below the way out the wall ends inside the floor and not level with it
+
+
+def below_exit(row):
+    name, x, y, z, yaw, pitch, s, c = row
+    if abs(rp.wrapped(math.degrees(math.atan2(y, x)) - EXIT)) > rp.ARC:
+        return row
+    if z == LOW and name == 'SM_Wall_Out_12':
+        return name, x, y, z, yaw, pitch, (s[0], s[1], s[2] * (DEEP - SUNK - LOW) / (DEEP - LOW)), c
+    if z == DEEP:
+        return name, x, y, z - SUNK, yaw, pitch, (s[0], s[1], s[2] + SUNK / 100), c
+    return row
+
+
+p.rows('Pillar/Walls', [below_exit(row) for row in sized(rp.round_room(IN, HIGH - LOW, openings, z=LOW, side='Out', seed=5), K)])
+for (a, b, *_), z, tall in ((into, F, 1.0125), (out, F, 1.0125), (leave, DEEP, 1)):        # a little higher than the frame inside, both reach into the same wall
+    p.rows('Pillar/Frames', sized([rp.on_wall('SM_Portal', IN, (a + b) / 2, z=z, side='Out', scale=(1, 1, tall))], K))
 for z in (HIGH, LOW + 60):                      # rims where it gets thicker
     p.ring_of_blocks('Pillar/Rims', 0, 0, z, 1271, 202, 70, 24)
 for z in (-1300, -1750, -4350, -4700):
@@ -92,7 +116,10 @@ PARTS = [(165, 45, Z0), (218, 30, Z0), (257.5, 30, -2460), (343, 30, -2700), (38
 for i, (a, long, z) in enumerate(PARTS):
     b = a + long
     gaps = {0: [(a - 1, a + 14)], 6: [(b - 5, b + 1)]}.get(i, [(b - 5, b + 1)] if i % 2 else [(a - 1, a + 5)])
-    p.rows('Ring/Ledges', sized(rp.ring_ledge(IN, z, a, b, gaps, side='Out'), K))
+    rows = sized(rp.ring_ledge(IN, z, a, b, gaps, side='Out'), K)
+    if i == 3:                                  # one of its pieces lies right above the door to the platform, and its bracket would hang into the view
+        rows = [('SM_Power_Ledge_Plain', *row[1:]) if row[0] == 'SM_Ledge_Out_12' and row[2] > 0 else row for row in rows]
+    p.rows('Ring/Ledges', rows)
     p.rows(CLIP, sized(rp.ring_ledge_clip(IN, z, a, b, gaps, side='Out'), K))
     for end, way in ((a, -1), (b, 1)):          # iron that sticks out of the broken ends
         if (i, way) in ((0, -1), (6, 1)):
@@ -213,12 +240,12 @@ p.rows('Station/Things', rp.thing('SM_Thermos', tx - 22, ty + 22, F + 74, 60))
 p.rows('Station/Things', rp.thing('SM_Coat', *d(176, 1166), F + 170, 356))
 p.rows('Station/Things', rp.thing('SM_Toolbox_Open', *d(153.5, 930), F, 100))       # somebody wanted to repair it: tools, spare insulators in a crate, a plan of cables on the floor
 p.rows('Station/Things', rp.thing('SM_Crate_Wood', *d(147, 1010), F, 62))
-for x, y, yaw, pitch in ((*d(143.5, 960), 30, 90), (*d(145.2, 925), 95, 90), (*d(142.2, 1010), 0, 0)):
-    p.add('Station/Things', 'SM_Power_Insulator', x, y, F + (15 if pitch else 0), yaw=yaw, pitch=pitch)
+for x, y, yaw, pitch in ((*d(143.5, 960), 30, 94.1), (*d(145.2, 925), 95, 94.1), (*d(142.2, 1010), 0, 0)):          # they get thinner, so one that lies touches the floor with its first and its last disc
+    p.add('Station/Things', 'SM_Power_Insulator', x, y, F + (15.9 if pitch else 0), yaw=yaw, pitch=pitch, collide=True)
 
 # --- 5. The platform towards the ring, with the lever ------------------------------------------------------------------
 
-p.add('Platform', 'SM_Walkway', 1262, 0, F - 0.5, scale=(1.5, 0.7, 1), collide=True)
+p.add('Platform', 'SM_Walkway', 1309, 0, F - 0.5, scale=(1.453, 0.7, 1), collide=True)
 X0, X1, Y = 2740, 3440, 360
 p.block('Platform', X0, X1, -Y, Y, F - 34, F)
 for x in (X0 + 40, X1 - 40):
@@ -255,10 +282,12 @@ for x in (X1 - 220, X1 - 130):
 p.rows('Platform/Things', rp.thing('SM_Bucket_Dented', X0 + 70, 290, F, 120))
 
 ACTS = []                                       # what the lever does, with the seconds after which it happens
+AFTER = []                                      # and what happens after the ring went dark again, counted from its last lamp
 
 
-def big_row(label, lamps, start, interval, power_sound='None', wide=1.0, glow=1.0, **more):
+def big_row(label, lamps, start, interval, power_sound='None', wide=1.0, glow=1.0, acts=ACTS, **more):
     """Lamps of 11 m, seen from 100 to 200 m. lamps: (x, y, z, yaw, roll), the wall is OUT behind them. A second row with the same rhythm lays their light on the wall."""
+    both = {k: more[k] for k in ('hold_for', 'dark_look_angle', 'dark_patience') if k in more}
     x0, y0, z0 = X1, 0, F                       # the sound at the beginning comes from here, and it has to be heard at the lever
     for name, mesh, out, rest in ((label, 'SM_Shaft_Lamp', 0, more), (f'{label}_Glow', 'SM_Shaft_Glow', -120, {})):
         a = p.spawn(unreal.StratumLightRow, name, f'{p.tag}/Light', x0, y0, z0)
@@ -266,14 +295,16 @@ def big_row(label, lamps, start, interval, power_sound='None', wide=1.0, glow=1.
         for x, y, z, yaw, roll in lamps:
             gx, gy = d(yaw, out)
             placed.append(unreal.Transform(location=[x + gx - x0, y + gy - y0, z - z0], rotation=unreal.Rotator(roll=roll, pitch=0, yaw=yaw), scale=[1, wide, glow if out else 1]))
-        p.put(a, lamp_mesh=p.mesh(mesh), lamps=placed, interval=interval, thud=not out, power_sound=power_sound if not out else 'None', **{'hold_for': more.get('hold_for', 0.0), **rest})
-        ACTS.append((L(name), ACT.POWER_ON, start))
+        p.put(a, lamp_mesh=p.mesh(mesh), lamps=placed, interval=interval, thud=not out, power_sound=power_sound if not out else 'None', **{**both, **rest})
+        acts.append((L(name), ACT.POWER_ON, start))
     for x, y, z, yaw, roll in lamps:
         p.add('Rows/Cases', 'SM_Shaft_Lamp_Case', x, y, z, yaw=yaw, roll=roll, scale=(1, wide, 1))
 
 
 # The big moment. One column of lamps climbs the wall in front of the player from the depth to the ring, faster and faster, then a wreath of light runs around the ring.
-# It holds for a breath and goes out again, because the line up there is dead: the ring stays black until Lever_Ring. The three rows on the other walls only come after that, and at last what is needed: the lids in the station
+# It holds for a breath and goes out again, because the line up there is dead: the ring stays black until Lever_Ring. It waits for the player to look there, or nobody would see why.
+# Everything else, the three rows on the other walls first, only comes after that: lamps that light up somewhere else draw the eyes away from it.
+# The lids in the station wait for the player to come back inside, see Hall_Power_Open. Nobody would find a hole that opened behind their back
 OUT = 255                                       # their distance from the wall, in front of its pipes
 RING_Y, RING_Z = strata.RING[1:]
 CLIMB = [(W - OUT, RING_Y, z, 180, 0) for z in range(-6850, 7400, 950)]
@@ -286,16 +317,17 @@ for k in range(12):                             # on the front of its lip, clock
     a = 270 - 360 / 12 * (k + 0.5)
     c, s = d(a, 2440)
     WREATH.append((W - 1285, RING_Y + c, RING_Z + s, 180, math.degrees(math.atan2(-c, s))))
-big_row('Row_Power_Crown', WREATH, 0.6 + 0.38 * len(CLIMB) + 0.5, 0.14, 'Structure_Groan_2', wide=0.72, glow=0.32, max_lights=3, light_intensity=420.0, light_radius=2600.0, hold_for=2.4)
+big_row('Row_Power_Crown', WREATH, 0.6 + 0.38 * len(CLIMB) + 0.5, 0.14, 'Structure_Groan_2', wide=0.72, glow=0.32, max_lights=3, light_intensity=420.0, light_radius=2600.0, hold_for=2.4,
+        dark_look_angle=35.0, dark_patience=10.0)
 # u and z of the lamps along the walls: groups at different heights, gaps where one is broken
-LINES = (('Row_Power_A', 'x', -W, 8.6, ((7300, -1500), (5700, -1500), (4100, -1500), (900, -2150), (-700, -2150), (-3900, -900), (-5500, -900), (-7100, -900))),
-         ('Row_Power_B', 'x', W, 9.3, ((7200, 1250), (5600, 1250), (4000, 1900), (2400, 1900), (-800, 1900), (-2400, 2700), (-4000, 2700), (-7200, 3300))),
-         ('Row_Power_C', 'y', -W, 10.0, ((6900, 3500), (5300, 3500), (2100, 4400), (500, 4400), (-1100, 4400), (-4300, 3800), (-5900, 3800))))
+LINES = (('Row_Power_A', 'x', -W, 0.4, ((7300, -1500), (5700, -1500), (4100, -1500), (900, -2150), (-700, -2150), (-3900, -900), (-5500, -900), (-7100, -900))),
+         ('Row_Power_B', 'x', W, 1.1, ((7200, 1250), (5600, 1250), (4000, 1900), (2400, 1900), (-800, 1900), (-2400, 2700), (-4000, 2700), (-7200, 3300))),
+         ('Row_Power_C', 'y', -W, 1.8, ((6900, 3500), (5300, 3500), (2100, 4400), (500, 4400), (-1100, 4400), (-4300, 3800), (-5900, 3800))))
 for label, axis, wall, start, spots in LINES:
     inside = 1 if wall < 0 else -1
     yaw = (90 if inside > 0 else -90) if axis == 'x' else (0 if inside > 0 else 180)
     at = wall + inside * OUT
-    big_row(label, [((u, at) if axis == 'x' else (at, u)) + (z, yaw, 0) for u, z in spots], start, 0.2)
+    big_row(label, [((u, at) if axis == 'x' else (at, u)) + (z, yaw, 0) for u, z in spots], start, 0.2, acts=AFTER)
     near, far = sorted((wall + inside * 60, wall + inside * 100))
     for i, ((u, z), (v, h)) in enumerate(zip(spots, spots[1:])):         # the rail that feeds them, up or down where they change their height
         a, b = sorted((u, v))
@@ -306,22 +338,23 @@ p.light_row('Row_Station', [(*d(a, 1150), F + 760, a + 180) for a in range(15, 3
             length=170, high=0.9, thud=False, interval=0.12, light_intensity=16, light_radius=1500.0, max_lights=2)
 
 
-def alive(label, mesh, spots, start, interval, sound='None', **more):
-    """Something that is only there while the pillar has power: arcs in the bulbs, light around the insulators, steam. spots: (x, y, z, yaw, scale)"""
+def alive(label, mesh, spots, start, interval, sound='None', acts=None, **more):
+    """Something that is only there while the pillar has power: arcs in the bulbs, light around the insulators, steam. spots: (x, y, z, yaw, scale)
+    `start` counts from the ring going dark, with acts=ACTS from the lever."""
     x0, y0, z0 = spots[0][:3]
     a = p.spawn(unreal.StratumLightRow, label, f'{p.tag}/Light', x0, y0, z0)
     p.put(a, lamp_mesh=p.mesh(mesh), lamps=[unreal.Transform(location=[x - x0, y - y0, z - z0], rotation=unreal.Rotator(roll=0, pitch=0, yaw=yaw), scale=[k, k, k]) for x, y, z, yaw, k in spots],
           interval=interval, thud=False, power_sound=sound, **more)
-    ALIVE.append((L(label), ACT.POWER_ON, start))
+    (ALIVE if acts is None else acts).append((L(label), ACT.POWER_ON, start))
     return a
 
 
 # The current comes in at the platform, runs around the pillar and into the station. A few of the insulators on the ring leak and steam
 ALIVE = []
-alive('Row_Power_Glow', 'SM_Power_Glow', GLOWS[::-1], 7.2, 0.09)
-alive('Row_Power_Arcs', 'SM_Power_Arc', ARCS, 11.3, 0.16, 'Power_Up', max_lights=3, light_intensity=7.0, light_radius=620.0, light_color=unreal.Color(r=150, g=160, b=255, a=255))
+alive('Row_Power_Glow', 'SM_Power_Glow', GLOWS[::-1], 0.8, 0.09)
+alive('Row_Power_Arcs', 'SM_Power_Arc', ARCS, 3.1, 0.16, 'Power_Up', max_lights=3, light_intensity=7.0, light_radius=620.0, light_color=unreal.Color(r=150, g=160, b=255, a=255))
 alive('Row_Power_Steam', 'SM_Steam', [(*d(a, WALL + 62), z, a, k) for a, z, k in ((172, Z0 + 6, 0.8), (228, Z0 + 4, 0.7), (394, -2660 + 4, 0.9), (452, -2840 + 4, 0.8), (541, F + 4, 0.9))]
-      + [(*d(a, 1080), F + 6, a, 0.55) for a in (75, 285)], 8.5, 0.5)
+      + [(*d(a, 1080), F + 6, a, 0.55) for a in (75, 285)], 2.0, 0.5, acts=ACTS)              # the first answer to the lever
 
 # --- 6. The well: four drops of 2.4 m --------------------------------------------------------------------------------------
 
@@ -342,7 +375,7 @@ for i in range(12):
     a = 30 * i + 15
     if abs(rp.wrapped(a - DOOR_A)) > 20:
         p.turned('Well/Ribs', *d(a, 503), F - 66, 18, 22, F - 66 - DEEP, a, collide=False)
-p.block('Well/Bottom', -511, 511, -511, 511, DEEP - 60, DEEP)
+p.block('Well/Bottom', -511, 511, -508, 511, DEEP - 60, DEEP)                    # the floor of the passage begins at -508
 # Behind the hole: the shaft is much older than this pillar. Two posts and a wheel of a machine stand black in front of a small lamp on the last wall
 mid = sum(HOLE) / 2
 ox, oy = d(mid)
@@ -402,7 +435,7 @@ hx, hy = d(300)
 tx, ty = -math.sin(math.radians(EXIT)), math.cos(math.radians(EXIT))           # the last corner lies exactly inside the exit
 t = -(x * tx + y * ty) / (hx * tx + hy * ty)
 way[-1] = (x + hx * t, y + hy * t)
-way.append(d(EXIT, max(1262, math.hypot(*way[-1]) + 212)))
+way.append(d(EXIT, math.hypot(*way[-1]) + rp.CORRIDOR[''][2] * math.tan(math.radians(30))))         # it ends with its last bend, inside the frame of the exit. The bridge goes on from there
 way = [(x, y, DEEP) for x, y in way]
 p.rows('Passage/Walls', rp.curve(way, 'corridor', ribs=230))
 for i, side in ((3, 1), (9, -1)):                # slits to the outside in the two parts that run along Y
@@ -459,9 +492,14 @@ for (x0, y0, _), (x1, y1, h) in zip(trail[1:], trail[2:]):
         qx, qy = d(h_ - 90, 10.2)
         PILOTS.append((x + qx, y + qy, DEEP + 79.5, h_ - 90, 0.05))
 
-alive('Row_Power_Pilots', 'SM_LightStrip_Warm', PILOTS[1::3], 11.8, 0.05)         # without real lights, the passage stays the place for the own lamp
+alive('Row_Power_Pilots', 'SM_LightStrip_Warm', PILOTS[1::3], 3.6, 0.05)         # without real lights, the passage stays the place for the own lamp
 
-p.lever('Lever_Power', LX, LY, F + 125, RING_YAW + 180, ACTS + ALIVE + [(L('Row_Station'), ACT.POWER_ON, 11.0), (L('Lid_Power_0'), ACT.MOVE_TO_END, 11.4), (L('Lid_Power_1'), ACT.MOVE_TO_END, 11.4)])
+p.lever('Lever_Power', LX, LY, F + 125, RING_YAW + 180, ACTS)
+AFTER += ALIVE + [(L('Row_Station'), ACT.POWER_ON, 2.8)]
+# The floor in the middle only opens once the player is back in the station and looks that way, at the latest after 3 s inside. From the door one sees it right ahead
+p.trigger('Hall_Power_Open', -1060, 1060, -1060, 1060, F - 60, F + 400, [(L(f'Lid_Power_{i}'), ACT.MOVE_TO_END, 0.3) for i in (0, 1)], after=['Lever_Power'],
+          look_at='Lid_Power_0', look_angle=35.0, look_patience=3.0)
+p.link('Row_Power_Crown', dark_effects=place_lib.effects(AFTER))
 
 MARKS = []                                      # where it is, and where one stands 2.5 m in front of it
 straight = [(q[1], q[2], q[3]) for q in rp.layout(way, 'corridor', None)[0] if q[0] == 'go']
@@ -593,11 +631,12 @@ p.go('sleep', 4.5)
 p.go('shot', '10_LampsUp', RING_YAW, 26)
 p.go('sleep', 4.0)
 p.go('shot', '11_LampsRing', RING_YAW, 44)
-p.go('sleep', 3.0)
+p.go('sleep', 7.5)
 p.go('shot', '12_AllLamps', 78, 10)
-p.go('wait', 'Lid_Power_1', 1)
 p.go('walk', 2900, 0, F)
 p.go('walk', 900, 0, F)
+p.go('shot', '12b_LidOpens', 180, -22)
+p.go('wait', 'Lid_Power_1', 1)
 p.go('shot', '13_LidOpen', 180, -22)
 for x, y, _ in rp.arc_points(800, 0, -135, step=300):
     p.go('walk', x, y, F)

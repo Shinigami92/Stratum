@@ -55,6 +55,7 @@ public:
 
 	/** The wheel is large and easy to point at, so nobody has to bend down to it. */
 	virtual bool CanTakeFromAfar() const override { return true; }
+	virtual bool IsForWholeHand() const override { return true; }
 	virtual void BeginInteract(const FStratumInteraction& Interaction) override;
 	virtual void EndInteract(const FStratumInteraction& Interaction) override;
 	virtual bool GetGrip(const FStratumInteraction& Interaction, FStratumGrip& Grip) const override;

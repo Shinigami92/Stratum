@@ -66,6 +66,7 @@ FStratumInteraction UStratumInteractorComponent::MakeInteraction()
 AActor* UStratumInteractorComponent::FindInteractable()
 {
 	AActor* Near = FindWithin(Reach);
+	bFocusNear = Near != nullptr;
 	if (Near || FarReach <= Reach)
 	{
 		return Near;

@@ -20,7 +20,8 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 **1. Broken**
 
 - [x] All six chains to pull hang at 45 degrees: `AStratumLever` turns the handle like that of a lever also with `bPullDown`.
-- [x] A drop of more than 2.5 m sends the player back even after landing on solid ground (`Landed`, `Tick` in `StratumCharacterBase.cpp`). Wanted after letting go of a ladder: drop to the ground and try again. The same rule sent the player back from the stairs in `rim`.
+- [x] A drop of more than 2.5 m sends the player back even after landing on solid ground (`Landed`, `Tick` in `StratumCharacterBase.cpp`). Wanted after letting go of a ladder: drop to the ground and try again.
+- [x] The same rule sent the player back from the stairs in `rim`, and on 2026-12-26 four times after jumping down on purpose. Now 7 m, see "Falling" in `DESIGN.md`. Only pits without a way out have a fall zone, `Tools/run_drops.sh` finds those that need one.
 - [x] The broken tongue in the hall of `drain` (`Hall/Tongue`) can be seen but not stood on.
 - [x] `Button_Cradle_*` turns the cradle around with every press, so with quick presses it never leaves. Better: it calls the cradle and ignores presses while it moves.
 - [x] The last train drives towards the planet, although the shaft lies the other way. Its ride shows 1.1 km for 10.8 km, that of the first train 2.6 km for 9.9 km. Trains may take turns, they need not go straight.
@@ -39,7 +40,7 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 
 - [x] Levers, cranks and chains are held: the hand closes around the handle and stays on it. Hands are drawn to ladder rungs while the trigger is pressed.
 - [x] Walking direction: by the head (as now), by the hand, or kept while the stick is held. An option in the menu.
-- [x] Dead zone of the stick as an option, and small sideways movement ignored while walking forward.
+- [x] Dead zone of the stick as an option, in degrees around straight ahead: 0 (default) to 15.
 - [x] Crane in `builders`: a panel with arrow buttons instead of a lever and two chains.
 - [ ] All of it tried in the headset, before the next release: first table in `HEADSET_SPOTS.md`. Quickest in the test level, `Tools\play.ps1 -Test`. Tests of the automatic player: `Tools/test_level.sh`, before a release also `Tools/hold_checks.txt`.
 
@@ -58,7 +59,7 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 - [x] Trees and plants in `line`: real leaves on twigs instead of diamonds.
 - [x] Far views of `dawn` and of the ride in `line`: light falls through the openings of the ceiling in wide beams with slow streaks. Quiet on purpose, `BEAM_CODE` in `build_kit_dawn.py` and the power in `Horizon_Beam_*` make it stronger.
 - [ ] Jets of wind. The player body is low priority.
-- [x] Levers looked ordinary (3 of 5): 13 of them now move a mechanism beside them. Bursts of steam where something large is let go. How both look and feel in the headset is still open, see `HEADSET_SPOTS.md`.
+- [x] Levers looked ordinary (3 of 5): 7 of them now move a mechanism beside them, only those for something really heavy (`LINKED` in `place_lib.py`, decided by the user on 2026-12-26). Lifts, lamps and doors have a plain lever. Bursts of steam where something large is let go. How both look and feel in the headset is still open, see `HEADSET_SPOTS.md`.
 
 **6. Content**
 
@@ -69,6 +70,64 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 **7. Soon: the flat screen**
 
 - [ ] **Better graphics on the flat screen** (idea of the user, 2026-12-25). The flat version may look better than VR one day. Targets there: low quality with a soft 120 fps, high quality with 60 fps, for example with ray tracing. VR keeps its 90 fps and its renderer. Places must stay readable and look like the same world in both. **Measured in `L_Strata` on 2026-12-26:** Lumen and virtual shadow maps without Nanite take 11.9 ms on average at 3840x2160, the slowest view 14.3, so 60 fps are possible. It needs a build of its own, because the renderer can't be switched in a running game. Numbers, what breaks and what such a build needs: `../DESIGN.md`. With Nanite the planet tears open into shards, without Nanite it was not looked at yet: do that first. **Waits for a decision of the user**, pictures in `Saved/Benchmarks/Fl_A`, `Fl_B` and `Fl_BNoNan`.
+
+**9. First stratum again, 2026-12-26** (VR, 19 minutes, up to `Sphere_Deep`)
+
+- [x] Jumping down on purpose sent the player back, see "Broken" above.
+- [x] `power`: nobody saw the ring go dark, because the lamps on the walls lit up at the same time. The ring now waits until the player looks at it (10 s at most), everything else comes afterwards.
+- [x] The glove held levers at a wrong angle. All levers now end in a bar across, held like a rung.
+- [x] Two holes in the world, both behind the hoist in `rim`. `Tools/check_holes.sh` finds holes along a recording.
+- [x] Z-fighting on the sills of the tank and at the shutters of the loft.
+- [x] A key for marks in the recording: M, D-pad down, in VR a press on the right stick or the D-pad. Two rising notes mean that it is saved, two falling ones that it is not. `Tools/summarize_playtest.py` lists them. Every mark also saves a picture and a text with hands, surfaces, mechanisms, lamps, frames and settings (`StratumMark.h`).
+- [x] Dust came through the floor of the fast lift.
+- [ ] Pipes, boxes and hoses that one can walk through. `Tools/run_drops.sh` lists them.
+
+**10. Marks of the third run through the first stratum, 2026-12-26** (VR, 22 minutes, 56 marks, all answered by the user). The numbers are those of the marks, pictures and data in `Saved/Playtests/2026-12-26_13-03-46_VR_markNN.*`.
+
+All built on 2026-12-26 and checked by the automatic player and in pictures. The user judges them in the next run in the headset.
+
+Hands and controls
+
+- [x] At a lever, a chain, a crank and the lamp all fingers stretch out before the trigger is pressed, only buttons get a pointing finger. Also with the lamp in that hand, which makes room at once (22, 23, 32, 39, 44, 45).
+- [x] The mechanism beside a lever is unfinished from behind, all of them. That of `Lever_Hoist` goes away, what it moves is not heavy enough (21, 22).
+- [x] `Button_Short` becomes a lever: it opens a shortcut and should feel like it (50).
+- [x] Hands stop at things: laundry, coat, tins, ladder, bottle (1 to 4, 25). They glide over clothes and cannot push them away.
+
+What one can walk through and should not
+
+- [x] Beam across the bridge ladder (14, 15), hoses in the old structure, which one can also walk up and down (26), hanging posts there (27, 28), crates and hoses at the crane (36, 37, 41).
+
+Places
+
+- [x] `cell`: the view through the window looks cheap and flat. It should be stunning, and show the wall of the tank, which stands right there (5, 6). Upper side of the niche is black.
+- [x] `rim`, tank: floor at the entrance, also Z-fighting in the corner (7), door frames, pipes and walls inside each other (8, 9, 10), walls that come through the dome (11, 12).
+- [x] `rim`, bridge: pipes below its start (13), gap at its end: a metal plate over it or a bend (16), handrail in the wall (17).
+- [x] `rim`, hoist: the room below the wheel feels empty (18), fog and wheel cut into the pillars (19, 20), a pillar goes through the wheel (24).
+- [x] `power`: handrail in the wall (29), tip of the ring on the bridge (30), insulators look hollow from behind (31), hole above the door (33), Z-fighting at the end of the passage (35).
+- [x] `power`: the middle of the hall opens only when the player steps back into it, so that nobody misses the new way (34).
+- [x] `crane`: lamps at the corners of the platform float (38), one corner plate of the door is turned wrong (40), loose railing at the stairs goes away (42), the winch is far too silent while it runs (43).
+- [x] Loft and lobby: door frame (46), handrail (47), sign (48), hole in the ceiling (49), lamp of the lift without a holder (52), two lamps that stick out of the gauge (53).
+- [x] `descent`: the hook gets lamps (54). The sphere stands in the wall, move it to the left (56).
+- [x] The far view of the ride: cranes and towers look like boxes stuck together, they need more detail (55). The user has Blender and offers to connect it.
+
+Left over
+
+- [ ] `mist`, `stacks`, `wheel` and `outside` still show the old mechanism beside three levers (`Lever_Beacons`, `Lever_Cable`, `Lever_Outside`), and in all places after `descent` hands stop only at things that also stop the body. Both change when those places are built again.
+
+Ideas of the user, not decided
+
+- Small things that react to a hand, for example fall over. Open question: why can one take the lamp and nothing else (3, 25)?
+- After the 2 hours: the big lift goes up, and below it comes a second one that leads down into a new level (51).
+
+**8. Ideas after the night of 2026-12-26**
+
+From Claude, checked against the recording of the first playthrough. The user wants them kept here (2026-12-26), none is decided yet. The world must not get longer because of them.
+
+- [ ] **`spiral` gets something to do** (first choice). From `Lever_Plug` to `Lever_Fan_1` the player used no control for 8 minutes, 3 of them in `spiral`, and the first-time visitor found the place among the weakest. The water of the drained lake could lift a large float up the tank beside the player, turn by turn. It shows how far one has come and gives the lake a consequence. It replaces a part of the climb.
+- [ ] **The own lamp is needed once.** A short stretch of the pipe in `drain` without any light, where only the old paint shows the way. It answers "The own lamp is never really needed" below and gives one of the three dark places a reason to be dark.
+- [ ] **Levers with weight.** The handle of a heavy lever follows the hand more slowly and pulses harder, on the flat screen the button is held longer. In the headset first: the glove must not come off the handle, and light levers stay as they are.
+- [ ] **The stretch before the planet.** From `Sphere_Hollow` to the first crank in `blinds` it took about 8 minutes in the first playthrough, maybe with a pause after loading. The puzzle in `chain` adds 1 to 2. Look at the next recording. If it drags, shorten the second cable car ride, not the puzzle.
+- [ ] **Somebody else plays the first 30 minutes**, on the flat screen or in VR, without help. User and Claude know the way too well to see where it is unclear, see point 2 of "What only a person can still tell".
 
 **Keep:** the planet with music and lights (6 of 5), the big wheel, the window that opens onto a far view (probably the shutter in `board`), the stamping machine in `weights`, paint that only the own lamp shows, its arrows and the small views as a reward on wrong ways, `fans`, the first hour as a tutorial. No need was seen for the ways back, though all four unused ones were noticed.
 
@@ -135,7 +194,8 @@ Things that decide whether 5 hours are possible.
 
 ## Needs a decision from the user
 
-Nothing at the moment.
+- Indirect light: does the baked volume go in, only in large halls? Point 3 and `INDIRECT_LIGHT.md`.
+- Better graphics on the flat screen: now or later? Point 7. Suggestion: later.
 
 ## Working on the project
 

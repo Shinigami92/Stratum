@@ -89,6 +89,7 @@ a = {
     'turn': action('Turn', V.AXIS1D, 'Turn'),
     'interact_left': action('InteractLeft', V.BOOLEAN, 'Interact, left hand'),
     'interact_right': action('InteractRight', V.BOOLEAN, 'Interact, right hand'),
+    'mark': action('Mark', V.BOOLEAN, 'Mark this place in the recording'),      # does nothing in a release, see AStratumCharacterBase::MarkPlace
 }
 
 # The menu may pause the game, and the same button has to close it again.
@@ -114,10 +115,12 @@ flat = context('IMC_Flat', 'Flat screen', [
     (a['sprint'], 'Gamepad_LeftThumbstick', [], 'Sprint_Pad'),
     (a['menu'], 'Tab', [], 'Menu'),
     (a['menu'], 'Gamepad_Special_Right', [], 'Menu_Pad'),
+    (a['mark'], 'M', []),
+    (a['mark'], 'Gamepad_DPad_Down', []),
 ])
 
 # SteamVR maps the Steam Frame controllers onto the Touch layout. All their letter buttons are on the right controller:
-# Touch right B becomes all of B, X and Y there, A stays A, and Touch menu becomes View. Touch X and Y become the D-pad, so they stay free.
+# Touch right B becomes all of B, X and Y there, A stays A, and Touch menu becomes View. Touch X and Y become the D-pad.
 vr = context('IMC_VR', 'VR controllers', [
     (a['move'], 'OculusTouch_Left_Thumbstick_2D', [dead_zone]),
     (a['move'], 'ValveIndex_Left_Thumbstick_2D', [dead_zone]),
@@ -136,6 +139,10 @@ vr = context('IMC_VR', 'VR controllers', [
     (a['jump'], 'OculusTouch_Right_A_Click', []),
     (a['jump'], 'ValveIndex_Right_A_Click', []),
     (a['menu'], 'OculusTouch_Left_Menu_Click', []),  # the Index has no free button for it
+    (a['mark'], 'OculusTouch_Right_Thumbstick_Click', []),
+    (a['mark'], 'ValveIndex_Right_Thumbstick_Click', []),
+    (a['mark'], 'OculusTouch_Left_X_Click', []),
+    (a['mark'], 'OculusTouch_Left_Y_Click', []),
 ])
 
 input_set = data_asset('DA_StratumInput', unreal.StratumInputSet)

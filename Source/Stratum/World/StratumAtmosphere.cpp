@@ -62,6 +62,11 @@ namespace
 	constexpr float CabinInterval = 0.5f;
 	constexpr double CabinRoof = 450.0;
 	constexpr double LargestCabin = 1400.0;
+	constexpr double LargestDeck = 3000.0;
+	/** Without dust above the floor of an open lift, going down and going up. */
+	constexpr double DeckWake = 400.0;
+	constexpr double DeckClear = 45.0;
+	constexpr double DeckDepth = 30.0;
 
 	/** Seconds in which the dust in a cabin settles after the start, and is back after the stop. */
 	constexpr float CabinFade = 0.8f;
@@ -312,40 +317,49 @@ const AStratumMaglev* AStratumAtmosphere::FindTrain() const
 	return nullptr;
 }
 
-void AStratumAtmosphere::FindCabin(const USceneComponent& On, const FVector& Eyes)
+void AStratumAtmosphere::FindCabin(const USceneComponent& On, const FVector& Eyes, const FVector& Feet, const FVector& Speed)
 {
 	Cabin.Init();
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(StratumCabin), false, PC ? PC->GetPawn() : nullptr);
 	FHitResult Roof;
-	if (!GetWorld()->LineTraceSingleByChannel(Roof, Eyes, Eyes + FVector(0.0, 0.0, CabinRoof), ECC_Visibility, Query))
-	{
-		return;
-	}
+	GetWorld()->LineTraceSingleByChannel(Roof, Eyes, Eyes + FVector(0.0, 0.0, CabinRoof), ECC_Visibility, Query);
 	const USceneComponent* Above = Roof.GetComponent();
-	if (!Above || (Above != &On && !Above->IsAttachedTo(&On) && Above->GetOwner() != On.GetOwner()))
+	const bool bOpen = !Above || (Above != &On && !Above->IsAttachedTo(&On) && Above->GetOwner() != On.GetOwner());
+	if (bOpen && FMath::Abs(Speed.Z) < 0.7 * Speed.Size())
 	{
+		// What moves sideways has its dust above it as well
 		return;
 	}
-	const auto Add = [this, &On](const USceneComponent* Part)
+	const double Largest = bOpen ? LargestDeck : LargestCabin;
+	const auto Add = [this, &On, Largest](const USceneComponent* Part)
 	{
 		const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Part);
 		if (Mesh && Mesh->GetStaticMesh() && Mesh->IsCollisionEnabled())
 		{
 			const FBox Box = Mesh->GetStaticMesh()->GetBoundingBox().TransformBy(Mesh->GetComponentTransform().GetRelativeTransform(On.GetComponentTransform()));
-			if (Box.GetSize().GetMax() < LargestCabin)
+			if (Box.GetSize().GetMax() < Largest)
 			{
 				Cabin += Box;
 			}
 		}
 	};
 	Add(&On);
-	Add(Above);
+	if (!bOpen)
+	{
+		Add(Above);
+	}
 	TArray<USceneComponent*> Parts;
 	On.GetChildrenComponents(true, Parts);
 	for (const USceneComponent* Part : Parts)
 	{
 		Add(Part);
+	}
+	if (bOpen && Cabin.IsValid)
+	{
+		const FTransform& At = On.GetComponentTransform();
+		Cabin.Min.Z = At.InverseTransformPosition(Feet - FVector(0.0, 0.0, DeckDepth)).Z;
+		Cabin.Max.Z = At.InverseTransformPosition(Feet + FVector(0.0, 0.0, Speed.Z > 0.0 ? DeckWake : DeckClear)).Z;
 	}
 }
 
@@ -375,7 +389,7 @@ FVector AStratumAtmosphere::UpdateRide(const FVector& Eyes, float DeltaSeconds, 
 			if (NextCabinLook <= 0.f)
 			{
 				NextCabinLook = CabinInterval;
-				FindCabin(*Now, Eyes);
+				FindCabin(*Now, Eyes, Body->GetActorLocation() - FVector(0.0, 0.0, Body->GetSimpleCollisionHalfHeight()), Speed);
 			}
 			CabinAt = At;
 			bInside = Cabin.IsValid != 0;

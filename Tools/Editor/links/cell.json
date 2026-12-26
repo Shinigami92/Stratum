@@ -177,6 +177,42 @@
    ]
   ],
   [
+   "Area_Light_Cell_Gap_Door",
+   "zones",
+   [
+    {
+     "L": "Here_cell_2"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Cell_Gap_Back",
+   "zones",
+   [
+    {
+     "L": "Here_cell_2"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Haze_Cell_Gap_Deep",
+   "zones",
+   [
+    {
+     "L": "Here_cell_2"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Haze_Cell_Gap_Far",
+   "zones",
+   [
+    {
+     "L": "Here_cell_2"
+    }
+   ]
+  ],
+  [
    "Button_Cell",
    "effects",
    [

@@ -81,15 +81,31 @@ def outer(rows):
     return [(n, TX + (x - TX) * K, TY + (y - TY) * K, z, yaw, pitch, (s[0] * K, s[1] * K, s[2]), c) for n, x, y, z, yaw, pitch, s, c in rows]
 
 
-into, frame_in = rp.door(IN, IN_A, z=-LOW, x=TX, y=TY, base=LOW)
-out, frame_out = rp.door(IN, OUT_A, z=1000 - LOW, x=TX, y=TY, base=LOW)
+into, _ = rp.door(IN, IN_A, z=-LOW, x=TX, y=TY, base=LOW)
+out, _ = rp.door(IN, OUT_A, z=1000 - LOW, x=TX, y=TY, base=LOW)
 hole = (-32.5, -7.5, 560 - LOW, 900 - LOW)      # broken out, with a view of the ring
 openings = [into, out, hole]
 p.rows('Tank/Inside', rp.round_room(IN, HIGH - LOW, openings, TX, TY, LOW, seed=3))
-p.rows('Tank/Frames', frame_in + frame_out)
 p.rows('Tank/Outside', outer(rp.round_room(IN, HIGH - LOW, openings, TX, TY, LOW, side='Out', seed=5, sectors=[*range(17, 24), *range(0, 7)])))
 for (a, b, z0, z1) in (into, out):
-    p.rows('Tank/Frames', outer([rp.on_wall('SM_Portal', IN, (a + b) / 2, TX, TY, LOW + z0, 'Out')]))
+    # Two round frames with the same opening, 238 wide, and between them one lining that covers their open backs. Inside, a block of concrete holds the frame in front of
+    # everything that runs along the wall: pipes end in it and don't cross the door
+    a, z = (a + b) / 2, LOW + z0
+
+    def lining(r0, r1, u0, u1, low, high, collide=True):
+        """A block at this door: from and to in distance from the middle of the tank, along the wall, and in height over the sill"""
+        (x, y), (ux, uy) = d(a, (r0 + r1) / 2), d(a + 90, (u0 + u1) / 2)
+        p.turned('Tank/Frames', TX + x + ux, TY + y + uy, z + high, r1 - r0, u1 - u0, high - low, a, collide=collide)
+
+    p.rows('Tank/Frames', [rp.on_wall('SM_Portal', IN, a, TX, TY, z, 'In', out=65)] + outer([rp.on_wall('SM_Portal', IN, a, TX, TY, z, 'Out', (1 / K, 1 / K, 1), out=8)]))
+    for side in (-1, 1):
+        lining(1120, 1270, *sorted((125 * side, 270 * side)), -3, 295)
+        lining(1180, 1291, *sorted((118 * side, 126 * side)), -3, 288.5, collide=False)
+    lining(1120, 1270, -270, 270, 295, 400)
+    lining(1180, 1291, -126, 126, 288, 296, collide=False)
+    lining(1112, 1210, -279, 279, 400, 414, collide=False)
+    # One sill through both frames, because the tops of both walls and of the ledges lie in one plane there
+    lining(1087, 1366, -121, 121, -3.5, 1.5, collide=False)
 for k in range(24):
     p.add('Tank/Dome', *rp.on_wall('SM_Dome_12', IN, (k + 0.5) * rp.ARC, TX, TY, HIGH))
 p.rows('Tank/Dome_Outside', outer([rp.on_wall('SM_Dome_12', IN, (k + 0.5) * rp.ARC, TX, TY, HIGH + 25) for k in range(24)]))
@@ -176,26 +192,54 @@ p.turned('Tank/Balcony', *outside(-19.2, 1448), 985, 3, 3, 170, -20, collide=Fal
 p.add('Tank/Balcony', 'SM_Shaft_Hook', *outside(-19.2, 1448), 822, yaw=-20, scale=(0.035, 0.035, 0.035))
 
 # The winch on top holds the ramp. Around it the wall steps back
-p.block('Tank/Winch', TX - 340, TX + 300, TY - 760, TY + 760, 1890, 2520, collide=False)
+def on_dome(group, x0, x1, y0, y1, top, parts):
+    """A block that stands on the dome, seen from the middle of the tank: cut into strips along Y, and each of them ends between the two shells. Nothing of it shows inside"""
+    ball, low = 1740.0, HIGH + 480 - 1740.0                 # see dome() in build_kit_round.py
+    for i in range(parts):
+        a, b = y0 + (y1 - y0) * i / parts, y0 + (y1 - y0) * (i + 1) / parts
+        near = math.hypot(0 if x0 < 0 < x1 else min(abs(x0), abs(x1)), 0 if a < 0 < b else min(abs(a), abs(b)))
+        far = min(math.hypot(max(abs(x0), abs(x1)), max(abs(a), abs(b))), 1310)
+        inside = low + math.sqrt(ball ** 2 - min(near, 1200) ** 2)
+        outside = low + 25 + math.sqrt((ball + 60) ** 2 - (far / K) ** 2)
+        if inside + 12 > outside - 3:
+            p.problems.append(f'{group}: the strip at {a:.0f} is too wide for the dome, {inside:.0f} {outside:.0f}')
+        p.block(group, TX + x0, TX + x1, TY + a, TY + b, HIGH - 100 if near > 1204 else inside + 12, top, collide=False)
+
+
+on_dome('Tank/Winch', -340, 300, -760, 760, 2060, 14)
+p.block('Tank/Winch', TX - 340, TX + 300, TY - 760, TY + 760, 2060, 2520, collide=False)
 p.block('Tank/Winch', TX - 340, TX + 380, TY - 420, TY + 420, 2060, 2360, collide=False)
 for y in (-560, 560):
-    p.block('Tank/Winch', TX + 300, TX + 346, TY + y - 60, TY + y + 60, 1890, 2700, collide=False)
+    p.block('Tank/Winch', TX + 300, TX + 346, TY + y - 60, TY + y + 60, 1902, 2700, collide=False)
 p.add('Tank/Winch', 'SM_Pipe', TX + 150, TY - 700, 2440, pitch=0, scale=(0.35, 0.35, 0.9))
-p.block('Tank/Recess', TX - 760, TX - 700, 1990, 5010, 1400, 2010, collide=False)
-for y0, y1 in ((1960, 2010), (4990, 5040)):
-    p.block('Tank/Recess', TX - 760, TX, y0, y1, 1400, 2010, collide=False)
+on_dome('Tank/Recess', -760, -700, -1210, 1210, 2010, 26)
+for y0, y1 in ((1950, TY - 1206), (TY + 1206, 5050)):
+    p.block('Tank/Recess', TX - 760, TX - 4, y0, y1, 1400, 2010, collide=False)
 p.block('Tank/Recess', TX - 760, TX, 1990, 5010, 2000, 2050, collide=False)
 for z in range(-1000, 2000, 1000):               # the wall beside it
-    p.add('Tank/Wall', 'SM_Wall_B', TX, 4745, z, yaw=0, scale=(1, 0.53, 1), collide=True)
-    p.add('Tank/Wall', 'SM_Wall_C', TX, 1465, z, yaw=0, scale=(1, 0.93, 1), collide=True)
+    p.add('Tank/Wall', 'SM_Wall_B', TX, 4800, z, yaw=0, scale=(1, 0.42, 1), collide=True)
+    p.add('Tank/Wall', 'SM_Wall_C', TX, 1406, z, yaw=0, scale=(1, 0.812, 1), collide=True)
     for x, y, s in ((46, 1099, 0.44), (30, 1160, 0.24), (34, 1319, 0.36)):         # over the ones that are part of the concrete, one passes close by
         p.add('Tank/Pipes', 'SM_Pipe', TX + x, y, z, yaw=0, scale=(s, s, 1.0))
+# It ends before the round frames of the tank and steps back there, so that they are free
+for y0, y1, z in ((1800, 1965, 0), (4435, 4602, 1000)):
+    p.block('Tank/Wall', TX - 115, TX - 60, y0, y1, -1000, 2000)
+    p.block('Tank/Wall', TX - 65, TX - 12, y0 + 5, y1 - 5, z - 45, z - 3)            # the ledge goes on up to it
 
 # --- 3. Drops, each a little deeper than the one before ----------------------------------------------------
 
 STEPS = ((4400, 4800, 1000), (4950, 5300, 880), (5490, 5850, 700), (6050, 6760, 480))        # from y, to y, height
 for i, (y0, y1, z) in enumerate(STEPS):
-    p.ledge('Drops', '+x', -W, y0, y1, z, 360 if i < 3 else 640, rails=[(y0 + (60 if i else 130), y1 - 60)] if i < 2 else (), every=280)
+    if i < 3:
+        p.ledge('Drops', '+x', -W, y0, y1, z, rails=[(y0 + (60 if i else 130), y1 - 60)] if i < 2 else (), every=280)
+        continue
+    # The last one carries the bridge. Its brackets and the beam below its edge stay clear of the truss, which hangs on a cross beam
+    p.block('Drops', -W - 20, -W + 640, y0, y1, z - 40, z)
+    p.block('Drops', -W + 588, -W + 626, y0 + 6, 6275, z - 74, z - 39)
+    for y in (6090, 6185):
+        for wide, low, high, reach in ((22, 100, 39, 580), (17, 158, 99, 352), (12, 230, 157, 160)):
+            p.block('Drops', -W - 10, -W + reach, y - wide, y + wide, z - low, z - high, collide=False)
+    p.turned('Drops', -9560, 6330, z - 39, 44, 340, 47, 55, collide=False)
 BRIDGE_Z = 480
 p.sphere('Sphere_Break', -W, 6620, BRIDGE_Z, 0, view=48, touch=520, later=[(L('Lever_Ring'), -46)])        # reaches the end of the bridge: at the very end one comes back over it
 
@@ -210,11 +254,22 @@ gone = turns[1]                                 # 14 m
 P1, P2 = gone[1], gone[4]
 H = math.degrees(math.atan2(P2[1] - P1[1], P2[0] - P1[0]))
 H1, H2 = gone[2], gone[2] + gone[3]
-p.rows('Bridge', [q for q in rows if not (math.dist(q[1:3], P2[:2]) < 1 and 'Curve' in q[0]) or abs(rp.wrapped(q[4] - (H1 + gone[3] + 180))) > 1])
+LAST, END, END_H = parts[-1][1:]
+# The last straight truss ends where the ledge begins
+p.rows('Bridge', [q for q in rows if (not (math.dist(q[1:3], P2[:2]) < 1 and 'Curve' in q[0]) or abs(rp.wrapped(q[4] - (H1 + gone[3] + 180))) > 1)
+                  and not (q[0] == 'SM_Truss' and math.dist(q[1:3], LAST[:2]) < 1)])
+p.add('Bridge', 'SM_Truss', LAST[0], LAST[1], BRIDGE_Z - 220, yaw=END_H, scale=(0.88, 1, 1))
 hx, hy = d(H)
 p.add('Bridge/Torn', 'SM_Deck_Broken', *P1, yaw=H1, collide=True)
-p.add('Bridge/Torn', 'SM_Truss', P1[0], P1[1], P1[2] - 220, yaw=H1, pitch=-16, scale=(0.5, 1, 1))
-p.add('Bridge/Torn', 'SM_Truss', P2[0], P2[1], P2[2] - 220, yaw=H2 + 180, pitch=-9, scale=(0.3, 1, 1))
+# Of the truss only the ends of its four beams are left, bent down and outwards. Nothing reaches over the tray or across Ladder_Break. (side, height, length, pitch, turn)
+for at, yaw, ends in ((P1, H1, ((-150, 410, 330, -13, -4), (150, 410, 210, -23, 7), (-150, 110, 60, -31, -8), (150, 110, 130, -18, 3))),
+                      (P2, H2 + 180, ((-150, 410, 190, -11, -9), (150, 410, 260, -20, 5), (-150, 110, 95, -24, -3), (150, 110, 50, -34, 9)))):
+    for side, z, long, pitch, turn in ends:
+        x, y = (at[k] + d(yaw + 90, side)[k] - d(yaw, 8)[k] for k in (0, 1))
+        p.add('Bridge/Torn', 'SM_Beam', x, y, z + 12.5, yaw=yaw + turn, pitch=pitch, scale=(long / 1000, 0.42, 0.63), collide=True)
+    for side, on, long, pitch in ((-150, 70, 215, -64), (150, 26, 150, -78)):             # and two of its braces
+        x, y = (at[k] + d(yaw + 90, side)[k] + d(yaw, on)[k] for k in (0, 1))
+        p.add('Bridge/Torn', 'SM_Beam', x, y, 392, yaw=yaw, pitch=pitch, scale=(long / 1000, 0.17, 0.25))
 p.add('Bridge/Things', 'SM_Rope', *(P1[k] + d(H1, 330)[k] - d(H1 + 90, 196)[k] for k in (0, 1)), BRIDGE_Z + 38, yaw=H1 - 90)
 
 # Below it runs a bundle of hoses from wall to wall, with a grating on top
@@ -227,25 +282,24 @@ def along(t, side=0.0):
     return P1[0] + hx * t - hy * side, P1[1] + hy * t + hx * side
 
 
-for side, size, down in ((-62, 0.95, 66), (58, 1.0, 68), (0, 0.6, 128)):
-    x, y = along(t0 - 60, side)
+for side, size, down in ((-62, 0.95, 87), (58, 1.0, 89), (0, 0.6, 190)):            # below the trusses, and with their feet down: these went through tray and truss
     n = 6
     for i in range(n):
-        x, y = along(t0 - 60 + (t1 - t0 + 120) * i / n, side)
-        p.add('Bridge/Hoses', 'SM_Pipe', x, y, TRAY - down, yaw=H, pitch=-90, scale=(size, size, (t1 - t0 + 120) / n / 1000), collide=True)
-FROM, TO = -150, math.dist(P1, P2) - 5
+        x, y = along(t0 - 60 + (t1 - t0 + 120) * (i + 1) / n, side)
+        p.add('Bridge/Hoses', 'SM_Pipe', x, y, TRAY - down, yaw=H, pitch=90, scale=(size, size, (t1 - t0 + 120) / n / 1000), collide=True)
+FROM, TO = -70, math.dist(P1, P2) - 5             # it begins behind the last cross beam of the truss
 x, y = along((FROM + TO) / 2)
 p.turned('Bridge/Tray', x, y, TRAY, TO - FROM, 170, 10, H)
 for i in range(7):
     t = FROM + 60 + (TO - FROM - 120) * i / 6
-    p.turned('Bridge/Tray', *along(t), TRAY - 9, 16, 210, 26, H, collide=False)
+    p.turned('Bridge/Tray', *along(t), TRAY - 9, 16, 210, 18, H, collide=False)
 for side in (-79, 79):
-    for u0, u1 in ((FROM + 420, TO - 210),):
+    for u0, u1 in ((270, TO - 210),):
         p.rail('Bridge/Tray_Rail', *along(u0, side), *along(u1, side), TRAY)
 for t in (FROM + 30, TO - 30):                  # it hangs on the bridge
     for side in (-88, 88):
         x, y = along(t, side)
-        p.turned('Bridge/Tray', x, y, BRIDGE_Z - 60, 6, 6, 460, H, collide=False)
+        p.turned('Bridge/Tray', x, y, BRIDGE_Z - 60, 6, 6, BRIDGE_Z - 50 - TRAY, H, collide=False)
 hang, HL = 750, 230                              # a piece of the walkway that got stuck half way down, long enough for a jump and for a careful step
 p.turned('Bridge/Hanging', *along(hang), HUNG, 2 * HL, 190, 16, H)
 for side in (-84, 84):
@@ -264,7 +318,30 @@ p.ladder('Ladder_Break', *LAD, TRAY, H + 180, BRIDGE_Z - TRAY)
 # --- 5. The ledge on the wall at +Y, z 478 to -30 --------------------------------------------------------------------
 
 Z = BRIDGE_Z - 2
-p.ledge('East', '-y', W, -6300, -3390, Z, rails=[(-6290, -5750), (-4650, -3400)])
+p.ledge('East', '-y', W, -6300, -3390, Z, rails=[(-6290, -5632), (-4704, -3400)])
+# The bridge meets it at an angle. Iron plates lie over the open corner, on two beams, and the railing goes on up to that of the ledge
+EDGE_Y = W - 360
+
+
+def from_end(t, side):
+    """In the direction of the bridge from its end, and to the left of its middle"""
+    return tuple(END[k] + d(END_H, t)[k] + d(END_H + 90, side)[k] for k in (0, 1))
+
+
+def up_to(y, side):
+    """How far it is from the end of the bridge to this y"""
+    return (y - from_end(0, side)[1]) / d(END_H)[1]
+
+
+for i, back in enumerate((30, 43, 34, 39)):
+    side = -169 + 62 * i
+    long = up_to(EDGE_Y + 34, side - 30) + back
+    # 2 cm high on the bridge and 2 cm on the ledge, which lies a little lower
+    p.add('Bridge/Plates', 'SM_Beam', *from_end(-back, side), BRIDGE_Z + 2, yaw=END_H, pitch=-math.degrees(math.atan2(2, long)), scale=(long / 1000, 61 / 60, 0.06), collide=True)
+for side in (-185, -60):
+    p.add('Bridge/Plates', 'SM_Beam', *from_end(0, side), Z - 0.7, yaw=END_H, scale=(up_to(EDGE_Y + 10, side) / 1000, 0.34, 1.0), collide=True)
+p.add('Bridge/Plates', 'SM_Beam', -5215, EDGE_Y + 48, BRIDGE_Z - 58.5, yaw=-90, scale=(0.288, 0.5, 0.8), collide=True)           # from the ledge below the free corner of the bridge
+p.rail('Bridge/Plates_Rail', *from_end(0, -194), *from_end(up_to(EDGE_Y + 9, -194), -194), BRIDGE_Z)
 # Through a mass that grew over the ledge
 p.block('East/Mass', -3400, -2150, 9560, 9702, Z - 620, Z + 900)
 p.block('East/Mass', -3400, -2150, 9702, 10010, Z + 262, Z + 1300)
@@ -283,7 +360,7 @@ for x, s in ((-3150, 0.5), (-2500, 0.62)):
 p.ledge('East', '-y', W, -2160, -1180, Z, rails=[(-2150, -1400)])
 p.ledge('East', '-y', W, -960, -300, Z - 60, rails=[(-800, -450)])
 p.ledge('East', '-y', W, -60, 610, Z - 8, every=300)
-p.add('East/Stair', 'SM_Stair', 1400, 9810, -30.5, yaw=180, collide=True)
+p.add('East/Stair', 'SM_Stair', 1400, 9796, -30.5, yaw=180, collide=True)                # its railing stays clear of what runs along the wall
 p.block('East/Stair', 640, 1400, 9975, 10005, -160, 440, collide=False)
 for x in (760, 1010, 1260):
     p.block('East/Stair', x - 20, x + 20, 9690, 10005, -400, -30 + (1400 - x) * 0.6 - 25, collide=False)
@@ -349,9 +426,11 @@ MOUTH = p.single('Rim_Mouth', 'SM_Shaft_Mouth', -W - 104, -4000, -13000, folder=
 for key in ('cast_shadow', 'affect_distance_field_lighting', 'affect_dynamic_indirect_lighting'):
     MOUTH.static_mesh_component.set_editor_property(key, False)
 
-wall('Hoist/Front', '-y', W, 985, 3380, -1005, 1005, [(*IN_X, FL, 260)])
-wall('Hoist/Front', '-y', W, 3380, 4370, -1005, 1005, [WINDOW], skin=False)
-wall('Hoist/Front', '-y', W, 4370, 4985, -1005, 1005)
+# 50 thick: at 60 their backs would lie in the plane of the wall of the hall
+wall('Hoist/Front', '-y', W, 985, 3380, -1005, 1005, [(*IN_X, FL, 260)], thick=50)
+wall('Hoist/Front', '-y', W, 3380, 4370, -1005, 1005, [WINDOW], thick=50, skin=False)
+wall('Hoist/Front', '-y', W, 4370, 4985, -1005, 1005, thick=50)
+wall('Hoist/Front', '-y', W, 3000, 5000, 1005, 2000, thick=50)      # behind the box of the ropes, one sees it from far below
 for x in (IN_X[0] - 22, IN_X[1] + 22):               # frame of the door
     p.block('Hoist/Frame', x - 24, x + 24, W - 66, W + 66, FL - 20, 306)
 p.block('Hoist/Frame', IN_X[0] - 70, IN_X[1] + 70, W - 74, W + 65, 258, 330)
@@ -394,6 +473,7 @@ p.add('Hoist/Head', 'SM_Pipe', GX0 - 120, W - 40, 1000, yaw=-90, scale=(0.45, 0.
 
 # Its shell
 wall('Hoist/Wall', '+y', HY0, HX0, HX1, WELL_Z, CEIL, [(*IN_X, FL, 260), WINDOW], thick=4, skin=False)
+p.block('Hoist/Wall', HX0, HX1, HY0 - 4, HY0 + 16, 1000, CEIL)              # up there the backs of the panels of the shaft come through
 wall('Hoist/Wall', '+x', HX0, HY0, HY1, WELL_Z, CEIL, [(11780, 12020, GAL, 870)])
 PALE = (10700, 12040, 790, 1316)                     # an opening at the height of the two wheels. Behind it stands mist, in front of it the wheels are black
 wall('Hoist/Wall', '-x', HX1, HY0, HY1, WELL_Z, CEIL, [PALE])
@@ -412,7 +492,7 @@ wall('Hoist/Wall', '-y', HY1, HX0, HX1, WELL_Z, CEIL, [(4200, 4440, FL, 230)])
 p.block('Hoist/Shell', HX0 - 60, HX1 + 60, HY0 - 56, HY1 + 60, CEIL, CEIL + 60)
 p.block('Hoist/Shell', HX0 - 60, HX1 + 60, HY0 - 56, HY1 + 60, WELL_Z - 60, WELL_Z)
 for x in range(1400, 4700, 660):                     # girders below the ceiling
-    p.block('Hoist/Girders', x - 26, x + 26, HY0, HY1, CEIL - 90, CEIL + 1, collide=False)
+    p.block('Hoist/Girders', x - 26, x + 26, HY0, HY1, CEIL - 80, CEIL + 1, collide=False)         # 7 cm above the teeth of the wheels
 for y0, y1 in ((HY0, WELL[0]), (WELL[1], HY1)):
     p.block('Hoist/Floor', HX0, HX1, y0, y1, FL - 60, FL)
     p.block('Hoist/Floor', HX0, HX1, *((y1 - 90, y1 - 12) if y0 == HY0 else (y0 + 12, y0 + 90)), FL - 130, FL - 58, collide=False)
@@ -427,7 +507,7 @@ SHEAVE_K = 0.4                                       # size of its two wheels, a
 SHEAVE = 612 * SHEAVE_K + 5
 weight = p.mover('Hoist_Weight', 'SM_Shaft_Weight', HOIST_X, sum(WELL) / 2, FL, (0, 0, HOIST_T), 62, 0, 'weight', acceleration=30.0)
 for i, x in enumerate((HOIST_X - 262, HOIST_X + 262)):
-    a = p.single(f'Hoist_Weight_Rope_{i}', 'SM_Block', x, sum(WELL) / 2, FL + 760, scale=(0.09, 0.09, 14.4))
+    a = p.single(f'Hoist_Weight_Rope_{i}', 'SM_Hoist_Rope', x, sum(WELL) / 2, FL + 760, scale=(1, 1, 14.4), data=(p.to_map(0, 0, CEIL - 340 + 25)[2],))    # not drawn above its wheel
     if weight:
         p.attach(a, weight)
     # Its rope runs over a wheel of 5.5 m that turns exactly as far as the weight rises, and down again on the other side
@@ -441,12 +521,13 @@ for i, x in enumerate((HOIST_X - 262, HOIST_X + 262)):
     for y in (wy - 74, wy + 98):
         p.block('Hoist/Sheaves', wx - 24, wx + 24, y - 11, y + 11, CEIL - 374, CEIL, collide=False)
     p.block('Hoist/Sheaves', wx - 15, wx + 15, wy - 86, wy + 110, CEIL - 355, CEIL - 325, collide=False)
-    p.block('Hoist/Sheaves', x - 17, x + 17, wy - 21, wy + 21, CEIL - 330, CEIL, collide=False)         # the rope goes into this, or one would see that it is stiff
-    p.block('Hoist/Sheaves', wx + out * SHEAVE - 4.5, wx + out * SHEAVE + 4.5, wy - 4.5, wy + 4.5, WELL_Z, CEIL - 340, collide=False)
-    # A rail beside the weight, with a pale mark every meter and a long one every five: they pass by while it rises
+    p.single(f'Hoist_Sheave_Rope_{i}', 'SM_Hoist_Rope_Arc', wx, wy, CEIL - 340, folder='Hoist')
+    p.single(f'Hoist_Sheave_Rope_Down_{i}', 'SM_Hoist_Rope', wx + out * SHEAVE, wy, (WELL_Z + CEIL - 340) / 2, scale=(1, 1, (CEIL - 340 - WELL_Z) / 100), material='M_Crane_Rope', folder='Hoist')
+    # A rail beside the weight, with a pale mark every meter and a long one every five: they pass by while it rises. It ends below the wheel, which needs the room to turn
     gx = HOIST_X + out * 344
-    p.block('Hoist/Guides', gx - 10, gx + 10, wy - 16, wy + 16, WELL_Z, CEIL, collide=False)
-    for k in range(-14, 14):
+    p.block('Hoist/Guides', gx - 10, gx + 10, wy - 16, wy + 16, WELL_Z, 818, collide=False)
+    p.block('Hoist/Guides', gx - 15, gx + 15, wy - 22, wy + 22, 812, 824, collide=False)
+    for k in range(-14, 9):
         wide = 34 if k % 5 == 0 else 18
         p.block('Hoist/Marks', gx - 11.5, gx + 11.5, wy - wide, wy + wide, k * 100 - 5, k * 100 + 5, collide=False)
     p.add('Hoist/Marks', 'SM_LightStrip_Warm', gx - out * 13, wy, GAL + 40, yaw=90 + out * 90, scale=(0.4, 0.09, 0.5))
@@ -488,6 +569,14 @@ p.add('Hoist/Brake', 'SM_Post_Pipes', *BRAKE, GAL, yaw=0, collide=True)
 MASTED = (BRAKE[0] - 8, BRAKE[1], GAL + 345)         # from its pipes one goes on up, and there the ropes to the shoes on both wheels begin. High enough that nobody walks into them
 p.block('Hoist/Brake', MASTED[0] - 2.5, MASTED[0] + 2.5, MASTED[1] - 2.5, MASTED[1] + 2.5, GAL + 160, MASTED[2] + 12, collide=False)
 p.block('Hoist/Brake', MASTED[0] - 13, MASTED[0] + 13, MASTED[1] - 6, MASTED[1] + 6, MASTED[2] - 10, MASTED[2] + 10, collide=False)
+# The back of the lever: a box with a lid, four screws, and the clamp in which the rod up to the ropes starts. One walks past it before one sees the lever
+x, y = BRAKE
+p.block('Hoist/Brake', x - 21.5, x - 2.8, y - 11.9, y + 11.9, GAL + 99, GAL + 152, collide=False)
+p.block('Hoist/Brake', x - 23.5, x - 21.4, y - 9.6, y + 9.6, GAL + 102, GAL + 149, collide=False)
+for u in (-7.6, 7.6):
+    for z in (105, 146):
+        p.block('Hoist/Brake', x - 24.6, x - 23.4, y + u - 1.1, y + u + 1.1, GAL + z - 1.1, GAL + z + 1.1, collide=False)
+p.block('Hoist/Brake', x - 14.5, x - 1.5, y - 7, y + 7, GAL + 153, GAL + 178, collide=False)
 for out in (-1, 1):
     wx, wy = HOIST_X + out * (262 + SHEAVE), sum(WELL) / 2
     top, end = CEIL - 330, (wx, wy + 126, CEIL - 440)
@@ -532,6 +621,16 @@ for i in range(11):                                  # iron out of the torn edge
     p.turned('Hoist/Iron', (BREAK[1] - 22) if side else (BREAK[0] + 22), PY - 100 + 23 * i, FL - 12 - 5 * (i % 3), 70 + 9 * (i % 4), 2.4, 2.4, 180 * side + 9 * (i % 3 - 1), pitch=-9 * (i % 3), collide=False)
 p.add('Hoist/Iron', 'SM_Pipe', 2399, PY - 96, 190, yaw=0, pitch=-90, scale=(0.16, 0.16, 0.762))
 
+# Around the broken part it is closed, down to the ground of the cave: nobody looks out of the world through the torn floor
+SX0, SX1, SY0, SY1 = 2371, 3162, PY - 180, PY + 233
+p.block('Hoist/Break', SX0 - 31, SX0, SY0 - 60, SY1, -1760, 1000)
+p.block('Hoist/Break', SX0 - 31, SX1 + 60, SY0 - 60, SY0, -1760, 1000)
+for y0, y1, z0, z1 in ((SY0, PY - 158, -1760, 1000), (PY + 158, SY1, -1760, 1000), (PY - 158, PY + 158, -1760, FL - 8), (PY - 158, PY + 158, 262, 1000)):
+    p.block('Hoist/Break', SX1, SX1 + 60, y0, y1, z0, z1)
+p.block('Hoist/Break', SX0 - 31, SX1 + 60, SY0 - 60, SY1, 960, 1000.5)
+p.block('Hoist/Break', SX0 - 31, SX1 + 60, SY0 - 60, SY1, -1760.5, -1700)
+p.haze('Hoist_Break', (SX0 + SX1) / 2, PY + 20, -1050, 330, 190, 520, (0.030, 0.042, 0.056), noise=-1.0)
+
 # The cave of the wheel: 36 x 40 m, and a gallery all the way around the wheel, 1.5 m from its teeth
 CAVE = (640, 4300, PY + 290, 17600, -1700, 1750)
 WX, WY, WZ, WK = 2440, 15300, 330, 1.75
@@ -557,10 +656,89 @@ for i, (side, over) in enumerate(((-1, 1), (1, -1))):
     p.block('Hoist/Lamps', *sorted((WX, x + over * 6)), y - 8, y + 8, WZ - 76, WZ - 58, collide=False)
     p.lamp(f'Hoist_Axle_{i}', x, y, WZ + 236, 95, 2300, yaw=90, strip=130, offset=0)
     p.haze(f'Hoist_Axle_{i}', x, y, WZ + 236, 210, 210, 180, (0.034, 0.020, 0.009), noise=-1.6)
-p.spot('Hoist_Edge', CAVE[0] + 90, WY - 260, CAVE[5] - 120, (WX + 200, WY, WZ + 900), 1500, 4200, 34, 14, shadows=False)
-p.add('Hoist/Lamps', 'SM_LightStrip', CAVE[0] + 84, WY - 260, CAVE[5] - 110, yaw=0, scale=(1.6, 0.5, 1.4))
-for x in (WX - 1150, WX + 1150):                     # the rope over it, down into the dark
-    p.block('Hoist/Cave', x - 16, x + 16, WY - 16, WY + 16, CAVE[4], WZ, collide=False)
+# It hangs from the ceiling in front of the wheel and looks down so steeply that its upper edge never touches the ceiling or a wall close to it
+ex, ey, ez = WX - 600, WY - 700, CAVE[5] - 100
+p.spot('Hoist_Edge', ex, ey, ez, (WX, WY, ez - 922), 520, 4200, 40, 10, shadows=False)
+turn = math.degrees(math.atan2(WY - ey, WX - ex))
+ax, ay = d(turn, math.sqrt(0.5))
+p.add('Hoist/Lamps', 'SM_LightStrip', ex, ey, ez, yaw=turn, pitch=-45, scale=(1, 0.3, 2.2))
+p.add('Hoist/Lamps', 'SM_Block', ex - 34 * ax, ey - 34 * ay, ez + 34 * math.sqrt(0.5), yaw=turn, pitch=-45, scale=(0.56, 1.36, 0.7))
+for side in (-74, 74):                               # the fork that holds it
+    x, y = ex - 34 * ax + d(turn + 90, side)[0], ey - 34 * ay + d(turn + 90, side)[1]
+    p.block('Hoist/Lamps', x - 4, x + 4, y - 4, y + 4, ez + 14, CAVE[5] + 1, collide=False)
+
+# What drives it, on the floor of the cave: a pinion in its teeth, an axle in two bearings, a box with gears and a motor three times as high as a person. Beside it the light of
+# whoever looked after it, and a way over the floor to a drum with a rope for the hook over the motor. Nobody can get down there, it is made to be seen from the gallery
+PIT, PINION, MESH = CAVE[4], -55.0, 13.3333          # the floor, where the pinion sits, and its turn at which its teeth meet the gaps of the wheel (SM_Hoist_Pinion)
+PX, PZ = WX + d(PINION, 851.5 * WK)[0], WZ + d(PINION, 851.5 * WK)[1]
+BASE = PZ - 540                                      # top of the block of concrete under all of it
+p.drifter('Hoist_Pinion', 'SM_Hoist_Pinion', PX, WY, PZ, turn=-5.0 * 40 / 12, scale=(WK, WK, WK), rotation=unreal.Rotator(roll=90, pitch=-MESH, yaw=0))
+p.block('Hoist/Drive', 2740, PX + 340, 13760, 15720, PIT, BASE, collide=False)
+p.block('Hoist/Drive', 2700, PX + 380, 13720, 15760, PIT, PIT + 45, collide=False)
+for y in (WY - 300, WY + 300):
+    p.add('Hoist/Drive', 'SM_Crane_Bearing', PX, y, BASE, yaw=90, scale=(0.9, 0.9, 0.9))
+y0, y1 = WY - 860, WY - 600                          # the box: a lower and an upper half, screwed together at the height of the axle
+for x0, x1, a0, a1, z0, z1 in ((PX - 190, PX + 190, y0, y1, BASE + 20, PZ - 9), (PX - 225, PX + 225, y0 - 22, y1 + 22, PZ - 12, PZ + 12), (PX - 172, PX + 172, y0 + 12, y1 - 12, PZ + 9, PZ + 190),
+                               (PX - 120, PX + 120, y0 + 40, y1 - 40, PZ + 186, PZ + 226), (PX - 230, PX + 230, y0 - 14, y1 + 14, BASE, BASE + 26)):
+    p.add('Hoist/Drive', 'SM_Bar', (x0 + x1) / 2, (a0 + a1) / 2, (z0 + z1) / 2, scale=((x1 - x0) / 100, (a1 - a0) / 100, (z1 - z0) / 100))
+for x in (PX - 130, PX, PX + 130):                   # ribs on both halves
+    p.add('Hoist/Drive', 'SM_Bar', x, (y0 + y1) / 2, (BASE + PZ) / 2, scale=(0.14, (y1 - y0 + 30) / 100, (PZ - BASE - 40) / 100))
+    p.add('Hoist/Drive', 'SM_Bar', x, (y0 + y1) / 2, PZ + 100, scale=(0.12, (y1 - y0 + 4) / 100, 2.0))
+for y in (y0 - 32, y1 + 2):                          # where the axles go in
+    p.add('Hoist/Drive', 'SM_Pipe', PX, y, PZ, roll=90, scale=(1.05, 1.05, 0.03))
+p.add('Hoist/Drive', 'SM_Crane_Motor', PX, y0 - 338, PZ, yaw=-90, roll=180, scale=(1.64, 1.64, 1.64))                  # in the hall of the crane it hangs, here it stands
+p.add('Hoist/Drive', 'SM_Bar', 2830, 14850, BASE + 100, scale=(0.7, 1.6, 2.0))                                          # its switches, with two small lights
+for y in (14815, 14885):
+    p.add('Hoist/Drive', 'SM_LightStrip_Warm', 2793, y, BASE + 165, yaw=180, scale=(0.4, 0.03, 0.3))
+for i, y in enumerate((14830, 14850, 14870)):        # and the cables from there to the motor
+    p.add('Hoist/Drive', 'SM_Pipe', 2860 + 8 * i, y, BASE + 4, roll=-90, scale=(0.05, 0.05, 0.76 - 0.02 * i))
+    p.add('Hoist/Drive', 'SM_Pipe', 2860 + 8 * i, y - 760 + 20 * i, BASE + 4, yaw=180, pitch=90, scale=(0.05, 0.05, (PX - 130 - 2860) / 1000))
+# The place of whoever looked after it
+for name, x, y, z, yaw in (('SM_Table_Folding', 2830, 14130, 0, 0), ('SM_Toolbox_Open', 2826, 14108, 74, 12), ('SM_Kettle', 2838, 14160, 74, 40), ('SM_Stool', 2905, 14140, 0, 20),
+                           ('SM_Bucket_Tall', 2800, 14270, 0, 0), ('SM_Jerrycan', 2836, 14290, 0, 25), ('SM_Jerrycan', 2806, 14322, 0, -10), ('SM_Crate_Wood', 2830, 14420, 0, 8),
+                           ('SM_Hose_Coil', 2960, 14330, 0, 0), ('SM_Bucket_Dented', 3000, 14400, 0, 70)):
+    p.rows('Hoist/Service', [(*row[:7], False) for row in rp.thing(name, x, y, BASE + z, yaw)])
+p.post_lamp('Hoist_Work', 2786, 13990, BASE, 0, 70, 1500, 240)
+for x0, a0, x1, a1 in ((2748, 13768, PX + 330, 13768), (2748, 13768, 2748, 14510), (2748, 14730, 2748, 15710), (PX + 332, 13768, PX + 332, 15710)):
+    p.rail('Hoist/Service', x0, a0, x1, a1, BASE)
+p.add('Hoist/Service', 'SM_Walkway', 1960, 14620, BASE - 0.5, scale=(0.78, 0.6, 1))
+STEP = (BASE - PIT) / 500
+p.add('Hoist/Service', 'SM_Stair', 1960 - 800 * STEP, 14620, PIT - 0.5, scale=(STEP, 0.66, STEP))
+for x in (2060, 2400, 2660):
+    p.block('Hoist/Service', x - 10, x + 10, 14540, 14700, PIT, BASE - 30, collide=False)
+for y in (13606, 13646):                             # a ladder that once came down from the gallery. Its upper part is gone
+    p.block('Hoist/Service', 3498, 3503, y - 2.5, y + 2.5, BASE - 1, BASE + 960, collide=False)
+for k in range(28):
+    p.block('Hoist/Service', 3499, 3502, 13607, 13645, BASE + 30 + 33 * k, BASE + 33 + 33 * k, collide=False)
+# The drum, the rope over two wheels below the ceiling, and the hook over the motor
+RX, RY, RZ = 1180, 14250, PIT + 330
+for part in ('SM_Crane_Drum', 'SM_Crane_Drum_Rope', 'SM_Crane_Drum_Rims'):
+    p.add('Hoist/Service', part, RX, RY, RZ, pitch=90, scale=(0.55, 0.55, 0.55))
+for x in (RX - 335, RX + 335):
+    p.add('Hoist/Service', 'SM_Crane_Bearing', x, RY, PIT, scale=(0.55, 0.55, 0.55))
+LINE_Y, LINE_Z = RY + 281 * 0.55, CAVE[5] - 190
+for x, out in ((RX, 1), (PX, -1)):
+    p.add('Hoist/Service', 'SM_Crane_Sheave', x + 90 * out, LINE_Y, LINE_Z)
+    for side in (-26, 26):
+        p.block('Hoist/Service', x + 90 * out - 12, x + 90 * out + 12, LINE_Y + side - 4, LINE_Y + side + 4, LINE_Z - 24, CAVE[5] + 1, collide=False)
+HOOK_Z = PZ + 560
+p.add('Hoist/Service', 'SM_Cable', RX, LINE_Y, RZ, pitch=90, scale=((LINE_Z - RZ) / 1000, 0.8, 0.8))
+p.add('Hoist/Service', 'SM_Cable', RX + 90, LINE_Y, LINE_Z + 90, scale=((PX - RX - 180) / 1000, 0.8, 0.8))
+p.add('Hoist/Service', 'SM_Cable', PX, LINE_Y, LINE_Z, pitch=-90, scale=((LINE_Z - HOOK_Z) / 1000, 0.8, 0.8))
+p.add('Hoist/Service', 'SM_Shaft_Hook', PX, LINE_Y, HOOK_Z, yaw=30, scale=(0.055, 0.055, 0.055))
+# Behind the wheel: a spare rope wheel on beams, a tank for oil on its feet, pipes along the wall, and a lamp low behind all of it
+p.single('Hoist_Wheel_Spare', 'SM_Loft_Wheel', 1700, 16560, PIT + 130 * 0.62 + 30, yaw=17, scale=(0.62, 0.62, 0.62), folder='Hoist')
+for y in (16330, 16560, 16790):
+    p.block('Hoist/Service', 1260, 2140, y - 16, y + 16, PIT, PIT + 30, collide=False)
+p.add('Hoist/Service', 'SM_Pipe', 2720, 16700, PIT + 325, yaw=180, pitch=90, scale=(3, 3, 0.62))
+p.add('Hoist/Service', 'SM_Pipe', 3345, 16700, PIT + 440, yaw=180, pitch=90, scale=(0.3, 0.3, 0.45))       # out of the tank and up the wall
+for y, z, s in ((17420, 75, 0.95), (17270, 42, 0.5)):
+    for i in range(4):
+        p.add('Hoist/Service', 'SM_Pipe', 720 + 885 * i, y, PIT + z, yaw=180, pitch=90, scale=(s, s, 0.885))
+for x, s in ((3600, 0.8), (3780, 0.45)):
+    for i in range(3):
+        p.add('Hoist/Service', 'SM_Pipe', x, 17600 - 111 * s, PIT + 1150 * i, yaw=-90, scale=(s, s, 1.15))
+p.wall_lamp('Hoist_Floor', 2480, CAVE[3] - 60, PIT + 330, -90, 80, 2500, 200)
 GE, GW, GF, GB = 3930, 950, 13830, 16330             # middle lines of the gallery: east, west, front, back
 HOP = (2560, 2320)                                   # a piece is missing at the back
 
@@ -597,8 +775,10 @@ p.rail('Hoist/Rail', BREAK[1] - 52, GF + 152, 3130, GF + 152, FL)
 p.block('Hoist/Bridge', OUT_X[0] - 20, OUT_X[1] + 60, PY + 219, GF + 160, FL - 34, FL)       # and back in
 p.rail('Hoist/Rail', OUT_X[1] + 52, CAVE[2] + 10, OUT_X[1] + 52, GF + 152, FL)
 p.rail('Hoist/Rail', OUT_X[0] - 20, GF + 152, OUT_X[1] + 60, GF + 152, FL)
-p.haze('Hoist_Cave', WX + 100, 17280, 150, 2300, 260, 2100, (0.085, 0.122, 0.165), noise=-0.9)       # behind the gallery: it and the wheel stand black in front of it
-p.haze('Hoist_Cave_Front', WX - 200, 13740, 1000, 1700, 120, 820, (0.056, 0.081, 0.109), noise=-1.0)      # and one for the look back from the far side
+# Behind the gallery: mist that rises out of the pit, the wheel stands black in front of it. Both are far wider than the cave, the walls cut them off long before their rim, or they read as
+# round patches. The one at the back is gone before it gets to the ceiling, and thin enough that one still sees the wall
+p.haze('Hoist_Cave', WX + 30, 17280, -1500, 5200, 260, 3200, (0.042, 0.061, 0.083), noise=-0.9)
+p.haze('Hoist_Cave_Front', WX + 30, 13740, 1550, 4600, 120, 1380, (0.016, 0.023, 0.031), noise=-1.0)      # and one for the look back from the far side, high above the heads
 for x, y, yaw in ((GW - 158, GB, 0), (OUT_X[0] - 60, CAVE[2] + 14, 90)):        # lamps without a real light
     p.add('Hoist/Lamps', 'SM_LightStrip_Warm', x, y, FL + 262, yaw=yaw, scale=(1, 0.32, 0.7))
     p.haze(f'Rim_Soft_Cave_{int(x)}', x + 50 * (yaw == 0), y + 50 * (yaw == 90), FL + 250, 150, 150, 110, (0.034, 0.020, 0.009), noise=-1.6)
@@ -614,7 +794,8 @@ room('Hoist/Climb', 560, HX0 - 60, 11680, 12180, GAL, 870, right=[(11780, 12020,
 
 p.haze('Hoist_Well', 2300, sum(WELL) / 2, -1500, 1500, 330, 700, (0.070, 0.100, 0.135), noise=-1.0)
 p.lamp('Hoist_Well', 3900, sum(WELL) / 2, -1000, 70, 1850, color=COLD, strip=0)
-p.fall_zone('Fall_Hoist_Well', HX0, HX1, WELL[0] - 10, WELL[1] + 10, WELL_Z - 200, GAL, (2500, 10640, FL), 45)
+p.fall_zone('Fall_Tank_Behind', -9330, -9150, 2270, 2450, 205, 330, (-9775, 2361, 476), 180)     # a ledge that nobody gets off again, one can jump down to it from the frame of the door
+p.fall_zone('Fall_Hoist_Well', HX0, HX1, WELL[0] - 10, WELL[1] + 10, WELL_Z - 200, FL - 60, (2500, 10640, FL), 45)
 p.fall_zone('Fall_Hoist_Break', CAVE[0], CAVE[1], PY - 130, 15290, -2200, FL - 60, (3420, PY, FL), 180)
 p.fall_zone('Fall_Hoist_Hop', CAVE[0], CAVE[1], 15290, CAVE[3], -2200, FL - 60, (GE, GB, FL), 180)
 p.fall_zone('Fall_Hoist_Gap', 3390, 4360, 8600, W, -1440, FL - 40, (3150, W - 190, FL), 0)
@@ -667,31 +848,44 @@ for x, y, s in ((X0 + 2, 10900, 0.3), (X1 - 2, 11000, 0.33)):
 p.add('Old/Layers', 'SM_Layer_A', 6000, Y1 - 2, -900, yaw=-90, scale=(0.1, 0.4, 0.4))          # flat: the way to the next slab leads past it, one meter away
 for x, y, s, z0 in ((4990, 10260, 0.55, -1700), (5110, 10200, 0.35, -1700), (7010, 11300, 0.5, -1700), (6930, 11420, 0.3, -1700)):       # pipes from the bottom to the ceiling
     for z in range(z0, 700, 800):
-        p.add('Old/Pipes', 'SM_Pipe', x, y, z, yaw=0 if x < 6000 else 180, scale=(s, s, 0.8))
-for x, y, s in ((5400, 11250, 0.24), (6750, 11300, 0.2)):      # 36 m long at full size, nothing at the height of a head
-    p.add('Old/Layers', 'SM_Hanging_B', x, y, 704, yaw=90, scale=(s, s, s))
+        p.add('Old/Pipes', 'SM_Pipe', x, y, z, yaw=0 if x < 6000 else 180, scale=(s, s, 0.8), collide=True)
+for x, y, s, high in ((5400, 11300, 0.24, 0.24), (6750, 11300, 0.2, 0.19)):      # 36 m long at full size, nothing at the height of a head
+    p.add('Old/Layers', 'SM_Hanging_B', x, y, 704, yaw=90, scale=(s, s, high))
+for x, y, z in ((5647, 11345, -735), (5228, 11340, -735), (6602, 11333, -495), (6956, 11338, -495)):      # its hoses that reach the slabs are in the way of whoever walks there
+    p.block(place_lib.CLIP, x - 8, x + 8, y - 8, y + 8, z, z + 250)
 # On the first slab: what fell, a hose that still leads across the gap, and the bars of its broken edge
-for mesh, x, y, yaw, k in (('SM_Rubble', 6120, 10130, 30, 0.8), ('SM_Rubble', 5500, 10405, 200, 0.55), ('SM_Rebar', 6010, 10425, 60, 0.9)):
+for mesh, x, y, yaw, k in (('SM_Rubble', 6120, 10130, 30, 0.8), ('SM_Rubble', 5480, 10345, 200, 0.55), ('SM_Rebar', 5760, 10370, 5, 0.9)):
     p.add('Old/Rubble', mesh, x, y, -30, yaw=yaw, scale=(k, k, k))
-for i, y in enumerate((10438, 10452)):
-    p.add('Old/Hoses', 'SM_Pipe', 5395, y, -23 + 0.4 * i, pitch=-90, scale=(0.09, 0.09, 0.86))
-    p.add('Old/Hoses', 'SM_Pipe', 6253, y, -23 + 0.4 * i, pitch=-128, scale=(0.09, 0.09, 0.42))
+# Three hoses side by side, wide enough to walk on: over the slab, and at 35 degrees down to the next one
+for y in (10430, 10445, 10460):
+    p.add('Old/Hoses', 'SM_Pipe', 5395, y, -22.8, yaw=180, pitch=90, scale=(0.12, 0.12, 0.853))
+    p.add('Old/Hoses', 'SM_Pipe', 6246, y, -22.4, yaw=180, pitch=125, scale=(0.12, 0.12, 0.43))
+for x in (5560, 5900, 6190):                         # straps, they hold the three together
+    p.block('Old/Hoses', x - 3, x + 3, 10421.5, 10468.5, -29, -14.8, collide=False)
+for u in (110, 290):
+    p.turned('Old/Hoses', 6250 + 0.819 * u, 10445, -14.6 - 0.574 * u, 6, 47, 15, 0, pitch=-35, collide=False)
+p.block(place_lib.CLIP, 5395, 6250, 10423, 10467, -29.5, -15.6)
+p.add(place_lib.CLIP, 'SM_Block', 5822, 10403.1, -27.5, roll=-18.5, scale=(8.55, 0.4535, 0.1), collide=True)     # up onto them from the side
+p.turned(place_lib.CLIP, 6421, 10445, -135.3, 417.5, 44, 8, 0, pitch=-35)
+for x0, x1, top in ((6424, 6492, -194), (6492, 6538, -226)):                 # nobody gets wedged in the corner below them
+    p.block(place_lib.CLIP, x0, x1, 10424, 10466, -255, top)
+p.fall_zone('Fall_Old', X0, X1, Y0, Y1, -1900, -1040, (5600, 10200, -30), 45)      # there is no way out of the pit below the slabs
 p.haze('Rim_Old', 6050, 10800, -1560, 1000, 680, 560, (0.10, 0.135, 0.18), noise=-1.2)
 p.lamp('Rim_Old_Below', 6100, 10900, -1450, 60, 1900, color=COLD, strip=0)
 
 # --- 7. Outside again: down along the wall and out to the pillar, z -980 to -2400 ------------------------------------------
 
 p.ledge('Down', '-y', W, 4690, 5900, -980, rails=[(4900, 5890)])
-p.add('Down/Stair', 'SM_Stair', 3900, 9810, -1480.5, yaw=0, collide=True)
+p.add('Down/Stair', 'SM_Stair', 3900, 9780, -1480.5, yaw=0, collide=True)             # 30 cm from the middle of the ledge: panels of the wall stand out up to 62 cm, and its handrail has to pass them
 p.ledge('Down', '-y', W, 2700, 3905, -1480, rails=[(2950, 3890)])
 p.ledge('Down', '-y', W, 1300, 2460, -1630, rails=[(1500, 2250)])
 p.ledge('Down', '-y', W, 95, 1040, -1810)
-p.add('Down/Stair', 'SM_Stair', -700, 9810, -2310.5, yaw=0, collide=True)
+p.add('Down/Stair', 'SM_Stair', -700, 9780, -2310.5, yaw=0, collide=True)
 p.ledge('Down', '-y', W, -960, -695, -2310, every=200)
 p.ledge('Down', '-y', W, -2300, -955, -2400, 460, rails=[(-2290, -1720), (-1280, -970)])
 for x0, z in ((3900, -1480), (-700, -2310)):
     for x in (x0 + 140, x0 + 390, x0 + 640):
-        p.block('Down/Stair_Posts', x - 20, x + 20, 9690, 10005, z - 330, z + (x - x0) * 0.6 - 25, collide=False)
+        p.block('Down/Stair_Posts', x - 20, x + 20, 9660, 10005, z - 330, z + (x - x0) * 0.6 - 25, collide=False)
 p.sphere('Sphere_Pier', -1900, W, -2400, -90, view=-90)
 PIER = (9545, 5200)
 n = 4
@@ -989,7 +1183,7 @@ p.bench('406_Balcony', 3080, 9200, 135, -70, 10)
 p.bench('407_Pier', -1500, 7600, -2235, -80, 12)
 # What is in the halls behind the wall doesn't have to shine while one stands in the shaft: the first view of the game looks right at them
 look.only_from(p, 'Tank', ('Rim_Tank_1', 'Rim_Tank_2', 'Rim_Tank_3', 'Rim_Tank_Deep', 'Rim_Tank_Pale', 'Haze_Rim_Tank_Below', 'Haze_Rim_Tank_Beam'), ('Here_rim_0', 'Here_rim_1', 'Here_rim_2'))
-look.only_from(p, 'Hoist', ('Hoist_Axle_*', 'Hoist_Edge', 'Hoist_Well', 'Hoist_Weight_Lamp', 'Hoist_Gangway_Lamp', 'Rim_Hoist_Lever', 'Rim_Hoist_Cave', 'Rim_Hoist_Pale', 'Rim_Hoist_Low', 'Rim_Hoist_West',
+look.only_from(p, 'Hoist', ('Hoist_Axle_*', 'Hoist_Edge', 'Rim_Hoist_Work', 'Rim_Hoist_Floor', 'Hoist_Well', 'Hoist_Weight_Lamp', 'Hoist_Gangway_Lamp', 'Rim_Hoist_Lever', 'Rim_Hoist_Cave', 'Rim_Hoist_Pale', 'Rim_Hoist_Low', 'Rim_Hoist_West',
                             'Haze_Hoist_*', 'Haze_Rim_Soft_Cave_*'), ('Here_rim_3', 'Here_rim_4'))
 look.only_from(p, 'Old', ('Rim_Old_Below', 'Rim_Old_2', 'Rim_Old_3', 'Haze_Rim_Old'), ('Here_rim_3',))
 RESULT = p.finish()

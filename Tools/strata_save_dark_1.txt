@@ -3,9 +3,12 @@ part 2900 0 -3060
 sleep 2
 walk 3310 0 -3060
 use Lever_Power
-sleep 12
-wait Lid_Power_1 1
+# The ring only goes dark while somebody looks at it, or after 10 s
+sleep 22
 walk 2900 0 -3060
+# The floor only opens once the player is back in the station
+walk 900 0 -3060
+wait Lid_Power_1 1
 place -252 212 -4000
 walk -180 180 -4000
 expect Sphere_Dark

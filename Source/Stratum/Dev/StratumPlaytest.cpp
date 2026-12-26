@@ -1,5 +1,6 @@
 #include "Dev/StratumPlaytest.h"
 
+#include "Async/Async.h"
 #include "Core/StratumSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -73,6 +74,19 @@ void Stratum::Track(const UObject* World, const TCHAR* Event, const FString& Det
 	}
 }
 
+void Stratum::TrackNow(const UObject* World, const TCHAR* Event, const FString& Detail, TFunction<void(bool)> Done)
+{
+	const UWorld* Context = GEngine ? GEngine->GetWorldFromContextObject(World, EGetWorldErrorMode::ReturnNull) : nullptr;
+	UStratumPlaytest* Playtest = Context ? Context->GetSubsystem<UStratumPlaytest>() : nullptr;
+	if (!Playtest || !Playtest->IsRecording())
+	{
+		Done(false);
+		return;
+	}
+	Playtest->AddEvent(Event, Detail);
+	Playtest->Flush(MoveTemp(Done));
+}
+
 bool UStratumPlaytest::ShouldCreateSubsystem(UObject* Outer) const
 {
 	FString Bench;
@@ -122,6 +136,7 @@ void UStratumPlaytest::Tick(float DeltaTime)
 	}
 
 	++Frames;
+	LastFrames[NextFrame++ % LastFrames.Num()] = 1000.f * DeltaTime;
 	SinceSample += DeltaTime;
 	SinceFlush += DeltaTime;
 	if (SinceSample >= SampleTime)
@@ -208,6 +223,21 @@ FString UStratumPlaytest::GetZoneAt(const FVector& Position) const
 	return FString();
 }
 
+FString UStratumPlaytest::DescribeNow() const
+{
+	const int32 Count = FMath::Clamp(NextFrame, 1, LastFrames.Num());
+	double Sum = 0.0, Longest = 0.0;
+	FString Last;
+	for (int32 i = 0; i < Count; ++i)
+	{
+		const float Frame = LastFrames[(NextFrame + LastFrames.Num() - 1 - i) % LastFrames.Num()];
+		Sum += Frame;
+		Longest = FMath::Max<double>(Longest, Frame);
+		Last += i < 20 ? FString::Printf(TEXT(" %.1f"), Frame) : FString();
+	}
+	return FString::Printf(TEXT("time %.2f s, zone %s, last %d frames %.1f ms on average, longest %.1f ms, newest first:%s"), Time, *GetZoneAt(Location), Count, Sum / Count, Longest, *Last);
+}
+
 void UStratumPlaytest::AddEvent(const TCHAR* Event, const FString& Detail)
 {
 	if (State == EState::Waiting || State == EState::Recording)
@@ -231,15 +261,23 @@ void UStratumPlaytest::AddRow(const FString& FrameTime, const TCHAR* Event, cons
 		FRotator::NormalizeAxis(View.Yaw), FRotator::NormalizeAxis(View.Pitch), Speed, *FrameTime, *Clean(GetZoneAt(Location)), *Clean(Event), *Clean(Detail), *Pose);
 }
 
-void UStratumPlaytest::Flush()
+void UStratumPlaytest::Flush(TFunction<void(bool)> Done)
 {
 	if (Buffer.IsEmpty() || File.IsEmpty())
 	{
+		if (Done)
+		{
+			Done(false);
+		}
 		return;
 	}
-	Writer.Launch(TEXT("StratumPlaytest"), [Rows = MoveTemp(Buffer), Path = File]
+	Writer.Launch(TEXT("StratumPlaytest"), [Rows = MoveTemp(Buffer), Path = File, Done = MoveTemp(Done)]() mutable
 	{
-		FFileHelper::SaveStringToFile(Rows, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+		const bool bSaved = FFileHelper::SaveStringToFile(Rows, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+		if (Done)
+		{
+			AsyncTask(ENamedThreads::GameThread, [bSaved, Done = MoveTemp(Done)] { Done(bSaved); });
+		}
 	});
 	Buffer.Empty();
 }

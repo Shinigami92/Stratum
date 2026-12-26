@@ -46,7 +46,7 @@ STAND_SHOWN = 3.0               # s in one place until it is drawn
 OUTSIDE = '(no zone)'
 WORLD = 'L_Strata'              # its plan comes from Tools/strata_minutes.py
 PLACE_OF = {'yard': 'line', 'station': 'line', 'vault': 'line', 'ride': 'line'}     # zones there that don't begin with the name of their place
-PLAYER_EVENTS = ('Start', 'Load', 'Sphere', 'Control', 'LampFound', 'Fall', 'Return', 'Maglev', 'Ending', 'Quit')
+PLAYER_EVENTS = ('Start', 'Load', 'Sphere', 'Control', 'LampFound', 'Fall', 'Return', 'Maglev', 'Ending', 'Quit', 'Mark')
 LONG_STAND = 25.0               # s in one spot that are worth a look: a view, a riddle or a problem
 COLORS = ['#4e79a7', '#f28e2b', '#59a14f', '#b07aa1', '#9c755f', '#76b7b2', '#edc948', '#ff9da7', '#86bcb6', '#d37295']
 
@@ -228,6 +228,15 @@ def report(path, samples, events, zones, order, everything=False):
         for name in parts:
             # Every fall ends one try. The last one is the one that got through, or the point where the player gave up.
             print(f'  {name}: {zones[name].falls + 1} ({zones[name].falls} falls, {zones[name].jumps} jumps)')
+
+    marks = [event for event in events if event['event'] == 'Mark']
+    if marks:
+        print('\nMarks (M, D-pad down, or a press on the right stick in VR):')
+        for event in marks:
+            print(f'  {clock(event["time"]):>6}  {event["detail"]}  ({event["zone"]})')
+        print(f'  a picture and everything about the moment: {path.with_suffix("")}_mark01.png and .txt, and so on')
+        times = ','.join(f'{event["time"]:.1f}' for event in marks)
+        print(f'  drawn again: MAP={WORLD if world else "L_Test"} Tools/check_views.sh Marks {path.name} "" -StratumViewsAt={times}')
 
     print('\nEvents:')
     for event in events:

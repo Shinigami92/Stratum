@@ -6,10 +6,17 @@
 #include "Dev/StratumPlaytest.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Stratum.h"
 #include "TimerManager.h"
 #include "World/StratumLoadArea.h"
 #include "World/StratumSound.h"
+
+namespace
+{
+	/** Seconds between two looks at where the player looks. */
+	constexpr float LookInterval = 0.1f;
+}
 
 AStratumLightRow::AStratumLightRow()
 {
@@ -106,8 +113,40 @@ void AStratumLightRow::LightNext()
 		GetWorldTimerManager().ClearTimer(NextTimer);
 		if (HoldFor > 0.f && !bFailed)
 		{
-			GetWorldTimerManager().SetTimer(NextTimer, this, &AStratumLightRow::DarkNext, FMath::Max(Interval, 0.05f), true, HoldFor);
+			Waited = Seen = 0.f;
+			GetWorldTimerManager().SetTimer(NextTimer, this, &AStratumLightRow::WaitForLook, LookInterval, true, HoldFor);
 		}
+	}
+}
+
+bool AStratumLightRow::IsLookedAt() const
+{
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (DarkLookAngle <= 0.f || !PC || Lamps.IsEmpty())
+	{
+		return true;
+	}
+	FVector Middle = FVector::ZeroVector;
+	for (const FTransform& Lamp : Lamps)
+	{
+		Middle += Lamp.GetLocation() / Lamps.Num();
+	}
+	FVector Eyes;
+	FRotator View;
+	PC->GetPlayerViewPoint(Eyes, View);
+	const FVector Way = (GetActorTransform().TransformPosition(Middle) - Eyes).GetSafeNormal();
+	return FVector::DotProduct(Way, View.Vector()) >= FMath::Cos(FMath::DegreesToRadians(DarkLookAngle));
+}
+
+void AStratumLightRow::WaitForLook()
+{
+	// Long enough to have seen that they are on
+	constexpr float SeenFor = 0.6f;
+	Waited += LookInterval;
+	Seen = IsLookedAt() ? Seen + LookInterval : 0.f;
+	if (DarkLookAngle <= 0.f || Seen >= SeenFor || Waited >= DarkPatience)
+	{
+		GetWorldTimerManager().SetTimer(NextTimer, this, &AStratumLightRow::DarkNext, FMath::Max(Interval, 0.05f), true, 0.f);
 	}
 }
 
@@ -132,7 +171,28 @@ void AStratumLightRow::DarkNext()
 	if (NextDark >= Lamps.Num())
 	{
 		PutOut();
+		RunDarkEffects();
 		UStratumProgress::RequestSave(this);
+	}
+}
+
+void AStratumLightRow::RunDarkEffects()
+{
+	bDarkDone = DarkEffects.IsEmpty();
+	for (const FStratumControlEffect& Effect : DarkEffects)
+	{
+		++PendingEffects;
+		FTimerHandle Later;
+		GetWorldTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(this,
+			[this, Receiver = TWeakObjectPtr<AActor>(Effect.Target.Get()), Then = Effect.Action]
+			{
+				Send(this, Receiver.Get(), Then);
+				if (--PendingEffects == 0)
+				{
+					bDarkDone = true;
+					UStratumProgress::RequestSave(this);
+				}
+			}), FMath::Max(Effect.Delay, 0.01f), false);
 	}
 }
 
@@ -188,6 +248,7 @@ void AStratumLightRow::SaveState(FStratumActorState& Out) const
 	// A game saved while they still hold goes on with them out
 	Out.bOn = bOn && (HoldFor <= 0.f || bFailed);
 	Out.Count = HoldFor > 0.f && (bOn || bFailed) ? 1 : 0;
+	Out.Value = bDarkDone ? 1.f : 0.f;
 }
 
 void AStratumLightRow::LoadState(const FStratumActorState& In)
@@ -196,6 +257,13 @@ void AStratumLightRow::LoadState(const FStratumActorState& In)
 	if (HoldFor > 0.f)
 	{
 		bFailed = In.Count > 0 || In.bOn;
+		bDarkDone = In.Value > 0.f || (bFailed && DarkEffects.IsEmpty());
+		if (bFailed && !bDarkDone)
+		{
+			// Saved before the last of what comes after them. The way on may wait for it
+			FTimerHandle Later;
+			GetWorldTimerManager().SetTimer(Later, this, &AStratumLightRow::RunDarkEffects, 1.f, false);
+		}
 		// Saves from before HoldFor have no count: they had stayed on
 		if (!In.bOn || In.Count == 0)
 		{

@@ -42,9 +42,8 @@ LINKS = f'{HERE}/links'                 # written by every place: connections an
 SCENERY = (unreal.StratumInstancedMesh, unreal.StaticMeshActor, unreal.PointLight, unreal.SpotLight, unreal.StratumAmbientSound, unreal.StratumBuilder, unreal.StratumDrifter)
 
 
-# Levers for something large that have the room for a mechanism beside them. Not in trains, and not where it would stand in front of what one should look at
-LINKED = {'Lever_Power', 'Lever_Hoist', 'Lever_Tank', 'Lever_Crane', 'Lever_Descent', 'Lever_Weights', 'Lever_Outside', 'Lever_Wind', 'Lever_Plug', 'Lever_Supply', 'Lever_Ring',
-          'Lever_Cable', 'Lever_Beacons'}
+# Levers with a mechanism beside them: only those that move something really heavy right where the player is. Not for lifts, lamps and doors, it would be nothing special any more
+LINKED = {'Lever_Tank', 'Lever_Crane', 'Lever_Weights', 'Lever_Wind', 'Lever_Plug', 'Lever_Supply'}
 
 
 class L(str):
@@ -439,15 +438,15 @@ class Place(map_lib.Map):
             for a in self.scenery + self.hung:
                 c = a.get_component_by_class(unreal.StaticMeshComponent)
                 used = c.static_mesh if c else None
-                if not used or a.get_actor_label().startswith('Haze_') or c.get_collision_profile_name() != 'NoCollision':
+                if not used or a.get_actor_label().startswith('Haze_') or str(c.get_collision_profile_name()) not in ('NoCollision', 'HandOnly'):
                     continue
                 if any(s in used.get_name() for s in ('Steam', 'Dust', 'Sparks', 'Drops', 'Sphere', 'Far_', *(() if a in self.hung else ('LightStrip',)))):     # plates of buttons are made of dead strips
                     continue
+                changed.append((c, c.get_collision_profile_name()))
                 c.set_collision_profile_name('BlockAll')
-                changed.append(c)
         else:
-            for c in changed:
-                c.set_collision_profile_name('NoCollision')
+            for c, profile in changed:
+                c.set_collision_profile_name(profile)
             changed.clear()
 
     def ray(self, start, end, ignore=()):
@@ -735,9 +734,9 @@ class Place(map_lib.Map):
         a = self.control(unreal.StratumLever, label, x, y, z, yaw, rows, once=once and back is None)
         a.get_editor_property('mesh').set_static_mesh(self.mesh(self.styled('SM_Lever_Base')))
         a.get_editor_property('handle').set_static_mesh(self.mesh(self.styled('SM_Lever_Handle')))
-        if link or label in LINKED:
-            for part in ('Base', 'Rack', 'Pin', 'Weight'):
-                a.get_editor_property(f'link_{part.lower()}').set_static_mesh(self.mesh(self.styled(f'SM_Link_{part}')))
+        linked = link or label in LINKED
+        for part in ('Base', 'Rack', 'Pin', 'Weight'):            # None, too: the actor may have had them the last time
+            a.get_editor_property(f'link_{part.lower()}').set_static_mesh(self.mesh(self.styled(f'SM_Link_{part}')) if linked else None)
         if back is not None:
             self.put(a, can_go_back=True)
             self.link(a, back_effects=effects(back))

@@ -13,6 +13,9 @@ namespace Stratum
 	/** Notes an event for the playtest file, with time and place of the player. */
 	STRATUM_API void Track(const UObject* World, const TCHAR* Event, const FString& Detail = FString());
 
+	/** Like Track, but written to the file at once. `Done` is called on the game thread and says whether it is really in there. */
+	STRATUM_API void TrackNow(const UObject* World, const TCHAR* Event, const FString& Detail, TFunction<void(bool)> Done);
+
 	/** The name an actor has in the editor. A packaged game doesn't know it, so the map scripts also store it as a tag, "Label=...". */
 	STRATUM_API FString GetLabel(const AActor* Actor);
 
@@ -48,6 +51,15 @@ public:
 
 	void AddEvent(const TCHAR* Event, const FString& Detail);
 
+	bool IsRecording() const { return State == EState::Recording; }
+	const FString& GetFile() const { return File; }
+
+	/** Time, zone and the last frames in one line. */
+	FString DescribeNow() const;
+
+	/** Everything so far goes to the file. `Done` is called on the game thread and says whether that worked. */
+	void Flush(TFunction<void(bool)> Done = nullptr);
+
 private:
 	enum class EState : uint8 { Idle, Waiting, Recording, Done };
 
@@ -55,7 +67,6 @@ private:
 	void UpdatePlayer();
 	FString GetZoneAt(const FVector& Position) const;
 	void AddRow(const FString& FrameTime, const TCHAR* Event, const FString& Detail);
-	void Flush();
 	void Finish();
 
 	struct FZone
@@ -83,5 +94,8 @@ private:
 	double SinceSample = 0.0;
 	double SinceFlush = 0.0;
 	int32 Frames = 0;
+	/** How long the last frames took in ms, the oldest is overwritten next. */
+	TStaticArray<float, 270> LastFrames{ InPlace, 0.f };
+	int32 NextFrame = 0;
 	EState State = EState::Idle;
 };

@@ -45,6 +45,14 @@ FLAT_PARTS = {
 WALL_LOD_DISTANCE = 1.7
 
 
+# What not even a hand in VR stops at: light, mist, paint, water, and what is far away. Everything else that has no collision for the body has one for the hands
+NOT_FOR_HANDS = ('Haze', 'Steam', 'Dust', 'Sparks', 'Drops', 'Glow', 'Beam_', 'Far_', 'Past_', 'Ahead_', 'Horizon', 'Backdrop', 'Mark_', 'Water', '_Days', '_Lines', 'Thread', 'Sphere', 'View', 'Sheet', 'Foam')
+
+
+def for_hands(group, name):
+    return not any(s in name or s in group for s in NOT_FOR_HANDS)
+
+
 def lod_distance(name):
     """InstanceLODDistanceScale for a mesh: how far away it keeps its details."""
     return WALL_LOD_DISTANCE if name.startswith('SM_Wall_') else 3.0
@@ -405,7 +413,7 @@ class Map:
             c.clear_instances()
             c.set_static_mesh(self.mesh(name))
             c.set_editor_property('instance_lod_distance_scale', lod_distance(name))
-            c.set_collision_profile_name('BlockAll' if collide else 'NoCollision')
+            c.set_collision_profile_name('BlockAll' if collide else 'HandOnly' if for_hands(group, name) else 'NoCollision')
             c.set_visibility(group != CLIP)
             c.add_instances([unreal.Transform(location=[x, y, z], rotation=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw), scale=scale)
                              for x, y, z, yaw, pitch, roll, scale in rows], False, False)       # seen from the actor, which stands at `offset`

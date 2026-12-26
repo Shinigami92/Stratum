@@ -18,8 +18,10 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 | Sphere_Loft | The chain | The same, with the bar across the hand |
 | Sphere_Wheel | The wheel: once at the rim, once at the knob, all the way round | The hand slides along the rim without jumping. At some point it turns around, does that look right? |
 | Sphere_Site | The three buttons for the crane | See the row of Sphere_Site below |
+| new game | Stroke the washing and the coat, push against tins, table, wall and window. Then the same with the lamp in that hand | The glove stops at the surface and glides along it, with a light tick. It must not stick, jitter or jump when the hand comes back |
+| Sphere_Rim, any lever | Hold the hand in front of the lever without the trigger, with and without the lamp in it. Then in front of a button | Lever: open hand, the lamp swings to the wrist. Button: pointing finger |
 | anywhere | Menu, Comfort, "Walk towards": view, left hand, first look, one minute each. Look to the side while walking, turn with the right stick | Which one do you keep? With the left hand and the first look, looking around must not bend the way |
-| anywhere | "Stick dead zone" at 20 % and at 40 %. Walk straight ahead with a careless thumb | No drifting to the side, no movement while the thumb only rests on the stick |
+| anywhere | "Stick dead zone" at 0 and at 10 degrees. Walk straight ahead with a careless thumb | At 0 every small push to the side counts, at 10 the way stays straight. No movement while the thumb only rests on the stick |
 
 ## Everything else
 

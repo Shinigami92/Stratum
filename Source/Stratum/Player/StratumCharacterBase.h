@@ -41,6 +41,9 @@ public:
 	/** Moves the player and what is remembered about places, while everything the player can see moves along. Nobody notices, not even in VR. */
 	void ShiftBy(const FVector& Offset);
 
+	/** How many places the player has marked, see MarkPlace. */
+	int32 GetMarks() const { return Marks; }
+
 	UFUNCTION(BlueprintPure, Category = "Falling")
 	bool IsRecovering() const { return bRecovering; }
 
@@ -121,12 +124,12 @@ protected:
 	/** True if a walkable surface lies within a step below the given body position. */
 	bool HasFloorBelow(const FVector& BodyLocation) const;
 
-	/** True if a falling body would land before a fade that starts now is over. */
-	bool WouldLandDuringFade() const;
+	/** Where a falling body would land before a fade that starts now is over, if it would. */
+	TOptional<FVector> FindLandingDuringFade() const;
 	/** Still above the foot of the ladder that was let go, so the fall ends there. */
 	bool IsAboveLadderFoot() const;
-	/** How deep a fall may be that is shown to its end. */
-	float GetAllowedDrop() const;
+	/** How deep a fall may be that ends here and is shown to its end. */
+	float GetAllowedDrop(const FVector& Landing) const;
 
 	/** True while in the air because of a jump, and not because the ground ended. */
 	bool IsJumping() const { return bJumping; }
@@ -165,15 +168,19 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Movement", meta = (Units = "CentimetersPerSecond"))
 	float SprintSpeed = 560.f;
 
-	/** Drops up to this height are survived. Deeper falls fade out and return to the last light sphere or safe ground, see also AStratumFallZone. */
+	/** Drops up to this height are survived. Deeper falls fade out and return to the last light sphere or safe ground. */
 	UPROPERTY(VisibleAnywhere, Category = "Falling", meta = (Units = "cm"))
-	float MaxDrop = StratumLimits::SafeDrop;
+	float MaxDrop = StratumLimits::DeepDrop;
+
+	/** The same for a fall into a hole that has a way back of its own, see AStratumFallZone. */
+	UPROPERTY(VisibleAnywhere, Category = "Falling", meta = (Units = "cm"))
+	float MaxDropInHole = StratumLimits::SafeDrop;
 
 	/** Deeper falls last this long before they fade out, or less if the ground comes first. */
 	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "cm"))
 	float FallDistance = 900.f;
 
-	/** The same as MaxDrop for whoever lets go of a ladder: one lands at its foot and can climb again. From higher up the picture goes dark, and one stands there. */
+	/** The same as MaxDropInHole for whoever lets go of a ladder: one lands at its foot and can climb again. From higher up the picture goes dark, and one stands there. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Fall", meta = (ClampMin = "0", Units = "cm"))
 	float MaxLadderDrop = 400.f;
 
@@ -205,6 +212,8 @@ protected:
 
 private:
 	void OpenMenu();
+	/** Notes this place and view in the recording, for bugs in the world. Not in the released game. */
+	void MarkPlace();
 	void PressSprint();
 	void ReleaseSprint();
 	void UpdateSprint(float DeltaSeconds);
@@ -231,6 +240,7 @@ private:
 	double SprintPressedAt = 0.0;
 	double LastMoveInputAt = 0.0;
 
+	int32 Marks = 0;
 	FVector SafeLocation = FVector::ZeroVector;
 	double FallStartZ = 0.0;
 	/** Where one stands below the ladder that was just let go. Only while falling from it. */

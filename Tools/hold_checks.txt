@@ -57,34 +57,36 @@ done
 # from Sphere_Drain
 part 971340 22600 -47600
 sleep 1
-stick head 20 0 1 60 60
+stick head 15 0 1 60 60
 place 971340 22600 -47600
 sleep 0.3
-stick kept 20 0 1 60 0
+stick kept 15 0 1 60 0
 place 971340 22600 -47600
 sleep 0.3
-stick hand 20 0 1 0 -40 -40
+stick hand 15 0 1 0 -40 -40
 place 971340 22600 -47600
 sleep 0.3
-stick hand 20 0 1 30 -10 -40
+stick hand 15 0 1 30 -10 -40
 place 971340 22600 -47600
 sleep 0.3
-stick head 20 0.25 1 0 0
+stick head 15 0.25 1 0 0
 place 971340 22600 -47600
 sleep 0.3
-stick head 20 1 1 0 36
+stick head 15 1 1 0 36
 place 971340 22600 -47600
 sleep 0.3
-stick head 20 0 -1 0 180
+stick head 15 0 -1 0 180
 place 971340 22600 -47600
 sleep 0.3
-stick head 20 1 0 0 90
+stick head 15 1 0 0 90
 place 971340 22600 -47600
 sleep 0.3
-stick head 60 0 0.4 0 -
+stick head 0 0.25 1 0 14
 place 971340 22600 -47600
 sleep 0.3
-stick head 60 0 0.9 0 0
+stick head 0 1 1 0 45
+mark
+sleep 0.5
 done
 
 # loop Panel

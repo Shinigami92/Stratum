@@ -150,9 +150,9 @@ while z > DEEP + 700:
 
 # Rails, cables and pipes close to the platform. They pass faster than what lies behind
 for side, u, out in (('+y', CX - 235, 78), ('+y', CX + 215, 78), ('-y', CX - 235, 78), ('-y', CX + 215, 78)):
-    parts = [(PIT + 10, TOP - 30)] if side == '+y' else [(PIT + 10, VIEWS['-y'][0] - 30), (VIEWS['-y'][1] + 30, TOP - 30)]
+    parts = [(PIT + 10, TOP + 5)] if side == '+y' else [(PIT + 10, VIEWS['-y'][0] - 30), (VIEWS['-y'][1] + 30, TOP + 5)]
     if side == '-y' and u > CORNER:
-        parts[1:] = [(VIEWS['-y'][1] + 30, VIEWS['+x'][0] - 30), (VIEWS['+x'][1] + 30, TOP - 30)]
+        parts[1:] = [(VIEWS['-y'][1] + 30, VIEWS['+x'][0] - 30), (VIEWS['+x'][1] + 30, TOP + 5)]
     for a, b in parts:
         n = max(1, round((b - a) / 2000))
         for i in range(n):
@@ -164,8 +164,17 @@ for x, y, size, parts in ((X1 - 34, Y1 - 40, 0.42, 0), (X1 - 60, Y1 - 92, 0.2, 0
         n = round((b - a) / 1930)
         for i in range(n):
             p.add('Shaft/Pipes', 'SM_Pipe', x, y, a + (b - a) * i / n, scale=(size, size, (b - a) / n / 1000))
-for y in (-26, 0, 26):                          # what the platform hangs on
-    p.add('Shaft/Ropes', 'SM_Cable', X0 + 24, 210 + y, PIT + 10, pitch=90, scale=((TOP - PIT - 20) / 1000, 0.5, 0.5))
+    p.block('Shaft/Top', x - 78 * size - 9, x + 78 * size + 9, y - 78 * size - 9, y + 78 * size + 9, TOP - 11, TOP + 5, collide=False)      # where it goes through the ceiling
+for y in (-26, 0, 26):                          # those of the counterweight. What the platform hangs on goes with it, see Descent_Rope below
+    p.add('Shaft/Ropes', 'SM_Cable', X0 + 24, 210 + y, PIT + 10, pitch=90, scale=((TOP - PIT - 5) / 1000, 0.5, 0.5))
+p.block('Shaft/Top', X0 + 24 - 16, X0 + 24 + 16, 210 - 46, 210 + 46, TOP - 11, TOP + 5, collide=False)
+# The end of the shaft: two beams from wall to wall, and between them the iron through which the ropes go up to the winch
+for y in (-72, 72):
+    p.add('Shaft/Top', 'SM_Beam', X0 - 5, y, TOP - 22, scale=((X1 - X0 + 10) / 1000, 0.55, 0.9))
+    for x in (X0 + 60, X1 - 60):
+        p.block('Shaft/Top', x - 12, x + 12, y - 12, y + 12, TOP - 24, TOP + 5, collide=False)
+p.block('Shaft/Top', CX - 48, CX + 48, -62, 62, TOP - 44, TOP + 5, collide=False)
+p.block('Shaft/Top', CX - 34, CX + 34, -34, 34, TOP - 58, TOP - 43, collide=False)
 
 # Small lamps: one every 15 m, some of them dead, a few warm
 for i, z in enumerate(range(-1300, DEEP + 900, -1500)):
@@ -310,14 +319,15 @@ def on_gauge(z):
 
 
 carried('Descent_Gauge', 'SM_LightStrip_Dead', GX, 229, G0 + TALL / 2, 90, (0.25, 0.075, (TALL + 16) / 24))
-# One bar per opening, and each points to the side it is on: along the plate for the two sides, out of it for the one behind whoever reads it. The second opening goes around a corner
+# One bar per opening, and each points to the side it is on: to the left or right for the two sides, short and in the middle for the one behind whoever reads it. The second opening goes
+# around a corner. All of them lie flat on the plate, the pointer passes in front of them
 for i, (sides, (low, high)) in enumerate(zip(('-x', '+x-y', '-y'), VIEWS.values())):
     mesh, z = 'SM_LightStrip' if i < 2 else 'SM_LightStrip_Warm', on_gauge((low + high) / 2)
     for side in (sides[k:k + 2] for k in range(0, len(sides), 2)):
         if side[1] == 'x':
             carried(f'Descent_Gauge_{i}_{"Left" if side[0] == "+" else "Right"}', mesh, GX + (13 if side[0] == '+' else -13), 227.6, z, 90, (0.12, 0.045, 0.17))
         else:
-            carried(f'Descent_Gauge_{i}_Behind', mesh, GX, 218, z, 90, (1.5, 0.01, 0.17))
+            carried(f'Descent_Gauge_{i}_Behind', mesh, GX, 227.6, z, 90, (0.12, 0.02, 0.17))
 gauge = p.spawn(unreal.StratumGauge, 'Gauge_Descent', f'{p.tag}/Mechanisms', GX, 226.8, on_gauge(0), 90)
 pointer = gauge.get_editor_property('pointer')
 pointer.set_static_mesh(p.mesh('SM_LightStrip_Warm'))
@@ -325,7 +335,16 @@ pointer.set_relative_scale3d(unreal.Vector(0.12, 0.034, 0.09))
 p.put(gauge, travel=unreal.Vector(0, 0, -TALL))
 p.link(gauge, mover=L('Lift_Descent'))
 p.attach(gauge, lift)
+# Two bars across the top of the frame carry the lamp in its trough, and where they cross the lift hangs on four ropes. They go up through the ceiling and move with it. A shoe on every corner
+# runs along the rails in the walls
 carried('Descent_Lamp', 'SM_LightStrip_Warm', CX, 0, 284, 0, (0.9, 0.5, 0.6))
+for name, x, y, z, long, wide, high in (('Bar_Across', 0, 0, 306, 14, 470, 14), ('Bar_Along', 0, 0, 307.2, 470, 12, 14.5), ('Yoke', 0, 0, 320, 62, 62, 10), ('Sockets', 0, 0, 331, 44, 44, 12),
+                                        ('Trough', 0, 0, 295.6, 20, 214, 7), ('Trough_Left', -9, 0, 288, 2, 213, 12), ('Trough_Right', 9, 0, 288, 2, 213, 12),
+                                        ('Trough_End_0', 0, -105.5, 286.5, 19, 3, 13), ('Trough_End_1', 0, 105.5, 286.5, 19, 3, 13),
+                                        *((f'Shoe_{k}', u + 10, s * 258, 283, 36, 36, 34) for k, (u, s) in enumerate(((-235, -1), (-235, 1), (215, -1), (215, 1))))):
+    carried(f'Descent_{name}', 'SM_Bar', CX + x, y, z, 0, (long / 100, wide / 100, high / 100))
+for k, (x, y) in enumerate(((-15, -15), (-15, 15), (15, -15), (15, 15))):           # long enough for the whole way: above the shaft is only rock
+    p.attach(p.single(f'Descent_Rope_{k}', 'SM_Cable', CX + x, y, 334, pitch=90, scale=((TOP - 334 - DEEP + 20) / 1000, 0.42, 0.42)), lift)
 p.attach(p.lamp('Descent_Lift', CX, 0, 262, 11, 620, strip=0), lift)
 
 # --- The hall below --------------------------------------------------------------------------------------------------------------
@@ -339,13 +358,16 @@ for y0, y1, z0, z1 in ((-HY, -150, DEEP, CEIL), (150, HY, DEEP, CEIL), (-150, 15
 for x in (HX0 + 150, HX0 + 330, HX0 + 510):
     for s in (-1, 1):
         if s > 0 or x != 1090:                  # Door_Foot is there
-            p.block('Hall/Ribs', x - 18, x + 18, *sorted((s * HY, s * (HY - 34))), DEEP, CEIL)
-    p.block('Hall/Ribs', x - 18, x + 18, -HY + 34, HY - 34, CEIL - 40, CEIL, collide=False)
+            p.block('Hall/Ribs', x - 13, x + 13, *sorted((s * HY, s * (HY - 34))), DEEP, CEIL)
+    p.block('Hall/Ribs', x - 13, x + 13, -HY + 34, HY - 34, CEIL - 40, CEIL, collide=False)
 p.add('Hall/Frame', 'SM_Portal', HX1, 0, DEEP, yaw=180, collide=True)
 door = p.door('Door_Works', HX1 + 85, 0, DEEP, 0, areas=['descent', 'weights'], stays=True, height=290, reach=1250)       # goes up while the lift arrives: the light of the works is the way on
 p.light_row('Row_Deep', [(HX0 + 240, -HY + 5, DEEP + 300, 90), (HX0 + 240, HY - 5, DEEP + 300, -90), (HX0 + 420, -HY + 5, DEEP + 300, 90), (HX0 + 420, HY - 5, DEEP + 300, -90)], length=110, interval=0.5,
             max_lights=2, light_intensity=14, light_radius=1300.0)
-p.sphere('Sphere_Deep', HX0 + 60, HY, DEEP, -90, view=0, lamps=['Row_Deep'], touch=300)
+AT = HX0 + 240                                  # in the middle between two ribs, 154 are free there. It needs 151, with its hoses
+p.sphere('Sphere_Deep', AT, HY, DEEP, -90, view=0, lamps=['Row_Deep'], touch=300)
+for x0, x1, z0, z1 in ((-34, 34, 200, 219), (55, 76, 80, 118), (-76, -55, 80, 118)):         # plates where its pipes and hoses go into the wall
+    p.block('Hall/Flanges', AT + x0, AT + x1, HY - 2.4, HY + 5, DEEP + z0, DEEP + z1, collide=False)
 # Before the row wakes up, all light comes from the works: under the door, until it goes up
 p.attach(p.single('Descent_Under_Door', 'SM_LightStrip_Warm', HX1 + UNDER, 0, DEEP + 9, 180, scale=(1, 0.59, 0.3)), door)
 p.lamp('Descent_Door', HX1 - 30, 0, DEEP + 42, 4, 900, strip=0)
@@ -584,7 +606,7 @@ p.go('ride', 'Lift_Descent', 0.861, '04_Wheel', AIM, -8)
 p.go('wait', 'Lift_Descent', 1)
 p.go('shot', '05_Arrival', 0, -3)
 p.go('walk', HX0 + 80, 0, DEEP)
-p.go('walk', HX0 + 60, 200, DEEP)
+p.go('walk', HX0 + 200, 200, DEEP)
 p.go('expect', 'Sphere_Deep')
 p.go('walk', HX0 + 200, 0, DEEP)
 p.go('shot', '06_Hall', 0, 0)

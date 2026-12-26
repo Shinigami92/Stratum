@@ -76,134 +76,20 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
-       "L": "Row_Power_A"
-      },
-      "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 8.6
-     }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
-       "L": "Row_Power_A_Glow"
-      },
-      "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 8.6
-     }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
-       "L": "Row_Power_B"
-      },
-      "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 9.3
-     }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
-       "L": "Row_Power_B_Glow"
-      },
-      "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 9.3
-     }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
-       "L": "Row_Power_C"
-      },
-      "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 10.0
-     }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
-       "L": "Row_Power_C_Glow"
-      },
-      "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 10.0
-     }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
-       "L": "Row_Power_Glow"
-      },
-      "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 7.2
-     }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
-       "L": "Row_Power_Arcs"
-      },
-      "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 11.3
-     }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
        "L": "Row_Power_Steam"
       },
       "action": {
        "A": "POWER_ON"
       },
-      "delay": 8.5
+      "delay": 2.0
      }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
-       "L": "Row_Power_Pilots"
-      },
-      "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 11.8
-     }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
-       "L": "Row_Station"
-      },
-      "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 11.0
-     }
-    },
+    }
+   ]
+  ],
+  [
+   "Hall_Power_Open",
+   "effects",
+   [
     {
      "S": {
       "struct": "StratumControlEffect",
@@ -213,7 +99,7 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 11.4
+      "delay": 0.3
      }
     },
     {
@@ -225,7 +111,154 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 11.4
+      "delay": 0.3
+     }
+    }
+   ]
+  ],
+  [
+   "Hall_Power_Open",
+   "leave_effects",
+   []
+  ],
+  [
+   "Hall_Power_Open",
+   "after",
+   [
+    {
+     "L": "Lever_Power"
+    }
+   ]
+  ],
+  [
+   "Hall_Power_Open",
+   "look_at",
+   {
+    "L": "Lid_Power_0"
+   }
+  ],
+  [
+   "Row_Power_Crown",
+   "dark_effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Power_A"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Power_A_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Power_B"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.1
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Power_B_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.1
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Power_C"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.8
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Power_C_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.8
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Power_Glow"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.8
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Power_Arcs"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.1
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Power_Pilots"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Station"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 2.8
      }
     }
    ]
@@ -359,11 +392,12 @@
   "shot 10_LampsUp 37.22189942 26",
   "sleep 4",
   "shot 11_LampsRing 37.22189942 44",
-  "sleep 3",
+  "sleep 7.5",
   "shot 12_AllLamps 78 10",
-  "wait Lid_Power_1 1",
   "walk 2900 0 -3060",
   "walk 900 0 -3060",
+  "shot 12b_LidOpens 180 -22",
+  "wait Lid_Power_1 1",
   "shot 13_LidOpen 180 -22",
   "walk 800 0 -3060",
   "walk 755.1066642 -264.2232496 -3060",
@@ -429,7 +463,6 @@
   "walk -577.8216192 -904.3546928 -4000",
   "walk -590.0883217 -997.5295491 -4000",
   "walk -626.0524738 -1084.354693 -4000",
-  "walk -631 -1092.92406 -4000",
   "walk -919.6152423 -1592.820323 -4000",
   "walk -979.5554958 -1737.528896 -4000",
   "walk -1000 -1892.820323 -4000",

@@ -8,6 +8,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumProgress.h"
 #include "Core/StratumSettings.h"
+#include "Dev/StratumMark.h"
 #include "Dev/StratumPlaytest.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -172,6 +173,52 @@ void AStratumCharacterBase::BindInput(UEnhancedInputComponent& Input, const UStr
 	{
 		Input.BindAction(Set.Menu, ETriggerEvent::Started, this, &AStratumCharacterBase::OpenMenu);
 	}
+#if !UE_BUILD_SHIPPING
+	if (Set.Mark)
+	{
+		Input.BindAction(Set.Mark, ETriggerEvent::Started, this, &AStratumCharacterBase::MarkPlace);
+	}
+#endif
+}
+
+void AStratumCharacterBase::MarkPlace()
+{
+	const APlayerController* PC = GetController<APlayerController>();
+	if (!PC)
+	{
+		return;
+	}
+	constexpr double Reach = 100000.0;
+	FVector Eyes;
+	FRotator View;
+	PC->GetPlayerViewPoint(Eyes, View);
+	FString Text = FString::Printf(TEXT("%d eyes %.0f %.0f %.0f view %.1f %.1f %.1f"), ++Marks, Eyes.X, Eyes.Y, Eyes.Z, FRotator::NormalizeAxis(View.Pitch), FRotator::NormalizeAxis(View.Yaw),
+		FRotator::NormalizeAxis(View.Roll));
+	// What is in the middle of the view. Things without collision are not found, then it is what is behind them.
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumMark), true, this);
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Eyes, Eyes + View.Vector() * Reach, ECC_Visibility, Params))
+	{
+		const UStaticMeshComponent* Part = Cast<UStaticMeshComponent>(Hit.GetComponent());
+		Text += FString::Printf(TEXT(" at %.0f %.0f %.0f %.0f cm away on %s of %s"), Hit.ImpactPoint.X, Hit.ImpactPoint.Y, Hit.ImpactPoint.Z, Hit.Distance,
+			Part ? *GetNameSafe(Part->GetStaticMesh()) : *GetNameSafe(Hit.GetComponent()), *Stratum::GetLabel(Hit.GetActor()));
+	}
+	UE_LOG(LogStratum, Log, TEXT("Mark %s"), *Text);
+	Stratum::SaveMark(*this, Marks, Text, [WeakThis = TWeakObjectPtr<AStratumCharacterBase>(this), Number = Marks](bool bSaved)
+	{
+		AStratumCharacterBase* Player = WeakThis.Get();
+		if (!Player)
+		{
+			return;
+		}
+		// Two rising notes only once it is in the file, two falling ones if anything of it is missing
+		UE_LOG(LogStratum, Log, TEXT("Mark %d %s"), Number, bSaved ? TEXT("is in the recording") : TEXT("could not be saved completely"));
+		Stratum::PlaySound(Player, bSaved ? TEXT("Mark") : TEXT("Mark_Failed"), Player->GetPawnViewLocation(), 1.f, 1.f, StepRadius);
+		if (bSaved)
+		{
+			Player->Rumble(0.7f, 0.15f);
+		}
+	});
 }
 
 void AStratumCharacterBase::OpenMenu()
@@ -412,7 +459,7 @@ void AStratumCharacterBase::Landed(const FHitResult& Hit)
 	}
 
 	const float Drop = FMath::Max(0.f, static_cast<float>(FallStartZ - GetActorLocation().Z));
-	if (Drop > GetAllowedDrop() + DropTolerance)
+	if (Drop > GetAllowedDrop(GetActorLocation()) + DropTolerance)
 	{
 		// In a long frame the body can be at the bottom before the tick has seen how deep it is.
 		StartRecovery();
@@ -444,7 +491,13 @@ void AStratumCharacterBase::Tick(float DeltaSeconds)
 		const float Drop = FallStartZ - GetActorLocation().Z;
 		// Whoever jumped off something that rises falls much longer until the depth is reached, so the speed of a fall from a ledge ends it as well.
 		const bool bFast = -GetCharacterMovement()->Velocity.Z > FMath::Sqrt(2.f * -GetCharacterMovement()->GetGravityZ() * FallDistance);
-		if (Drop > FallDistance || (Drop > GetAllowedDrop() + DropTolerance && (bFast || WouldLandDuringFade())))
+		bool bTooDeep = Drop > FallDistance;
+		if (!bTooDeep && Drop > MaxDropInHole + DropTolerance)
+		{
+			const TOptional<FVector> Landing = FindLandingDuringFade();
+			bTooDeep = Landing ? FallStartZ - Landing->Z > GetAllowedDrop(*Landing) + DropTolerance : bFast;
+		}
+		if (bTooDeep)
 		{
 			StartRecovery();
 		}
@@ -560,14 +613,15 @@ void AStratumCharacterBase::UpdateFallWind(float DeltaSeconds)
 	}
 }
 
-bool AStratumCharacterBase::WouldLandDuringFade() const
+TOptional<FVector> AStratumCharacterBase::FindLandingDuringFade() const
 {
 	const float Travel = -GetVelocity().Z * FadeOutTime - 0.5f * GetCharacterMovement()->GetGravityZ() * FMath::Square(FadeOutTime);
 	const FVector Start = GetActorLocation();
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumLanding), false, this);
 	FHitResult Hit;
-	return GetWorld()->SweepSingleByChannel(Hit, Start, Start - FVector(0.f, 0.f, FMath::Max(Travel, 0.f)), FQuat::Identity, ECC_Pawn,
+	const bool bLands = GetWorld()->SweepSingleByChannel(Hit, Start, Start - FVector(0.f, 0.f, FMath::Max(Travel, 0.f)), FQuat::Identity, ECC_Pawn,
 		GetCapsuleComponent()->GetCollisionShape(), Params);
+	return bLands ? TOptional<FVector>(Hit.Location) : TOptional<FVector>();
 }
 
 bool AStratumCharacterBase::IsAboveLadderFoot() const
@@ -577,9 +631,13 @@ bool AStratumCharacterBase::IsAboveLadderFoot() const
 	return LadderFoot && FVector::DistSquaredXY(*LadderFoot, GetActorLocation()) < FMath::Square(Beside) && GetActorLocation().Z > LadderFoot->Z - Below;
 }
 
-float AStratumCharacterBase::GetAllowedDrop() const
+float AStratumCharacterBase::GetAllowedDrop(const FVector& Landing) const
 {
-	return IsAboveLadderFoot() ? FMath::Max(MaxDrop, MaxLadderDrop) : MaxDrop;
+	if (!AStratumFallZone::Find(GetWorld(), Landing))
+	{
+		return MaxDrop;
+	}
+	return IsAboveLadderFoot() ? FMath::Max(MaxDropInHole, MaxLadderDrop) : MaxDropInHole;
 }
 
 void AStratumCharacterBase::FellOutOfWorld(const UDamageType& DamageType)

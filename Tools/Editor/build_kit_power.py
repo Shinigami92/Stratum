@@ -4,6 +4,8 @@
   SM_Power_Rack         a frame with four big glass bulbs that turn the current, 300 wide and 262 high. Back at x = 0, +X to the room, origin on the floor.
   SM_Power_Bulbs        their glass, SM_Power_Arc the arc that burns in one of them. Origin of the arc: the foot of its bulb (see BULBS)
   SM_Power_Glow         a thin ring of light around an insulator, only there while it carries current. Origin at the foot of the insulator
+  SM_Power_Ledge_Plain  SM_Ledge_Out_12 without the bracket below, for above a door. The same origin
+  SM_Power_Pier_End     the end of the pier, cut to fit the ledge around the pillar, see pier_end(). Origin: where the last SM_Walkway ends, +X along the way
 """
 import importlib
 import math
@@ -17,7 +19,12 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import kit_lib
 importlib.reload(kit_lib)
+import round_place as rp
+importlib.reload(rp)
+import round_lib
+importlib.reload(round_lib)
 from kit_lib import Shape, existing, report, static_mesh
+from round_lib import ABOVE, LEFT, Hull, Line, Round, ngon, rect, wall
 
 concrete, metal, deck = existing('M_Concrete'), existing('M_Metal'), existing('M_Deck')
 WELL, FLOOR = 506, 1185         # radius of the hole in the floor of the station, and of the floor
@@ -89,8 +96,8 @@ def board(seed, alive):
 
 
 def insulator():
-    """Stack of discs that carries a cable. Origin at its foot, 95 high."""
-    profile = [(14, 0), (14, 6), (7, 8)]
+    """Stack of discs that carries a cable. Origin at its foot, 95 high. Closed below as well: some lie on the floor."""
+    profile = [(0.3, 0), (14, 0), (14, 6), (7, 8)]
     for i in range(5):
         z = 12 + 14 * i
         profile += [(6, z), (15 - i, z + 3), (15 - i, z + 5), (6, z + 9)]
@@ -170,6 +177,64 @@ def glow():
     return s
 
 
+def plain_ledge():
+    """See ledge() in build_kit_round.py. A bracket would hang into the door below it."""
+    way, half = wall(1200.0, False), rp.ARC / 2
+    facets = rp.FACETS[12]
+    s = Round()
+    s.blocks(way, half, -half, 1, facets, rect(-12, rp.LEDGE, -24, 0), 1.5, {LEFT}, 5000.0)
+    s.loft(way.stations(half, -half, facets), rect(-12, rp.LEDGE - 15, -rp.THICK, -23.4), 1.5, {LEFT, ABOVE}, size=60)
+    s.loft(way.stations(half, -half, facets), ngon(255, -44.6, 5, 8), smooth=True)
+    return s, Hull().loft(way.stations(half, -half, facets), rect(-12, rp.LEDGE, -rp.THICK, 0))
+
+
+def pier_end():
+    """The ledge around the pillar begins with a tip that points at the pier (165 degrees). Here the grating is cut along it, half a centimeter away, so that nothing lies on top of
+    anything else. The numbers are those of place_power.py: the pier is 400 wide around x = -1500, and SM_Walkway ends at PIER_END. On the left it goes on to y = 330, with a railing."""
+    reach, gap = 1500 * 1310 / 1200, 0.6
+    c, d = math.cos(math.radians(165)), math.sin(math.radians(165))
+
+    def local(x, y):
+        return PIER_END - y, x + 1500
+
+    def beside(y=None, x=None):
+        """On the line along the end of the ledge"""
+        t = (y - gap * -c) / d if x is None else (x - gap * d) / c
+        return t * c + gap * d, t * d - gap * c
+
+    tip = beside(x=(reach + gap) * c + gap * d)
+    arc = [((reach + gap) * math.cos(math.radians(165 + v)), (reach + gap) * math.sin(math.radians(165 + v))) for v in (rp.ARC / rp.FACETS[12], 2 * rp.ARC / rp.FACETS[12])]
+    low = 330.0
+    a, b = next((p, q) for p, q in zip([tip, *arc], arc) if q[1] < low <= p[1])
+    foot = (a[0] + (b[0] - a[0]) * (a[1] - low) / (a[1] - b[1]), low)
+    between = [q for q in arc if q[1] > low]
+    right = beside(x=-1300.0)
+    outline = [local(*q) for q in ((-1700, PIER_END), (-1300, PIER_END), right, tip, *between, foot, (-1700, low))]
+    s = Round()
+    s.loft(Line((0, 0, -12), (0, 0, 0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)).stations(), outline, size=5000.0)
+    left_end, right_end = PIER_END - low, PIER_END - right[1]
+    s.span(0, left_end - 1, -195, -175, -58, -11, bevel=1.5)
+    s.span(0, right_end - 14, 175, 195, -58, -11, bevel=1.5)
+    s.span(40, 54, -176, local(*tip)[1] - 14, -38, -11.5)
+    for y, end in ((-194, left_end - 4), (194, right_end - 4)):
+        for z in (38, 74, 110):
+            s.tube(end / 2, y, z, 2.6, end, 10, pitch=90)
+        for x in (end / 2, end - 2.5):
+            s.box(x, y, 55, 5, 5, 110)
+    side = local(*foot)[1] - 8                      # and around the corner, up to the ledge
+    for z in (38, 74, 110):
+        s.tube(left_end - 6.5, (side - 194) / 2, z, 2.6, side + 194, 10, yaw=90, pitch=90)
+    s.box(left_end - 6.5, side, 55, 5, 5, 110)
+    c_ = Hull()
+    c_.prism([local(*q) for q in ((-1700, PIER_END), (tip[0], PIER_END), tip, foot, (-1700, low))], -40, 0)
+    c_.prism([local(*q) for q in ((tip[0], PIER_END), (-1300, PIER_END), right, tip)], -40, 0)
+    c_.box(left_end / 2, -194, 55, left_end, 10, 110).box(right_end / 2, 194, 55, right_end, 10, 110).box(left_end - 5, (side - 194) / 2, 55, 10, side + 194, 110)
+    return s, c_
+
+
+PIER_END = 428.0
+
+
 def add(name, shape, material, collision=None, **more):
     meshes[name] = static_mesh(name, shape, material, collision, **more)
 
@@ -180,7 +245,11 @@ shape, hull = lid()
 add('SM_Power_Lid', shape, metal, hull, thin=4.0)
 add('SM_Power_Board_A', board(3, True), metal, Shape().box(25, 0, 165, 50, 244, 330), thin=2.0)
 add('SM_Power_Board_B', board(8, False), metal, Shape().box(25, 0, 165, 50, 244, 330), thin=2.0)
-add('SM_Power_Insulator', insulator(), existing('M_Power_Ceramic'), thin=3.0)
+add('SM_Power_Insulator', insulator(), existing('M_Power_Ceramic'), Shape().tube(0, 0, 47.5, 14, 95, 8), thin=3.0)
+shape, hull = plain_ledge()
+add('SM_Power_Ledge_Plain', shape, concrete, hull)
+shape, hull = pier_end()
+add('SM_Power_Pier_End', shape, deck, hull, thin=5.0, meters=True)
 add('SM_Power_Bundle', bundle(), existing('M_Cable'), Shape().tube(0, 0, 500, 60, 1000, 8))
 add('SM_Power_Rack', rack(), metal, Shape().box(33, 0, 131, 66, 300, 262), thin=5.0)
 glass = Shape()

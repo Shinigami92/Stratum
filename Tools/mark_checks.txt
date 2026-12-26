@@ -1,0 +1,21 @@
+# The key that marks a place: a picture and everything about the moment next to the recording, see Source/Stratum/Dev/StratumMark.h. For both pawns:
+#   LOOPFILE=Tools/mark_checks.txt Tools/run_strata.sh Mark loops
+
+# loop Hands
+# from Sphere_Crane
+part -218.5657563 -8630 -4000
+sleep 1
+pull Lever_Crane 25 0 0
+mark
+sleep 0.5
+done
+
+# loop Ladder
+# from -
+part -13264 -679 -240
+sleep 1
+shot ladder 37.7 -17.2
+sleep 1
+mark
+sleep 0.5
+done

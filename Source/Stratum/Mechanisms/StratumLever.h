@@ -60,6 +60,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	virtual bool CanInteract(const FStratumInteraction& Interaction) const override;
+	virtual bool IsForWholeHand() const override { return true; }
 	virtual void BeginInteract(const FStratumInteraction& Interaction) override;
 	virtual void EndInteract(const FStratumInteraction& Interaction) override;
 	virtual bool GetGrip(const FStratumInteraction& Interaction, FStratumGrip& Grip) const override;

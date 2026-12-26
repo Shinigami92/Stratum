@@ -180,13 +180,11 @@ def shaft_lever_base(s):
 
 def shaft_lever_handle(s):
     wear = to_hand(15, 27, 0.8)
-    blade(s, ((2.0, 2.5, 1.3), (9, 2.2, 1.25), (17, 1.75, 1.15), (24.4, 1.45, 1.15)), touch=wear, grease=lambda p: 0.9 if p[0] < 10 else 0.0)
-    s.lathe((22.6, 0, 0), X, [(1.9, 0), (2.15, 0.3), (2.15, 2.1), (1.8, 2.5)], 14, kind=IRON, touch=0.4)
-    for i in range(5):                              # wire around the end of the arm, it holds the cord
-        s.lathe((20.1 + 0.44 * i, 0, 0), X, [(1.85, 0), (2.03, 0.12), (2.03, 0.3), (1.85, 0.42)], 12, kind=STEEL, touch=0.3, size=0.5)
-    s.lathe((24.8, 0, 0), X, [(2.35, 0), (2.85, 0.3), (2.85, 0.95), (2.4, 1.25)], 16, kind=STEEL, touch=0.75)
-    grip(s, (0, 0, 0), X, [(2.0, 26.0), (2.14, 27.0), (2.24, 30.0), (2.26, 33.0), (2.16, 36.5), (2.02, 38.6)])
-    s.lathe((38.4, 0, 0), X, [(2.35, 0), (2.8, 0.3), (2.8, 0.9), (2.35, 1.45), (1.3, 1.8), (0.4, 1.86)], 16, kind=STEEL, touch=0.9)
+    blade(s, ((2.0, 2.5, 1.3), (9, 2.2, 1.25), (16, 1.75, 1.15), (22.4, 1.45, 1.15)), touch=wear, grease=lambda p: 0.9 if p[0] < 10 else 0.0)
+    s.lathe((20.6, 0, 0), X, [(1.9, 0), (2.15, 0.3), (2.15, 2.1), (1.8, 2.5)], 14, kind=IRON, touch=0.4)
+    for i in range(5):                              # wire around the end of the arm
+        s.lathe((18.1 + 0.44 * i, 0, 0), X, [(1.85, 0), (2.03, 0.12), (2.03, 0.3), (1.85, 0.42)], 12, kind=STEEL, touch=0.3, size=0.5)
+    fork(s, 22.0, 0.95, IRON, [(1.75, -5.8), (1.9, -5.0), (2.0, -2.0), (2.0, 2.0), (1.9, 5.0), (1.75, 5.8)], [(1.9, 0), (2.2, 0.3), (2.2, 1.7), (1.7, 2.2), (0.4, 2.3)])
 
 
 def shaft_button(s):
@@ -276,16 +274,15 @@ def works_lever_base(s):
 
 def works_lever_handle(s):
     wear = to_hand(16, 27, 0.9)
-    blade(s, ((2.0, 2.9, 1.45), (8, 2.6, 1.4), (13.5, 1.9, 1.35), (22, 1.5, 1.3), (25.4, 1.5, 1.4)), touch=wear, cut=0.55, grease=lambda p: 0.8 if p[0] < 11 else 0.0)
-    # The latch: a second rod below the arm, pulled with the fingers
+    blade(s, ((2.0, 2.9, 1.45), (8, 2.6, 1.4), (13.5, 1.9, 1.35), (22.6, 1.5, 1.35)), touch=wear, cut=0.55, grease=lambda p: 0.8 if p[0] < 11 else 0.0)
+    # The latch: a second rod below the arm
     s.box(12.2, 14.6, -3.4, 3.4, -3.2, -1.7, chamfer=0.25, kind=STEEL, touch=0.4, grease=0.4)
-    s.conduit([(14.0, 0, -2.9), (24.0, 0, -2.8), (27.4, 0, -3.3), (35.0, 0, -3.35)], 0.52, 1.6, 7, kind=STEEL, touch=to_hand(20, 28, 1.0))
-    for x in (16.6, 23.2):
+    s.conduit([(14.0, 0, -2.9), (21.4, 0, -2.8), (22.4, 0, -1.6)], 0.52, 0.6, 7, kind=STEEL, touch=to_hand(16, 24, 0.7))
+    for x in (16.6, 20.2):
         s.box(x, x + 0.9, -0.9, 0.9, -3.5, -1.0, chamfer=0.15, kind=IRON, touch=0.3)
     s.spring((15.0, 0, -2.9), X, 0.85, 0, 1.6, 4, wire=0.16, sides=4)
-    s.lathe((24.6, 0, 0), X, [(1.8, 0), (2.5, 0.4), (2.5, 1.2), (2.05, 1.7)], 14, kind=IRON, touch=0.8)
-    grip(s, (0, 0, 0), X, [(2.0, 26.0), (2.1, 28.0), (2.22, 31.0), (2.16, 34.0), (1.9, 36.6), (1.75, 37.4)], touch=1.0)
-    s.lathe((0, 0, 0), X, [(1.6, 37.0), (2.35, 37.5), (2.75, 38.3), (2.8, 39.0), (2.45, 39.8), (1.6, 40.25), (0.4, 40.4)], 16, kind=GRIP, touch=1.0)
+    s.lathe((21.4, 0, 0), X, [(1.8, 0), (2.3, 0.4), (2.3, 1.2), (1.9, 1.7)], 14, kind=IRON, touch=0.8)
+    fork(s, 22.3, 1.05, IRON, [(1.7, -5.8), (1.95, -4.6), (2.1, -1.5), (2.1, 1.5), (1.95, 4.6), (1.7, 5.8)], [(2.0, 0), (2.4, 0.4), (2.4, 1.8), (2.0, 2.3), (1.0, 2.4), (0.3, 2.4)], grip_touch=1.0)
 
 
 def works_button(s):
@@ -381,19 +378,18 @@ def cisterns_lever_base(s):
 
 
 def cisterns_lever_handle(s):
-    s.path([(2, 0, 0), (13, 0, 0), (25.4, 0, 0)], [1.5, 1.5, 1.35], 12, kind=BRASS, touch=to_hand(17, 27, 0.85))
+    s.path([(2, 0, 0), (13, 0, 0), (22.6, 0, 0)], [1.5, 1.5, 1.35], 12, kind=BRASS, touch=to_hand(17, 27, 0.85))
     # Folded rubber that lies on the dome and keeps the water out of the slot
     folds = [(3.0, 12.6), (3.3, 13.2), (2.5, 13.9), (2.9, 14.6), (2.2, 15.3), (2.5, 16.0), (1.75, 16.8), (1.75, 17.8), (1.5, 18.0)]
     s.lathe((0, 0, 0), X, folds, 16, kind=RUBBER, size=4.0)
     s.lathe((16.9, 0, 0), X, [(1.95, 0), (1.95, 0.5)], 12, kind=STEEL, size=0.6)
-    s.lathe((24.4, 0, 0), X, [(1.5, 0), (2.4, 0.5), (2.7, 1.1), (2.4, 1.6)], 16, kind=BRASS, touch=0.8)
+    s.lathe((21.0, 0, 0), X, [(1.5, 0), (2.1, 0.5), (2.3, 1.1), (2.0, 1.8)], 16, kind=BRASS, touch=0.8)
     # Hard rubber with rings for the fingers
-    rings = [(2.0, 26.0)]
-    for i in range(6 if s.detail < 2 else 0):
-        x = 26.4 + 2.0 * i
-        rings += [(2.28, x), (2.3, x + 1.2), (2.02, x + 1.5), (2.02, x + 1.8)]
-    grip(s, (0, 0, 0), X, rings + [(2.25, 38.4), (2.1, 38.8)])
-    s.lathe((38.6, 0, 0), X, [(2.4, 0), (2.7, 0.35), (2.7, 0.9), (2.1, 1.45), (0.9, 1.75), (0.3, 1.78)], 16, kind=BRASS, touch=0.9)
+    rings = [(1.8, -5.8)]
+    for i in range(5 if s.detail < 2 else 0):
+        y = -5.35 + 2.2 * i
+        rings += [(2.08, y), (2.1, y + 1.3), (1.84, y + 1.6), (1.84, y + 1.95)]
+    fork(s, 22.2, 1.05, BRASS, rings + [(1.95, 5.7), (1.8, 5.8)], [(1.95, 0), (2.35, 0.35), (2.35, 1.5), (1.9, 2.05), (0.8, 2.3), (0.3, 2.32)])
 
 
 def cisterns_button(s):
@@ -482,15 +478,14 @@ def layer_lever_base(s):
 
 
 def layer_lever_handle(s):
-    s.lathe((0, 0, 0), X, [(1.35, 2.0), (1.35, 26.2)], 12, kind=IRON, touch=to_hand(15, 27, 0.8), size=2.0)
+    s.lathe((0, 0, 0), X, [(1.35, 2.0), (1.35, 23.4)], 12, kind=IRON, touch=to_hand(15, 27, 0.8), size=2.0)
     # Broken once, a wider pipe was welded over it
     s.lathe((14.6, 0, 0), X, [(1.4, 0), (1.85, 0.1), (1.85, 6.8), (1.4, 6.9)], 12, kind=STEEL, touch=0.35, size=2.0)
     for x in (14.6, 21.5):
         n = 14
         s.weld([(x, 1.62 * math.cos(math.tau * i / n), 1.62 * math.sin(math.tau * i / n)) for i in range(n + 1)], 0.42, step=0.8)
-    # Cloth tape, wound thicker towards the end
-    grip(s, (0, 0, 0), X, [(1.4, 25.4), (1.95, 25.7), (2.05, 28.0), (2.12, 31.0), (2.2, 35.0), (2.3, 38.0), (2.2, 38.9), (1.4, 39.1)])
-    s.lathe((0, 0, 0), X, [(1.32, 38.9), (1.32, 40.2), (0.98, 40.25), (0.95, 39.4), (0.05, 39.3)], 12, kind=IRON, touch=0.9, size=1.0)
+    # Cloth tape around a piece of pipe, wound thicker on one side
+    fork(s, 22.6, 0.9, IRON, [(1.4, -5.8), (1.8, -5.5), (1.9, -3.0), (2.0, 0.5), (2.15, 3.8), (2.05, 5.4), (1.4, 5.8)], [(1.4, 0), (1.5, 0.2), (1.5, 2.4), (1.05, 2.45), (1.0, 1.6), (0.05, 1.5)], 12)
 
 
 # Raised on a button, as (y, z). Whoever stands in front of it has +y on the left
@@ -588,16 +583,17 @@ def mist_lever_base(s):
 
 def mist_lever_handle(s):
     wear = to_hand(17, 27, 0.7)
-    blade(s, ((2.0, 1.9, 0.75), (13, 1.75, 0.75, 0.0), (17.5, 1.55, 0.75, 0.55), (22, 1.45, 0.75, 0.35), (25.6, 1.35, 0.9, 0.0)), kind=STEEL, touch=wear, cut=0.2)
-    s.lathe((24.9, 0, 0), X, [(1.7, 0), (2.3, 0.35), (2.3, 1.0), (2.0, 1.3)], 16, kind=STEEL, touch=0.7)
+    blade(s, ((2.0, 1.9, 0.75), (13, 1.75, 0.75, 0.0), (16.5, 1.55, 0.75, 0.55), (20, 1.45, 0.75, 0.35), (22.6, 1.35, 0.9, 0.0)), kind=STEEL, touch=wear, cut=0.2)
+    s.lathe((21.6, 0, 0), X, [(1.6, 0), (1.95, 0.35), (1.95, 1.0), (1.6, 1.3)], 16, kind=STEEL, touch=0.7)
     # Black and hard, with a hollow for every finger
-    rows = [(1.9, 26.0), (2.25, 26.6)]
+    rows = [(1.8, -5.8), (2.1, -5.3)]
     if s.detail < 2:
         for i in range(4):
-            x = 27.4 + 2.7 * i
-            rows += [(2.05, x), (1.96, x + 0.9), (2.05, x + 1.8), (2.28, x + 2.3)]
-    grip(s, (0, 0, 0), X, rows + [(2.3, 38.4), (2.15, 39.2), (1.5, 39.8), (0.5, 40.0)], 18)
-    s.screw((39.9, 0, 0), r=0.7)
+            y = -4.9 + 2.55 * i
+            rows += [(1.95, y), (1.84, y + 0.8), (1.95, y + 1.6), (2.12, y + 2.1)]
+    fork(s, 22.0, 0.85, STEEL, rows + [(2.1, 5.4), (1.8, 5.8)], [(1.6, 0), (1.9, 0.3), (1.9, 1.5), (1.6, 1.8), (0.3, 1.8)], 18)
+    for out in (1, -1):
+        s.screw((BAR, 7.5 * out, 0), (0, out, 0), r=0.7)
 
 
 def mist_button(s):
@@ -661,10 +657,9 @@ def planet_lever_base(s):
 
 
 def planet_lever_handle(s):
-    blade(s, ((2.0, 1.9, 1.05), (12, 1.6, 1.0), (19, 1.25, 1.0), (24.6, 1.15, 1.05)), kind=STEEL, touch=to_hand(16, 26, 0.7), cut=0.45, grease=lambda p: 0.4 if p[0] < 10 else 0.0)
-    s.lathe((23.6, 0, 0), X, [(1.5, 0), (1.95, 0.3), (1.8, 0.9), (2.2, 1.4), (2.45, 1.9), (2.45, 2.4), (2.1, 2.7)], 18, kind=BRASS, touch=0.75)
-    grip(s, (0, 0, 0), X, [(1.95, 26.1), (2.05, 27.0), (2.2, 29.5), (2.32, 32.5), (2.28, 35.5), (2.0, 38.0), (1.85, 38.8)], 18)
-    s.lathe((38.6, 0, 0), X, [(2.05, 0), (2.35, 0.3), (2.35, 0.8), (1.9, 1.35), (0.9, 1.65), (0.3, 1.68)], 18, kind=BRASS, touch=0.9)
+    blade(s, ((2.0, 1.9, 1.05), (12, 1.6, 1.0), (18, 1.25, 1.0), (22.6, 1.15, 1.05)), kind=STEEL, touch=to_hand(16, 26, 0.7), cut=0.45, grease=lambda p: 0.4 if p[0] < 10 else 0.0)
+    s.lathe((20.6, 0, 0), X, [(1.5, 0), (1.85, 0.3), (1.7, 0.9), (2.0, 1.4), (2.15, 1.9), (2.15, 2.4), (1.7, 2.7)], 18, kind=BRASS, touch=0.75)
+    fork(s, 22.4, 0.95, BRASS, [(1.7, -5.8), (1.8, -5.2), (2.0, -2.8), (2.1, 0), (2.0, 2.8), (1.8, 5.2), (1.7, 5.8)], [(1.85, 0), (2.15, 0.3), (2.15, 1.2), (1.7, 1.75), (0.9, 2.05), (0.3, 2.08)], 18)
 
 
 def planet_button(s):
@@ -765,6 +760,19 @@ def works_chain_sleeve(s):
         s.bolt((6.2 * c, 6.2 * d, 48.0), (c, d, 0), r=0.8, washer=False)
 
 
+BAR = 33.0           # where the hand holds a lever, see AStratumLever::GetGrip
+
+
+def fork(s, start, r, kind, rows, bosses, sides=16, touch=0.8, grip_touch=0.85):
+    """The end of a lever: the arm splits at `start` and holds a bar across, with room for a whole fist. The hand holds the bar like a rung, so the wrist is free while the arm turns.
+    `rows`: outline of the bar as (radius, y), `bosses`: that of the ends, y counted from the outer face of the bar."""
+    wide = 6.7
+    for out in (1, -1):
+        s.conduit([(start, 0.35 * out, 0), (start + 5.2, wide * out, 0), (BAR, wide * out, 0)], r, 2.4, 10, kind=kind, touch=to_hand(start, BAR - 3, touch))
+        s.lathe((BAR, (wide - 1.0) * out, 0), (0, out, 0), bosses, sides, kind=kind, touch=0.8)
+    grip(s, (BAR, 0, 0), (0, 1, 0), rows, sides, touch=grip_touch)
+
+
 def cisterns_chain_handle(s):
     s.path([(0, -13.0, 0), (0, 13.0, 0)], 1.35, 10, kind=BRASS, size=3.0)
     s.lathe((0, 0, -3.4), Z, [(1.2, 0), (2.8, 0.7), (3.3, 2.2), (3.4, 3.4), (3.2, 5.0), (2.4, 6.6), (1.6, 7.2)], 18, kind=BRASS, touch=0.3, size=5.0)
@@ -839,6 +847,24 @@ def planet_chain_sleeve(s):
         s.lathe((0, 0, z), Z, [(5.6, 0), (6.0, 0.3), (6.0, 1.5), (5.6, 1.8)], 24, kind=BRASS, size=1.5)
 
 
+def back_cover(s, y0, y1, z0, z1, kind=PAINT, deep=5.4):
+    """What one sees of a lever that hangs on a post and not on a wall. In a wall nobody sees it."""
+    s.box(-1.3, 0.4, y0 - 1.8, y1 + 1.8, z0 - 1.8, z1 + 1.8, chamfer=0.35, kind=IRON, fine=9.0)
+    s.box(-deep, -1.0, y0, y1, z0, z1, chamfer=1.1, kind=kind, fine=9.0)
+    if s.detail > 1:
+        return
+    wide = y1 - y0
+    for q in (0.28, 0.72):                          # ribs
+        s.box(-deep - 1.1, -deep + 0.3, y0 + q * wide - 0.7, y0 + q * wide + 0.7, z0 + 3.5, z1 - 3.5, chamfer=0.4, kind=kind)
+    for y in (y0 + 2.2, y1 - 2.2):
+        for z in (z0 + 2.4, z1 - 2.4):
+            s.lathe((-deep + 0.05, y, z), (-1, 0, 0), [(1.5, 0), (1.5, 0.25), (0.95, 0.3), (0.95, 0.95), (0.7, 1.15), (0.0, 1.15)], 6, kind=STEEL, size=1.5)
+    # The cable leaves at the bottom
+    y = y0 + 0.5 * wide
+    s.lathe((-2.9, y, z0 + 0.3), (0, 0, -1), [(1.9, 0), (1.9, 1.6), (1.4, 2.0), (1.4, 3.2)], 6, kind=BRASS, size=1.6)
+    s.path([(-2.9, y, z0 - 1.5), (-2.9, y, z0 - 9.0), (-2.2, y, z0 - 15.0)], 0.95, 8, kind=RUBBER, size=3.0)
+
+
 # --- Beside the levers that move something large ----------------------------------------------------------------------------
 # A pin through the arm of the handle takes a rack with it, the rack turns a wheel, and the wheel lifts a weight. StratumLever.cpp moves the parts and knows LINK_PIN and
 # LINK_WHEEL. To the right of the lever as one looks at it, that is -Y. The weight never comes to the left of its axis, so no hand is ever in its way.
@@ -849,6 +875,7 @@ LINK_ARM = 37.0
 
 
 def link_base(s, family):
+    back_cover(s, -43.5, -19.5, -37, 40, kind=IRON if family in ('works', 'layer') else PAINT, deep=3.6)
     s.plate(-46, -17, -40, 43, 0, 2.2, r=2.6 if family not in ('works', 'layer') else 0.8, chamfer=0.5, fine=5.0, kind=IRON if family in ('works', 'layer') else PAINT)
     for z in (28.4, -30.4):                         # straps over the plate of the lever, they hold it where there is no wall behind
         s.box(0, 1.5, -18, 19.5, z - 1.7, z + 1.7, chamfer=0.3, kind=IRON)
@@ -1021,6 +1048,8 @@ def cast(family, kind, detail=0):
         globals()[f'{family.lower()}_button'](s, kind[7:])
     else:
         globals()[f'{family.lower()}_{kind.lower()}'](s)
+        if kind == 'Lever_Base':
+            back_cover(s, -9.0, 9.0, -15.5, 19.5, kind=IRON if family in ('Works', 'Layer') else PAINT)
     return s
 
 

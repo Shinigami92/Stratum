@@ -271,6 +271,12 @@ for i in range(3):                              # these go with it, and above it
     a = p.single(f'Shaft_Hook_Ropes_{i}', 'SM_Shaft_Ropes', *HOOK, HOOK_LOW - 250 + 2000 * i, scale=(HOOK_K, HOOK_K, 1))
     if thing:
         p.attach(a, thing, 'mesh')
+# Small lamps on the side one sees from the long lift: at the ends of the railing and on the block, and below the platform a work lamp that shines on the hook
+if thing:
+    for i, (x, y, z, wide, high) in enumerate(((-397, -700, -1010, 0.10, 1.4), (-397, 700, -1010, 0.10, 1.4), (-304, -560, -290, 0.08, 1.2), (-304, 560, -290, 0.08, 1.2), (-400, 0, -1156, 0.55, 1.6))):
+        p.attach(p.single(f'Shaft_Hook_Lamp_{i}', 'SM_LightStrip_Warm', HOOK[0] + HOOK_K * x, HOOK[1] + HOOK_K * y, HOOK_LOW + HOOK_K * z, 180, scale=(2, wide, high)), thing, 'mesh')
+    light = p.attach(p.lamp('Shaft_Hook_Work', HOOK[0] - HOOK_K * 560, HOOK[1], HOOK_LOW - HOOK_K * 1450, 3000, 3200, strip=0), thing, 'mesh')
+    p.light_area(light, ['Here_descent_0'])      # only from the lift. The iron is nearly black, so it takes a strong one
 z = HOOK_LOW + HOOK_WAY - 60
 while z < Z_MAX:
     p.add('Hook/Ropes', 'SM_Shaft_Ropes', *HOOK, z, scale=(HOOK_K * 1.02, HOOK_K * 1.02, 1))

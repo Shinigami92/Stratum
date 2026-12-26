@@ -247,7 +247,7 @@ def add(name, shape, material, collision=None, **more):
 
 # As hands, hulls and tests know them
 COLLISION = {
-    'Button': (6, 0, 0, 14, 26, 34), 'Lever_Base': (7, 0, 0, 14, 30, 50), 'Lever_Handle': (20, 0, 0, 40, 8, 8), 'Crank_Base': (8, 0, -8, 16, 46, 62),
+    'Button': (6, 0, 0, 14, 26, 34), 'Lever_Base': (7, 0, 0, 14, 30, 50), 'Lever_Handle': (20, 0, 0, 40, 16, 8), 'Crank_Base': (8, 0, -8, 16, 46, 62),
     'Crank_Wheel': (26, 0, 0, 22, 60, 60), 'Chain_Handle': (0, 0, 0, 8, 32, 10),
 }
 

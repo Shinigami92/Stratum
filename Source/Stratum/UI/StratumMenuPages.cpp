@@ -382,8 +382,10 @@ namespace StratumMenuPages
 		Direction.bWraps = true;
 		Direction.IsIdle = [] { return UStratumUserSettings::Get()->bTeleportMovement; };
 
-		Connect(Slider(TEXT("DeadZone"), LOCTEXT("DeadZone", "Stick dead zone"), LOCTEXT("DeadZoneHelp", "How far you push a stick before it does something. Raise it if you move without wanting to."),
-			100.0 * StratumDefaults::StickDeadZone, 100.0 * StratumDefaults::MaxStickDeadZone, 5.0, 1.0, &Percent), &UStratumUserSettings::StickDeadZone, StratumDefaults::StickDeadZone, 100.0);
+		FStratumMenuEntry& Straight = Slider(TEXT("DeadZone"), LOCTEXT("DeadZone", "Stick dead zone"), LOCTEXT("DeadZoneHelp", "This many degrees beside straight ahead still walk straight ahead. At 0 you walk exactly where you push."),
+			0.0, StratumDefaults::MaxStraightAngle, 1.0, 1.0, &Degrees);
+		Connect(Straight, &UStratumUserSettings::StraightAngle, StratumDefaults::StraightAngle);
+		Straight.IsIdle = [] { return UStratumUserSettings::Get()->bTeleportMovement; };
 		Connect(Choice(TEXT("Turning"), LOCTEXT("Turning", "Turning"), LOCTEXT("TurningHelp", "In steps is easier on the stomach. You can always turn yourself."),
 			{ 1.0, 0.0 }, [](double Value) { return Value > 0.0 ? LOCTEXT("Steps", "In steps") : LOCTEXT("Smooth", "Smooth"); }),
 			&UStratumUserSettings::bSnapTurn, StratumDefaults::bSnapTurn);

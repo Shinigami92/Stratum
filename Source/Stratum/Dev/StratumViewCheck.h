@@ -5,6 +5,8 @@
 #include "StratumViewCheck.generated.h"
 
 class ACameraActor;
+class USceneCaptureComponent2D;
+class UTextureRenderTarget2D;
 
 /**
  * Looks at the world from where a player really was and measures what flickers. Started by Tools/check_views.sh.
@@ -14,6 +16,8 @@ class ACameraActor;
  * -StratumViewsEvery=<Seconds>     One view per this much play time, 1.5 by default
  * -StratumViewsAt=<Seconds,...>    Only these moments, and always with pictures
  * -StratumViewsPart=<n>/<Count>    Only every n-th view, to split the work between several games
+ * -StratumViewsHoles               Looks for holes in the world instead: small spots where a wall is near and nothing at all behind it. In Saved/ViewChecks/<Label>_holes.csv, with a
+ *                                  picture of every view that has some. Much faster, see Tools/check_holes.sh
  *
  * Every view is drawn several times while the world stands still:
  * - with another near clipping plane. Nothing may change, except where two surfaces fight for the same place.
@@ -49,6 +53,9 @@ private:
 	void Measure();
 	/** Writes down what stands at the marked cells. */
 	void NameFighters(const TArray<uint8>& Fighting, const FIntPoint& Cells);
+	/** Draws how far everything is away, and marks what is small and endlessly far. True if there is something. */
+	bool FindHoles();
+	void SaveHoles(const TArray<FColor>& Pixels);
 	void Finish();
 
 	TArray<FView> Views;
@@ -57,6 +64,17 @@ private:
 	FString Label;
 	FString Output;
 	FString Fighters;
+	FString Holes;
+	/** Where they are in the picture, 0 to 1. */
+	TArray<FBox2D> HoleBoxes;
+	bool bHoles = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USceneCaptureComponent2D> DepthCamera;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextureRenderTarget2D> DepthPicture;
+
 	TWeakObjectPtr<ACameraActor> Camera;
 	FDelegateHandle PictureHandle;
 	double PixelAngle = 0.02;
@@ -65,8 +83,6 @@ private:
 	int32 Picture = -1;
 	int32 Frames = 0;
 	int32 Settle = 12;
-	/** Where the player stood at the first view. */
-	TOptional<FVector> PlayerStart;
 	bool bWaiting = false;
 	bool bSaveAll = false;
 	bool bDone = false;

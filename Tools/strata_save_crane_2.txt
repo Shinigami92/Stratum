@@ -32,7 +32,7 @@ walk -10800 -1430 -4800
 use Button_Lift_Short
 wait Lift_Short 1
 walk -10230 -1500 0
-use Button_Short
+use Lever_Short
 wait Door_Short 1
 walk -9820 -1500 0
 shot 16_FirstLedge 60 10

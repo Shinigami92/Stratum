@@ -412,9 +412,21 @@
    ]
   ],
   [
-   "Button_Short",
+   "Lever_Short",
    "effects",
    [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Row_Short"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
     {
      "S": {
       "struct": "StratumControlEffect",
@@ -424,7 +436,7 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 0.0
+      "delay": 0.7
      }
     }
    ]
@@ -678,7 +690,7 @@
   "use Button_Lift_Short",
   "wait Lift_Short 1",
   "walk -10230 -1500 0",
-  "use Button_Short",
+  "use Lever_Short",
   "wait Door_Short 1",
   "walk -9820 -1500 0",
   "shot 16_FirstLedge 60 10",

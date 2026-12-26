@@ -7,6 +7,9 @@ Broken concrete, see rubble_shapes.py:
 The two wheels, both turn around their Z axis and are as large as SM_Shaft_Gear (1380 across, 260 thick), but nobody confuses them:
   SM_Hoist_Wheel        a gear with 40 bare teeth and a counterweight between two spokes, dark paint
   SM_Loft_Wheel         a rope wheel with bent spokes and a small ring of teeth beside its groove, all rust
+  SM_Hoist_Pinion       12 teeth that fit into those of SM_Hoist_Wheel, on its axle: from -520 to 230 along Z. Their middles are 851.5 apart, see PITCH
+  SM_Hoist_Rope         a rope as thick as the groove of SM_Loft_Wheel at 0.4 is deep, 100 along Z around its origin. Not drawn above the height in custom primitive data 0
+  SM_Hoist_Rope_Arc     half a turn of the same rope over that wheel, from +X over +Z to -X
 For the hall and the loft of the winch:
   SM_Hall_Frame         steel around a doorway of 240 (Y) x 290 in a wall of 60. Origin on the floor in the middle of its front, front +X
   SM_Loft_Shutter       riveted plates, as large as SM_Shaft_Shutter: 480 (X) x 710 up from its origin
@@ -271,7 +274,54 @@ def loft_wheel():
     return s
 
 
+PITCH = 655.0               # radius of SM_Hoist_Wheel at which its teeth meet others
+
+
+def hoist_pinion():
+    s = Round()
+    teeth = 12
+    middle = PITCH * teeth / 40
+    s.lathe(0, 0, 0, [(0, -66), (middle - 38, -66), (middle - 38, 66), (0, 66)], 36, size=ALWAYS)
+    for side in (-1, 1):                                # a flange on both sides, it keeps the teeth where they belong
+        ring(s, [(60, side * 92 - 6), (middle - 14, side * 92 - 6), (middle - 14, side * 92 + 6), (60, side * 92 + 6)], 36, 300)
+    for i in range(teeth):
+        a = 360 / teeth * i
+        wedge(s, middle - 42, middle + 21, 27, 13, -84, 84, a, ALWAYS, 5)
+    for i in range(8):
+        a = math.tau * i / 8
+        s.tube(96 * math.cos(a), 96 * math.sin(a), 0, 9, 206, 6, size=40)
+    s.tube(0, 0, 0, 72, 250, 20, size=300).tube(0, 0, -145, 34, 750, 16, size=ALWAYS)
+    for z in (-300, -420):                              # collars, so that one sees the axle turn
+        s.tube(0, 0, z, 44, 26, 16, size=60).box(44, 0, z, 16, 18, 20, size=20)
+    return s
+
+
+ROPE_RADIUS, ROPE_AT = 4.5, 612 * 0.4 + 5               # as in place_rim.py
+
+
+def rope_material(name):
+    """Like M_Crane_Rope. A rope that is stiff and rises beside its wheel would come out of the groove, so it ends in it: above the height in custom primitive data 0 there is nothing."""
+    mat, node = new_material(name, blend_mode=unreal.BlendMode.BLEND_MASKED)
+    height = node(unreal.MaterialExpressionComponentMask, -700, 400, r=False, g=False, b=True, a=False)
+    left = node(unreal.MaterialExpressionSubtract, -500, 400)
+    links = (mel.connect_material_expressions(node(unreal.MaterialExpressionWorldPosition, -900, 400), '', height, ''),
+             mel.connect_material_expressions(node(unreal.MaterialExpressionScalarParameter, -900, 550, parameter_name='Top', use_custom_primitive_data=True, primitive_data_index=0), '', left, 'A'),
+             mel.connect_material_expressions(height, '', left, 'B'),
+             mel.connect_material_property(left, '', unreal.MaterialProperty.MP_OPACITY_MASK),
+             mel.connect_material_property(node(unreal.MaterialExpressionConstant3Vector, -500, 0, constant=unreal.LinearColor(0.17, 0.155, 0.135, 1)), '', unreal.MaterialProperty.MP_BASE_COLOR),
+             mel.connect_material_property(node(unreal.MaterialExpressionConstant, -500, 150, r=0.55), '', unreal.MaterialProperty.MP_ROUGHNESS),
+             mel.connect_material_property(node(unreal.MaterialExpressionConstant, -500, 250, r=0.15), '', unreal.MaterialProperty.MP_METALLIC))
+    if not all(links):
+        raise RuntimeError(f'{name}: something was not connected')
+    mel.recompile_material(mat)
+    lib.save_loaded_asset(mat)
+    return mat
+
+
 add('SM_Hoist_Wheel', hoist_wheel(), hoist)
+add('SM_Hoist_Pinion', hoist_pinion(), wheel_material('M_Hoist_Pinion', (0.120, 0.090, 0.040), (0.125, 0.056, 0.026), 0.20, 178.0, 85.0))
+add('SM_Hoist_Rope', Round().tube(0, 0, 0, ROPE_RADIUS, 100, 10, size=ALWAYS), rope_material('M_Hoist_Rope'))
+add('SM_Hoist_Rope_Arc', Round().path([(ROPE_AT * math.cos(math.pi * i / 24), 0, ROPE_AT * math.sin(math.pi * i / 24)) for i in range(25)], ROPE_RADIUS, 10, size=ALWAYS), existing('M_Crane_Rope'))
 add('SM_Loft_Wheel', loft_wheel(), loft)
 
 # --- Hall and loft --------------------------------------------------------------------------------------------------------
@@ -298,7 +348,7 @@ def hall_frame():
         for z in (294, 320):
             s.tube(22.5, y, z, 2.1, 3, 6, pitch=90, size=6)
     for side in (-1, 1):                                # plates in the corners
-        with s.at(24, side * 96, 263, roll=45):
+        with s.at(24, side * 96, 263, roll=-side * 45):
             s.box(0, 0, 0, 3, 12, 70, size=120)
     s.box(-28, 0, -3, 96, 250, 7, size=ALWAYS)          # sill
     hull.box(-28, 0, 307, 92, 330, 38)

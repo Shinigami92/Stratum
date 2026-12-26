@@ -7,6 +7,7 @@
 class APawn;
 class APlayerController;
 class SStratumMenu;
+class UMaterialInterface;
 class UMotionControllerComponent;
 class UStaticMeshComponent;
 class UWidgetComponent;
@@ -37,6 +38,10 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "Menu")
 	TObjectPtr<UWidgetComponent> Panel;
+
+	/** Not transient, so it is packaged. */
+	UPROPERTY()
+	TObjectPtr<UMaterialInterface> BeamMaterial;
 
 	UPROPERTY(VisibleAnywhere, Category = "Menu")
 	TObjectPtr<UStaticMeshComponent> LeftBeam;

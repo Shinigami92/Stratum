@@ -17,6 +17,9 @@ namespace StratumLimits
 	/** How far that carries on level ground. Follows from the two values above and gravity. */
 	constexpr float JumpDistance = 340.f;
 
-	/** Deepest drop that is survived. */
+	/** Deepest drop that belongs to a way. Nothing deeper is ever needed, and in a hole (AStratumFallZone) nothing deeper is survived. */
 	constexpr float SafeDrop = 250.f;
+
+	/** Whoever jumps down on purpose lands on solid ground from up to here. From everywhere below such a drop there has to be a way on, see Tools/run_drops.sh. */
+	constexpr float DeepDrop = 700.f;
 }

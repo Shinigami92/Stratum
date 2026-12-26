@@ -1,7 +1,7 @@
 """Imports the files from Saved/SoundSource as /Game/Stratum/Sounds/S_<Name>. Safe to run again.
 
 Run these first: Tools/make_sounds.py, Tools/make_sounds_strata.py and Tools/make_music.py.
-Works in a headless editor: no dialogs. Names that end in _Loop are set to loop. Music_ is stereo and streamed from disk, all others are mono and in memory.
+Only some of them: -OnlySounds=Mark+Drip. Works in a headless editor: no dialogs. Names that end in _Loop are set to loop. Music_ is stereo and streamed from disk, all others are mono and in memory.
 """
 import os
 import wave
@@ -13,6 +13,9 @@ SOURCE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.pr
 lib = unreal.EditorAssetLibrary
 
 files = sorted(f for f in os.listdir(SOURCE) if f.endswith('.wav')) if os.path.isdir(SOURCE) else []
+only = [name for name in unreal.SystemLibrary.get_command_line().partition('-OnlySounds=')[2].split(' ')[0].split('+') if name]
+if only:
+    files = [f for f in files if f[:-4] in only]
 if not files:
     raise RuntimeError(f'No sounds in {SOURCE}. Run Tools/make_sounds.py, make_sounds_strata.py and make_music.py first.')
 

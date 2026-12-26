@@ -23,7 +23,8 @@ RIM = [(('Tank/Inside', 'Tank/Dome', 'Tank/Beam', 'Tank/Upper', 'Tank/Floor', 'T
        (('Hoist/Cave', 'Hoist/Head', 'Tank/Outside', 'Tank/Winch', 'Tank/Recess', 'Tank/Hoops', 'East/Mass'), {}),       # what one sees from afar
        (('First', 'Short', 'Tank', 'Drops', 'Bridge', 'East', 'Balcony', 'Hoist', 'Old', 'Down', 'Pier'), STONE)]
 COOL = {'M_Concrete': 'M_Power_Stone', 'M_Concrete_Block': 'M_Power_Stone_Block'}
-POWER = [(('Ring/Bus',), {'M_Bar_Block': 'M_Power_Copper_Block', 'M_Concrete_Block': 'M_Power_Copper_Block'}),
+POWER = [(('Pillar/Frames',), {'M_Concrete_Block': 'M_Rim_Iron_Block', 'M_Bar_Block': 'M_Rim_Iron_Block'}),       # the lining between two frames
+         (('Ring/Bus',), {'M_Bar_Block': 'M_Power_Copper_Block', 'M_Concrete_Block': 'M_Power_Copper_Block'}),
          (('Well/Old',), {'M_Concrete': 'M_Rim_Stone', 'M_Concrete_Block': 'M_Rim_Stone_Block', 'M_Metal': 'M_Rim_Iron'}),     # older than everything around it
          (('Ring', 'Station', 'Platform', 'Well', 'Passage'), COOL)]
 OCHRE = {'M_Concrete': 'M_Crane_Wall', 'M_Concrete_Block': 'M_Crane_Wall_Block', 'M_Door': 'M_Crane_Red'}

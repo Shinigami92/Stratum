@@ -73,6 +73,7 @@ CANDLE = (236, 240, 255)
 TEAL = (128, 208, 214)
 PALE_TEAL = (204, 236, 234)                      # the light of the next stratum, first seen in the vault
 DAY = (232, 244, 222)                       # what the plants live on
+SUN = (255, 226, 176)                       # the garden: as warm as nothing else here
 HAZE = (0.0070, 0.0095, 0.0130)             # pale air in the yard, the wagons stand dark in front of it
 
 MOVABLE = unreal.ComponentMobility.MOVABLE
@@ -377,12 +378,13 @@ for i, x in enumerate(ROWS):
     actors.append(m)
     for j, kind in kit.OPEN[i].items():     # what can be walked through has light inside
         y = slot(j)
-        if kind == 'garden':                # somebody has hung two lamps over it, and they still burn
-            for side in (-1, 1):
-                p.attach(p.single(f'Line_Garden_Strip_{"LR"[side > 0]}', 'SM_LightStrip', x, y + (150 if side > 0 else -146), F + 256, yaw=90, scale=(1.2, 0.2, 0.4), folder='Light'), m)
-            p.attach(p.lamp('Line_Garden_Lamp', x, y - 146, F + 240, 15, 620, strip=0, color=DAY), m)
-            p.attach(p.lamp('Line_Garden_Lamp_2', x, y + 150, F + 240, 12, 560, strip=0, color=DAY), m)
-            p.attach(p.single('Line_Garden', 'SM_Line_Garden', x, FIRST, F, folder='Mechanisms'), m)
+        if kind == 'garden':                # somebody has hung lamps over it, and they still burn. The one above the crown makes it shine from the balcony
+            for name, number, radius, (dx, dy, z, half, strength) in zip('LRT', ('', '_2', '_3'), (620, 560, 420), kit.GARDEN_LAMPS):
+                p.attach(p.single(f'Line_Garden_Strip_{name}', 'SM_LightStrip_Warm', x + dx, y + dy, F + z, yaw=90, scale=(1.2, (half - 8) / 200, 0.2), folder='Light'), m)
+                p.attach(p.lamp(f'Line_Garden_Lamp{number}', x + dx, y + dy, F + z - 12, strength, radius, strip=0, color=SUN), m)
+            green = p.single('Line_Garden', 'SM_Line_Garden', x, FIRST, F, folder='Mechanisms')
+            green.static_mesh_component.set_collision_profile_name('HandOnly')          # its hull is what is hard: trunk, poles, boards
+            p.attach(green, m)
         elif kind in ('box', 'porch'):
             p.attach(p.single(f'Line_Wagon_{i + 1}_{j}_Strip', 'SM_LightStrip_Warm', x, y, F + 255.5, scale=(1.4, 0.32, 0.5), folder='Light'), m)
             p.attach(p.lamp(f'Line_Wagon_{i + 1}_{j}', x, y, F + 205, 15, 760, strip=0), m)
@@ -548,7 +550,7 @@ for i, x in enumerate(ROWS):
         a, b = small(x, slot(j))
         if kit.OPEN[i][j] == 'garden':
             green = p.single('Line_Model_Garden', 'SM_Line_Garden', a, small(x, FIRST)[1], MZ, scale=(SMALL, SMALL, SMALL * LOW_ROOF * 1.2), folder='Mechanisms')
-            green.static_mesh_component.set_editor_property('forced_lod_model', 1)
+            green.static_mesh_component.set_editor_property('forced_lod_model', 3)      # without crumbs and small twigs, they would be thinner than a hair
             p.attach(green, g, 'pointer')
             continue
         p.attach(p.single(f'Line_Model_{i + 1}_{j}', 'SM_LightStrip_Warm', a, b, MZ + kit.ROOF * SMALL * LOW_ROOF + 0.4, scale=(0.76, 0.0042, 0.03), folder='Light'), g, 'pointer')

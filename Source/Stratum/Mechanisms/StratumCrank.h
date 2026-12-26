@@ -51,6 +51,9 @@ public:
 
 	const UStaticMeshComponent* GetWheel() const { return Wheel; }
 
+	/** The middle of the knob, seen from the wheel. Of every wheel, see control_shapes.py. */
+	static const FVector Knob;
+
 	virtual void Tick(float DeltaSeconds) override;
 
 	/** The wheel is large and easy to point at, so nobody has to bend down to it. */

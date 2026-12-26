@@ -83,6 +83,8 @@ private:
 	int32 Picture = -1;
 	int32 Frames = 0;
 	int32 Settle = 12;
+	/** When the camera went to the current view, in seconds. */
+	double ViewStart = 0.0;
 	bool bWaiting = false;
 	bool bSaveAll = false;
 	bool bDone = false;

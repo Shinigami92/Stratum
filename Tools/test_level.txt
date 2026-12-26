@@ -33,7 +33,7 @@ pull Lever_Both_Works -10 -15 -60
 walk 1330 460 0
 pull Chain_Works -10 -15 -60
 walk 1460 522 0
-crank Crank_Works
+crank Crank_Works knob
 walk 1590 522 0
 use Button_Works
 walk 1280 300 0
@@ -92,7 +92,7 @@ pull Lever_Both_Mist 10 0 -20
 walk 3850 460 0
 pull Chain_Mist 10 0 -20
 walk 3980 522 0
-crank Crank_Mist
+crank Crank_Mist knob
 walk 4110 522 0
 use Button_Mist
 walk 3800 300 0

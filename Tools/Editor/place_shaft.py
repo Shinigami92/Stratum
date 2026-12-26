@@ -7,6 +7,7 @@ import importlib
 import json
 import math
 import os
+import random
 import re
 import sys
 
@@ -275,8 +276,8 @@ for i in range(3):                              # these go with it, and above it
 if thing:
     for i, (x, y, z, wide, high) in enumerate(((-397, -700, -1010, 0.10, 1.4), (-397, 700, -1010, 0.10, 1.4), (-304, -560, -290, 0.08, 1.2), (-304, 560, -290, 0.08, 1.2), (-400, 0, -1156, 0.55, 1.6))):
         p.attach(p.single(f'Shaft_Hook_Lamp_{i}', 'SM_LightStrip_Warm', HOOK[0] + HOOK_K * x, HOOK[1] + HOOK_K * y, HOOK_LOW + HOOK_K * z, 180, scale=(2, wide, high)), thing, 'mesh')
-    light = p.attach(p.lamp('Shaft_Hook_Work', HOOK[0] - HOOK_K * 560, HOOK[1], HOOK_LOW - HOOK_K * 1450, 3000, 3200, strip=0), thing, 'mesh')
-    p.light_area(light, ['Here_descent_0'])      # only from the lift. The iron is nearly black, so it takes a strong one
+    light = p.attach(p.lamp('Shaft_Hook_Work', HOOK[0] - HOOK_K * 560, HOOK[1], HOOK_LOW - HOOK_K * 1450, 1500, 3200, strip=0), thing, 'mesh')
+    p.light_area(light, ['Here_descent_0'])      # only from the lift. Rust and old paint are dark, so it takes a strong one
 z = HOOK_LOW + HOOK_WAY - 60
 while z < Z_MAX:
     p.add('Hook/Ropes', 'SM_Shaft_Ropes', *HOOK, z, scale=(HOOK_K * 1.02, HOOK_K * 1.02, 1))
@@ -323,20 +324,20 @@ for face in SIDES:
 # --- Light --------------------------------------------------------------------------------------------
 
 # Pale mist deep in three corners, behind the masses, so that these stand in front of it as black shapes. Two soft volumes each: a single one shows its outline
-for label, x, y, z, rx, ry, rz, pitch, k in (('A', 5000, -9700, 2500, 6200, 2500, 14500, 7, 0.85), ('A_Low', 3600, -9600, -7200, 7200, 2600, 6500, -9, 0.8),
-                                             ('B', -6600, -9300, 9000, 5400, 2600, 13000, -8, 0.6), ('B_Low', -4500, -9500, -10800, 7000, 2700, 6000, 10, 0.75),
-                                             ('C', 6300, 9700, 600, 6400, 2400, 12500, -7, 0.42), ('C_Low', 3600, 9700, -9000, 7600, 2600, 6400, 8, 0.6)):
-    p.haze(f'Shaft_{label}', x, y, z, rx, ry, rz, (0.082 * k, 0.119 * k, 0.166 * k), noise=-2.2, pitch=pitch)
-# Behind the pillar and behind the hook, as seen from the first opening of the long lift
-p.haze('Shaft_Deep', 6500, 2500, -9500, 2800, 6000, 5200, (0.046, 0.067, 0.093), noise=-1.2)
-p.haze('Shaft_Hook', 1500, -5300, -10600, 1500, 3700, 4600, (0.072, 0.103, 0.142), noise=-1.0)
+for label, x, y, z, rx, ry, rz, pitch, k in (('A', 5000, -9700, 2500, 6200, 2500, 14500, 7, 0.85), ('A_Low', 3600, -9600, -7200, 7200, 2600, 6500, -9, 0.68),
+                                             ('B', -6600, -9300, 9000, 5400, 2600, 13000, -8, 0.6), ('B_Low', -4500, -9500, -10800, 7000, 2700, 6000, 10, 0.64),
+                                             ('C', 6300, 9700, 600, 6400, 2400, 12500, -7, 0.42), ('C_Low', 3600, 9700, -9000, 7600, 2600, 6400, 8, 0.52)):
+    p.haze(f'Shaft_{label}', x, y, z, rx, ry, rz, (0.082 * k, 0.119 * k, 0.166 * k), noise=-1.3 if label.endswith('Low') else -2.2, pitch=pitch)
+# Behind the pillar and behind the hook, as seen from the first opening of the long lift. Two that are wider than the shaft: small ones side by side are round patches with black between them
+p.haze('Shaft_Deep', 6300, 500, -11500, 3300, 17000, 5700, (0.050, 0.073, 0.101))         # not higher: the crane rides over them, and whoever is inside of one does not see it
+p.haze('Shaft_Hook', 2600, -3500, -13000, 2400, 13000, 6800, (0.034, 0.049, 0.068))
 p.haze('Shaft_Above', -4500, -4300, 30000, 4000, 4000, 21000, (0.12, 0.175, 0.25), top=1.0)
 p.haze('Shaft_Thin', 4200, 5200, 32000, 1900, 1900, 17000, (0.085, 0.125, 0.18), top=1.0, pitch=6)
 for i, (x, y, z, reach, flat) in enumerate(((3000, -5200, -13500, 6000, 1300), (4500, 3500, -14500, 7000, 1700), (-1500, -4500, -19000, 8000, 2400), (3000, -4500, -25000, 8500, 3000),
                                             (-2500, -4200, -33000, 9000, 3600), (5000, 5000, 19500, 5200, 1100), (-5500, -5000, 25500, 4800, 1200))):
     p.haze(f'Shaft_Mist_{i}', x, y, z, reach, reach, flat * (1.7 if z < 0 else 1.0), tuple(c * (1 + max(0, -z - 12000) / 14000) for c in (0.050, 0.070, 0.097)), noise=0.35 if z < 0 else 1.0, size=4.0 + i * 0.7)
-for i, (x, y, z) in enumerate(((3500, -9700, -13500), (9700, 6200, -12000), (4000, 9700, 16500), (-3500, -9700, 21000), (-9700, 7600, 6400))):
-    p.lamp(f'Shaft_Lamp_{i}', x, y, z, 1500, 14000, color=COLD, glow=3400)
+for i, (x, y, z) in enumerate(((3500, -8400, -13500), (8400, 6200, -12000), (4000, 9700, 16500), (-3500, -9700, 21000), (-9700, 7600, 6400))):
+    p.lamp(f'Shaft_Lamp_{i}', x, y, z, 1500, 14000, color=COLD, glow=3400, strip=400 if i > 1 else 0)          # the first two hang free, close to a wall they burn a white patch into it
 for _ in range(60):                     # single cold lamps, only their glow
     face, u, z = r.choice(list(SIDES)), r.uniform(-9000, 9000), r.uniform(Z_MIN, Z_MAX)
     if not left_out(face, u, z):
@@ -354,25 +355,117 @@ for _ in range(34):                     # windows of something that is still awa
 
 p.haze('Shaft_Pillar', 7900, 300, 1700, 1200, 6000, 8000, (0.036, 0.053, 0.074), noise=-1.4)      # fades out before the lamps below the ring
 G0, G1, GZ0, GZ1 = GAP
-DEEP = 9000                             # how far it goes on behind the wall
-for i, (u0, u1, z0, z1, out) in enumerate(((G0 - 90, G0 + 160, GZ0, GZ1, 190), (G1 - 210, G1 + 90, GZ0, GZ1, 150), (G0, G1, GZ1 - 260, GZ1 + 80, 170), (G0, G1, GZ0 - 80, GZ0 + 120, 210),
-                                           (G0 + 159, G0 + 420, -3000, -900, 60), (G1 - 560, G1 - 209, 3900, 5741, 90), (G0 + 159, G0 + 700, 4900, 5741, 40), (G1 - 380, G1 - 209, -2900, 300, 70))):
-    p.block('Gap/Edge', HALF - out, HALF + 700, u0, u1, z0, z1, collide=False)
+# First a throat of 40 m with walls that one sees well, then a hall that is so deep that the mist hides its end. In it towers in three rows with mist between them, and a wheel
+# as large as a house block behind everything. From the first door one looks to the left into it, from the crane to the right and up. Its random numbers are its own
+THROAT, HALL_X, HALL_Y, HALL_Z = HALF + 4700, HALF + 32000, (-17000, -1500), (-9000, 15000)
+gap_r = random.Random(1508)
+
+
+def edge_piece(mesh, along, at):
+    """One piece of the frame. `along`: which edge of the opening, `at`: y or z where the piece begins. The wall goes on away from the opening"""
+    y, z, away = {'left': (G0, at, (0, -1, 0)), 'right': (G1, at + 1000, (0, 1, 0)), 'top': (at, GZ1, (0, 0, 1)), 'bottom': (at + 1000, GZ0, (0, 0, -1))}[along]
+    turn = unreal.MathLibrary.make_rot_from_xy(unreal.Vector(-1, 0, 0), unreal.Vector(*away))
+    p.add('Gap/Edge' if mesh == 'SM_Gap_Frame' else 'Gap/Torn', mesh, HALF, y, z, yaw=turn.yaw, pitch=turn.pitch, roll=turn.roll)
+
+
+TORN = (('left', GZ1 - 1000), ('top', G0), ('right', GZ0 + 1000))        # here it broke off
+for along, a, b in (('left', GZ0, GZ1), ('right', GZ0, GZ1), ('top', G0, G1), ('bottom', G0, G1)):
+    for at in range(a, b, 1000):
+        edge_piece('SM_Gap_Torn' if (along, at) in TORN else 'SM_Gap_Frame', along, at)
+for y0, y1, z0, z1 in ((G0 - 480, G0 + 20, GZ0 - 480, GZ0 + 20), (G1 - 20, G1 + 480, GZ0 - 480, GZ0 + 20), (G1 - 20, G1 + 480, GZ1 - 20, GZ1 + 480)):      # heavy corners, one is missing
+    p.block('Gap/Edge', HALF - 270, HALF + 690, y0, y1, z0, z1, collide=False)
+    p.block('Gap/Edge', HALF - 310, HALF - 200, y0 + 70, y1 - 70, z0 + 70, z1 - 70, collide=False)
+p.block('Gap/Edge', HALF - 20, HALF + 690, G0 - 480, G0 - 60, GZ1 + 60, GZ1 + 480, collide=False)
+for y, reach in ((G0 + 620, 1.0), (G0 + 2350, 0.8)):            # what hangs out of the broken edge
+    p.add('Gap/Torn', 'SM_Shaft_Drape', HALF + 200, y, GZ1 + 20, yaw=90 * reach, scale=(0.55, 0.55, 0.5 * reach))
+for k in range(2):                              # below it a ledge with a railing on brackets, for the size
+    p.add('Gap/Ledge', 'SM_Gap_Walk', HALF - 420, G0 - 500 + 2500 * k, GZ0 - 560, yaw=90, scale=(1.25, 1.1, 1.0))
+for y in range(G0 - 400, G1 + 500, 800):
+    p.turned('Gap/Ledge', HALF - 270, y, GZ0 - 800, 760, 30, 34, 0, pitch=-32, collide=False)
+    p.block('Gap/Ledge', HALF - 560, HALF - 20, y - 16, y + 16, GZ0 - 616, GZ0 - 584, collide=False)
+    p.add('Gap/Lights', 'SM_LightStrip_Warm', HALF - 262, y + 240, GZ0 - 330, yaw=180, scale=(1.4, 0.3, 1.2))
+
+# The throat
 for z in range(GZ0 - 1000, GZ1 + 2000, 1000):
     for y, yaw in ((G0 - 1500, 90), (G1 + 1500, -90)):
-        for k in range(DEEP // 1000):
+        for k in range(4):
             p.add('Gap/Walls', PANELS[(z // 1000 + k) % 3], HALF + 700 + 500 + 1000 * k, y, z, yaw=yaw)
-p.block('Gap/Shell', HALF + DEEP + 700, HALF + DEEP + 800, G0 - 1600, G1 + 1600, GZ0 - 1000, GZ1 + 2000, collide=False)
-p.block('Gap/Shell', HALF + 60, HALF + DEEP + 700, G0 - 1600, G1 + 1600, GZ1 + 2000, GZ1 + 2100, collide=False)
-p.block('Gap/Shell', HALF + 60, HALF + DEEP + 700, G0 - 1600, G1 + 1600, GZ0 - 1100, GZ0 - 1000, collide=False)
-for y, yaw, z, s in ((G0 - 1500, 90, -3600, 1.0), (G1 + 1500, -90, -300, 0.95)):
-    for x in (HALF + 2300, HALF + 5200):
-        p.add('Gap/Masses', f'SM_Overgrown_{"AB"[x % 2]}', x + (900 if yaw > 0 else 0), y, z + (x - HALF) * 0.3, yaw=yaw, scale=(s, s, s))
-for x, z in ((HALF + 1900, -700), (HALF + 3900, 2300), (HALF + 6100, 700)):         # floors of it that still cross
-    for k in range(5):
-        p.add('Gap/Bridges', 'SM_Shaft_Bridge', x, G0 - 1500 + 1000 * k, z, yaw=90)
-p.haze('Gap', HALF + 6600, (G0 + G1) / 2, 900, 2000, 4200, 7200, (0.080, 0.115, 0.158), noise=-0.8)
-p.lamp('Gap_Lamp', HALF + 7400, G0 + 500, 4600, 900, 8000, color=COLD)
+p.block('Gap/Shell', HALF + 60, THROAT + 250, G0 - 1600, G1 + 1600, GZ1 + 2000, GZ1 + 2300, collide=False)
+p.block('Gap/Shell', HALF + 60, THROAT + 250, G0 - 1600, G1 + 1600, GZ0 - 1300, GZ0 - 1000, collide=False)
+for x in range(HALF + 1500, THROAT, 1000):      # beams below its ceiling
+    p.block('Gap/Shell', x - 60, x + 60, G0 - 1590, G1 + 1590, GZ1 + 1740, GZ1 + 2010, collide=False)
+for y in (G0 - 1500, G1 + 1500):                # two pillars where it opens into the hall
+    p.block('Gap/Columns', THROAT - 260, THROAT + 240, y - 260, y + 260, GZ0 - 1010, GZ1 + 2010, collide=False)
+    for z in range(GZ0 - 200, GZ1 + 1900, 1900):
+        p.block('Gap/Columns', THROAT - 300, THROAT + 280, y - 300, y + 300, z, z + 130, collide=False)
+p.add('Gap/Masses', 'SM_Overgrown_B', HALF + 2900, G0 - 1500, -3600, yaw=90, scale=(0.85, 0.85, 0.85))
+p.add('Gap/Masses', 'SM_Overgrown_A', HALF + 3000, G1 + 1500, 700, yaw=-90, scale=(0.8, 0.8, 0.8))
+for x, y, k in ((HALF + 960, G1 + 1330, 1.0), (HALF + 1130, G1 + 1380, 0.6), (HALF + 1000, G0 - 1340, 0.9)):
+    for i in range(3):
+        p.add('Gap/Pipes', 'SM_Pipe', x, y, GZ0 - 1000 + 4000 * i, scale=(k, k, 4.0))
+WALKS = []                                      # (from, to, a lamp every ... cm). Everything about them is 1.5 times as large as for people, or it would glitter
+for y, z in ((G1 + 1270, -1500), (G1 + 1270, 5300), (G0 - 1270, 1500)):
+    WALKS.append(((HALF + 720, y, z), (THROAT - 280, y, z), 1300))
+    side = 1 if y > G0 else -1
+    for x in (HALF + 1750, HALF + 3500):        # doors on it, one always has light
+        wall = y + side * 168
+        p.block('Gap/Doors', x - 250, x + 250, *sorted((wall, wall + side * 70)), z, z + 470, collide=False)
+        if (x + z) % 500 == 0:
+            p.add('Gap/Doors', 'SM_Door_Glow', x, wall - side * 6, z + 10, yaw=-90 * side)
+WALKS += [((HALF + 2600, G0 - 1450, 900), (HALF + 2600, G1 + 1450, 900), 1500), ((HALF + 3900, G0 - 1450, 4200), (HALF + 3900, G1 + 1450, 4200), 0)]
+for y, z, k in ((-7900, 4000, 0.6), (-5300, 4000, 0.45), (-6500, 700, 0.4)):
+    p.add('Gap/Masses', 'SM_Shaft_Drape', HALF + (3900 if z > 3000 else 2600), y, z, yaw=y % 360, scale=(k, k, k))
+
+# The hall
+for box in ((THROAT, HALL_X, HALL_Y[0] - 100, HALL_Y[1] + 100, HALL_Z[1], HALL_Z[1] + 100), (THROAT, HALL_X, HALL_Y[0] - 100, HALL_Y[1] + 100, HALL_Z[0] - 100, HALL_Z[0]),
+            (THROAT, HALL_X, HALL_Y[0] - 100, HALL_Y[0], *HALL_Z), (THROAT, HALL_X, HALL_Y[1], HALL_Y[1] + 100, *HALL_Z), (HALL_X, HALL_X + 100, HALL_Y[0] - 100, HALL_Y[1] + 100, *HALL_Z)):
+    p.block('Gap/Shell', *box, collide=False)
+for i in range(70):                             # what sticks out of its walls and hangs from its ceiling
+    x, wide, high, out = gap_r.uniform(THROAT + 1200, HALL_X - 1500), gap_r.uniform(500, 2300), gap_r.uniform(700, 4200), gap_r.uniform(200, 900)
+    z = gap_r.uniform(HALL_Z[0] + 2500, HALL_Z[1] - high)
+    if i % 5 == 4:
+        y = gap_r.uniform(HALL_Y[0] + 1500, HALL_Y[1] - 1500)
+        p.block('Gap/Relief', x, x + wide, y - out, y + out, HALL_Z[1] - 0.6 * high, HALL_Z[1] + 40, collide=False)
+    else:
+        a, b = (HALL_Y[1] - out, HALL_Y[1] + 40) if i % 5 < 3 else (HALL_Y[0] - 40, HALL_Y[0] + out)
+        p.block('Gap/Relief', x, x + wide, a, b, z, z + high, collide=False)
+for mesh, x, y, k, yaw in (('A', HALF + 14000, -10500, 1.0, 0), ('C', HALF + 12500, -4700, 1.0, 90), ('B', HALF + 21000, -7700, 1.5, 0), ('A', HALF + 19200, -14300, 1.2, 180)):
+    for i in range(round((HALL_Z[1] - HALL_Z[0]) / (4000 * k))):        # the same piece again and again, but always turned
+        p.add('Gap/Towers', f'SM_Gap_Tower_{mesh}', x, y, HALL_Z[0] + 4000 * k * i, yaw=yaw + (0, 180, 90, 270)[i % 4], scale=(0.1 * k,) * 3)
+for x, y, z, k in ((HALF + 8300, -5600, 12600, 1.2), (HALF + 17500, -9900, 11900, 1.6), (HALF + 9000, -12500, 13000, 1.2)):
+    p.add('Gap/Towers', 'SM_Gap_Mass', x, y, z, yaw=x % 360, scale=(0.1 * k,) * 3)
+WX, WY, WZ = HALF + 26000, -9000, 3800          # the wheel, its axle and what carries it
+p.add('Gap/Wheel', 'SM_Shaft_Gear', WX, WY, WZ, pitch=90, scale=(8, 8, 6))
+p.block('Gap/Wheel', WX - 1100, HALL_X, WY - 420, WY + 420, WZ - 420, WZ + 420, collide=False)
+p.block('Gap/Wheel', WX + 1000, WX + 1900, WY - 1300, WY + 1300, HALL_Z[0], WZ + 900, collide=False)
+WALKS += [((HALF + 2720, -6600, 900), (HALF + 11400, -4900, 900), 1450), ((THROAT + 200, -9200, -1300), (HALF + 12900, -10350, -1300), 1400), ((HALF + 13600, -5300, 4200), (HALF + 19700, -7100, 4200), 1500),
+          ((HALF + 15100, -11100, 2400), (HALF + 18100, -13500, 2400), 1500), ((HALF + 12700, -5800, 6900), (HALF + 13700, -9500, 6900), 0)]
+for (x0, y0, z), (x1, y1, _), step in WALKS:
+    long, yaw = math.hypot(x1 - x0, y1 - y0), math.degrees(math.atan2(y1 - y0, x1 - x0))
+    c, q = (x1 - x0) / long, (y1 - y0) / long
+    n = max(1, round(long / 2900))
+    for i in range(n):
+        p.add('Gap/Walks', 'SM_Gap_Walk', x0 + c * long * i / n, y0 + q * long * i / n, z, yaw=yaw, scale=(long / n / 2000, 1.3, 1.5))
+    for i in range(int(long / step) if step else 0):        # every lamp on a post, and a smaller one below for whoever looks from the crane
+        t = (i + 0.5) * step
+        x, y = x0 + c * t - q * 150, y0 + q * t + c * 150
+        p.turned('Gap/Walks', x, y, z + 330, 12, 12, 400, yaw, collide=False)
+        p.add('Gap/Lights', 'SM_LightStrip_Warm', x, y, z + 330, yaw=yaw + 90, scale=(1.6, 0.55, 1.6))
+        p.add('Gap/Lights', 'SM_LightStrip_Warm', x0 + c * t, y0 + q * t, z - 330, yaw=yaw + 90, scale=(1.6, 0.4, 1.2))
+for a, b, k in (((HALF + 900, -9300, 6900), (HALF + 11500, -5000, 8300), 0.5), ((THROAT, -2700, 7500), (HALF + 13400, -9600, 9900), 0.5), ((THROAT, -9300, 3200), (HALF + 11600, -4300, 2600), 0.45)):
+    long = math.dist(a, b)
+    p.add('Gap/Spans', 'SM_Span_Cables_A', *a, yaw=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), pitch=math.degrees(math.asin((b[2] - a[2]) / long)), scale=(long / 20000, k, k))
+# Mist between the rows, thin in front and brightest around the wheel. Each row stands dark in front of the next one
+p.haze('Gap_Veil', HALF + 8600, -7000, 3000, 2000, 9000, 10500, (0.012, 0.0175, 0.024), noise=-0.4)
+p.haze('Gap_Middle', HALF + 17000, -8700, 3400, 2600, 11000, 12500, (0.028, 0.040, 0.055), noise=-0.4)
+p.haze('Gap', HALF + 26300, -8800, 4200, 4200, 13000, 14000, (0.066, 0.095, 0.130), noise=0.3, size=5.0)
+p.lamp('Gap_Lamp', HALF + 16500, -8600, 6300, 1500, 13000, color=COLD, strip=0)
+# Two warm lamps on the frame, the light of the third lies on the walkways in the throat
+for i, (y, z, roll) in enumerate(((-5300, GZ1 + 190, 0), (G0 - 190, -700, 90))):
+    for mesh, group in (('SM_Shaft_Lamp', 'Gap/Lights'), ('SM_Shaft_Lamp_Case', 'Gap/Ledge')):
+        p.add(group, mesh, HALF - 390, y, z, yaw=180, roll=roll, scale=(0.6, 0.6, 0.6))
+    p.lamp(f'Gap_Frame_{i}', HALF - 560, y, z - (0 if roll else 60), 620, 3000, strip=0, glow=380)
+p.lamp('Gap_Walk', HALF + 2300, -6300, 1500, 1700, 4300, strip=0)
 
 # --- Doors for scale: at the lower rim of the ring, halfway up, beside the gap. Somebody left the light on --------------------------------------
 

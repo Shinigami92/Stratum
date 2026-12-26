@@ -120,7 +120,7 @@ Git Bash, project root, editor closed.
 | `python Tools/Editor/check_names.py` | Loop variables that overwrite a function or a constant in the scripts |
 | `Tools/run_stray.sh <label> <places or all>` | A player who does everything wrong: runs, jumps and uses at random |
 | `Tools/compare_whole.sh <whole label> <single label>` | Compares the pictures of a flat `whole` run with those of the single walks by brightness. **Do this after every whole run, no agent or test does it by itself:** walks only notice collision, and a single walk never has the places before it. The lamp in the hand makes `crane` to `board` brighter, that is right |
-| `MAP=L_Strata PAWNS=VR PARTS=0 Tools/run_route.sh Hands Tools/hands_poses.txt -StratumBodyInVR` | Nine pictures of gloves and arms with the wrist bent and rolled in every direction, in `Saved/RouteTests/Hands_VR_0` |
+| `MAP=L_Strata PAWNS=VR PARTS=0 Tools/run_route.sh Hands Tools/hands_poses.txt -StratumBodyInVR` | Ten pictures of gloves, arms and legs with the wrist bent and rolled in every direction, in `Saved/RouteTests/Hands_VR_0` |
 | `python Tools/strata_minutes.py` | How long it takes, from the meters and rides of the last walks |
 | `Tools/check_views.sh` | Looks for flicker, holes and noise in fixed views |
 | `Tools/backup_step.sh <name>` | Copies scripts, code, docs and content to `Saved/DemoBackups/` |

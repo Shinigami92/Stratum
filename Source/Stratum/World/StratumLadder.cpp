@@ -130,7 +130,6 @@ void AStratumLadder::GetGrip(const FVector& Hand, FStratumGrip& Grip) const
 			Grip.Choice = FVector(AtRung, FMath::Clamp(Local.Y, FistRoom - Rail, Rail - FistRoom), FMath::Clamp(Rung, double(FirstRung), Top - FirstRung));
 		}
 	}
-	Grip.bEnds = false;
 	Grip.Location = ToWorld(FVector(0.0, Grip.Choice.Y, Grip.Choice.Z));
 	Grip.Axis = Grip.Choice.X == AtRail ? GetActorUpVector() : GetActorRightVector();
 }

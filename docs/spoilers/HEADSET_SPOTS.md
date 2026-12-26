@@ -23,6 +23,23 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 | anywhere | Menu, Comfort, "Walk towards": view, left hand, first look, one minute each. Look to the side while walking, turn with the right stick | Which one do you keep? With the left hand and the first look, looking around must not bend the way |
 | anywhere | "Stick dead zone" at 0 and at 10 degrees. Walk straight ahead with a careless thumb | At 0 every small push to the side counts, at 10 the way stays straight. No movement while the thumb only rests on the stick |
 
+## After the marks of 2026-12-26, about 15 minutes
+
+All from the run up to the tree, in the order of the way. Section 11 of `BACKLOG.md` says what was changed.
+
+| Start at | Try | Look for |
+|---|---|---|
+| new game, seated | Body on (menu). Look down at the legs, walk, crouch, stand up from the chair and sit down again | The legs stand while you sit, a few seconds after sitting down. Crouching still bends the knees. Gloves, sleeves and boots up close: cloth and leather, or plastic? |
+| Sphere_Crane | Ride with the crane and look through the large opening beside the way, then at the hook | Depth behind the opening: a real hall or a picture? Do the thin railings flicker? Is the hook steel now? |
+| Sphere_Weights | Walk against the hammock, touch it. Up the stairs, look along the wall. The lever at the top | The body stops, hands glide over the cloth. The lever turns its front to the stairs |
+| Sphere_Wheel | The first crank: grab the knob, then turn all the way round, with each hand | The fist closes around the knob with the thumb to you. Does the wrist stay right at the far side? Is the lamp in the way of the wheel? |
+| Sphere_Hub | Look through the round window at the end of the axle | The cogs behind it: do they read as cogs, and as something large? |
+| Sphere_Lookout | Only pull the lever and do what you would do then | Do you see on your own where it goes on? The lift must not draw you, it is dark now |
+| Sphere_Lookout | Stand at the edge and look straight up | Is there something far above, or still nothing? |
+| Sphere_Board | The room with the plumb bob, take a minute | Is it clear what somebody did here? Do the fine lines of the scale flicker? |
+| Sphere_Supply | The way to the large window and what happens there. Stand still in front of it once | Stronger than the last time? Is the room moving or the outside? Any dizziness? |
+| Sphere_Yard | The garden, first from above, then inside. Touch trunk and poles | Does it draw you from above? Leaves: too bright near the lamps? |
+
 ## Everything else
 
 | Start at | Try | Look for |

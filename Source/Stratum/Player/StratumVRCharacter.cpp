@@ -67,6 +67,10 @@ namespace
 	constexpr float LampGlassFront = 13.f;
 	/** From the middle of the wrist to the handle of the lamp that hangs on it. */
 	constexpr double LampStrap = 5.0;
+	/** A hand at a knob is right in front of the wheel. This far up the arm there is room for the lamp. */
+	constexpr double LampUpArm = 11.0;
+	/** The middle of a knob in the right fist. It is thicker than a bar, so it lies further out of the palm. */
+	const FVector KnobInFist(0.9, -1.1, 0.0);
 	/** Materials read the light (0 to 1) from custom primitive data at this index. */
 	constexpr int32 LampLightIndex = 0;
 
@@ -381,6 +385,7 @@ void AStratumVRCharacter::HangLamp(float DeltaSeconds)
 		LampHolder->AttachToComponent(Parent, FAttachmentTransformRules::KeepRelativeTransform);
 	}
 	const FRotator Tilt(Settings->LampAngle, 0.0, 0.0);
+	Hold.LampBack = FMath::FInterpConstantTo(Hold.LampBack, Hold.bGrips && Hold.bToMe ? 1.f : 0.f, DeltaSeconds, 1.f / HoldTime);
 	if (!Hold.bAway && Hold.Room <= 0.f)
 	{
 		if (!LampHolder->GetRelativeLocation().IsZero() || !LampHolder->GetRelativeRotation().Equals(Tilt, 0.01))
@@ -392,7 +397,8 @@ void AStratumVRCharacter::HangLamp(float DeltaSeconds)
 
 	// It still shines to where the controller points.
 	const FVector Wrist = GetGlove(Settings->bLampInLeftHand)->GetComponentTransform().TransformPosition(UStratumHandComponent::GetWrist(Settings->bLampInLeftHand));
-	LampHolder->SetWorldLocationAndRotation(FMath::Lerp(Hand->GetComponentLocation() + Hold.Stop, Wrist - FVector(0.0, 0.0, LampStrap), double(FMath::SmoothStep(0.f, 1.f, Hold.Room))),
+	const FVector Strap = Wrist - Hold.Forearm * (LampUpArm * FMath::SmoothStep(0.f, 1.f, Hold.LampBack)) - FVector(0.0, 0.0, LampStrap);
+	LampHolder->SetWorldLocationAndRotation(FMath::Lerp(Hand->GetComponentLocation() + Hold.Stop, Strap, double(FMath::SmoothStep(0.f, 1.f, Hold.Room))),
 		Hand->GetComponentQuat() * Tilt.Quaternion());
 }
 
@@ -445,7 +451,7 @@ EStratumHandPose AStratumVRCharacter::GetHandPose(bool bLeft) const
 {
 	if (const FHold& Hold = GetHold(bLeft); Hold.bGrips)
 	{
-		return Hold.Grip.bEnds ? EStratumHandPose::Along : EStratumHandPose::Grip;
+		return Hold.bToMe ? EStratumHandPose::Knob : EStratumHandPose::Grip;
 	}
 	const bool bLamp = IsLampIn(bLeft);
 	if (bLamp && GetHold(bLeft).RoomFor <= 0.f)
@@ -518,23 +524,55 @@ bool AStratumVRCharacter::FindGrip(bool bLeft, FHold& Hold) const
 	return !Hold.bLost;
 }
 
-FQuat AStratumVRCharacter::GetHoldRotation(FHold& Hold, const FQuat& Free, bool bLeft, float DeltaSeconds)
+FQuat AStratumVRCharacter::GetHoldRotation(FHold& Hold, const FQuat& Free, bool bLeft, float DeltaSeconds) const
 {
 	const FVector& Axis = Hold.Grip.Axis;
-	if (Hold.Grip.bEnds)
+	const auto GetTurned = [&Hold, &Axis, &Free](float Side)
 	{
-		// The end of a handle can lie in the palm a bit askew. That spares the wrist.
-		constexpr double Slack = UE_DOUBLE_PI / 9.0;
-		const FQuat Turn = FQuat::FindBetweenNormals(Free.GetAxisX(), Axis);
-		const double Angle = Turn.GetAngle();
-		return Angle > Slack ? FQuat(Turn.GetRotationAxis(), Angle - Slack) * Free : Free;
+		const FVector Thumb = Axis * Side;
+		const FQuat Least = FQuat::FindBetweenNormals(Free.GetAxisZ(), Thumb) * Free;
+		if (!Hold.bToMe)
+		{
+			return Least;
+		}
+		/** A knob can lie in the fist a bit askew. That spares the wrist. */
+		constexpr double Lean = UE_DOUBLE_PI / 12.0;
+		/** The fist still follows the hand that turns around the knob, as far as a wrist can. */
+		constexpr double MostTurn = UE_DOUBLE_PI / 9.0;
+		const FQuat Straight(FRotationMatrix::MakeFromZX(Thumb, Hold.Reach));
+		// Two opposite sides are undecided. As a sine there is no jump between them.
+		const double Turn = FVector::DotProduct(Least.GetAxisX(), Straight.GetAxisY()) * FMath::Clamp(1.0 + FVector::DotProduct(Free.GetAxisZ(), Thumb), 0.0, 1.0);
+		return FQuat(Thumb, MostTurn * Turn) * FQuat(Straight.GetAxisY(), Lean) * Straight;
+	};
+	const float SideBefore = Hold.ThumbSide;
+	const bool bToMeBefore = Hold.bToMe;
+	const FQuat Before = SideBefore != 0.f ? Hold.Slip * GetTurned(SideBefore) : FQuat::Identity;
+
+	const FVector Shoulder = Camera->GetComponentLocation() + FRotator(0.0, Camera->GetComponentRotation().Yaw, 0.0).RotateVector(FVector(-10.0, bLeft ? -15.0 : 15.0, -20.0));
+	const FVector Arm = Hold.Grip.Location - Shoulder;
+	const double Away = FVector::DotProduct(Axis, Arm.GetSafeNormal());
+	// Not a cord from above
+	Hold.bToMe = FMath::Abs(Axis.Z) < 0.5 && FMath::Abs(Away) > (bToMeBefore ? 0.35 : 0.55);
+	if (Hold.bToMe != bToMeBefore)
+	{
+		Hold.ThumbSide = 0.f;
 	}
 
-	const auto GetTurned = [&Axis, &Free](float Side) { return FQuat::FindBetweenNormals(Free.GetAxisZ(), Axis * Side) * Free; };
 	/** Straight across the fist both sides are equally far. */
 	constexpr double Undecided = 0.35;
 	const double Thumb = FVector::DotProduct(Free.GetAxisZ(), Axis);
-	if (Hold.ThumbSide == 0.f)
+	if (Hold.bToMe)
+	{
+		// The thumb is on the side of the player, and the forearm comes from the shoulder, but with the elbow further out and down.
+		constexpr double ElbowOut = 18.0;
+		constexpr float ReachRate = 8.f;
+		const float Side = Away > 0.0 ? -1.f : 1.f;
+		const FVector Outward = FVector::CrossProduct(FVector::UpVector, Axis * -Side) * (bLeft ? -ElbowOut : ElbowOut);
+		const FVector Reach = FVector::VectorPlaneProject(Arm - Outward + FVector(0.0, 0.0, ElbowOut), Axis);
+		Hold.Reach = Hold.ThumbSide == 0.f ? Reach : FMath::VInterpTo(Hold.Reach, Reach, DeltaSeconds, ReachRate);
+		Hold.ThumbSide = Side;
+	}
+	else if (Hold.ThumbSide == 0.f)
 	{
 		// Then the palm goes down, as everybody reaches for a rung.
 		const auto GetPalm = [bLeft, &GetTurned](float Side) { return GetTurned(Side).RotateVector(FVector(0.0, bLeft ? 1.0 : -1.0, 0.0)).Z; };
@@ -543,13 +581,16 @@ FQuat AStratumVRCharacter::GetHoldRotation(FHold& Hold, const FQuat& Free, bool 
 	else if (Thumb * Hold.ThumbSide < -Undecided)
 	{
 		// Around a wheel the hand has to let go at some point and take hold the other way.
-		const FQuat Before = Hold.Slip * GetTurned(Hold.ThumbSide);
 		Hold.ThumbSide = -Hold.ThumbSide;
-		Hold.Slip = Before * GetTurned(Hold.ThumbSide).Inverse();
+	}
+	const FQuat Turned = GetTurned(Hold.ThumbSide);
+	if (SideBefore != 0.f && (Hold.ThumbSide != SideBefore || Hold.bToMe != bToMeBefore))
+	{
+		Hold.Slip = Before * Turned.Inverse();
 	}
 	constexpr float SlipRate = 18.f;
 	Hold.Slip = FQuat::Slerp(FQuat::Identity, Hold.Slip, FMath::Exp(-SlipRate * DeltaSeconds));
-	return Hold.Slip * GetTurned(Hold.ThumbSide);
+	return Hold.Slip * Turned;
 }
 
 bool AStratumVRCharacter::SweepHand(const FVector& From, const FVector& To, float Radius, FHitResult& Hit) const
@@ -678,6 +719,7 @@ void AStratumVRCharacter::UpdateHolds(float DeltaSeconds)
 			Hold.bLost = false;
 			Hold.Grip = FStratumGrip();
 			Hold.ThumbSide = 0.f;
+			Hold.bToMe = false;
 			Hold.Slip = FQuat::Identity;
 		}
 
@@ -715,7 +757,15 @@ void AStratumVRCharacter::UpdateHolds(float DeltaSeconds)
 			Glove->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator(Hold.Angle, 0.0, 0.0));
 			continue;
 		}
-		const FTransform Goal = bGrips ? FTransform(GetHoldRotation(Hold, Free.GetRotation(), bLeft, DeltaSeconds), Hold.Grip.Location) : Free;
+		FTransform Goal = Free;
+		if (bGrips)
+		{
+			Goal = FTransform(GetHoldRotation(Hold, Free.GetRotation(), bLeft, DeltaSeconds), Hold.Grip.Location);
+			if (Hold.bToMe)
+			{
+				Goal.AddToTranslation(-Goal.GetRotation().RotateVector(KnobInFist * FVector(1.0, bLeft ? -1.0 : 1.0, 1.0)));
+			}
+		}
 		FTransform Shown;
 		Shown.Blend(Hold.From * Free, Goal, FMath::SmoothStep(0.f, HoldTime, Hold.Time));
 		Glove->SetWorldLocationAndRotation(Shown.GetLocation(), Shown.GetRotation());
@@ -773,7 +823,13 @@ void AStratumVRCharacter::UpdateTrackedBody(float DeltaSeconds)
 			const FVector Elbow = Eyes + HeadYaw.RotateVector(FVector(-10.0, bLeft ? -26.0 : 26.0, -48.0));
 			const FVector Wrist = Hand.TransformPositionNoScale(UStratumHandComponent::GetWrist(bLeft));
 			Glove->SetForearm((Wrist - Elbow).GetSafeNormal() + Hand.GetUnitAxis(EAxis::X) * 0.6);
+			GetHold(bLeft).Forearm = (Wrist - Elbow).GetSafeNormal();
 		}
+		return;
+	}
+	for (const bool bLeft : { true, false })
+	{
+		GetHold(bLeft).Forearm = VisibleBody->GetForearm(bLeft ? 0 : 1);
 	}
 }
 

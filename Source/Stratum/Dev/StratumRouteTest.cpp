@@ -340,13 +340,15 @@ void UStratumRouteTest::TickUse()
 
 void UStratumRouteTest::CheckGlove(bool bHolds, double MostAskew)
 {
-	constexpr double Tolerance = 1.0;
 	const AStratumVRCharacter* Player = Cast<AStratumVRCharacter>(GetPlayer(GetWorld()));
 	const USceneComponent* Glove = nullptr;
 	Player->ForEachComponent<UStratumHandComponent>(false, [&Glove](const UStratumHandComponent* Found) { Glove = Found->bLeft ? Glove : Found; });
 	FStratumGrip Grip;
 	const FVector Hand = GetHand(false)->GetComponentLocation();
 	FVector Wanted = Hand;
+	// A knob is thick and lies a bit askew in the fist.
+	const bool bKnob = bHolds && Player->GetHandPose(false) == EStratumHandPose::Knob;
+	const double Tolerance = bKnob ? 2.0 : 1.0;
 	if (bHolds)
 	{
 		if (!GetInteractor(false)->GetGrip(Grip) || !Player->IsGloveHolding(false))
@@ -355,14 +357,14 @@ void UStratumRouteTest::CheckGlove(bool bHolds, double MostAskew)
 			return;
 		}
 		// It may hold on to the other side of a chain than this new grip.
-		Wanted = Grip.bEnds ? Grip.Location : Glove->GetComponentLocation();
+		Wanted = bKnob ? Grip.Location : Glove->GetComponentLocation();
 	}
 	const double Off = FVector::Dist(Glove->GetComponentLocation(), Wanted);
-	const FVector Along = Glove->GetComponentQuat().RotateVector(Grip.bEnds ? FVector::ForwardVector : FVector::UpVector);
+	const FVector Along = Glove->GetComponentQuat().RotateVector(FVector::UpVector);
 	const double Askew = bHolds ? FMath::RadiansToDegrees(FMath::Acos(FMath::Min(FMath::Abs(FVector::DotProduct(Along, Grip.Axis)), 1.0))) : 0.0;
 	Note(FString::Printf(TEXT("glove %s: %.1f cm off, %.0f degrees askew, %.0f cm from the controller"), bHolds ? TEXT("holds") : TEXT("is free"), Off, Askew,
 		FVector::Dist(Glove->GetComponentLocation(), Hand)));
-	if (Off > Tolerance || Askew > (Grip.bEnds ? MostAskew + 20.0 : MostAskew) || Player->IsGloveHolding(false) != bHolds)
+	if (Off > Tolerance || Askew > (bKnob ? MostAskew + 16.0 : MostAskew) || Player->IsGloveHolding(false) != bHolds)
 	{
 		Fail(TEXT("the glove is not where it belongs"));
 	}
@@ -565,6 +567,7 @@ void UStratumRouteTest::TickCrank()
 
 	const UStratumInputSet* Set = UStratumSettings::GetInputSet();
 	const AStratumCrank* Crank = Cast<AStratumCrank>(FindLabel(Args[1]));
+	const bool bKnob = Args.IsValidIndex(2) && Args[2] == TEXT("knob");
 	if (!Crank)
 	{
 		Fail(TEXT("no such crank"));
@@ -589,7 +592,7 @@ void UStratumRouteTest::TickCrank()
 		}
 		return;
 	}
-	if (Crank->GetProgress() >= (Args.IsValidIndex(2) ? FMath::Min(Arg(2), 1.0) : 1.0))
+	if (Crank->GetProgress() >= (Args.IsValidIndex(2) && !bKnob ? FMath::Min(Arg(2), 1.0) : 1.0))
 	{
 		Note(FString::Printf(TEXT("%s is all the way round after %.1f s"), *Args[1], Time - PhaseStart));
 		RestHand();
@@ -607,6 +610,14 @@ void UStratumRouteTest::TickCrank()
 
 	Press(bVR ? Set->InteractRight : Set->Interact);
 	constexpr double TimeToGrab = 0.1;
+	if (bVR && bKnob && Held < TimeToGrab)
+	{
+		// The hand goes there first, because a wheel that is taken from afar lies in the hand at its rim.
+		const FVector Knob = Wheel->GetComponentTransform().TransformPosition(AStratumCrank::Knob);
+		KnobFrom = Crank->GetActorRotation().UnrotateVector(Knob - Center);
+		GetHand(false)->SetWorldLocationAndRotation(Knob, (-Crank->GetActorForwardVector()).Rotation());
+		return;
+	}
 	if (!bVR || Held < TimeToGrab)
 	{
 		AimAt(Center, Crank->GetActorForwardVector());
@@ -617,10 +628,19 @@ void UStratumRouteTest::TickCrank()
 	if (bControlShots && Phase < 4 && Held > 0.35 * Phase)
 	{
 		Shot(FString::Printf(TEXT("turn_%s_%d"), *Args[1], Phase++));
-		CheckGlove(true, 90.0);     // the hand may just be turning around on the rim
+		// The hand may just be turning around on the rim. A knob it holds the same way all the time.
+		CheckGlove(true, bKnob ? 2.0 : 90.0);
+		if (bKnob && Phase > 1 && Cast<AStratumVRCharacter>(GetPlayer(GetWorld()))->GetHandPose(false) != EStratumHandPose::Knob)
+		{
+			Fail(TEXT("the hand holds the rim and not the knob"));
+		}
 	}
 	const double Angle = FMath::DegreesToRadians(HandSpeed * (Held - TimeToGrab));
-	const FVector Local(5.0, Rim * FMath::Cos(Angle), Rim * FMath::Sin(Angle));
+	FVector Local(5.0, Rim * FMath::Cos(Angle), Rim * FMath::Sin(Angle));
+	if (bKnob)
+	{
+		Local = FQuat(FVector::ForwardVector, Angle).RotateVector(KnobFrom);
+	}
 	if (bControlShots)
 	{
 		const FRotator Aim = (Center - GetPlayer(GetWorld())->FindComponentByClass<UCameraComponent>()->GetComponentLocation()).Rotation();

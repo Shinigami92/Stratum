@@ -6,6 +6,7 @@
 # PAWNS ("Flat VR"), JOBS (2) games at the same time, SHOTS=0 without pictures. Pictures and reports: Saved/RouteTests/<label>_<pawn>_<part>*
 cd "$(dirname "$0")/.."
 root="$(cygpath -m "$PWD")"
+source Tools/windows.sh
 label="${1:-Strata}"; what="${2:-all}"; shift 2
 [ "$what" = loops ] && { LOOPS="${1:-all}"; FILE="${LOOPFILE:=Tools/strata_loops.txt}"; [ $# -gt 0 ] && shift; }
 [ "$what" = ending ] && { ENDING=1; FILE=Tools/strata_ending.txt; }
@@ -62,7 +63,9 @@ list="${list//$'\r'/}"        # Python on Windows ends its lines with it
 while read -r part place sphere; do
 	for pawn in ${PAWNS:-Flat VR}; do
 		while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n; done
+		next_window
 		play "$pawn" "$part" "$place" "$sphere" "${extra[@]}" "$@" < /dev/null &
+		window_taken $!
 	done
 done <<< "$list"
 wait

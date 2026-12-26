@@ -112,12 +112,33 @@ Places
 
 Left over
 
-- [ ] `mist`, `stacks`, `wheel` and `outside` still show the old mechanism beside three levers (`Lever_Beacons`, `Lever_Cable`, `Lever_Outside`), and in all places after `descent` hands stop only at things that also stop the body. Both change when those places are built again.
+- [ ] `mist` and `stacks` still show the old mechanism beside `Lever_Beacons` and `Lever_Cable`, and in all places after `line` hands stop only at things that also stop the body. Both change when those places are built again.
 
 Ideas of the user, not decided
 
 - Small things that react to a hand, for example fall over. Open question: why can one take the lamp and nothing else (3, 25)?
 - After the 2 hours: the big lift goes up, and below it comes a second one that leads down into a new level (51).
+
+**11. Marks of the run through the first and second stratum, 2026-12-26** (VR, 32 minutes, from the first door to the tree, 31 marks, all answered by the user). Pictures and data in `Saved/Playtests/2026-12-26_15-35-58_VR_markNN.*`. Four marks in the first stratum instead of 56, 14 minutes instead of 22.
+
+All built on 2026-12-26 and checked by the automatic player and in pictures. The user judges them in the next run in the headset, see `HEADSET_SPOTS.md`.
+
+- [x] `power`: two door frames behind each other at the pillar (1).
+- [x] Shaft: more behind the large rectangular opening beside the crane ride, and a frame that does not look like cuboids (2, 3). The hook is too simple and looks untextured (4).
+- [x] `weights`: hammock without collision (5), railing and stairs in the wall (7), cut plate and coarse rivets (8), the lever shows its back (9).
+- [x] The body: legs stand, also when somebody plays seated, a better model with better textures (6). The hand at the knob of a crank turned by 90 degrees (10).
+- [x] `wheel`: unfinished bed (11), wall without texture from afar and a simple round opening (12), a real view through the window at the hub (13), floors that flicker at three doors (15, 20, 21).
+- [x] `outside`: loose bars float (17, 18), joint of the cradle (16). After `Lever_Outside` nobody may miss the open door: the user got lost here in the first playthrough (19).
+- [x] The space outside looks empty when one looks up, lamps and blocks float (16, 23, 24).
+- [x] `board`: rods without collision in the way (22, 29), a cover that floats (25), the plumb bob gets more details and readable marks, the user likes the place (26). The gate with the load that moves past was the second goosebump of the first playthrough, make it stronger (28).
+- [x] `line`: tree, soil and plants look untextured, leaves and grass are black from behind. For the user the place says "there is hope" (30, 31).
+
+Left over
+
+- [ ] Four tiny spots flicker at the large opening beside the crane ride (`Walls_North_4`, at 10010 -4000 562), seen in a picture only.
+- [ ] Fine detail of walls fades out between 35 and 60 m (`SURFACE` in `kit_lib.py`), that was the reason for the wall without texture (12). `wheel` has its own wall now. A solution for all places costs one more texture sample everywhere, so measure it first.
+
+Hands that stop at things are "better than before", levers feel right, what the big levers change was noticed (three questions on the page).
 
 **8. Ideas after the night of 2026-12-26**
 

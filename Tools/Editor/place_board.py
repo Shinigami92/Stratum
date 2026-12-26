@@ -10,7 +10,7 @@ Units are cm, own coordinates.
   -410    station with the last lever. From there down two steps to -850 and the known way to the gate at -2200, now open. Exit (11800, -3000, -2200)
   -5050   floor of the hall, stairs from the deck, Door_Loop. The last lever opens it: behind it a tunnel leads to the foot of the shaft, see place_descent.py
 
-The window: beside the ledge at -1350 two panels are missing in the leaning wall. A block of 100 x 50 m hangs right behind the hole. After the last lever it goes down on its
+The window: beside the ledge at -1350 two panels are missing in the leaning wall. A block of 135 x 75 m hangs right behind the hole. After the last lever it goes down on its
 ropes while the player comes across the bridge, and behind it lies the space of place_deep.py, the one from the long lift, only 170 m deeper.
 
 Power: "start" is how it is at the beginning, B is fed. Everything that shows a state is a mover, also light: it jumps far into the rock when it is off. So all of it is
@@ -36,7 +36,7 @@ import works_look
 importlib.reload(place_lib)
 importlib.reload(rp)
 importlib.reload(works_look)
-from place_lib import ACT, CLIP, COLD, L
+from place_lib import ACT, CLIP, COLD, WARM, L
 
 p = place_lib.Place('board')
 r = p.rng
@@ -65,7 +65,8 @@ WIRE = DECK + 388                           # height of the thick cables at the 
 
 WINDOW = 6750, 8650, L2 + 50, -729          # x0, x1, z0, z1 of the hole in the overhanging wall: two panels, but their lowest part stays as a parapet
 LOAD_X, LOAD_Y, LOAD_Z = 7700, 5560, -3400  # the block behind it: middle, back, bottom. Its face hangs 120 cm in front of the edge of the floor, which reaches further out than the ledge
-LOAD_WAY, LOAD_SPEED = -14000, 250          # after 17 s its upper edge is below the parapet
+LOAD_HIGH = 7500                            # and how tall it is
+LOAD_WAY, LOAD_SPEED = -16500, 250          # after 27 s its upper edge is below the parapet. One needs 9 s to get there, so it still fills the whole view then
 
 LANE = 1530, 1870                           # y of the bridge
 EDGE, SHORE = 3450, 5150                    # x of the gap
@@ -103,14 +104,26 @@ def wire(group, a, b, thick=1.0):
         p.add(group, 'SM_Cable', x, y, z, yaw=yaw, pitch=pitch, scale=(long, thick, thick))
 
 
+RODS, SHELVES = [], []                      # they are hung up at the end, when it is known which ledge is above which
+
+
 def rod(group, x, y, z, wide=8):
-    """Hangs something at (x, y, z) from the overhanging wall or the ceiling."""
-    end = min((600 - y) / T, TOP)
-    p.block(group, x - wide / 2, x + wide / 2, y - wide / 2, y + wide / 2, z, end + 12, collide=False)
-    if end < TOP:
-        p.add(group, 'SM_Block', x, y - 4 * C, end - 4 * S, yaw=-90, pitch=-LEAN, scale=(0.14, 0.44, 0.44))
-    else:
-        p.block(group, x - 24, x + 24, y - 24, y + 24, TOP - 14, TOP + 5, collide=False)
+    """Hangs something at (x, y, z) from what is above it: a ledge, the overhanging wall or the ceiling."""
+    RODS.append((group, x, y, z, wide))
+
+
+def hang_rods():
+    for group, x, y, z, wide in RODS:
+        end = min((600 - y) / T, TOP)
+        above = [s[4] for s in SHELVES if s[0] < x < s[1] and s[2] < y < s[3] and z + 100 < s[4] < end]
+        if above:                           # not through it, one walks there
+            end = min(above) - 40
+            p.block(group, x - 17, x + 17, y - 17, y + 17, end - 7, end + 1, collide=False)
+        elif end < TOP:
+            p.add(group, 'SM_Block', x, y - 4 * C, end - 4 * S, yaw=-90, pitch=-LEAN, scale=(0.14, 0.44, 0.44))
+        else:
+            p.block(group, x - 24, x + 24, y - 24, y + 24, TOP - 14, TOP + 5, collide=False)
+        p.block(group, x - wide / 2, x + wide / 2, y - wide / 2, y + wide / 2, z, end + (1 if above else 12))
 
 
 def strut(group, x, y, z, wide=34, thick=30):
@@ -124,6 +137,8 @@ def ledge(group, side, x0, x1, z, wide, rails=(), hold=None, every=460):
     """A ledge on one of the leaning walls. On the lower one it rests on short struts, on the other one it hangs. `hold`: where, else at even distances."""
     y0, y1 = (lower(z) - 24, lower(z) + wide) if side == 'low' else (upper(z) - wide, upper(z) + 24)
     p.block(group, x0, x1, y0, y1, z - 40, z)
+    if side == 'high':
+        SHELVES.append((x0, x1, y0, y1, z))
     out = 1 if side == 'low' else -1
     edge = y1 if out > 0 else y0
     p.block(group, x0 + 5, x1 - 5, *sorted((edge - out * 14, edge - out * 52)), z - 72, z - 39)
@@ -182,21 +197,15 @@ cut(2000, 2950, row[1], row[2], 2640, 2960, DECK - 6, DECK + 315)
 cut(2000, 2950, row[0], row[1], 2020, 2380, row[0], FLOOR + 330)
 cut(9600, 11500, row[3], row[4], 9950, 10640, L3 - 6, L3 + 515)
 
-# The window. The wall leans over the ledge, so the hole reaches over the player's head. What is left of the two panels ends unevenly
+# The window. The wall leans over the ledge, so the hole reaches over the player's head. Its edge is plain and straight:
+# what moves behind it needs something quiet to pass by
 x0, x1, z0, z1 = WINDOW
-own = random.Random(41)                     # not r, see above
 slab(x0, x1, FLOOR + ROW * 4, z0)
+slab(x0 - 4, x1 + 4, z1 - 44, z1 + 3, 118, -26)                                     # a lintel and two jambs, with a steel plate around the hole
+slab(x0 + 60, x1 - 60, z1 - 51, z1 - 43, 140, -34, 'Window/Iron')
 for side, edge in ((1, x0), (-1, x1)):
-    for i in range(5):
-        a, b, out = z0 + (z1 - z0) * i / 5, z0 + (z1 - z0) * (i + 1) / 5, own.choice((18, 40, 75, 120, 165))
-        slab(*sorted((edge - side * 3, edge + side * out)), a, b, own.uniform(55, 90), own.uniform(2, 9))
-        for k in range(own.choice((1, 2, 3))):                  # iron that held them
-            long, z = own.uniform(35, 95), own.uniform(a + 10, b - 10)
-            p.turned('Window/Iron', edge + side * (out + long / 2 - 12), upper(z) + own.uniform(22, 48), z, long, 2.6, 2.6, own.uniform(-16, 16), own.uniform(-26, 12), collide=False)
-for i in range(9):
-    a, b, low = x0 + (x1 - x0) * i / 9, x0 + (x1 - x0) * (i + 1) / 9, own.choice((0, 14, 32, 55, 95))
-    if low:
-        slab(a, b, z1 - low, z1 + 2, own.uniform(55, 90), own.uniform(10, 16))
+    slab(*sorted((edge - side * 3, edge + side * 62)), z0, z1 - 40, 110, -20)
+    slab(*sorted((edge + side * 61, edge + side * 69)), z0, z1 - 46, 134, -30, 'Window/Iron')
 y, top = upper(z0) + 46, z0 + 26            # two bars on the parapet, and nobody climbs over it
 for h in (13, 40):
     p.turned('Window/Rail', (x0 + x1) / 2, y, top + h, x1 - x0 + 10, 5, 5, 0, collide=False)
@@ -254,8 +263,8 @@ for x in (480, 860):
     rod('Way/Entry/Hold', x, -246, -20)
 p.rail('Way/Entry/Rail', WEST + 30, -251, 892, -251, 0)
 p.rail('Way/Entry/Rail', 891, -251, 891, 152, 0)
-ledge('Way/Ledge0', 'high', 895, 2830, 0, 440, rails=((900, 1560), (2060, 2420)))
-ledge('Way/Ledge0', 'high', 2835, 3330, 0, 337, hold=(2860, 3300))
+ledge('Way/Ledge0', 'high', 895, 2830, 0, 440, rails=((900, 1560), (2060, 2420)), hold=(1090, 1520, 1950, 2380, 2785))       # none where one comes around the corner
+ledge('Way/Ledge0', 'high', 2835, 3330, 0, 337, hold=(3190, 3310))         # none where one steps onto the buttress
 
 ledge('Way/Ledge1', 'low', 2700, 4000, L1, 360, rails=((3240, 3640),))
 broken('Way/Ledge1', 4000, lower(L1), lower(L1) + 350, L1, 1)
@@ -276,7 +285,7 @@ for x, y, z in ((CROSS1, 520, L2), (CROSS1, -300, L2), (CROSS2, 1010, L3), (CROS
     p.block('Way/Cross', x - 222, x + 222, y - 12, y + 12, z - 84, z - 58, collide=False)
     for side in (-212, 212):
         rod('Way/Cross', x + side, y, z - 80)
-ledge('Way/Ledge3', 'high', 6880, 8100, L2, WIDE, rails=((7320, 7780),), hold=(6890, 7560, 8060))
+ledge('Way/Ledge3', 'high', 6880, 8100, L2, WIDE, rails=((7320, 7780),), hold=(7560, 8060))             # the frame at the end of the bridge hangs, too
 broken('Way/Ledge3', 8100, upper(L2) - WIDE + 10, upper(L2), L2, 1)
 ledge('Way/Ledge3', 'high', 8370, 9230, L2, WIDE, rails=((8620, 8980),))
 broken('Way/Ledge3', 8370, upper(L2) - WIDE + 10, upper(L2), L2, -1)
@@ -284,7 +293,7 @@ ledge('Way/Ledge3', 'high', 9235, 9580, L2, 337, hold=(9558,))
 
 ledge('Way/Ledge4', 'low', 8700, 9600, L3, 360, hold=(8740, 9190))
 ledge('Way/Ledge4', 'low', 9595, 11010, L3, 550, rails=((10700, 11000),))
-ledge('Way/Ledge5', 'high', 7600, 9150, L3, WIDE, rails=((7960, 8420),), hold=(7640, 8250, 8690, 9142))
+ledge('Way/Ledge5', 'high', 7600, 9150, L3, WIDE, rails=((7960, 8420),), hold=(7640, 8250))
 broken('Way/Ledge5', 7600, upper(L3) - WIDE + 10, upper(L3), L3, -1)
 ledge('Way/Ledge5', 'high', 6900, 7320, L3, WIDE)
 broken('Way/Ledge5', 7320, upper(L3) - WIDE + 10, upper(L3), L3, 1)
@@ -366,6 +375,7 @@ p.sphere('Sphere_Board', 2550, 640, DECK, 0, view=42, later=[(L('Lever_Supply'),
 p.add('Plate', 'SM_Board_Plate', PLATE_X, PLATE_Y, DECK, yaw=180, collide=True)
 for y in (C_Y, B_Y, A_Y):                                                    # the thick cables leave its back, the thin ones come in at the top
     p.add('Plate', 'SM_Board_Insulator', PLATE_X + 4, y, DECK + 430, collide=True)
+p.block(CLIP, PLATE_X - 30, PLATE_X + 60, C_Y - 110, A_Y + 110, DECK + 430, DECK + 590)     # who jumps onto it from above would be stuck between them
 
 # --- 5. What the power does ----------------------------------------------------------------------------------------------------------
 
@@ -421,10 +431,10 @@ def cable(a, b, thick=1.0, group='Cables'):
         p.add(group, 'SM_Board_Cable', x, y, z, yaw=yaw, pitch=pitch, scale=(long, thick, thick))
 
 
-def drum(x, y, z, up=True):
+def drum(x, y, z, up=True, shift=0):
     p.add('Cables', 'SM_Board_Clamp', x, y, z)
     if up:
-        rod('Cables/Hold', x, y, z + 100, 12)
+        rod('Cables/Hold', x + shift, y, z + 100, 12)
 
 
 # The three cables from the plate: to the winch of the bridge, over the second handle to the lift, and up to the gate
@@ -436,7 +446,7 @@ for way in (WAY_A, WAY_B, WAY_C):
     for a, b in zip(way, way[1:]):
         cable(a, b)
     for q in way[1:-1]:
-        drum(*q)
+        drum(*q, shift=20 if q[0] == FAR_X else 0)                               # that one hangs from the end of a ledge
 for way, t in ((WAY_B, 0.4), (WAY_C, 0.5)):                                 # and one in the middle of the longest piece
     drum(*(way[0][k] + (way[1][k] - way[0][k]) * t for k in range(3)))
 DEEP, IN = (0, 0, -4000), (0, -3000, 0)
@@ -536,14 +546,23 @@ handle('Lever_B2', FAR_Y, FAR_X, True, FEED_B)
 p.block('FarPost', FAR_X + 24, FAR_X + 68, FAR_Y - 50, FAR_Y + 50, DECK - 5, DECK + 272)
 for side in (-39, 39):
     p.block('FarPost', FAR_X + 6, FAR_X + 25, FAR_Y + side - 5, FAR_Y + side + 5, DECK + 30, DECK + 246)
-for z in (DOWN - 30, DOWN + 30):
-    p.block('FarPost', FAR_X + 20, FAR_X + 27, FAR_Y + 48, FAR_Y + 132, DECK + z - 5, DECK + z + 5, collide=False)
+# Its cover waits beside it, because the cable is above it: on a shelf, and it hangs from a rail that goes on over the railing
+p.block('FarPost', FAR_X + 24.6, FAR_X + 67, FAR_Y + 49, FAR_Y + 138, DECK - 5, DECK + 190)
+p.block('FarPost', FAR_X + 2, FAR_X + 12, FAR_Y + 47, FAR_Y + 218, DECK + DOWN + 51, DECK + DOWN + 64)
+p.block('FarPost', FAR_X, FAR_X + 14, FAR_Y + 216, FAR_Y + 221, DECK + DOWN + 47, DECK + DOWN + 68, collide=False)
+p.block('FarPost', FAR_X - 40, FAR_X + 25, FAR_Y + 50, FAR_Y + 137, DECK + DOWN - 56, DECK + DOWN - 50)
+for y in (62, 125):
+    p.block('FarPost', FAR_X + 10, FAR_X + 25.5, FAR_Y + y - 6, FAR_Y + y + 6, DECK + DOWN + 53, DECK + DOWN + 62, collide=False)
+    p.turned('FarPost', FAR_X - 3, FAR_Y + y, DECK + DOWN - 71, 62, 8, 7, 0, -38, collide=False)
 
 # With the last lever both lines are fed. A cover comes down over each handle, so nothing can be taken away again
-p.mover('Board_Cover_A', 'SM_Board_Bar', PLATE_X - 1, A_Y, DECK + 272, (0, 0, DOWN - 272), 60, 180, **COVER)
-p.mover('Board_Cover_B', 'SM_Board_Bar', PLATE_X - 1, B_Y, DECK + 272, (0, 0, DOWN - 272), 60, 180, **COVER)
-p.mover('Board_Cover_B2', 'SM_Board_Bar', FAR_X - 1, FAR_Y + 96, DECK + DOWN, (0, -96, 0), 60, 180, **COVER)
+COVER_AT = {'Board_Cover_A': p.mover('Board_Cover_A', 'SM_Board_Bar', PLATE_X - 1, A_Y, DECK + 272, (0, 0, DOWN - 272), 60, 180, **COVER),
+            'Board_Cover_B': p.mover('Board_Cover_B', 'SM_Board_Bar', PLATE_X - 1, B_Y, DECK + 272, (0, 0, DOWN - 272), 60, 180, **COVER),
+            'Board_Cover_B2': p.mover('Board_Cover_B2', 'SM_Board_Bar', FAR_X - 1, FAR_Y + 96, DECK + DOWN, (0, -96, 0), 60, 180, **COVER)}
 COVERS = ['Board_Cover_A', 'Board_Cover_B', 'Board_Cover_B2']
+for label, y in (('Board_Cover_A', A_Y), ('Board_Cover_B', B_Y)):           # two rods from the box above carry them, and shoes run on the outside of the tracks
+    p.attach(p.single(f'{label}_Rods', 'SM_Board_Cover_Rods', PLATE_X - 1, y, DECK + 272, 180, folder='Mechanisms'), COVER_AT[label])
+p.attach(p.single('Board_Cover_B2_Arm', 'SM_Board_Cover_Arm', FAR_X - 1, FAR_Y + 96, DECK + DOWN, 180, folder='Mechanisms'), COVER_AT['Board_Cover_B2'])
 
 # --- 6. The far side: the plumb bob, the second handle, the lift ---------------------------------------------------------------------------
 
@@ -569,13 +588,18 @@ p.single('Board_Bob', 'SM_Board_Bob', px, py, tip, folder='Plumb', only_seen=Fal
 hook = (600 - py) / T                       # there the wall hangs right above it
 wire('Plumb', (px, py, tip + 800), (px, py, hook + 6), 1.3)
 p.add('Plumb', 'SM_Block', px, py - 26 * C, hook - 26 * S, yaw=-90, pitch=-LEAN, scale=(0.6, 1.5, 1.5))
-p.ring_of_blocks('Plumb', px, py, DECK + 2.4, 200, 14, 8, 24)
-p.ring_of_blocks('Plumb', px, py, DECK + 1.6, 60, 6, 6, 16)
-p.block('Plumb', px - 3, px + 3, py - 190, 1712, DECK - 3, DECK + 0.8, collide=False)
-for i, y in enumerate((1690, 1622, 1545, 1455, 1350, 1226)):               # where it hung before. The distances grow, and somebody counted
-    p.turned('Plumb', px, y, DECK + 2.6 - 0.2 * i, 24, 24, 6, 45, collide=False)
-    for k in range(i + 1):
-        p.block('Plumb', px + 34 + 11 * k, px + 38 + 11 * k, y - 11, y + 11, DECK - 3, DECK + 0.9, collide=False)
+# Somebody measures how far the hall has leaned over: the bob always hangs straight, so its tip wanders over the floor. A steel scale is set into the floor along its way,
+# with a pin and strokes for every time they looked (MARKS in build_kit_board.py). The distances grow, and the scale goes on where the tip has not been yet
+p.ring_of_blocks('Plumb', px, py, DECK + 2.6, 200, 14, 8, 24)
+p.ring_of_blocks('Plumb', px, py, DECK + 2.6, 60, 6, 6, 16)
+for name in ('Scale', 'Marks', 'Marks_Old', 'Pot_Paint', 'Pot', 'Rule'):
+    p.add('Plumb/Scale', f'SM_Board_{name}', px, py, DECK)
+p.add('Plumb/Gauge', 'SM_Board_Gauge', px, py, DECK, collide=True)
+rows, spot = rp.bracket_lamp(px - 165, py + 169.5, DECK + 190, 90, 46)       # on a post of the frame, over the last marks
+p.rows('Plumb/Gauge', rows)
+p.lamp(p.name_of('Plumb_Work'), *spot, 7, 620, strip=0)
+wire('Plumb/Gauge', (px - 170.5, py + 165, DECK + 186), (px - 170.5, py + 165, DECK + 1), 0.25)
+wire('Plumb/Gauge', (px - 170.5, py + 165, DECK + 1.5), (px - 170.5, lower(DECK) + 10, DECK + 1.5), 0.25)
 p.rows('Plumb/Things', rp.thing('SM_Stool', px - 330, 1300, DECK, -40))
 p.rows('Plumb/Things', rp.thing('SM_Books', px - 372, 1216, DECK, 25))
 p.rows('Plumb/Things', rp.thing('SM_Candle', px - 300, 1214, DECK))
@@ -599,17 +623,48 @@ SUPPLY += [(L(n), ACT.POWER_OFF, 0) for n in ('Board_Bridge', *SLIDES, *LAMPS_A,
 p.lever('Lever_Supply', 6600, -1366, STATION + 125, -90, SUPPLY)
 
 # The block behind the window. The trigger is on the bridge, so it is on its way when one comes to the hole. All of it is always loaded, like every mover
-load = p.mover('Board_Load', 'SM_Mega_A', LOAD_X, LOAD_Y, LOAD_Z, (0, 0, LOAD_WAY), LOAD_SPEED, -90, 'weight', (0.9, 2.7, 1.0), acceleration=40.0, start_sound='Chain_Tighten', sound_radius=7000.0)
+# What makes one feel that the hall moves and not the block: it fills the whole view, right behind the hole, and moves slowly and evenly, while frame and railing stand still.
+# So nothing comes to a stop in front of it and nothing goes the other way. Ribs, windows and rungs show the speed, three lamps on it pass by and wander over the ledge
+FACE = LOAD_Y - 0.9 * 1800                  # its plane, its parts stick out up to 270
+load = p.mover('Board_Load', 'SM_Mega_A', LOAD_X, LOAD_Y, LOAD_Z, (0, 0, LOAD_WAY), LOAD_SPEED, -90, 'weight', (0.9, 2.7, LOAD_HIGH / 5000), acceleration=40.0, start_sound='Chain_Tighten',
+               sound_radius=7000.0)
+
+
+def on_load(name, mesh, x, y, z, yaw=-90, pitch=0.0, scale=(1, 1, 1)):
+    return p.attach(p.single(f'Board_Load_{name}', mesh, x, y, z, yaw, pitch, scale, folder='Mechanisms'), load)
+
+
 for i, (dx, dy) in enumerate(((-4100, -450), (3900, -500), (-2700, -1350), (3100, -1300))):             # up into the mist, further than one can see, also when it is down
-    p.attach(p.single(f'Board_Load_Rope_{i}', 'SM_Cable', LOAD_X + dx, LOAD_Y + dy, LOAD_Z + 4970, pitch=90, scale=(64, 3, 3), folder='Mechanisms'), load)
-p.attach(p.single('Board_Load_Lamp', 'SM_LightStrip_Warm', LOAD_X + 950, LOAD_Y - 0.9 * 1985 - 6, LOAD_Z + 2450, -90, scale=(1.4, 0.5, 1.6), folder='Mechanisms'), load)
-p.attach(p.lamp('Board_Load_Light', LOAD_X + 950, LOAD_Y - 0.9 * 1985 - 190, LOAD_Z + 2450, 40, 2200, strip=0), load)
-# With the edge of the block the pale light of the space outside comes down to the ledge
-RISE = 3700
+    on_load(f'Rope_{i}', 'SM_Cable', LOAD_X + dx, LOAD_Y + dy, LOAD_Z + LOAD_HIGH - 30, 0, 90, (64, 3, 3))
+on_load('Iron', 'SM_Board_Load_Iron', LOAD_X, LOAD_Y, LOAD_Z)
+on_load('Lit', 'SM_Board_Load_Lit', LOAD_X, LOAD_Y, LOAD_Z)
+for i, (x, high) in enumerate(((950, 2450), (-400, 4480), (350, 7000))):    # LOAD_LAMPS in build_kit_board.py. The first one hangs behind the hole from the beginning
+    p.attach(p.lamp('Board_Load_Light' if i == 0 else f'Board_Load_Light_{i}', LOAD_X + x, FACE - 370, LOAD_Z + high, 40, 2200, strip=0), load)
+# Two more blocks on the same ropes, further away. They sink as fast, but it looks slower the further they are: they come out over the edge of the first one and follow it
+for i, (x, y, z, wide, tall) in enumerate(((4200, 9800, -300, 1.1, 1.3), (14300, 14100, 1000, 1.4, 1.3))):
+    on_load(f'Far_{i}', 'SM_Mega_B', x, y, z, scale=(0.9, wide, tall))
+    for name in ('Iron', 'Lit'):
+        on_load(f'Far_{i}_{name}', f'SM_Board_Load_{name}', x, y, z, scale=(1, wide / 2.7, tall / 1.5))
+    for k in (-1, 1):
+        on_load(f'Far_{i}_Rope_{k}', 'SM_Cable', x + k * 1500 * wide, y - 700, z + 5000 * tall - 30, 0, 90, (64, 3, 3))
+# What its lamps throw through the hole. No shadows, so it goes out below the parapet, where it could not get in any more
+for i, (x, high) in enumerate(((-400, 4480), (350, 7000))):
+    start, end = LOAD_Z + high, L2 - 80
+    shine = p.spawn(unreal.StratumMover, f'Board_Load_Shine_{i}', f'{p.tag}/Mechanisms', LOAD_X + x, FACE - 440, start)
+    p.put(shine, end_offset=unreal.Vector(0, 0, end - start), speed=float(LOAD_SPEED), acceleration=40.0, loop_sound='None', start_sound='None', stop_sound='None', hide_at_end=True)
+    p.attach(p.spot(f'Board_Load_Shine_{i}_Light', LOAD_X + x, FACE - 440, start, (LOAD_X + x, FACE - 1440, start - 420), 1800, 3400, 62, 25, False, WARM), shine)
+# With the edge of the block the pale light of the space outside comes down to the ledge, and as long as it does one hears how heavy all of it is
+RISE = LOAD_HIGH - 1300
 daylight = p.spawn(unreal.StratumMover, 'Board_Window_Light', f'{p.tag}/Mechanisms', LOAD_X, 1800, -850 + RISE)
-p.put(daylight, end_offset=unreal.Vector(0, 0, -RISE), speed=float(LOAD_SPEED), acceleration=40.0, loop_sound='None', start_sound='None', stop_sound='None')
+p.put(daylight, end_offset=unreal.Vector(0, 0, -RISE), speed=float(LOAD_SPEED), acceleration=40.0, loop_sound='Far_Load_Loop', loop_volume=0.8, sound_radius=9000.0, start_sound='None', stop_sound='None')
 p.attach(p.lamp('Board_Window_Glow', LOAD_X, 1800, -850 + RISE, 80, 1900, color=COLD, strip=0), daylight)
-p.trigger('Trigger_Board_Window', CROSS1 - 400, CROSS1 + 400, -1100, -300, L2 - 40, L2 + 320, [(L('Board_Load'), ACT.MOVE_TO_END, 0), (L('Board_Window_Light'), ACT.MOVE_TO_END, 0)], after=['Lever_Supply'])
+# Dust falls from the lintel, and the wall creaks. Until then it waits inside the wall
+DUST = []
+for i, (x, wait, sound) in enumerate(((7250, 7.0, 'Dust_Fall'), (8150, 11.5, 'Creak'), (7600, 16.0, 'Dust_Fall'), (7050, 21.5, 'Creak'))):
+    p.mover(f'Board_Window_Dust_{i}', 'SM_Dust', x, 1000, -400, (0, 0, L2 - 150 + 400), 230, sounds=None, scale=(1.0, 0.3, 0.45), acceleration=300.0, hide_at_end=True, start_sound=sound, sound_radius=4000.0)
+    DUST.append((L(f'Board_Window_Dust_{i}'), ACT.MOVE_TO_END, wait))
+p.trigger('Trigger_Board_Window', CROSS1 - 400, CROSS1 + 400, -1100, -300, L2 - 40, L2 + 320, 
+          [*((L(n), ACT.MOVE_TO_END, 0) for n in ('Board_Load', 'Board_Window_Light', 'Board_Load_Shine_0', 'Board_Load_Shine_1')), *DUST], after=['Lever_Supply'])
 
 # --- 8. The round gate and the way on -----------------------------------------------------------------------------------------------------
 
@@ -709,9 +764,10 @@ def way_on(label, x, z, intensity=10, radius=1700):
 def lit_frame(label, x, y, z, out, intensity=13, radius=1500):
     """The end of a bridge: a frame to walk through, lit towards the bridge. `out`: 1 if one comes from -Y."""
     for side in (-1, 1):
-        p.block('Way/Frames', *sorted((x + side * 212, x + side * 230)), y - 10, y + 10, z - 30, z + 300, collide=False)
+        p.block('Way/Frames', *sorted((x + side * 212, x + side * 230)), y - 10, y + 10, z - 30, z + 300)
         p.block('Way/Frames', *sorted((x + side * 206, x + side * 236)), y - 16, y + 16, z - 34, z - 12, collide=False)
         p.add('Light', 'SM_LightStrip', x + side * 221, y - out * 12, z + 170, yaw=-90 * out, roll=90, scale=(1, 0.5, 0.5))
+        rod('Way/Frames', x + side * 221, y, z + 318)                # it holds the ledge as well
     p.block('Way/Frames', x - 236, x + 236, y - 11, y + 11, z + 296, z + 322, collide=False)
     p.add('Light', 'SM_LightStrip', x, y - out * 13, z + 308, yaw=-90 * out, scale=(1, 0.85, 0.8))
     p.lamp(p.name_of(label), x, y - out * 70, z + 270, intensity, radius, color=DIM, strip=0)
@@ -750,7 +806,7 @@ p.ceiling_lamp('', 2900, -480, L4 + 160, 0, length=110, color=DIM)
 p.ceiling_lamp('', 2800, -160, DECK + 160, 0, length=110, color=DIM)
 p.ceiling_lamp('', 11800, -2560, L3 + 160, 90, length=120, color=DIM)
 
-p.light_row('Row_Board', [(5480, lower(STATION + 235) + 60, STATION + 235, 90), (5080, lower(L1 + 480) + 60, L1 + 480, 90), (6900, lower(L2 + 240) + 60, L2 + 240, 90), (7225, upper(-600) - 60, -600, -90),
+p.light_row('Row_Board', [(5480, lower(STATION + 235) + 60, STATION + 235, 90), (5080, lower(L1 + 480) + 60, L1 + 480, 90), (6900, lower(L2 + 240) + 60, L2 + 240, 90), (7165, upper(-600) - 60, -600, -90),
                           (8860, upper(-900) - 60, -900, -90), (9880, face + 60, L3 + 560, 90), (10720, face + 60, L3 + 560, 90)],
             length=200, interval=0.45, thud=True, max_lights=0, cold=True)               # cold means power. One of them hangs above the window
 
@@ -998,5 +1054,6 @@ p.bench('433_BoardPlumb', 5560, 1640, DECK + 165, -52, 6)
 p.bench('434_BoardStation', 6440, -1440, STATION + 165, 100, -42)
 p.bench('435_BoardWindow', 7560, 1200, L2 + 165, 92, 4)                     # the block hangs in front of it. As after the last lever: -StratumBenchHide=Board_Load
 p.bench('436_BoardWindowUp', 7560, 1200, L2 + 165, 110, 30)
+hang_rods()
 RESULT = p.finish()
 RESULT['look'] = works_look.dress(p, works_look.BOARD, {'Row_Board': 'M_Light', 'Row_Loop': 'M_Light'})        # these two are power, they stay white

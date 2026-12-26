@@ -949,6 +949,78 @@
       },
       "delay": 0.0
      }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Board_Load_Shine_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Board_Load_Shine_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Board_Window_Dust_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 7.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Board_Window_Dust_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 11.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Board_Window_Dust_2"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 16.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Board_Window_Dust_3"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 21.5
+     }
     }
    ]
   ],

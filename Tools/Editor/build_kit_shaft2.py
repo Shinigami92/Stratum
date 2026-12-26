@@ -2,8 +2,13 @@
 Units are cm. Safe to run again. Needs build_kit.py.
 
 What is only seen from far away has one dark, rough material without texture and no thin parts: thin metal in front of pale mist sparkles.
-  SM_Shaft_Hook         block and hook of a crane, 14 m wide, 30 m tall. Origin where its ropes begin, hangs down. Seen from +X or -X
+  SM_Shaft_Hook         block and hook of a crane, 14 m wide, 30 m tall, with an own worn look. Origin where its ropes begin, hangs down. Seen from +X or -X
   SM_Shaft_Ropes        20 m of its eight ropes, going up from the origin
+The gap in the wall opposite the first door, and the hall behind it:
+  SM_Gap_Frame          10 m of its frame along +Z: y = 0 is the edge of the opening, the wall goes on along +Y, the shaft is at +X. 700 deep
+  SM_Gap_Torn           where the frame broke off, 11 m along +Z, same origin. Comes up to 330 into the opening, its iron 530
+  SM_Gap_Walk           20 m of a walkway along +X, with railings and a lattice below, walking surface at 0
+  SM_Gap_Tower_A/B/C, SM_Gap_Mass      what stands and hangs in the hall: far_shapes.py, ten times smaller than there. 24 m wide, a tower is 40 m tall and goes on in the next
   SM_Shaft_Carrier      machine that hangs from two rails along Y at x = +-500, 34 m wide, 78 m tall. Origin between the rails
   SM_Shaft_Gear         spoked wheel of 13 m, turns around its Z axis
 The lamps of the shaft: origin at the back of the glowing bars, front +X, 11 m long along Y
@@ -25,6 +30,7 @@ For the first room, origin on the floor
 import importlib
 import math
 import os
+import random
 import sys
 
 import unreal
@@ -56,38 +62,206 @@ def limb(s, a, b, wide, deep, x=0.0, **more):
 
 # --- The hook in the depth of the shaft -------------------------------------------------------------------
 
-def hook():
-    s = Shape()
-    for x in (-265, 265):                               # cheeks of the block, with cut corners
-        s.box(x, 0, -560, 60, 1360, 700, size=600)
-        s.box(x * 1.004, 0, -560, 56, 980, 1120, size=600)
-        for side in (-1, 1):
-            limb(s, (side * 655, -240), (side * 480, -30), 90, 50, x, size=200)
-            limb(s, (side * 655, -880), (side * 480, -1090), 90, 50, x, size=200)
-        s.box(x * 1.12, 0, -430, 70, 330, 330, size=150).box(x * 1.12, 0, -930, 60, 760, 90, size=120)
-    for x in (-160, 0, 160):
-        s.tube(x, 0, -430, 560, 96, 20, pitch=90, size=500)
-    s.box(0, 0, -1190, 660, 620, 240, size=400).box(0, 0, -1330, 420, 420, 130, size=300)
-    s.tube(0, 0, -1500, 125, 420, 12, size=250)
-    turn = [(600 * math.cos(math.radians(a)), -2330 + 600 * math.sin(math.radians(a))) for a in range(96, -121, -12)]
-    s.path([(0, 0, -1640)] + [(0, y, z) for y, z in turn], 175, 12, size=300)
-    s.path([(0, *turn[-1])] + [(0, 600 * math.cos(math.radians(a)), -2330 + 600 * math.sin(math.radians(a))) for a in range(-130, -196, -13)], 135, 10, size=250)
-    limb(s, (-560, -2160), (-660, -1960), 170, 170, size=150)       # its tip
-    limb(s, (-590, -1980), (-110, -1700), 46, 60, size=60)          # the latch
-    for x in (-330, 330):                               # somebody has to get to it
-        s.box(x, 0, -1130, 130, 1500, 26, size=60)
-        for y in (-740, -370, 0, 370, 740):
-            s.box(x * 1.15, y, -1070, 14, 14, 120, size=20)
-        s.box(x * 1.15, 0, -1010, 14, 1500, 14, size=20)
+# The hook moves, so its look sits on the mesh and not on the world. Paint with rust eating through it, runs of dirt from above, warning stripes on the crossbeam.
+# Below the crossbeam it is forged steel, bright where loads slide. Around the axle everything is black with grease.
+# The pattern goes by the side a face looks to. The mean of all three is stripes in two directions on a flat one, like cloth, and grain like wood on a round one.
+HOOK = '''
+float3 side = abs(cross(ddx(Pos), ddy(Pos)));
+side = pow(side / max(max(side.x, side.y), max(side.z, 1e-6)), 4.0);
+side /= side.x + side.y + side.z;
+float3 q = Pos / 520.0;
+float3 a = Texture2DSample(Clouds, CloudsSampler, q.xy).rgb * side.z + Texture2DSample(Clouds, CloudsSampler, q.yz + 0.37).rgb * side.x + Texture2DSample(Clouds, CloudsSampler, q.zx + 0.71).rgb * side.y;
+q *= 5.3;
+float3 b = Texture2DSample(Clouds, CloudsSampler, q.xy).gbr * side.z + Texture2DSample(Clouds, CloudsSampler, q.yz + 0.13).gbr * side.x + Texture2DSample(Clouds, CloudsSampler, q.zx + 0.53).gbr * side.y;
+float runs = Texture2DSample(Clouds, CloudsSampler, float2((Pos.x + Pos.y) / 260.0, Pos.z / 2600.0)).g;
+float forged = step(Pos.z, -1312.0);
+runs = lerp(runs, 0.5, forged);
+float rust = saturate(lerp(0.40, 0.22, forged) + 2.6 * (a.r - 0.5) + 1.5 * (b.g - 0.5) + 1.2 * (runs - 0.5));
+float3 paint = float3(0.230, 0.052, 0.025);
+float stripe = step(0.5, frac((Pos.y + Pos.z) / 170.0));
+paint = lerp(paint, lerp(float3(0.018, 0.017, 0.016), float3(0.300, 0.190, 0.040), stripe), step(abs(Pos.z + 1190.0), 96.0) * step(280.0, abs(Pos.x)));
+paint = lerp(paint, float3(0.044, 0.047, 0.052), forged);
+float bow = length(Pos.yz - float2(0, -2330));
+float bare = saturate((470.0 - bow + 60.0 * (b.r - 0.5)) / 30.0) * forged * saturate(1.2 - 0.6 * rust);
+float grease = saturate(1.35 - length(Pos.yz - float2(0, -430)) / 330.0 + 1.2 * (b.b - 0.5));
+grease = max(grease, saturate((205.0 - abs(Pos.x)) / 20.0) * step(-1040.0, Pos.z) * 0.5);
+float3 color = lerp(paint * lerp(0.62, 1.12, a.b), lerp(float3(0.105, 0.043, 0.019), float3(0.060, 0.034, 0.022), forged) * lerp(0.55, 1.3, b.r), rust) * lerp(1.0, 0.45, saturate(2.2 * (runs - 0.52)));
+color = lerp(lerp(color, float3(0.42, 0.42, 0.42), bare), float3(0.012, 0.011, 0.010), grease);
+Rough = lerp(lerp(lerp(0.55, 0.93, rust), 0.38, bare), 0.42, grease);
+Metal = 0.6 * bare;
+return color;
+'''
+# Six strands, wound around each other. Far away they would flicker, so there it is one even grey
+ROPE = '''
+float2 c = float2(abs(abs(Pos.x) - 120.0) - 30.0, abs(Pos.y) - 522.0);
+float lay = 6.0 * atan2(c.y, c.x) / 6.28318 + Pos.z / 34.0;
+float wide = Pos.z / 34.0;
+float groove = pow(abs(2.0 * frac(lay) - 1.0), 3.0);
+groove = lerp(groove, 0.25, saturate(3.0 * fwidth(wide) - 0.4));
+float spots = Texture2DSample(Clouds, CloudsSampler, float2(Pos.y / 300.0, Pos.z / 700.0)).r;
+Rough = 0.62;
+Metal = 0.0;
+return lerp(float3(0.085, 0.078, 0.070), float3(0.080, 0.040, 0.021), saturate(3.0 * (spots - 0.42))) * lerp(1.15, 0.16, groove);
+'''
+
+
+def worn(name, code):
+    mat, node = new_material(name, used_with_instanced_static_meshes=True)
+    one, three = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    clouds = existing_texture('T_Noise')
+    outputs = []
+    for key in ('Rough', 'Metal'):
+        output = unreal.CustomOutput()
+        output.set_editor_property('output_name', key)
+        output.set_editor_property('output_type', one)
+        outputs.append(output)
+    position = node(unreal.MaterialExpressionVertexInterpolator, -900, 0)
+    color = custom(node, code, three, outputs, Pos=(position, ''),
+                   Clouds=(node(unreal.MaterialExpressionTextureObject, -900, 450, texture=clouds, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR), ''))
+    links = (mel.connect_material_expressions(node(unreal.MaterialExpressionLocalPosition, -1100, 0), '', position, ''), mel.connect_material_property(color, '', unreal.MaterialProperty.MP_BASE_COLOR),
+             mel.connect_material_property(color, 'Rough', unreal.MaterialProperty.MP_ROUGHNESS), mel.connect_material_property(color, 'Metal', unreal.MaterialProperty.MP_METALLIC))
+    if not all(links):
+        raise RuntimeError(f'{name}: something was not connected')
+    mel.recompile_material(mat)
+    lib.save_loaded_asset(mat)
+    return mat
+
+
+def existing_texture(name):
+    texture = lib.load_asset(f'/Game/Stratum/Textures/{name}')
+    if not texture:
+        raise RuntimeError(f'{name} is missing. Run build_textures.py first.')
+    return texture
+
+
+SHEAVE = (-430, 522)                        # height of the axle, and the radius at which the ropes lie in the grooves
+ROPES = (-150, -90, 90, 150)
+
+
+def bow(s, stations, sides=16):
+    """The forged hook: (y, z, half its depth along X, half its width) along a line in the plane that one looks at. Closed at both ends."""
+    def build(m, error):
+        n = sides if error < 12 else 8
+        vertices, normals, triangles = [], [], []
+        last = len(stations) - 1
+        for i, (y, z, deep, wide) in enumerate(stations):
+            a, b = stations[max(i - 1, 0)], stations[min(i + 1, last)]
+            dy, dz = b[0] - a[0], b[1] - a[1]
+            long = math.hypot(dy, dz)
+            ny, nz = -dz / long, dy / long
+            for j in range(n):
+                c, q = math.cos(math.tau * j / n), math.sin(math.tau * j / n)
+                c, q = math.copysign(abs(c) ** 0.75, c), math.copysign(abs(q) ** 0.75, q)       # flatter sides than an ellipse, as forged ones have
+                vertices.append((deep * c, y + wide * q * ny, z + wide * q * nz))
+                t = math.hypot(c / deep, q / wide)
+                normals.append((c / deep / t, q / wide / t * ny, q / wide / t * nz))
+                if i:
+                    p, k = (i - 1) * n + j, (i - 1) * n + (j + 1) % n
+                    triangles += [(p, k, k + n), (p, k + n, p + n)]
+        for i, way in ((0, -1), (last, 1)):
+            a, b = stations[max(i - 1, 0)], stations[min(i + 1, last)]
+            long = math.hypot(b[0] - a[0], b[1] - a[1])
+            first = len(vertices)
+            vertices += vertices[i * n:(i + 1) * n]
+            normals += [(0.0, way * (b[0] - a[0]) / long, way * (b[1] - a[1]) / long)] * n
+            triangles += [(first, first + j, first + j + 1) for j in range(1, n - 1)]
+        kit_lib.append_buffers(m, vertices, normals, triangles)
+
+    s.parts.append((300, build))
     return s
 
 
-add('SM_Shaft_Hook', hook(), collision=None, lod_scale=1.0)
+def hook():
+    s = far_shapes.Far(relief=False)
+
+    def plate(x0, x1, outline, size=400):
+        """An outline in the plane that one looks at, (y, z)"""
+        return s.hexa([(x0, y, z) for y, z in outline], [(x1, y, z) for y, z in outline], size)
+
+    AXLE, REACH = SHEAVE
+    for side in (-1, 1):                                # two sheaves with two grooves each, seen through the windows of the cheeks and above them
+        for x in (60, 120, 180):
+            s.tube(side * x, 0, AXLE, REACH + 48, 15, 32, pitch=90, size=500)
+        for x in (90, 150):
+            s.tube(side * x, 0, AXLE, REACH - 14, 46, 32, pitch=90, size=500)
+        for k in range(6):
+            a = 60 * k + 15
+            s.box(side * 194, 330 * math.cos(math.radians(a)), AXLE + 330 * math.sin(math.radians(a)), 16, 330, 60, roll=-a, size=60)
+        s.tube(side * 196, 0, AXLE, REACH - 40, 8, 32, pitch=90, size=120)
+    s.tube(0, 0, AXLE, 190, 440, 18, pitch=90, size=300).tube(0, 0, AXLE, 104, 730, 16, pitch=90, size=200)
+    for x in ROPES:                                     # the ropes come down on both sides and run below the sheaves
+        s.path([(x, -REACH, -100)] + [(x, -REACH * math.cos(math.pi * k / 14), AXLE - REACH * math.sin(math.pi * k / 14)) for k in range(15)] + [(x, REACH, -100)], 14, 6, size=28)
+    for side in (-1, 1):
+        x0, x1 = sorted((side * 235, side * 295))
+        f0, f1 = sorted((side * 293, side * 322))       # what sits on the cheeks
+        g0, g1 = sorted((side * 319, side * 340))
+        plate(x0, x1, [(-190, -1100), (190, -1100), (190, -80), (120, -10), (-120, -10), (-190, -80)])       # the middle strap carries the axle
+        plate(x0 + 3, x1 - 3, [(-655, -800), (-655, -900), (-440, -1120), (440, -1120), (655, -900), (655, -800)])
+        for y in (-1, 1):
+            plate(x0 + 6, x1 - 6, [(y * 655, -860), (y * 655, -250), (y * 610, -205), (y * 490, -205), (y * 470, -250), (y * 470, -860)])
+            plate(x0 + 9, x1 - 9, [(y * 640, -240), (y * 610, -205), (y * 150, -20), (y * 150, -140), (y * 470, -290)], 200)
+            limb(s, (y * 640, -870), (y * 640, -250), 26, 34, side * 306, size=60)              # edges that stand up
+            limb(s, (y * 646, -900), (y * 442, -1108), 26, 34, side * 306, size=60)
+            for z in (-330, -430, -530, -630, -730, -830):
+                s.tube(side * 299, y * 600, z, 17, 14, 8, pitch=90, size=34)
+            for z in (-880, -960, -1040):
+                s.tube(side * 325, y * 150, z, 19, 14, 8, pitch=90, size=38)
+            for z in (-120, -200):
+                s.tube(side * 325, y * 118, z, 19, 14, 8, pitch=90, size=38)
+        plate(f0, f1, [(-160, -1080), (160, -1080), (160, -120), (100, -60), (-100, -60), (-160, -120)], 200)          # a second plate, then the cap of the axle
+        plate(g0, g1, [(210 * math.cos(math.radians(a)), AXLE + 210 * math.sin(math.radians(a))) for a in range(0, 360, 30)], 200)
+        s.tube(side * 352, 0, AXLE, 128, 30, 16, pitch=90, size=200)
+        for k in range(8):
+            s.tube(side * 345, 168 * math.cos(math.tau * k / 8), AXLE + 168 * math.sin(math.tau * k / 8), 18, 16, 6, pitch=90, size=36)
+        s.box(side * 308, 0, -845, 32, 1180, 34, size=60)                                       # stiffeners over the lower plate
+        for y in (-420, -270, 270, 420):
+            s.box(side * 306, y, -970, 26, 24, 220, size=60)
+        s.box(side * 301, -330, -920, 14, 120, 70, size=30)                                     # the plate with its load
+    for y, z in ((-560, -560), (560, -560), (-560, -780), (560, -780), (0, -1060)):              # bolts that keep the cheeks apart
+        s.tube(0, y, z, 30, 640, 8, pitch=90, size=60)
+    # The crossbeam in which the hook turns
+    s.box(0, 0, -1190, 660, 640, 236, size=400, bevel=14)
+    for x in (-300, 300):
+        s.box(x, 0, -1190, 96, 860, 180, size=200, bevel=8)
+        for y in (-390, -350, 350, 390):
+            s.tube(x * 1.18, y, -1190 + 40 * (1 if abs(y) > 370 else -1), 18, 16, 6, pitch=90, size=36)
+    s.tube(0, 0, -1322, 250, 44, 24, size=200).tube(0, 0, -1362, 212, 60, 24, size=200).tube(0, 0, -1412, 236, 50, 6, size=200)
+    s.tube(0, 0, -1450, 168, 50, 20, size=200)
+    # The hook itself: thick where it bends, thin at the tip, which points outwards
+    line = [(0, -1420, 122, 122), (0, -1540, 122, 122), (22, -1628, 124, 130), (110, -1706, 126, 140)]
+    for a in range(66, -205, -9):
+        t = (66 - a) / 270
+        wide = 140 + 78 * math.sin(math.pi * min(1.0, t * 1.12)) ** 0.8 - 62 * max(0.0, t - 0.55) / 0.45
+        line.append((600 * math.cos(math.radians(a)), -2330 + 600 * math.sin(math.radians(a)), 0.80 * wide, wide))
+    y, z = line[-1][:2]
+    line += [(y - 26, z + 110, 58, 66), (y - 74, z + 205, 46, 50), (y - 120, z + 262, 30, 32)]
+    bow(s, line)
+    # The latch: two cheeks on a bolt, a tongue that lies against the tip, and the spring that pushes it there
+    a, b = (-96, -1700), (-505, -1985)
+    for x in (-66, 66):
+        limb(s, a, (-310, -1849), 74, 15, x, size=60)
+    limb(s, (-150, -1742), b, 62, 116, size=60)
+    s.tube(0, *a, 34, 300, 10, pitch=90, size=60).tube(-138, *a, 58, 26, 12, pitch=90, size=60).tube(138, *a, 58, 26, 12, pitch=90, size=60)
+    s.box(0, -52, -1690, 250, 120, 104, roll=-24, size=80)
+    for x in (-330, 330):                               # somebody has to get to it
+        s.box(x, 0, -1130, 130, 1500, 26, size=60)
+        for y in (-740, -555, -370, -185, 0, 185, 370, 555, 740):
+            s.box(x * 1.15, y, -1070, 14, 14, 120, size=20)
+        s.box(x * 1.15, 0, -1010, 14, 1500, 14, size=20).box(x * 1.152, 0, -1062, 10, 1492, 10, size=16)
+        for y in (-560, 560):
+            limb(s, (y, -1144), (0.6 * y, -1240), 26, 26, x * 0.94, size=40)
+    for y in (-1, 1):                                   # rungs up to the axle
+        for k in range(8):
+            s.box(-312, y * 545, -960 + 62 * k + 6, 40, 70, 9, size=16)
+    return s
+
+
+add('SM_Shaft_Hook', hook(), worn('M_Shaft_Hook', HOOK), collision=None, lod_scale=1.0)
 ropes = Shape()
-for x in (-120, 120):
-    for y in (-545, -500, 500, 545):
-        ropes.tube(x, y, 1000, 14, 2000, 6)
-add('SM_Shaft_Ropes', ropes, thin=5.0)
+for x in ROPES:
+    for y in (-SHEAVE[1], SHEAVE[1]):
+        ropes.tube(x, y, 1000, 14, 2000, 8)
+add('SM_Shaft_Ropes', ropes, worn('M_Shaft_Rope', ROPE), thin=5.0)
 
 
 # --- What moves in the black space beside the long lift -------------------------------------------------------
@@ -245,6 +419,85 @@ def elbow():
     s = Shape().path([(0, 0, -10)] + [(-110 + 110 * math.cos(a), 0, 60 + 110 * math.sin(a)) for a in (k * math.pi / 12 for k in range(7))] + [(-240, 0, 170)], 60, sides=12, size=500)
     return s.tube(0, 0, 18, 78, 40, 14, size=300).tube(-150, 0, 170, 92, 46, 14, pitch=90, size=300)
 
+
+# --- The gap opposite the first door, and what stands behind it -----------------------------------------------------------------
+
+def gap_frame():
+    """Steps out of the wall in three layers, a channel of steel with ribs on top. Inside the opening there are cassettes between ribs."""
+    s = Shape().box(-300, 215, 500, 800, 430, 1000, size=900)
+    s.box(125, 190, 500, 70, 300, 999, size=600)
+    s.box(178, 60, 500, 130, 26, 998, size=500).box(178, 320, 500, 130, 26, 998, size=500)      # the flanges
+    s.box(236, 60, 500, 16, 78, 1000, size=300).box(236, 320, 500, 16, 78, 1000, size=300)
+    for z in (62, 312, 562, 812):                       # ribs between them, two of them with a foot on the wall
+        s.box(196, 190, z, 76, 236, 22, size=200)
+        s.box(150, 372, z, 110, 80, 60, size=80).box(110, 470, z, 34, 150, 90, size=90)
+    s.box(166, 190, 190, 16, 170, 150, size=60).box(166, 190, 690, 16, 150, 110, size=60)       # lids
+    for z in (20, 980):                                 # the joint with the next one, bolted
+        s.box(214, 190, z, 104, 330, 30, size=300)
+        for y in (90, 156, 224, 290):
+            s.tube(262, y, z, 12, 40, 6, pitch=90, size=36)
+    for x, w in ((-640, 90), (-400, 60), (-160, 90), (60, 70)):          # inside of the opening
+        s.box(x, -14, 500, w, 60, 1000 - 0.5 * w, size=300)
+    for z in (6, 250, 500, 750):
+        s.box(-300, -8, z, 700, 44, 40, size=200)
+    s.box(-280, -10, 375, 150, 50, 160, size=100).box(-520, -10, 640, 130, 44, 130, size=100)
+    s.tube(140, 420, 500, 34, 1004, 10, size=400).tube(120, 505, 500, 22, 1004, 8, size=300)
+    for z in (156, 656):
+        s.box(130, 455, z, 96, 170, 26, size=80)
+    s.path([(262, 120, -4), (262, 120, 330), (262, 150, 380), (262, 236, 430), (262, 236, 1004)], 9, 6, size=18)
+    return s
+
+
+def gap_torn():
+    r = random.Random(77)
+    s = far_shapes.Far(relief=False)
+    for x, thick, reach in ((-560, 250, 1.0), (-290, 270, 0.72), (-20, 250, 0.45), (120, 60, 0.2)):              # layers of the wall, each broken along another line
+        z, edge = -40.0, []
+        while z < 1100:
+            edge.append((-330 * reach * math.sin(math.pi * min(1, max(0, (z + 40) / 1140))) ** 0.6 * r.uniform(0.45, 1.0), z))
+            z += r.uniform(70, 170)
+        edge.append((0.0, 1100.0))
+        for (y0, z0), (y1, z1) in zip(edge, edge[1:]):
+            s.hexa([(x - thick / 2, 440, z0), (x - thick / 2, y0, z0), (x - thick / 2, y1, z1), (x - thick / 2, 440, z1)],
+                   [(x + thick / 2, 440, z0), (x + thick / 2, y0 + 12, z0), (x + thick / 2, y1 + 12, z1), (x + thick / 2, 440, z1)], 400)
+    rows = []
+    for _ in range(26):                                 # its iron
+        x, z, long = r.uniform(-650, 100), r.uniform(60, 1020), r.uniform(120, 420)
+        a, b = (x, 30, z), (x + r.uniform(-60, 90), -230 - 0.6 * long, z + r.uniform(-160, 40))
+        c = (b[0] + r.uniform(-60, 60), b[1] - r.uniform(20, 90), b[2] - r.uniform(40, 220))
+        rows += [(a, b), (b, c)]
+    s.struts(rows, 9)
+    s.box(196, 250, 180, 150, 200, 26, roll=24, size=100).box(150, 200, 820, 26, 260, 330, roll=-17, size=100)      # what is left of the channel
+    s.path([(60, 360, 1000), (110, 40, 940), (100, -190, 700), (110, -240, 300), (90, -215, -380)], 16, 6, size=32)
+    s.path([(-120, 200, 760), (-110, -160, 700), (-120, -260, 420), (-130, -270, -90)], 11, 6, size=22)
+    return s
+
+
+def gap_walk():
+    s = far_shapes.Far(relief=False)
+    s.box(1000, 0, -7, 2000, 236, 14, size=900)
+    rows = []
+    for y in (-118, 118):
+        s.box(1000, y, -16, 1999, 16, 38, size=300)
+        rows += [((0, y, z), (2000, y, z), 8) for z in (56, 110)] + [((200 * k + 100, y, -10), (200 * k + 100, y, 112), 8) for k in range(10)]
+        rows += [((0, 0.6 * y, -190), (2000, 0.6 * y, -190), 18)]
+        for k in range(10):
+            a, b = (200 * k, y, -22), (200 * k + 100, 0.6 * y, -190)
+            rows += [(a, b, 12), (b, (200 * k + 200, y, -22), 12)]
+    rows += [((200 * k + 100, -72, -190), (200 * k + 100, 72, -190), 12) for k in range(10)]
+    s.struts(rows, 12)
+    s.path([(500 * k / 4, 131 + 5 * math.sin(2 * k), -30 - 26 * math.sin(math.pi * (k % 4) / 4)) for k in range(17)], 7, 6, size=14)
+    return s
+
+
+rust = existing('M_Rim_Iron')           # from build_kit_shaft_look.py
+add('SM_Gap_Frame', gap_frame(), rust, thin=20.0)
+add('SM_Gap_Torn', gap_torn(), existing('M_Concrete'), thin=9.0)
+add('SM_Gap_Walk', gap_walk(), rust, thin=8.0)
+for name, short in (('Tower_A', 'Trunk_A'), ('Tower_B', 'Trunk_B'), ('Tower_C', 'Trunk_C'), ('Mass', 'Mass_A')):
+    shape = far_shapes.fine(short)
+    shape.relief = False                # its shades are meant for the material of the far view
+    add(f'SM_Gap_{name}', shape, lods=False)
 
 for name, shape in (('Garland', garland), ('Bridge', bridge), ('Drape', drape), ('Elbow', elbow)):
     add(f'SM_Shaft_{name}', shape(), thin=30)

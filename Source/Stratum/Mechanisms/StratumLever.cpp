@@ -141,7 +141,6 @@ bool AStratumLever::GetGrip(const FStratumInteraction& Interaction, FStratumGrip
 	constexpr double BesideLamp = 7.5;
 
 	const FTransform& At = Handle->GetComponentTransform();
-	Grip.bEnds = false;
 	if (bCord)
 	{
 		Grip.Location = At.GetLocation();

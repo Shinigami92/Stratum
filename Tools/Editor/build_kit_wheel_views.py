@@ -3,12 +3,16 @@
   SM_Wheel_Fall         a column of falling dust, origin at its top, 5900 down. Thin at the top and 620 wide at its foot, its edge is torn and everything in it falls
   SM_Wheel_Hopper       where it comes from, origin at its mouth: a hopper that hangs on four rods, 860 across, 520 tall without the rods
   SM_Wheel_Heap         and where it lands, origin on the floor, 1300 across
-  SM_Wheel_Port, _View  round window of 6 m, faces +X, origin in the middle. Behind it another hall in which another wheel turns
-  SM_Wheel_Hole, _View  torn round hole of 5 m into another shaft, with cold light in it
+  SM_Wheel_Port         round window of 6 m, faces +X, origin in the middle. Its lining goes 178 back and fills a square opening of 660. What lies behind it is real,
+                        see behind_the_port() in place_wheel.py
+  SM_Wheel_Second       a cog of 13 m, turns around its Z axis, 216 thick at the hub
+  SM_Wheel_Hole, _View  round opening of 5 m into another shaft, with cold light in it and a ring with ribs and bolts around it
+  SM_Wheel_Plate_A, _B  riveted plates of 290 x 240 for the walls of the funnel, face +X, origin in the middle of the back
+  SM_Wheel_Streaks      what ran down a wall, 420 wide and 900 down from the origin, faces +X
   SM_Wheel_Room, _View  window of 520 x 300 into a room with a lamp, a table, shelves and somebody's coat
   SM_Wheel_Trolley      a small cage that hangs from a rail and drives along +X, origin at the rail
 
-The halls behind the windows aren't there. Their material works out for every pixel where the view would hit something, like the mouth in build_kit_shaft3.py.
+The halls behind the hole and the window of the room aren't there. Their material works out for every pixel where the view would hit something, like the mouth in build_kit_shaft3.py.
 Place the views as single actors that are only turned around Z.
 """
 import importlib
@@ -25,8 +29,8 @@ import kit_lib
 importlib.reload(kit_lib)       # an open editor would keep the old version
 import round_lib
 importlib.reload(round_lib)
-from kit_lib import custom, existing, lib, mel, new_material, report, static_mesh
-from round_lib import Round
+from kit_lib import custom, existing, lib, material, mel, new_material, report, static_mesh
+from round_lib import Curve, Line, Round, rect, upright
 
 KINDS = unreal.CustomMaterialOutputType
 UNLIT = unreal.MaterialShadingModel.MSM_UNLIT
@@ -64,28 +68,6 @@ const float2 A = normalize(Axis.xy);
 float3 d = float3(dot(w.xy, A), dot(w.xy, float2(-A.y, A.x)), w.z);
 if (d.x > -0.02) return AIR;                                            // along the wall
 d += 0.0002 * (1.0 - step(0.0001, abs(d)));
-'''
-# Another hall, 70 m deep. Its wheel turns the other way round and stands black in front of the haze
-PORT = LOOK + '''
-const float t = (-2700.0 - Pos.x) / d.x;
-const float2 q = Pos.yz + d.yz * t - float2(230.0, 60.0);
-const float r = length(q), soft = 4.0 + 0.0016 * t;
-const float turn = atan2(q.y, q.x) / 6.2831853 * 8.0 - 0.055 * Time;
-const float spoke = abs(r * sin((frac(turn) - 0.5) * 0.7853982));
-float black = smoothstep(80.0 + soft, 80.0, abs(r - 1230.0)) + smoothstep(22.0 + soft, 22.0, abs(r - 1010.0)) + smoothstep(170.0 + soft, 170.0, r);
-black += smoothstep(34.0 + soft, 34.0, spoke) * step(r, 1230.0);
-black += smoothstep(9.0 + soft, 9.0, abs(frac(turn * 6.0) - 0.5) * 160.0) * step(abs(r - 1330.0), 36.0);                    // its teeth
-black += smoothstep(90.0 + soft, 90.0, abs(q.x) - 0.24 * max(-q.y, 0.0)) * smoothstep(0.0, -60.0, q.y);                     // what it stands on
-const float t2 = (-6900.0 - Pos.x) / d.x;                               // the wall behind it, with galleries
-const float2 p = Pos.yz + d.yz * t2;
-const float far2 = dot(p - float2(500.0, 500.0), p - float2(500.0, 500.0));
-float3 color = GLOW * (exp(-far2 / 5.0e6) + 0.25 * exp(-far2 / 4.0e7)) + AIR;
-const float2 g = float2(p.x / 620.0, p.y / 760.0);
-const float2 cell = floor(g), f = (g - cell - 0.5) * float2(620.0, 760.0);
-const float some = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
-color *= 1.0 - 0.55 * smoothstep(34.0, 16.0, abs(f.y));
-color += LAMP * step(0.72, some) * smoothstep(1.0, 0.3, length((f - float2(0.0, -90.0)) / float2(46.0, 13.0)));
-return lerp(color, AIR * 0.7, saturate(black));
 '''
 # A round shaft: the opening is in its wall, its axis runs upright 9 m behind it
 HOLE = LOOK + '''
@@ -229,39 +211,142 @@ def heap():
     return Round().lathe(0, 0, 0, line, sides=28, smooth=True, size=1200, dent=lambda a, h: sum(size * math.sin(a * round(f) + at + h / 60) for at, f, size in lumps) * (1 - min(1, h / 280)))
 
 
-def hoop(s, radius, wide, deep, x, sides=24, bolts=0):
-    """A ring of straight pieces in the plane of the wall."""
-    for k in range(sides):
-        a = 360 / sides * (k + 0.5)
-        e = 0.6 * (k % 2)
-        s.box(x, radius * math.cos(math.radians(a)), radius * math.sin(math.radians(a)), deep + e, wide + e, 2 * (radius + wide / 2) * math.tan(math.pi / sides) + 1, roll=a, size=wide, bevel=1.5)
-    for k in range(bolts):
-        a = math.tau * k / bolts
-        s.box(x + deep / 2 + 2, radius * math.cos(a), radius * math.sin(a), 6, 12, 12, roll=math.degrees(a), size=8, bevel=2)
+def hoop(s, inner, outer, back, front, steps=64, bevel=1.5, size=None):
+    """A ring in the plane of the wall. `inner`, `outer`: its radii."""
+    return s.loft(upright(inner, 0).stations(0, 360, steps), rect(0, outer - inner, back, front), bevel, (), (), (False, False), size=size or outer - inner)
+
+
+def around(count, first=0.0):
+    """Cosine and sine of `count` directions."""
+    return [(math.cos(math.radians(first + 360 / count * i)), math.sin(math.radians(first + 360 / count * i))) for i in range(count)]
 
 
 def port():
     s = Round()
-    hoop(s, 324, 64, 70, -8, bolts=32)
-    hoop(s, 288, 14, 20, 14)
-    for i, a in enumerate((0, 60, 120)):            # bars across it
-        s.box(7 + i, 0, 0, 10, 16, 590, roll=a, size=30)
-    s.tube(12, 0, 0, 34, 22, 16, pitch=90, size=40)
-    s.box(-4, 0, -392, 60, 420, 40, size=60, bevel=2)
+    r, half, n = 296.0, 335.0, 28           # the lining: a block with a round hole, out of two halves
+    for side in (-1, 1):
+        circle = [(side * r * math.sin(math.pi * i / n), r * math.cos(math.pi * i / n)) for i in range(n + 1)]
+        section = [(0, -half), (side * half, -half), (side * half, half), (0, half), *circle]
+        s.loft(Line((-178, 0, 0), (-38, 0, 0)).stations(), section, 0, {0, 1, 2, 3, n + 4}, range(5, n + 4), (False, True), size=9999)
+    hoop(s, 284, 300, -62, 4)               # the frame of the window
+    hoop(s, 298, 356, -40, -18)             # the flange that holds it on the wall
+    hoop(s, 352, 368, -42, -6)
+    hoop(s, 280, 292, -176, -160)           # and one at the far end of the lining
+    for i, (c, q) in enumerate(around(24)):
+        s.bar((-14, 299 * c, 299 * q), (-14, 354 * c, 354 * q), 20, 9, size=16, bevel=1)
+    for c, q in around(48, 3.75):
+        s.tube(-15.5, 336 * c, 336 * q, 5.2, 6, 6, pitch=90, size=8, bevel=0.8)
+    for c, q in around(24, 7.5):
+        s.tube(5, 292 * c, 292 * q, 3.4, 4, 6, pitch=90, size=6)
+    for y in (-99, 99):                     # bars
+        s.box(-12, y, 0, 10, 14, 2 * math.sqrt(286 ** 2 - 99 ** 2), size=14, bevel=1)
+        for z in (-14, 14):
+            s.tube(-4, y, z, 2.6, 4, 6, pitch=90, size=5)
+        s.box(-5.5, y, 0, 3, 34, 44, size=20, bevel=0.6)
+    s.box(-22, 0, 0, 10, 570, 14, size=14, bevel=1)
+    for y, z in ((-318, -318), (-318, 318), (318, -318), (318, 318)):                      # the corners of the lining
+        s.box(-36, y * 0.965, z * 0.965, 4, 40, 40, roll=45, size=20, bevel=0.8)
+    return s.box(-22, 0, -382, 50, 420, 38, size=60, bevel=2)
+
+
+def second_wheel():
+    """A cog of 40 teeth, two of them broken off. Eight spokes, one of them has been mended."""
+    s, up = Round(), (0.0, 0.0, 0.0)
+
+    def band(radius, *section, steps=72, bevel=0.0, size=None):
+        s.loft(Curve(radius, up, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)).stations(0, 360, steps), rect(*section), bevel, (), (), (False, False), size=size)
+
+    band(556, 0, 12, -47, 47, size=60)
+    for z in (-1, 1):
+        band(552, 0, 82, *sorted((z * 46, z * 60)), bevel=1.5, size=90)
+        band(620, 0, 18, *sorted((z * 59, z * 70)), bevel=1.5, size=18)
+        band(550, 0, 14, *sorted((z * 59, z * 68)), size=14)
+        band(322, 0, 26, *sorted((z * 30, z * 38)), size=26)
+        for c, q in around(56):
+            s.tube(594 * c, 594 * q, z * 61, 5, 5, 6, size=8)
+    band(330, 0, 10, -31, 31, size=30)
+    for i, (c, q) in enumerate(around(40)):
+        if i in (12, 13):                   # what is left of them
+            s.box(637 * c, 637 * q, 0, 20, 50, 100, yaw=9 * i + 6, pitch=8, size=40)
+            continue
+        with s.at(yaw=9 * i):
+            s.box(634, 0, 0, 30, 58, 116, size=60, bevel=2)
+            s.box(660, 0, 0, 34, 42, 112, size=40, bevel=4)
+    for i in range(8):
+        with s.at(yaw=45 * i + 4):
+            s.box(330, 0, 0, 470, 12, 62, size=60)
+            for z in (-1, 1):
+                s.box(330, 0, z * 36, 470, 46, 10, size=46, bevel=1)
+                s.box(522, 0, z * 42.5, 74, 104, 5, size=60)
+                s.box(142, 0, z * 42.5, 80, 84, 5, size=60)
+                for x in (500, 542):
+                    for y in (-38, 38):
+                        s.tube(x, y, z * 46, 4, 4, 6, size=7)
+            if i == 3:
+                s.box(396, 3, 44, 168, 76, 6, yaw=3, size=60, bevel=1)
+                s.box(396, 1, -44, 150, 70, 6, yaw=-2, size=60, bevel=1)
+                for x in (330, 374, 418, 462):
+                    for y in (-26, 30):
+                        s.tube(x, y, 48, 4, 5, 6, size=7)
+            if i == 6:                      # a weight against the turning that never got even
+                s.box(450, 0, 0, 130, 118, 96, size=90, bevel=3)
+    s.lathe(0, 0, 0, [(0, -108), (58, -108), (62, -104), (62, -66), (116, -62), (120, -58), (120, 58), (116, 62), (62, 66), (62, 104), (58, 108), (0, 108)], 32, size=200)
+    for z in (-1, 1):
+        for c, q in around(12):
+            s.tube(94 * c, 94 * q, z * 64, 7, 8, 6, size=12)
     return s
 
 
 def hole():
-    """Somebody cut a hole into the plates, and the cut never got a frame."""
-    r = random.Random(5)
+    """A round opening with a ring around it: lip, flange with ribs and bolts, an outer band, and four brackets that hold it on the wall."""
     s = Round()
-    for k in range(22):
-        a = 360 / 22 * k
-        q = 262 + r.uniform(-9, 20)
-        s.box(4, q * math.cos(math.radians(a)), q * math.sin(math.radians(a)), 20 + r.uniform(0, 14), r.uniform(44, 86), r.uniform(76, 112), roll=a + r.uniform(-9, 9), pitch=r.uniform(-9, 9), size=40, bevel=2)
-    for a, long in ((35, 120), (100, 90), (160, 150), (215, 70), (300, 130)):
-        c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
-        s.path([(2, 262 * c, 262 * q), (12, (262 - 0.6 * long) * c, (262 - 0.6 * long) * q - 4), (24, (262 - long) * c, (262 - long) * q - 0.18 * long)], 2.4, 6, size=20)
+    hoop(s, 254, 270, -26, 24, size=30)
+    hoop(s, 268, 322, -4, 9, size=54)
+    hoop(s, 318, 336, -6, 20, size=30)
+    for c, q in around(24):
+        s.bar((13, 269 * c, 269 * q), (13, 320 * c, 320 * q), 16, 8, size=16, bevel=1)
+    for c, q in around(48, 3.75):
+        s.tube(10.5, 304 * c, 304 * q, 4.6, 6, 6, pitch=90, size=9, bevel=0.8)
+    for c, q in around(24, 7.5):
+        s.tube(10, 283 * c, 283 * q, 3.2, 4, 6, pitch=90, size=7)
+    for i, (c, q) in enumerate(around(4, 45)):
+        s.box(8, 356 * c, 356 * q, 16, 58, 96, roll=(135, 45)[i % 2], size=50, bevel=2)
+        for d in (-30, 30):
+            s.tube(18, 362 * c - d * q, 362 * q + d * c, 5, 6, 6, pitch=90, size=10)
+    s.box(12, 0, -372, 30, 360, 22, size=30, bevel=2)       # a gutter below it, and the pipe out of it
+    s.path([(12, 150, -380), (12, 150, -470), (12, 164, -500), (12, 164, -640)], 9, 10, size=18)
+    s.box(6, 164, -560, 14, 40, 10, size=14)
+    return s
+
+
+def plate(kind):
+    """`kind` 1 has a cross of iron on it and a patch."""
+    s = Round().box(2.5, 0, 0, 9, 286, 236, size=200, bevel=1.5)
+    for y in (-136, 136):
+        s.box(9, y, 0, 6, 14, 232, size=20)
+    for z in (-111, 111):
+        s.box(8.4, 0, z, 6, 262, 14, size=20)
+    for i in range(12):
+        for z in (-111, 111):
+            s.tube(12, -121 + 22 * i, z, 2.6, 3, 6, pitch=90, size=5)
+    for i in range(9):
+        for y in (-136, 136):
+            s.tube(12.6, y, -88 + 22 * i, 2.6, 3, 6, pitch=90, size=5)
+    if kind:
+        s.box(13, 0, 0, 14, 10, 206, size=20).box(12, 0, 0, 12, 256, 10, size=20)
+        s.box(9, 64, -52, 5, 88, 70, roll=3, size=50, bevel=0.8)
+        for y, z in ((30, -80), (98, -78), (32, -24), (97, -22)):
+            s.tube(12, y, z, 2.6, 3, 6, pitch=90, size=5)
+    return s
+
+
+def streaks():
+    """Dark tongues that get thinner on their way down."""
+    r, s = random.Random(29), Round()
+    for i in range(13):
+        y, wide, long, bow = -200 + 33 * i + r.uniform(-10, 10), r.uniform(16, 46), r.uniform(260, 900), r.uniform(-9, 9)
+        s.sheet(2, 10, lambda u, v, y=y, wide=wide, long=long, bow=bow, k=i: (
+            0.7 + 0.12 * (k % 3), y + (u - 0.5) * wide * (0.55 + 0.45 * math.cos(math.pi * v) + 0.05) + bow * math.sin(3 * v + k), -long * v), size=99999, up=(1.0, 0.0, 0.0))
     return s
 
 
@@ -311,9 +396,8 @@ def trolley():
 
 
 metal, sand = existing('M_Metal'), existing('M_Sand')
-warm, cold = (0.0100, 0.0063, 0.0036), (0.0052, 0.0070, 0.0088)
+cold = (0.0052, 0.0070, 0.0088)
 views = {
-    'Port': view_material('M_Wheel_Port_View', PORT, warm, (0.120, 0.069, 0.032), (0.95, 0.60, 0.32)),
     'Hole': view_material('M_Wheel_Hole_View', HOLE, cold, (0.150, 0.190, 0.235), (2.6, 3.0, 3.4)),
     'Room': view_material('M_Wheel_Room_View', ROOM, (0.0070, 0.0046, 0.0028), (0.42, 0.265, 0.140), (3.4, 2.4, 1.5))}
 
@@ -337,9 +421,12 @@ add_flat('SM_Wheel_Fall', fall(), fall_material('M_Wheel_Fall', (0.145, 0.086, 0
 add('SM_Wheel_Hopper', hopper(), thin=6.0)
 add('SM_Wheel_Heap', heap(), sand)
 add('SM_Wheel_Port', port(), thin=6.0)
-add_flat('SM_Wheel_Port_View', disc(292, 24), views['Port'])
+add('SM_Wheel_Second', second_wheel(), thin=6.0)
 add('SM_Wheel_Hole', hole(), thin=2.0)
 add_flat('SM_Wheel_Hole_View', disc(270, 24), views['Hole'])
+add('SM_Wheel_Plate_A', plate(0), thin=3.0)
+add('SM_Wheel_Plate_B', plate(1), thin=3.0)
+add('SM_Wheel_Streaks', streaks(), material('M_Wheel_Streaks', (0.030, 0.027, 0.024), 0.9), lods=False)
 add('SM_Wheel_Room', room(), thin=4.0)
 add_flat('SM_Wheel_Room_View', pane(522, 302), views['Room'])
 add('SM_Wheel_Trolley', trolley(), thin=4.0)

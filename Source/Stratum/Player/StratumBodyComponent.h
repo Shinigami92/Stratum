@@ -144,6 +144,10 @@ private:
 	/** Makes the parts once. False if the meshes are missing. */
 	bool Prepare();
 
+	/** VR: the base of the neck, below and behind the eyes. */
+	static FVector GetNeck(const FStratumBodyState& State, double Drop);
+	/** VR: finds out at which height the player stands or sits, from where the eyes would be if they looked straight ahead. */
+	void UpdateLegs(float Height, float DeltaSeconds);
 	void UpdateFacing(const FStratumBodyState& State, float DeltaSeconds);
 	void UpdateGait(const FStratumBodyState& State, float DeltaSeconds);
 	FFootPose GetGroundFoot(const FStratumBodyState& State, int32 Side, float DeltaSeconds);
@@ -206,4 +210,13 @@ private:
 	float DipTarget = 0.f;
 	/** VR: the highest the eyes have been, which is how tall the player is. */
 	float StandingEyes = 0.f;
+	/** VR: at this height of the eyes the body stands upright. Less than StandingEyes for somebody who plays seated. */
+	float RestingEyes = 0.f;
+	/** VR: around where the eyes are, and for how long already, in seconds. */
+	float SteadyEyes = 0.f;
+	float SteadyTime = 0.f;
+	/** VR: how far the eyes are below RestingEyes, in cm. */
+	float Crouch = 0.f;
+	/** Length of the legs, 1 is normal. Torso and arms keep their size, because the real arms are not shorter in a chair. */
+	float Legs = 1.f;
 };

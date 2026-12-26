@@ -222,6 +222,16 @@ void UStratumBodyComponent::Pose(const FStratumBodyState& State, float DeltaSeco
 		Eyes = StandingEyes;
 	}
 	const double Scale = FMath::Clamp(Eyes / StratumBody::EyeHeight, 0.85, 1.15) * StratumBody::SlackScale;
+	if (State.bTracked)
+	{
+		// From the neck, because the eyes also sink when they only look down.
+		const double NeckDrop = (StratumBody::EyeHeight - StratumBody::NeckHeight) * Scale;
+		UpdateLegs(GetNeck(State, NeckDrop).Z + NeckDrop - State.Floor.Z, DeltaSeconds);
+		constexpr double Shortest = 0.45;
+		/** In cm of the body. Takes back a part of SlackScale, which bends the knees more than somebody does who just stands there. */
+		constexpr double Straighter = 2.0;
+		Legs = FMath::Clamp(1.0 - ((StandingEyes - RestingEyes) / Scale + Straighter) / (StratumBody::ThighLength + StratumBody::ShinLength), Shortest, 1.0);
+	}
 
 	const bool bOnRungs = State.Stance == EStratumStance::Ladder && State.Ladder
 		&& State.Ladder->ToLocal(State.Floor).Z < State.Ladder->Height - 5.f;
@@ -274,6 +284,38 @@ void UStratumBodyComponent::Pose(const FStratumBodyState& State, float DeltaSeco
 		PoseArm(Side, State.bTracked ? State.Hands[Side] : GetFreeHand(State, Side), State.bTracked, DeltaSeconds);
 	}
 	bFresh = false;
+}
+
+FVector UStratumBodyComponent::GetNeck(const FStratumBodyState& State, double Drop)
+{
+	// The eyes turn a little around the top of the neck, but most of it is the neck that bends. So looking down moves them forward over the chest.
+	const FQuat Head = State.View.Quaternion();
+	const FQuat Bent = FQuat::Slerp(FRotator(0.0, State.Yaw, 0.0).Quaternion(), Head, 0.7);
+	return State.Eyes + Head.RotateVector(FVector(-5.0, 0.0, -3.0)) + Bent.RotateVector(FVector(-4.0, 0.0, 3.0 - Drop));
+}
+
+void UStratumBodyComponent::UpdateLegs(float Height, float DeltaSeconds)
+{
+	// Whoever keeps the head low and steady for this long sits in a chair, and in the game that stands. A crouch in between bends the knees.
+	constexpr float SitsAfter = 5.f;
+	constexpr float Sway = 6.f;
+	constexpr float SettleRate = 1.5f;
+	if (bFresh || FMath::Abs(Height - SteadyEyes) > Sway)
+	{
+		SteadyEyes = Height;
+		SteadyTime = 0.f;
+	}
+	SteadyTime += DeltaSeconds;
+	if (bFresh || Height >= RestingEyes)
+	{
+		// Standing up counts at once, or the feet would leave the ground.
+		RestingEyes = FMath::Min(Height, StandingEyes);
+	}
+	else if (SteadyTime > SitsAfter)
+	{
+		RestingEyes = FMath::FInterpTo(RestingEyes, FMath::Max(Height, FMath::Min(SteadyEyes, RestingEyes)), DeltaSeconds, SettleRate);
+	}
+	Crouch = FMath::Max(RestingEyes - Height, 0.f);
 }
 
 void UStratumBodyComponent::UpdateFacing(const FStratumBodyState& State, float DeltaSeconds)
@@ -365,7 +407,7 @@ UStratumBodyComponent::FFootPose UStratumBodyComponent::GetGroundFoot(const FStr
 		// Part of the time a foot is on the ground, it moves back exactly as fast as the body moves forward.
 		const float Stance = Speed <= 400.f ? FMath::GetMappedRangeValueClamped(FVector2f(100.f, 400.f), FVector2f(0.6f, 0.36f), Speed)
 			: FMath::GetMappedRangeValueClamped(FVector2f(400.f, 560.f), FVector2f(0.36f, 0.27f), Speed);
-		const float Reach = FMath::Min(Stance * State.StepLength / Scale, 42.f);
+		const float Reach = FMath::Min(Stance * State.StepLength / Scale, 42.f * Legs);
 		float Along;
 		float Lift = 0.f;
 		float HeelUp;
@@ -460,11 +502,7 @@ void UStratumBodyComponent::PoseTorso(const FStratumBodyState& State)
 	FVector Tilt;
 	if (State.bTracked)
 	{
-		// The eyes turn a little around the top of the neck, but most of it is the neck that bends. So looking down moves them forward over the chest.
-		const FQuat Head = State.View.Quaternion();
-		const FQuat Bent = FQuat::Slerp(FRotator(0.0, State.Yaw, 0.0).Quaternion(), Head, 0.7);
-		Neck = State.Eyes + Head.RotateVector(FVector(-5.0, 0.0, -3.0)) + Bent.RotateVector(FVector(-4.0, 0.0, 3.0 - NeckDrop));
-		const double Crouch = FMath::Max(StandingEyes - (State.Eyes.Z - State.Floor.Z), 0.0);
+		Neck = GetNeck(State, NeckDrop);
 		const FVector Lean = Space.InverseTransformVectorNoScale((Neck - State.Floor) * FVector(1.0, 1.0, 0.0)) * 0.6 / (TorsoLength * Scale);
 		Tilt = Lean.GetClampedToMaxSize(0.6) + FVector::ForwardVector * FMath::Min(Crouch * 0.008, 0.6);
 	}
@@ -518,10 +556,10 @@ void UStratumBodyComponent::PoseLeg(int32 Side, const FFootPose& Foot)
 	// Knees point between hips and toes, slightly outward.
 	const FVector Knee = HipForward + FootYaw.GetForwardVector() + Mirror(FVector(0.0, 0.15, 0.0), Side);
 	const FVector Hip = Pelvis.TransformPosition(Mirror(HipInPelvis, Side));
-	const FLimb Leg = SolveLimb(Hip, Ankle, ThighLength, ShinLength, Knee, HipForward, 1.0);
+	const FLimb Leg = SolveLimb(Hip, Ankle, ThighLength * Legs, ShinLength * Legs, Knee, HipForward, 1.0);
 
-	Place(EPart::Thigh + Side, Hip, Frame(Leg.Joint - Hip, Leg.Bend));
-	Place(EPart::Shin + Side, Leg.Joint, Frame(Leg.End - Leg.Joint, Leg.Bend));
+	Place(EPart::Thigh + Side, Hip, Frame(Leg.Joint - Hip, Leg.Bend), Legs);
+	Place(EPart::Shin + Side, Leg.Joint, Frame(Leg.End - Leg.Joint, Leg.Bend), Legs);
 	Place(EPart::Boot + Side, Leg.End, FootTurn);
 	Place(EPart::Toe + Side, Leg.End + FootTurn.RotateVector(BallInFoot), Foot.HeelUp > 0.f ? FootYaw : FootTurn);
 }

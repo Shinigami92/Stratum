@@ -25,7 +25,7 @@ use Lever_Descent
 done
 # loop Lever_Weights
 # from Sphere_Pit
-part -15226 2150 -46800
+part -15255 2180 -46800
 sleep 3
 listen Lever_Weights 14
 sleep 2

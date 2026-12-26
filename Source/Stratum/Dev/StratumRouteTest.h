@@ -31,7 +31,7 @@ class USceneComponent;
  *   stick <head|hand|kept> <dead zone in degrees> <right> <forward> <turn> <expected> [hand]     VR: walks, turns the view by this on the way, and then has to walk to
  *                                    this side (degrees to the right of where it began), or not at all (-). `hand`: where the left hand points, seen from the view
  *   mark                             press the key that marks a place in the recording, there has to be one more afterwards
- *   crank <label> [part]             point at a crank and hold it until it is all the way round, or only this part of it (0 to 1). In VR the hand turns the wheel
+ *   crank <label> [part|knob]        point at a crank and hold it until it is all the way round, or only this part of it (0 to 1). In VR the hand turns the wheel at its rim, or at its knob
  *   wait <label> <0|1>               until a mover arrived at its start or end, also if a crank drives it. 0.5: until it is half way
  *   still <label>                    a mover must not move
  *   ride <label> progress shot yaw pitch
@@ -105,6 +105,8 @@ private:
 	void TickStick();
 	/** The glove of the right hand is at what it holds, or where the controller is. */
 	void CheckGlove(bool bHolds, double MostAskew = 2.0);
+	/** Where the knob of a crank was when the hand took it, seen from the middle of the wheel. */
+	FVector KnobFrom = FVector::ZeroVector;
 	void TickCrank();
 	/** Points at something from the flat camera, or with the right hand 25 cm in front of it. */
 	void AimAt(const FVector& Point, const FVector& Out) const;

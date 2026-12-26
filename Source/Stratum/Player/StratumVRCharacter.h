@@ -187,12 +187,20 @@ private:
 		FTransform From;
 		/** 1 if the thumb is on the side the axis of the grip points to, -1 on the other one, 0 as long as nothing is held. */
 		float ThumbSide = 0.f;
+		/** The axis of the grip points at the player, like the knob of a wheel. Then the forearm says where the fingers go. */
+		bool bToMe = false;
+		/** The way they go then, smoothed, in cm. */
+		FVector Reach = FVector::ZeroVector;
 		/** What is left of turning around in the hand. */
 		FQuat Slip = FQuat::Identity;
 		/** Pitch of a free glove relative to where the controller points. */
 		double Angle = 0.0;
 		/** How far the lamp in this hand has made room for something else, from 0 in the hand to 1 at the wrist. */
 		float Room = 0.f;
+		/** How far the lamp at the wrist went up the arm, from 0 to 1. */
+		float LampBack = 0.f;
+		/** From the elbow to the wrist in the last picture, in the world. */
+		FVector Forearm = FVector::ForwardVector;
 		/** What the hand could grab may slip out of its reach for a moment. The lamp must not jump back and forth because of that. */
 		float RoomFor = 0.f;
 		/** From where the hand really is to where the glove stopped at a surface. */
@@ -239,8 +247,8 @@ private:
 	void UpdateHolds(float DeltaSeconds);
 	/** Asks what the hand uses, or the ladder, where the glove belongs. False if it belongs to the controller. */
 	bool FindGrip(bool bLeft, FHold& Hold) const;
-	/** Turns a free hand as little as possible, until what it holds lies in it. */
-	static FQuat GetHoldRotation(FHold& Hold, const FQuat& Free, bool bLeft, float DeltaSeconds);
+	/** Turns a free hand as little as possible, until what it holds lies in it. Unless that points at the player: no wrist could do that turn. */
+	FQuat GetHoldRotation(FHold& Hold, const FQuat& Free, bool bLeft, float DeltaSeconds) const;
 	/** Hands that are already closed grab the ladder when they get there. */
 	void UpdateReach();
 	/** The other hand can take the lamp over. Returns false if it isn't close enough. */

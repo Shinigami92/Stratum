@@ -3,7 +3,7 @@ Same coordinates as `wheel` (place_wheel.py). The wall is the plane y = FACE, +Y
 
     x 5010 .. 6700      balcony. One comes out of the hall of the wheel here, door at x 5500
     x 2000 .. 5010      nothing but a rail along the wall, and the cradle on it, with a crank: one winds oneself across
-    x -100 .. 2000      landing, door back into the hall of the wheel at x 500, shut until Lever_Outside
+    x -100 .. 2000      landing, door back into the hall of the wheel at x 500, shut until Lever_Outside. A line of lamps along the edge shows it from the lever
     x -1900 .. -100     window into the hall of counterweights, 19 m above its last platform. Somebody lived in it, counted and built along. Sphere_Lookout, Lever_Outside
 
 This place only has what is seen and the machines. It has no zones and no route of its own: those are in place_wheel.py, together with both doors and what goes through the wall.
@@ -118,6 +118,8 @@ for x, z0, z1, size in ((7180, -5000, LID, 1.1), (7330, -5000, LID, 0.6), (2840,
     n = round((z1 - z0) / 1500)
     for i in range(n):
         p.add('Wall/Pipes', 'SM_Pipe', x, FACE + 40 + 45 * size, z0 + (z1 - z0) * i / n, yaw=0, scale=(size, size, (z1 - z0) / n / 1000))
+    if z0 > FLOOR:                          # it comes out of a box on the wall
+        p.block('Wall/Pipes', x - 85 * size, x + 85 * size, FACE - 5, FACE + 48 + 120 * size, z0 - 130, z0 + 12, collide=False)
     for z in range(int(z0) + 300, int(z1), 1100):
         p.block('Wall/Pipes', x - 60 * size, x + 60 * size, FACE - 5, FACE + 40 + 100 * size, z - 14, z + 14, collide=False)
 for i, x in enumerate((-6900, -3600, 700, 3500, 5900)):         # hangs from the overhang in front of the wall
@@ -147,8 +149,28 @@ for a in ((5420, RIM - 9, 5880, RIM - 9), (6260, RIM - 9, OUT1 - 9, RIM - 9), (O
           (WIN0 - 51, RIM - 69, WIN0 - 51, FACE + 20), (WIN0 - 51, RIM - 69, -1420, RIM - 69), (-620, RIM - 69, WIN1 - 60, RIM - 69),
           (WIN0, INNER + 9, -1560, INNER + 9), (-1240, INNER + 9, PILLAR - 32, INNER + 9), (PILLAR + 32, INNER + 9, -776, INNER + 9), (-414, INNER + 9, WIN1, INNER + 9)):
     p.rail('Way/Rail', *a, FLOOR)
-for x, y, long, yaw, pitch in ((6070, RIM + 12, 170, 74, -38), (5890, RIM + 6, 70, 60, -55), (1010, RIM + 10, 150, 112, -44), (-1180, RIM - 45, 120, 80, -50)):       # what is left of the rail in between
-    p.turned('Way/Bent', x, y, FLOOR + 6, long, 5, 5, yaw, pitch, collide=False)
+
+
+def bent(x, y, side, points, wide, thick):
+    """A bar that somebody pulled out of line: it goes on from a post at (x, y) through `points` (along the edge, out over it, height of its middle). Solid, a hand holds on to it."""
+    points = [(x + side * a, y + b, FLOOR + z) for a, b, z in points]
+    for a, b in zip(points, points[1:]):
+        long, flat = math.dist(a, b), math.dist(a[:2], b[:2])
+        p.add('Way/Bent', 'SM_Block', *((a[k] + b[k]) / 2 for k in range(3)), yaw=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])),
+              pitch=math.degrees(math.atan2(b[2] - a[2], flat)), scale=((long + 0.4 * thick) / 100, wide / 100, thick / 100), collide=True)
+
+
+# What is left of the rail in between hangs on the last posts, bent out over the edge. The gaps stay open. Same bars as in place_lib.py, form 'heavy'
+for x, y, side, k in ((5880, RIM - 9, 1, 1.0), (6260, RIM - 9, -1, 0.55), (830, RIM - 9, 1, 1.2), (1290, RIM - 9, -1, 0.5), (-1420, RIM - 69, 1, 0.9), (-620, RIM - 69, -1, 0.65)):
+    bent(x, y, side, [(-2, 0, 106.5), (26 * k, 1, 106), (52 * k, 17 * k, 93), (68 * k, 45 * k, 58), (72 * k, 62 * k, 22)], 8, 7)
+    bent(x, y, side, [(-2, 0, 61), (24 * k, 4, 59), (40 * k, 26 * k, 42)], 4, 10)
+    bent(x, y, side, [(-2, 0, 8.6), (15 * k, 3, 8.8), (30 * k, 17 * k, 7)], 1.6, 15)
+for x, turn in ((6085, 1), (1065, -1)):     # and one post is left in each of the two wide gaps, with its foot on the floor
+    p.block('Way/Bent', x - 11, x + 11, RIM - 20, RIM - 1, FLOOR - 1, FLOOR + 2.4, collide=False)
+    for dx in (-8, 8):
+        for y in (RIM - 17, RIM - 4):
+            p.block('Way/Bent', x + dx - 1.6, x + dx + 1.6, y - 1.6, y + 1.6, FLOOR + 2, FLOOR + 4.4, collide=False)
+    bent(x, RIM - 9, turn, [(0, 0, 0), (2, 2, 25), (10, 21, 50), (24, 52, 63)], 7, 6)
 for x0, x1 in ((OUT0, 5400), (1720, LAND1)):                                                                  # where one steps over
     p.add('Light', 'SM_LightStrip_Warm', (x0 + x1) / 2, RIM + 2, FLOOR - 16, yaw=90, scale=(0.4, (x1 - x0) / 400, 0.2))
 for x in (OUT0 - 2, LAND1 + 2):
@@ -161,9 +183,18 @@ for y in (INNER + 60, FACE - 140):
 
 p.block('Cradle/Rail', LAND1 - 90, OUT0 + 90, CRADLE_Y - 12, CRADLE_Y + 12, FLOOR + RAIL - 1, FLOOR + RAIL + 6, collide=False)
 p.block('Cradle/Rail', LAND1 - 89, OUT0 + 89, CRADLE_Y - 3, CRADLE_Y + 3, FLOOR + RAIL + 5, FLOOR + RAIL + 49, collide=False)
+for x in (LAND1 - 91, OUT0 + 91):           # stops at its ends
+    p.block('Cradle/Rail', x - 3, x + 3, CRADLE_Y - 17, CRADLE_Y + 17, FLOOR + RAIL - 5, FLOOR + RAIL + 58, collide=False)
 p.block('Cradle/Rail', LAND1 - 90, OUT0 + 90, CRADLE_Y - 14, CRADLE_Y + 14, FLOOR + RAIL + 48, FLOOR + RAIL + 56, collide=False)
 for x in (LAND1 - 60, 2620, 3230, 3840, 4450, OUT0 + 60):
     p.add('Cradle/Brackets', 'SM_Works_Bracket', x, FACE, FLOOR + RAIL + 57, yaw=90, roll=180, scale=(0.94, 1, 0.8))          # upside down: its strut must not be in the way
+    # The rail hangs on a plate under the arm: bolts beside its upper flange, and stays that hold the lower one
+    p.block('Cradle/Joints', x - 27, x + 27, CRADLE_Y - 24, CRADLE_Y + 21, FLOOR + RAIL + 55.4, FLOOR + RAIL + 61, collide=False)
+    for dx in (-22, 22):
+        for y in (CRADLE_Y - 18.5, CRADLE_Y + 17.5):
+            p.block('Cradle/Joints', x + dx - 2.4, x + dx + 2.4, y - 2.4, y + 2.4, FLOOR + RAIL + 51, FLOOR + RAIL + 64, collide=False)
+    for dx in (-13, 13):
+        p.block('Cradle/Joints', x + dx - 1.2, x + dx + 1.2, CRADLE_Y - 8.5, CRADLE_Y + 8.5, FLOOR + RAIL + 5.5, FLOOR + RAIL + 48.5, collide=False)
 cradle = p.mover('Outside_Cradle', 'SM_Outside_Cradle', CRADLE_X, CRADLE_Y, FLOOR, (CRADLE_WAY, 0, 0), 175, sounds='weight', acceleration=70.0, loop_volume=0.5, sound_radius=2500.0,
                  powered=False, finish_first=True)         # a crank needs no power, the two buttons do
 for name, x, side in (('Out', OUT0 + 10, 1), ('Back', LAND1 - 10, -1)):       # posts at both edges. Their buttons are dead until somebody has wound the cradle across
@@ -174,6 +205,11 @@ p.attach(p.crank('Crank_Outside', CRADLE_X, CRADLE_Y + BOARD, FLOOR + 110, -90, 
 p.attach(p.single('Outside_Cradle_Glow', 'SM_LightStrip_Warm', CRADLE_X - 118, CRADLE_Y - 12, FLOOR + 227, scale=(0.7, 0.2, 0.5)), cradle)
 p.attach(p.lamp('Outside_Cradle_Lamp', CRADLE_X - 100, CRADLE_Y - 20, FLOOR + 206, 8, 900, strip=0), cradle)
 p.mover('Outside_Latch', 'SM_Block', LAND1 - 40, CRADLE_Y - 40, FLOOR + RAIL + 26, (0, 0, -30), 160, sounds='door', scale=(0.1, 0.1, 0.4))      # drops behind the wheels when it arrives
+x, y, z = LAND1 - 40, CRADLE_Y - 40, FLOOR + RAIL           # it runs in a guide that hangs on the rail
+for dx in (-8, 8):
+    p.block('Cradle/Joints', x + dx - 1.6, x + dx + 1.6, y - 8, CRADLE_Y - 13, z + 16, z + 57, collide=False)
+p.block('Cradle/Joints', x - 9.6, x + 9.6, y - 10, y - 6.5, z + 12, z + 57, collide=False)
+p.block('Cradle/Joints', x - 13, x + 13, y - 13, CRADLE_Y - 8, z + 56.5, z + 60, collide=False)
 # Whoever falls off on the way finds it at the balcony again: the fall itself calls it back
 p.trigger('Trigger_Cradle_Back', LAND1 + 20, OUT0 - 20, FACE - 100, 12000, -5800, FLOOR - 420, [
     (L('Outside_Cradle'), ACT.POWER_ON, 0), (L('Outside_Cradle'), ACT.MOVE_TO_START, 0.05)], once=False)
@@ -257,16 +293,57 @@ p.rows('Camp', rp.thing('SM_Stones', -800, 4560, FLOOR, 60))
 
 p.sphere('Sphere_Lookout', WIN1, 4010, FLOOR, 180, view=180, later=[(L('Lever_Outside'), 45)])
 p.lever('Lever_Outside', WIN0, 4000, FLOOR + 125, 0, [
-    (L('Row_Outside'), ACT.POWER_ON, 0.1), (L('Door_Outside'), ACT.MOVE_TO_END, 2.6)])         # the hoist waits for Lever_Wheel_Gate, or one takes it for the way on
+    (L('Row_Outside'), ACT.POWER_ON, 0.1), (L('Row_Outside_Door'), ACT.POWER_ON, 2.5), (L('Door_Outside'), ACT.MOVE_TO_END, 2.7),
+    (L('Outside_Door_Weight'), ACT.MOVE_TO_END, 2.7)])         # the hoist waits for Lever_Wheel_Gate, or one takes it for the way on
 for z in (FLOOR + 60, FLOOR + 74):          # its line along the edge of the floor to the door
     cable('Camp/Line', (WIN0 + 6, 4000, z), (WIN0 + 6, FACE + 12, z), 0.6)
-    cable('Camp/Line', (WIN0 + 6, FACE + 12, z), (WIN0 + 6, FACE + 12, FLOOR + HIGH + 40), 0.6)
-    cable('Camp/Line', (WIN0 + 6, FACE + 12, FLOOR + HIGH - 20 + (z - FLOOR)), (EDGE - 190, FACE + 12, FLOOR + HIGH - 20 + (z - FLOOR)), 0.6)
+    cable('Camp/Line', (WIN0 + 6, FACE + 12, z), (WIN0 + 6, FACE + 12, z + 212), 0.6)
+
+# From the lever one does not see Door_Outside: it lies in the wall, around the corner of the window. In the first playthrough it was missed, and the lift was taken for the way on.
+# So the line of the lever goes along the outer edge, where one sees all of it from in here: lamps on posts, and the last one hangs on an arm that reaches out over the door
+
+
+def sagging(a, b, sag, parts=6):
+    at = [tuple(a[k] + (b[k] - a[k]) * i / parts - (4 * sag * i / parts * (1 - i / parts) if k == 2 else 0) for k in range(3)) for i in range(parts + 1)]
+    for i in range(parts):
+        cable('Camp/Line', at[i], at[i + 1], 0.8)
+
+
+TIP = EDGE, 4545, FLOOR + 398               # end of the arm over the door
+line, row = [(WIN0 + 6, FACE + 12, FLOOR + 279)], [(WIN0, 4000, FLOOR + 300, 0)]
+for x, y, yaw in ((-1432, RIM - 53, -122), (-608, RIM - 53, -153), (-22, RIM + 7, -160), (238, RIM + 7, -162)):         # they stand outside on the edge and look at the lever
+    p.block('Camp/Posts', x - 4, x + 4, y - 4, y + 4, FLOOR - 66, FLOOR + 276, collide=True)
+    for z in (-30, -12):
+        p.block('Camp/Posts', x - 9, x + 9, y - 8, y + 5.5, FLOOR + z - 3, FLOOR + z + 3, collide=False)
+    a = math.radians(yaw)
+    row.append((x + 5.6 * math.cos(a), y + 5.6 * math.sin(a), FLOOR + 252, yaw))
+    line.append((x, y, FLOOR + 275))
+row.insert(3, (WIN1, 4115, FLOOR + 270, 180))                       # on the end of the window that hides the door
+for a, b in zip(line, line[1:] + [TIP]):
+    for aside in (0, 5):
+        sagging((a[0], a[1], a[2] - aside), (b[0], b[1], b[2] - aside), 0.035 * math.dist(a, b) + aside)
+p.block('Wall/Door', EDGE - 6, EDGE + 6, FACE - 5, TIP[1], FLOOR + 392, FLOOR + 406, collide=False)                 # the arm, its stay, and the lamp under it with a face to both sides
+p.turned('Wall/Door', EDGE, (FACE + TIP[1]) / 2 - 10, FLOOR + 478, math.hypot(TIP[1] - FACE - 20, 150), 6, 6, 90, -math.degrees(math.atan2(150, TIP[1] - FACE - 20)), collide=False)
+p.block('Wall/Door', EDGE - 22, EDGE + 22, FACE - 5, FACE + 8, FLOOR + 380, FLOOR + 572, collide=False)
+p.block('Wall/Door', EDGE - 7, EDGE + 7, 4335, 4541, FLOOR + 352, FLOOR + 393, collide=False)
+# What pulls the door up: a weight beside it, in front of the wall, so that something heavy moves out there when the lever is pulled
+WX, WY = EDGE - 252, 4305
+for z0, z1 in ((280, 298), (704, 724)):
+    p.block('Wall/Door', WX - 46, WX + 46, FACE - 5, WY + 26, FLOOR + z0, FLOOR + z1, collide=False)
+for dx in (-34, 34):                        # its two guides
+    p.block('Wall/Door', WX + dx - 2.5, WX + dx + 2.5, WY - 2.5, WY + 2.5, FLOOR + 297, FLOOR + 705, collide=False)
+cable('Wall/Door', (WX, WY, FLOOR + 728), (EDGE - 70, FACE + 20, FLOOR + 728), 1.2)
+cable('Wall/Door', (EDGE - 70, FACE + 20, FLOOR + 728), (EDGE - 70, FACE + 20, FLOOR + 298), 1.2)
+p.block('Wall/Door', EDGE - 84, EDGE - 56, FACE - 5, FACE + 32, FLOOR + 716, FLOOR + 740, collide=False)
+p.mover('Outside_Door_Weight', 'SM_Block', WX, WY, FLOOR + 628, (0, 0, -258), 60, sounds='weight', scale=(0.62, 0.4, 1.36), acceleration=60.0, loop_volume=0.7, sound_radius=4500.0)
 
 # --- Light ---------------------------------------------------------------------------------------------------------------------------------
 
-p.light_row('Row_Outside', [(x, FACE, FLOOR + 800, 90) for x in (-1650, -1230, -770, -350)] + [(0, FACE + 40, FLOOR + 420, 90), (EDGE, FACE + 60, FLOOR + 350, 90)], length=180, high=0.8, interval=0.38, thud=True,
-            max_lights=2, light_intensity=26, light_radius=1500.0)
+p.light_row('Row_Outside', row, fix=None, length=110, high=0.7, interval=0.38, thud=True, max_lights=2, light_intensity=18, light_radius=1100.0)            # real light has the second and the fifth
+# Over the door to both sides, then right behind it: this light falls out over the ledge as soon as the door is open
+p.light_row('Row_Outside_Door', [(EDGE - 7, 4438, FLOOR + 372, 180), (EDGE + 7, 4438, FLOOR + 372, 0), (EDGE + 120, 4032, FLOOR + 196, 180), (EDGE - 120, 4032, FLOOR + 196, 0)], fix=None, length=120, high=0.9,
+            interval=0.3, thud=True, max_lights=2, light_intensity=34, light_radius=1500.0)
+p.wall_lamp('Door', EDGE, FACE + 60, FLOOR + 332, 90, 3, 460, 60, color=COLD, high=0.5)        # a small one that is always on, so that one notices a shut door here on the way to the window
 p.post_lamp('Balcony', 6420, 4300, FLOOR, 90, 15, 1500, 240)
 p.post_lamp('Landing', 1130, 4290, FLOOR, 90, 14, 1500, 240)
 p.wall_lamp('Window', PILLAR - 30, 3920, FLOOR + 230, 180, 9, 1000, 90)
@@ -274,7 +351,7 @@ p.wall_lamp('Rail', 3530, FACE, FLOOR + 470, 90, 7, 1200, 110)
 for x, z in ((6900, 5200), (3300, 7100), (-3300, 6000), (-6400, 3900), (6500, -900), (1900, -1500), (-3900, -1300), (900, 11200)):       # small cold ones show how large the wall is
     p.wall_lamp('', x, FACE + 200, z, 90, color=COLD, light=False, length=130, high=0.7)
 p.haze('Outside_Window', 300, 10500, 9800, 7500, 2600, 4600, COLD_AIR, noise=0.3)              # what one sees through the window from down in the hall
-p.haze('Outside_Opening', PILLAR, 3985, FLOOR + 430, 1250, 300, 420, (0.026, 0.038, 0.050), noise=0.4, size=4.0)       # from the balcony one sees its end, so it is weak
+p.haze('Outside_Opening', PILLAR, 3985, FLOOR + 325, 860, 280, 295, (0.026, 0.038, 0.050), noise=0.4, size=4.0)       # from the balcony one sees its end, so it is weak. It ends below the ceiling and before the walls, or they cut a hard edge into it
 p.haze('Outside_Canyon', -9500, 6100, -1500, 5200, 1500, 2600, (0.035, 0.052, 0.070), noise=0.35)      # between both walls
 
 # --- Sound ---------------------------------------------------------------------------------------------------------------------------------

@@ -307,6 +307,14 @@ class Wall:
                 inner.block(a, b, c, e, -depth - 0.5, -thick, low=0.5, high=0.5, tone=0.135, stain=0.0, back=True, front=False)
             for _, made, _ in inner.parts:
                 made(out, error)
+            # From the fields back to the slab, all around: without it one looks through a slit of 3 cm where something other than such a panel is beside it
+            across, color = self.face.cuts(-half, half), (0.5, 0.135, 0.02, 0.0)
+            for u, n in ((-half, LEFT), (half, RIGHT)):
+                out.quad(*[out.vertex(u, z, d, n, color) for z, d in ((0.0, 0.3), (1000.0, 0.3), (1000.0, -4.0), (0.0, -4.0))])
+            for z, n in ((0.0, DOWN), (1000.0, UP)):
+                rim = [[out.vertex(u, z, d, n, color) for u in across] for d in (0.3, -4.0)]
+                for j in range(len(across) - 1):
+                    out.quad(rim[0][j], rim[0][j + 1], rim[1][j + 1], rim[1][j])
         return self.part(ALWAYS, build)
 
     def recess(self, u0, u1, z0, z1, depth, bevel=3.0, dark=0.42, stain=0.0, open_ends=False):
@@ -463,9 +471,9 @@ class Wall:
                 for low, high in zip(q, q[1:]):
                     for j in range(len(cuts) - 1):
                         out.quad(low[j], low[j + 1], high[j + 1], high[j])
-                if error < 6:                       # the edge below. The sides only show beside a hole
-                    ends = [[out.vertex(u, z0, d, DOWN, (0.35, tone, 0.02, 0.0)) for u in (a, b)] for d in (lap, 0.0)]
-                    out.quad(ends[0][0], ends[0][1], ends[1][1], ends[1][0])
+                # The edge below, else one looks behind the sheets from below. The sides only show beside a hole
+                ends = [[out.vertex(u, z0, d, DOWN, (0.35, tone, 0.02, 0.0)) for u in (a, b)] for d in (lap, -1.0)]
+                out.quad(ends[0][0], ends[0][1], ends[1][1], ends[1][0])
         self.part(ALWAYS, build)
         self.rivets(points)
         for i in range(len(rows) - 1):

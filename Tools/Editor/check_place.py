@@ -83,8 +83,9 @@ for a in actors:
             parts += [part(mesh, c.get_instance_transform(i, True), place, f'{label} {i}', moves) for i in range(c.get_instance_count())]
         else:
             parts.append(part(mesh, c.get_world_transform(), place, label, moves))
-        if c.get_collision_enabled() == unreal.CollisionEnabled.NO_COLLISION:
+        if c.get_collision_enabled() == unreal.CollisionEnabled.NO_COLLISION or str(c.get_collision_profile_name()) == 'HandOnly':
             a.set_actor_enable_collision(True)
+            c.set_collision_profile_name('NoCollision')         # instances keep the collision they were made with
             c.set_collision_profile_name('BlockAll')
             solid += 1
 

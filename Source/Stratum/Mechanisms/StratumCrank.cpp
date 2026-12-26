@@ -329,12 +329,14 @@ void AStratumCrank::FeelIt(float Strength, float Seconds) const
 	}
 }
 
+const FVector AStratumCrank::Knob(33.0, 0.0, 27.0);
+
 bool AStratumCrank::GetGrip(const FStratumInteraction& Interaction, FStratumGrip& Grip) const
 {
-	// Of every wheel, see control_shapes.py
 	constexpr double RimRadius = 27.0;
 	constexpr double RimOut = 24.0;
-	const FVector Knob(33.0, 0.0, 27.0);
+	/** Closer to the end of the knob than to the wheel: the fist needs room in front of the rim, and the thumb lies over the end. */
+	constexpr double FistOut = 3.6;
 	/** This close, a hand takes the knob and not the rim. */
 	constexpr double KnobReach = 14.0;
 	/** A wheel that turns by itself takes the knob away from a hand that stays where it is. */
@@ -359,11 +361,11 @@ bool AStratumCrank::GetGrip(const FStratumInteraction& Interaction, FStratumGrip
 	{
 		Grip.Choice.X = AtRim;
 	}
-	Grip.bEnds = Grip.Choice.X == AtKnob;
-	if (Grip.bEnds)
+	if (Grip.Choice.X == AtKnob)
 	{
-		Grip.Location = KnobAt;
-		Grip.Axis = -Wheel->GetComponentTransform().GetUnitAxis(EAxis::X);
+		// Around the knob, not along it
+		Grip.Axis = Wheel->GetComponentTransform().GetUnitAxis(EAxis::X);
+		Grip.Location = KnobAt + Grip.Axis * FistOut;
 		return true;
 	}
 

@@ -224,7 +224,7 @@ for number, looks in enumerate((('shaft', 'works', 'cisterns'), ('layer', 'mist'
         for kind in KINDS:
             stand_at(look, kind)
             if kind == 'Crank':
-                p.go('crank', f'Crank_{name}')
+                p.go('crank', f'Crank_{name}', *(['knob'] if look in ('works', 'mist') else []))
             elif kind == 'Button':
                 p.go('use', f'Button_{name}')
             else:

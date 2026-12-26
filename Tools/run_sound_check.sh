@@ -4,6 +4,7 @@
 # Plays quietly through the speakers, or the headset if that is the output of the PC. VOLUME=1 is the full volume. Recordings: Saved/BouncedWavFiles/<label>_<place>
 cd "$(dirname "$0")/.."
 root="$(cygpath -m "$PWD")"
+source Tools/windows.sh
 label="${1:-Sound}"; only="${2:-all}"; file="${FILE:-Tools/sound_checks_strata.txt}"
 play() {
 	name="${label}_$2"
@@ -22,7 +23,9 @@ while read -r -a w; do
 	part=$((part + 1))
 	[ "$only" = all ] || [[ "+$only+" == *"+$place+"* ]] || continue
 	while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-4}" ]; do wait -n; done
+	next_window
 	play "$part" "$place" "$sphere" < /dev/null &
+	window_taken $!
 	folders+=("Saved/BouncedWavFiles/${label}_$place")
 done < <(tr -d '\r' < "$file")
 wait

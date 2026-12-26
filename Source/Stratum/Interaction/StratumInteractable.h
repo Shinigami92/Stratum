@@ -20,11 +20,8 @@ struct FStratumGrip
 	/** The middle of the fist. */
 	FVector Location = FVector::ZeroVector;
 
-	/** What is held runs along this through the fist, in either direction. With bEnds it points from the hand into the thing. */
+	/** What is held runs along this through the fist, in either direction. */
 	FVector Axis = FVector::UpVector;
-
-	/** It ends in the palm, like the knob of a wheel, and the fingers lie along it. */
-	bool bEnds = false;
 
 	/** Only for whoever is held: what it chose when the hand took hold, for example one side of a handle. Zero until then. */
 	FVector Choice = FVector::ZeroVector;

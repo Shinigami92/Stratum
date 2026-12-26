@@ -176,13 +176,23 @@ for y in (LINE - 1000, LINE + 1000):
             along = long / 2 - 7                # each begins a bit inside the one before
             p.add('Rails', 'SM_Block', x - along * c - up * s, y, z - along * s + up * c, pitch=down, scale=((long + 14) / 100, (wide - 1 - k) / 100, thick / 100))
         x, z = x - long * c, z - long * s
-for x in range(-9400, 6200, 1300):
+RAILS_END = 6040                            # the last arm. The gantry stops 6 m before it
+for x in (*range(-9400, 6000, 1300), RAILS_END):
     if -8600 < x < -6300:                   # torn out with the rails
         continue
     p.block('Rails/Arms', x - 24, x + 24, -W, LINE + 1110, Z + 981, Z + 1050, collide=False)
     long = math.hypot(LINE + 900 + W, 980)
     p.turned('Rails/Arms', x, (-W + LINE + 900) / 2, Z + 1050 + 505, long, 38, 38, 90, pitch=-math.degrees(math.atan2(980, LINE + 900 + W)), collide=False)
     p.block('Rails/Arms', x - 70, x + 70, -W, -W + 75, Z + 900, Z + 2250, collide=False)
+# In the east a girder closes the rails, and in front of it every rail has a stop with a buffer, at the height of the carriages
+p.block('Rails/Arms', RAILS_END + 28, RAILS_END + 84, LINE - 1085, LINE + 1085, Z + 872, Z + 1010, collide=False)
+for y in (LINE - 1000, LINE + 1000):
+    p.block('Rails/Arms', RAILS_END - 140, RAILS_END - 40, y - 62, y + 62, Z + 796, Z + 940, collide=False)
+    p.turned('Rails/Arms', RAILS_END - 4, y, Z + 900, 150, 34, 30, 0, pitch=36, collide=False)      # leans on the girder
+    p.add('Rails/Arms', 'SM_Pipe', RAILS_END - 260, y, Z + 846, pitch=-90, scale=(0.2, 0.2, 0.14))
+    p.block('Rails/Arms', RAILS_END - 276, RAILS_END - 254, y - 26, y + 26, Z + 820, Z + 872, collide=False)
+p.turned('Rails/Arms', RAILS_END - 640, LINE, Z + 1046, 2370, 26, 26, 59, collide=False)            # a brace between the last two arms
+p.add('Rails/Arms', 'SM_LightStrip_Warm', RAILS_END + 26, LINE, Z + 940, yaw=180, scale=(1.5, 0.35, 1.0))
 
 gantry = p.mover('Gantry', 'SM_Crane_Gantry', WEST, LINE, Z, (EAST - WEST, 0, 0), 420, sounds='lift', acceleration=55.0, rest_part=(PX - WEST) / (EAST - WEST), sound_radius=5000.0)
 lever = p.lever('Lever_Crane', WEST + 317, LINE - 330, Z + 125, 180, [(L('Gantry'), ACT.TOGGLE, 0.5)], once=False)

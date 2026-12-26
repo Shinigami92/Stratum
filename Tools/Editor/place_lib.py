@@ -443,9 +443,11 @@ class Place(map_lib.Map):
                 if any(s in used.get_name() for s in ('Steam', 'Dust', 'Sparks', 'Drops', 'Sphere', 'Far_', *(() if a in self.hung else ('LightStrip',)))):     # plates of buttons are made of dead strips
                     continue
                 changed.append((c, c.get_collision_profile_name()))
+                c.set_collision_profile_name('NoCollision')         # instances keep the collision they were made with, so it has to go away first
                 c.set_collision_profile_name('BlockAll')
         else:
             for c, profile in changed:
+                c.set_collision_profile_name('NoCollision')
                 c.set_collision_profile_name(profile)
             changed.clear()
 

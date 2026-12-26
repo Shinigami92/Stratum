@@ -50,6 +50,16 @@ def cradle():
         s.box(x, 0, HEAD + 5, 9, WIDE - 2, 10, size=20, bevel=1.0)
         s.box(x, 0, HEAD + 34, 7, 8, 62, size=14)
         s.box(x, 0, RAIL - 13, 46, 42, 7, size=20, bevel=1.0)
+        # The joint: a plate where post and braces meet, and a pin under the trolley. Bolts everywhere, one looks up at it from the edge
+        for side_x in (-1, 1):
+            s.box(x + side_x * 4.2, 0, HEAD + 33, 1.4, 36, 30, size=10)
+            for y in (-13, 13):
+                for z in (HEAD + 23, HEAD + 43):
+                    s.box(x + side_x * 5.6, y, z, 2.2, 3.2, 3.2, size=3)
+            s.box(x + side_x * 8, 0, RAIL - 24, 3, 17, 17, size=8)
+            for y in (-16, 16):
+                s.box(x + side_x * 17, y, RAIL - 17.6, 4, 4, 3.4, size=4)
+        s.tube(x, 0, RAIL - 25, 2.6, 24, 10, pitch=90, size=5)
         for y in (-1, 1):
             s.box(x, y * 19, RAIL + 8, 44, 3.5, 40, size=20)
             for dx in (-13, 13):

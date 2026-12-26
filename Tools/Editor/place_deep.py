@@ -13,6 +13,7 @@ So both see the same tower, and the second time one stands 170 m deeper.
 import importlib
 import math
 import os
+import random
 import sys
 
 import unreal
@@ -68,8 +69,8 @@ def inside(shape, x, y):
     return found
 
 
-def layer(group, z, holes, up, size=500):
-    """A layer of large pieces, smaller ones around the openings. `up`: whether its ragged side points up."""
+def layer(group, z, holes, up, size=500, across=(60, FAR_END), along=(-SIDE, SIDE), r=r):
+    """A layer of large pieces, smaller ones around the openings. `up`: whether its ragged side points up. `across`, `along`: from and to in x and in y"""
     def cell(x, y, a):
         hits = [any(inside(h, x + a * i / 4, y + a * k / 4) for h in holes) for i in range(5) for k in range(5)]
         if all(hits):
@@ -88,9 +89,9 @@ def layer(group, z, holes, up, size=500):
         far(group, r.choice(GROUNDS if up else CEILINGS), x + a / 2 + r.uniform(-loose, loose), y + a / 2 + r.uniform(-loose, loose), z + shift * (2.0 if loose else 1.0),
             yaw=90 * r.randrange(4) + (r.uniform(-5, 5) if loose else r.uniform(-1, 1)), roll=180 if up else 0, scale=(s, s, K * r.uniform(0.92, 1.08) * (0.8 if a < size else 1.0)))
 
-    for i in range(math.ceil((FAR_END - 60) / size)):
-        for k in range(round(2 * SIDE / size)):
-            cell(60 + i * size, -SIDE + k * size, size)
+    for i in range(math.ceil((across[1] - across[0]) / size)):
+        for k in range(round((along[1] - along[0]) / size)):
+            cell(across[0] + i * size, along[0] + k * size, size)
 
 
 def tower(group, x, y, z0, z1, s, kinds=(0, 1, 2), masses=3):
@@ -234,5 +235,78 @@ for label, at, size, color, more in (
         ('Second', (2520, 745, -15), (300, 215, 175), SECOND, {})):                             # another shade on purpose. Hidden behind a tower in the first view
     p.haze(f'Deep_{label}', *(v * M for v in at), *(v * M for v in size), color, **more)
 tower('Second', 2440, 770, FOOT, 20, 0.22, masses=1)                    # a faint shape in it, or it looks like a lamp on a last wall
+
+# --- High above both windows ---------------------------------------------------------------------------------------------------------------------
+# From the ledge of place_outside.py, (-10, 14, -117), and from the window of `board`, (-43, -113, -112), one looks straight up, and there the space went on without anything in it.
+# V1 sees nothing of this: it is all beside its 34 degrees or above them. Keep out of the shaft (x -306 to -98, y -44 to 164, all the way up) and of the cell (y 40 to 93, z 320 to 350).
+# With `board` the walls of the shaft are not loaded, but its machines and rows of lamps always are, and they hung in the sky. So the outside of the shaft has to stand in front of them.
+# An own generator, so that everything above stays as it is.
+
+n = random.Random(616)
+GAP = [(-215, -430), (-150, -560), (-20, -600), (40, -470), (15, -350), (-90, -300), (-190, -330)]          # through here one sees the next layer
+layer('Back', UPPER, [GAP], False, 250, (-440, 60), (-1810, -60), n)
+layer('Back', UPPER, [], False, 250, (-190, 60), (210, 1460), n)
+for y in (0, 130):                          # between them, beside the shaft: thin, nothing may hang down to the cell
+    far('Back', CEILINGS[y > 0], -8, y + 5, UPPER + 6, yaw=n.choice((90, 270)), scale=(0.14, 0.125, 0.16))
+for k, (x, y) in enumerate(((-80, -470), (330, -520), (-420, -900))):
+    far('Next', CEILINGS[k % 2], x, y, NEXT + 25 * k, yaw=90 * k + 5, scale=(0.42, 0.42, 0.3))
+
+# The shaft from outside: a wall that goes up into the layer. Its ragged side looks away from the shaft
+for x, z, s, turn in ((-42, 82, 0.19, 0), (-60, 262, 0.2, 180), (-211, 55, 0.248, 180), (-225, 290, 0.24, 0), (-150, 400, 0.2, 0), (-99, -7, 0.112, 180)):
+    far('Shaft', n.choice(CEILINGS), x, -66 + n.uniform(-3, 3), z, yaw=turn, roll=90 if turn == 0 else -90, scale=(s, s, 0.045))
+
+
+def rising(x, y, z0, z1, s, first):
+    """As tower(), with the own generator and without masses"""
+    count = max(1, round((z1 - z0) / (TALL * s)))
+    for i in range(count):
+        far('Near', TRUNKS[(first + i) % 3], x + 8 * s * n.uniform(-1, 1), y + 8 * s * n.uniform(-1, 1), z0 + (z1 - z0) * i / count, yaw=90 * n.randrange(4) + n.uniform(-4, 4),
+            scale=(s * n.uniform(0.88, 1.1), s * n.uniform(0.88, 1.1), (z1 - z0) / count / TALL))
+
+
+rising(-41, -216, -40, UPPER + 25, 0.19, 0)             # goes on where the corner of the slot for the load ends
+rising(-120, -455, FOOT, NEXT + 20, 0.36, 1)            # through the gap into the next layer
+rising(-300, -330, -200, UPPER + 25, 0.42, 2)
+for x, y, z, s, high in ((-41, -216, 96, 0.17, 0.14), (-46, -222, 330, 0.24, 0.22), (-120, -455, 205, 0.42, 0.3), (-126, -452, 408, 0.5, 0.3), (-150, -84, 236, 0.17, 0.22), (-250, -86, 120, 0.2, 0.26),
+                         (-10, -118, UPPER + 12, 0.42, 0.24), (60, -300, UPPER + 5, 0.4, 0.3)):          # the last but one holds the ropes of the load in `board`: (-5 to -14, -78 to -158), their ends are at 416 to 556
+    far('Near', MASSES[n.randrange(2)], x, y, z, yaw=n.uniform(0, 360), scale=(s, s, high))
+for x, y, s, long in ((22, -205, 0.24, 0.42), (-95, -330, 0.3, 0.3), (30, -70, 0.16, 0.26), (110, -560, 0.45, 0.4), (250, -332, 0.5, 0.52), (20, 300, 0.3, 0.34), (-60, 520, 0.42, 0.46)):       # shafts that hang down
+    far('Near', 'Hanging', x, y, UPPER + 8, yaw=n.uniform(0, 360), scale=(s, s, long))
+SPANS = (((-52, -70, 178), (-128, -440, 196), 0.3), ((-30, -216, 262), (238, -330, 274), 0.32), ((-120, -455, 60), (380, -820, 74), 0.42), ((-32, 330, 212), (500, 880, 238), 0.5))
+for a, b, wide in SPANS:
+    line('Near', 'Bridge', a, b, wide, wide)
+line('Near', 'Hoses', (-120, -455, 330), (380, -820, 318), 0.45, 0.5)
+line('Near', 'Hoses', (-60, -62, 330), (-41, -216, 318), 0.5, 0.14)
+
+# Their lamps: in rows below the edge of a gallery or along the deck of a bridge, so that each one hangs on something. Size and distance for 100 to 500 m
+
+
+def gallery(x, y, z, sx, sy, every, size, warm=()):
+    """A floor around something, with lamps on its edges. `warm`: numbers of the warm ones"""
+    far('Galleries', 'Block', x, y, z, scale=(sx, sy, 5 * size))
+    far('Galleries', 'Block', x, y, z + 6 * size, scale=(sx - 3, sy - 3, 8 * size))
+    k = 0
+    for yaw, out, long in ((0, sx, sy), (90, sy, sx), (180, sx, sy), (270, sy, sx)):
+        c, s = round(math.cos(math.radians(yaw))), round(math.sin(math.radians(yaw)))
+        spots = max(1, round(long / every))
+        for i in range(spots):
+            u = long * ((i + 0.5) / spots - 0.5)
+            if n.random() < 0.72:
+                p.add('Far/Lights', 'SM_LightStrip_Warm' if k in warm else 'SM_LightStrip', (x + c * out / 2 - s * u) * M, (y + s * out / 2 + c * u) * M, (z - 0.6 * size) * M, yaw=yaw,
+                      scale=(9 * size, 1.5 * size, 5 * size))
+            k += 1
+
+
+for spot in ((-41, -216, 58, 58, 56, 13, 0.55, (3,)), (-41, -216, 214, 60, 60, 13, 0.8, (9, 10)), (-120, -455, 118, 108, 104, 22, 1.0, (2,)), (-120, -455, 296, 112, 106, 22, 1.3, ()),
+             (-300, -330, 170, 122, 118, 26, 1.1, ()), (-96, -72, 92, 150, 26, 19, 0.7, (5,)), (-148, -71, 18, 84, 23, 13, 0.5, (2,)), (-196, -70, 196, 120, 25, 21, 0.9, ()), (-190, -70, 300, 210, 24, 24, 1.1, ()), (-10, -118, 372, 74, 100, 17, 1.1, (6,))):
+    gallery(*spot)
+for a, b, wide in SPANS:
+    d, flat = [b[k] - a[k] for k in range(3)], math.dist(a[:2], b[:2])
+    yaw, size = math.degrees(math.atan2(d[1], d[0])), 2.2 * wide
+    for i in range(round(flat / 34)):
+        if n.random() < 0.6:
+            t, side = (i + 0.5) / round(flat / 34), n.choice((-1, 1))
+            p.add('Far/Lights', 'SM_LightStrip', *((a[k] + d[k] * t + (side * 26.4 * wide * (-d[1], d[0])[k] / flat if k < 2 else 0)) * M for k in range(3)), yaw=yaw + 90, scale=(9 * size, 1.5 * size, 5 * size))
+p.haze('Deep_Above_Back', -80 * M, -450 * M, 665 * M, 200 * M, 220 * M, 150 * M, [0.6 * v for v in ABOVE])          # behind the gap, so that what goes through it stands in front of something
 
 RESULT = p.finish()

@@ -405,6 +405,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Row_Weights_Hoist"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Weights_Hoist_Gate"
       },
       "action": {
@@ -440,6 +452,60 @@
     },
     {
      "L": "Area_board"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Wheel_Port_Side",
+   "zones",
+   [
+    {
+     "L": "Here_wheel_1"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Wheel_Port_Wall",
+   "zones",
+   [
+    {
+     "L": "Here_wheel_1"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Wheel_Port_Third",
+   "zones",
+   [
+    {
+     "L": "Here_wheel_1"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Wheel_Port_Back",
+   "zones",
+   [
+    {
+     "L": "Here_wheel_1"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Haze_Wheel_Port_Deep",
+   "zones",
+   [
+    {
+     "L": "Here_wheel_1"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Haze_Wheel_Port_Far",
+   "zones",
+   [
+    {
+     "L": "Here_wheel_1"
     }
    ]
   ],

@@ -48,13 +48,31 @@ else
 float tone = saturate(0.5 + 1.9 * (first.r - 0.5) + 1.3 * (fine.g - 0.5));
 float dust = DUST * saturate(normalize(Normal).z) * saturate(0.6 + 1.5 * (first.b - 0.5) + (fine.r - 0.5));
 Rough = lerp(ROUGH + 0.25 * (fine.b - 0.5), 0.95, dust);
-return lerp(lerp(DARK, LIGHT, tone) * lerp(0.75, 1.1, Instance), float3(0.10, 0.093, 0.08), dust);
+float3 color = lerp(DARK, LIGHT, tone) * lerp(0.75, 1.1, Instance);
+MORE
+return lerp(color, float3(0.10, 0.093, 0.08), dust);
+'''
+
+# Only for SM_Hammock: coarse threads over and under each other, which fade before they are finer than a pixel, faded stripes that run together where the cloth is
+# gathered, and the seam of the hem. `wide` is that of cloth() in hammock()
+WOVEN = '''
+float wide = 9.0 + 37.0 * pow(saturate(1.0 - Pos.x * Pos.x / 10816.0), 0.55);
+float across = abs(Pos.y) / wide;
+float cord = step(104.6, abs(Pos.x));
+float stripe = max(1.0 - smoothstep(0.075, 0.095, abs(across - 0.60)), 1.0 - smoothstep(0.018, 0.034, abs(across - 0.76)));
+color *= lerp(1.0, float3(0.62, 0.33, 0.25), 0.85 * stripe * (1.0 - cord));
+float2 thread = float2(Pos.x, 46.0 * Pos.y / wide) / 0.55;
+float2 middle = 2.0 * frac(thread) - 1.0;
+float bend = frac(0.5 * (floor(thread.x) + floor(thread.y))) > 0.25 ? middle.y : middle.x;
+float2 pixel = fwidth(thread);
+color *= lerp(0.88, lerp(1.08, 0.48, bend * bend), saturate(1.6 - 2.0 * max(pixel.x, pixel.y)) * (1.0 - cord));
+color *= 1.0 - 0.45 * (1.0 - smoothstep(0.004, 0.012, abs(across - 0.93))) * step(0.35, frac(Pos.x / 1.6)) * (1.0 - cord);
 '''
 
 
-def worn(name, light, dark, rough, tile=60.0, dust=0.35, grain=False):
+def worn(name, light, dark, rough, tile=60.0, dust=0.35, grain=False, more=''):
     mat, node = new_material(name, used_with_instanced_static_meshes=True)
-    code = WORN
+    code = WORN.replace('MORE', more)
     for key, value in (('GRAIN', str(int(grain))), ('TILE', f'{tile:.1f}'), ('DUST', f'{dust:.3f}'), ('ROUGH', f'{rough:.3f}'),
                        ('DARK', f'float3({dark[0]:.4f}, {dark[1]:.4f}, {dark[2]:.4f})'), ('LIGHT', f'float3({light[0]:.4f}, {light[1]:.4f}, {light[2]:.4f})')):
         code = code.replace(key, value)
@@ -494,7 +512,8 @@ HAMMOCK = 150.0
 
 
 def hammock():
-    """Between two hooks at x = +-150, z = 0 is their height. The lowest point is 75 below."""
+    """Between two hooks at x = +-150, z = 0 is their height. The lowest point is 75 below. A cloth with a hem, cords from its gathered ends that are lashed together, and a rope to
+    the hook on each side."""
     s, end = Thing(), 104.0
 
     def deep(x):
@@ -505,17 +524,24 @@ def hammock():
         wide = 9 + 37 * max(1 - (x / end) ** 2, 0) ** 0.55
         y = wide * (2 * v - 1)
         rise = 15 * (y / 46) ** 2 + 5 * abs(y / 46) ** 6
-        fold = (0.6 + 2.0 * (abs(x) / end) ** 3) * math.sin(4.5 * math.pi * (2 * v - 1)) * (0.25 + 0.75 * (abs(x) / end) ** 2)
+        near = abs(x) / end
+        fold = (0.8 + 1.9 * near ** 3) * math.sin(4.5 * math.pi * (2 * v - 1)) * (0.4 + 0.6 * near ** 2)
+        fold += 0.9 * math.sin(math.tau * 2.3 * v + 1.1 + 2.6 * u) * (1 - 0.5 * near) - 2.6 * math.exp(-((x + 16) / 40) ** 2 - (y / 19) ** 2)             # and where somebody lay
         return x, y, deep(x) + rise + fold
-    s.sheet(36, 28, cloth, size=ALWAYS, thick=0.3)
+    s.sheet(44, 40, cloth, size=ALWAYS, thick=0.3)
+    for v in (0, 1):                        # hem at both sides
+        s.path([cloth(i / 44, v) for i in range(45)], 0.62, 6, size=ALWAYS)
     for side in (-1, 1):
         u = 0.5 + side * 0.5
         s.path([moved(cloth(u, i / 28), ((0.0, 0.0, 1.0), -0.1)) for i in range(29)], 0.75, 8, size=2)                   # hem with a rope in it
-        for i in range(9):
-            p = cloth(u, (i + 0.5) / 9)
-            s.path([p, (side * 127, p[1] * 0.42, deep(127) * 0.96 + 0.42 * (p[2] - deep(end))), (side * 145, p[1] * 0.06, -2.8)], 0.22, 5, size=3)
-        s.tube(side * 144.6, 0, -2.6, 1.15, 3.2, sides=10, pitch=side * 28 + 90, size=3)
-        s.path([moved((side * 148, 0, -1.2), ((side * 0.9, 0.0, 0.42), 2.2 * math.cos(math.tau * i / 14)), ((0.0, 1.0, 0.0), 1.5 * math.sin(math.tau * i / 14))) for i in range(15)], 0.33, 6, size=3)
+        for i in range(11):
+            p = cloth(u, (i + 0.5) / 11)
+            s.path([p, (side * 118, p[1] * 0.46, deep(118) * 0.98 + 0.46 * (p[2] - deep(end))), (side * 130, p[1] * 0.10, -17.8 + 0.06 * (p[2] - deep(end)))], 0.36, 6, size=3)
+        lash = [(side * (127.6 + 0.4 * i), 0.0, -20.2 + 0.36 * i) for i in range(21)]                               # five turns around the cords
+        s.path(lash, lambda t: 1.75 + 0.3 * abs(math.sin(5 * math.pi * t)), 12, size=4)
+        s.path([(side * 134, 0, -14.2), (side * 138, 0, -10.3), (side * 142, 0, -6.6), (side * 146, 0, -3.0)], 1.05, 10, size=4)
+        s.tube(side * 144.6, 0, -4.3, 1.5, 3.0, sides=10, pitch=side * 42 + 90, size=3)
+        s.path([moved((side * 148, 0, -1.2), ((side * 0.9, 0.0, 0.42), 2.3 * math.cos(math.tau * i / 14)), ((0.0, 1.0, 0.0), 1.6 * math.sin(math.tau * i / 14))) for i in range(15)], 0.55, 8, size=3)
     return s
 
 
@@ -1035,17 +1061,128 @@ def notches():
     return s.part(ALWAYS, build)
 
 
+# --- A bed somebody made out of what was there. Three meshes at the same place, along X with the head at +X, 212 x 100 -------------------
+
+BED_LOW, BED_HIGH = 13.8, 28.6              # under and upper side of the mattress
+
+# For SM_Bed: ticking with stripes along it, threads as in WOVEN, and stains with a darker edge. Over the side the cloth goes on downwards
+TICKING = '''
+float2 q = float2(Pos.x, Pos.y - Pos.z * sign(Pos.y));
+float2 pixel = fwidth(q);
+float at = abs(frac(q.y / 7.0) - 0.5) * 7.0;
+float stripe = max(1.0 - smoothstep(0.55, 0.70 + pixel.y, at), 0.8 * (1.0 - smoothstep(0.10, 0.22 + pixel.y, abs(at - 1.25))));
+color *= lerp(1.0, float3(0.40, 0.45, 0.56), 0.80 * stripe);
+float stain = first.g + 0.25 * (fine.r - 0.5);
+color *= lerp(1.0, float3(0.62, 0.48, 0.34), 0.8 * smoothstep(0.515, 0.56, stain));
+color *= lerp(1.0, float3(0.60, 0.48, 0.36), 0.7 * smoothstep(0.505, 0.522, stain) * (1.0 - smoothstep(0.525, 0.55, stain)));
+float2 thread = q / 0.42;
+float2 middle = 2.0 * frac(thread) - 1.0;
+float bend = frac(0.5 * (floor(thread.x) + floor(thread.y))) > 0.25 ? middle.y : middle.x;
+color *= lerp(0.88, lerp(1.08, 0.52, bend * bend), saturate(1.6 - 2.0 * max(pixel.x, pixel.y) / 0.42));
+'''
+# For SM_Bed_Blanket: coarse wool, two bands across it at the feet, worn thin in places
+WOOLLEN = '''
+float2 q = float2(Pos.x, Pos.y - Pos.z * sign(Pos.y));
+float2 pixel = fwidth(q);
+float band = max(1.0 - smoothstep(3.6, 3.8 + pixel.x, abs(q.x + 78.0)), 1.0 - smoothstep(1.2, 1.4 + pixel.x, abs(q.x + 68.5)));
+color *= lerp(1.0, float3(0.50, 0.30, 0.22), 0.8 * band);
+color *= lerp(1.0, float3(0.58, 0.52, 0.44), 0.7 * smoothstep(0.52, 0.57, first.b));
+float2 thread = q / 0.62;
+float2 middle = 2.0 * frac(thread) - 1.0;
+float bend = frac(0.25 * (floor(thread.x) + floor(thread.y))) > 0.4 ? middle.y : middle.x;
+color *= lerp(0.84, lerp(1.10, 0.42, bend * bend), saturate(1.6 - 2.0 * max(pixel.x, pixel.y) / 0.62));
+'''
+
+
+def bed_pallets():
+    """Two pallets, one board is gone and one is broken."""
+    r, s = random.Random(17), Thing()
+    for k, x0 in enumerate((-106.0, 1.0)):
+        for y in (-44, 0, 44):
+            s.span(x0 + 0.5, x0 + 104.5, y - 5, y + 5, 9.2, 11.2, size=30, bevel=0.3)
+            for x in (6, 52, 98):
+                s.span(x0 + x - 5.6, x0 + x + 5.6, y - 4.6, y + 4.6, 2.0, 9.0, size=40, bevel=0.4)
+        for y in (-44, 44):
+            s.span(x0 + 0.2, x0 + 104.8, y - 4.8, y + 4.8, 0, 1.8, size=30, bevel=0.3)
+        for i in range(8):
+            if (k, i) == (0, 1):
+                continue
+            x, long = x0 + 6 + 13.3 * i, 58 if (k, i) == (1, 6) else 100
+            s.box(x, -(100 - long) / 2 + r.uniform(-0.8, 0.8), 12.4, 10.6, long, 2.0, yaw=r.uniform(-0.7, 0.7), size=30, bevel=0.3)
+            for y in (-44, 0, 44):
+                if y < long - 52:
+                    for d in (-2.4, 2.4):
+                        s.tube(x + d, y + d * 0.6, 13.5, 0.42, 0.3, 6, size=1.0)
+    return s, Hull().span(-106, 106, -50, 50, 0, 13.4)
+
+
+def bed():
+    """A mattress with buttons that pull it in, a seam along its edges, and a pillow that somebody's head has pressed flat."""
+    s, z = Thing(), (BED_LOW + BED_HIGH) / 2
+    wide, high = 92.0, BED_HIGH - BED_LOW
+    buttons = [(-80 + 32 * i, -23 + 46 * j) for i in range(6) for j in range(2)]
+
+    def soft(x, y, z):
+        if z < 0:
+            return 0.0
+        pull = sum(2.6 * math.exp(-((x - a) ** 2 + (y - b) ** 2) / 34) + 1.0 * math.exp(-((x - a) ** 2 + (y - b) ** 2) / 220) for a, b in buttons)
+        lain = 1.5 * math.exp(-((x - 8) / 62) ** 2 - (y / 24) ** 2)
+        return -(pull + lain) * min(1.0, z / 4) + 0.35 * math.sin(0.31 * x + 0.17 * y) * math.sin(0.23 * y - 0.11 * x + 1)
+
+    s.pad(0, 0, z, 204, wide, high, 0.25, 26, 9, soft, size=ALWAYS)
+    for h in (-1, 1):                       # its seams
+        ring = rounded([(0, 45.2, 0), (99.8, 45.2, 0), (99.8, -45.2, 0), (-99.8, -45.2, 0), (-99.8, 45.2, 0), (0.0, 45.2, 0)], 5.0)
+        s.path([(x, y, z + h * (high / 2 - 0.5)) for x, y, _ in ring], 0.75, 6, size=ALWAYS, closed=False)
+    for a, b in buttons:
+        s.tube(a, b, BED_HIGH - 3.6, 1.3, 0.7, 10, size=2.6, bevel=0.2)
+    with s.at(77, -3, BED_HIGH + 4.6, pitch=3, yaw=8):
+        s.pad(0, 0, 0, 42, 66, 12.5, 0.85, 16, 2.7,
+              lambda x, y, z: (-3.4 * math.exp(-((x + 2) / 11) ** 2 - ((y - 4) / 15) ** 2) if z > 0 else 0.0) + 0.45 * math.sin(0.20 * y + 0.24 * x) * math.sin(0.27 * x - 0.08 * y + 2), size=ALWAYS)
+    return s, Hull().span(-102, 102, -46, 46, BED_LOW, BED_HIGH - 0.4).span(56, 98, -36, 30, BED_HIGH - 0.4, BED_HIGH + 9)
+
+
+def bed_blanket():
+    """Over the lower part of the mattress and down on both sides, in folds. The upper end is turned back."""
+    start, turn, back = -99.0, 34.0, 22.0       # where it begins, where it turns back, and how far
+    long = turn - start + math.pi * 2.0 + back
+
+    def cloth(u, v):
+        along, t = long * u, 134 * (v - 0.5) + 3 * math.sin(5 * u + 0.6)
+        x, up, inner = start + along, 0.0, 0.0
+        if along > turn - start:
+            a = min((along - (turn - start)) / 2.0, math.pi)
+            x, up = turn + 2.0 * math.sin(a), 2.0 - 2.0 * math.cos(a)
+            inner = max(0.0, along - (turn - start) - math.pi * 2.0)
+            x -= inner
+        side, t, flat, r = (1 if t > 0 else -1), abs(t), 44.0, 5.5 + up             # clear of the seam of the mattress
+        a = min(max(t - flat, 0.0) / r, math.pi / 2)
+        y, z = min(t, flat) + r * math.sin(a), -(r - r * math.cos(a)) + up
+        down = max(0.0, t - flat - r * math.pi / 2)
+        z -= down
+        fold = 0.5 + 0.5 * math.sin(0.19 * x + 0.045 * side * t + 1.3 * side + 0.8 * math.sin(0.07 * x))
+        y += 0.05 * down + min(1.0, down / 9) * (1.9 + 2.2 * fold)          # outside of the pallets, they are 2 wider
+        lie = max(0.0, 1.0 - max(t - flat + 6, 0.0) / 8)
+        z += lie * (1.1 * (0.5 + 0.5 * math.sin(0.12 * x + 0.10 * side * t + 0.7)) + 1.5 * max(0.0, math.sin(0.055 * x - 0.075 * side * t + 0.4)) ** 6
+                    + 0.35 * (0.5 + 0.5 * math.sin(0.43 * x - 0.21 * side * t)))
+        return x + 1.2 * math.sin(0.09 * side * t + 1), side * y, BED_HIGH + 1.0 + z
+
+    return Thing().sheet(64, 46, cloth, size=ALWAYS, thick=0.7), Hull().span(-98, 34, -51, 51, 10, BED_HIGH + 1.4)
+
+
 # --- Build --------------------------------------------------------------------------------------------------------
 
-metal, paint, enamel, black, fabric, straw, concrete = (existing(n) for n in ('M_Metal', 'M_Door', 'M_Enamel', 'M_Cable', 'M_Cloth', 'M_Rope', 'M_Concrete'))
+metal, paint, enamel, black, straw, concrete = (existing(n) for n in ('M_Metal', 'M_Door', 'M_Enamel', 'M_Cable', 'M_Rope', 'M_Concrete'))
 olive = material('M_Paint_Olive', (0.07, 0.08, 0.05), 0.5, 0.4, texture='Paint', tile=200.0, rust=True)
 planks = worn('M_Wood', (0.20, 0.135, 0.08), (0.075, 0.048, 0.028), 0.75, grain=True)
 cloth = worn('M_Cloth_Worn', (0.15, 0.085, 0.06), (0.07, 0.05, 0.042), 0.95, 45.0, 0.3)
 wool = worn('M_Blanket', (0.17, 0.165, 0.14), (0.085, 0.09, 0.082), 0.95, 70.0, 0.25)
+canvas = worn('M_Hammock', (0.27, 0.233, 0.17), (0.16, 0.134, 0.093), 0.95, 50.0, 0.25, more=WOVEN)
 leather = worn('M_Leather', (0.115, 0.075, 0.048), (0.04, 0.028, 0.02), 0.62, 25.0, 0.4)
 plastic = worn('M_Plastic', (0.27, 0.10, 0.065), (0.17, 0.055, 0.035), 0.5, 80.0, 0.45)
 paper = worn('M_Paper', (0.46, 0.42, 0.33), (0.30, 0.25, 0.175), 0.9, 20.0, 0.15)
 stone = worn('M_Stone', (0.17, 0.165, 0.155), (0.075, 0.074, 0.072), 0.88, 30.0, 0.35)
+ticking = worn('M_Bed_Ticking', (0.31, 0.285, 0.235), (0.19, 0.165, 0.125), 0.95, 48.0, 0.25, more=TICKING)
+woollen = worn('M_Bed_Wool', (0.105, 0.120, 0.100), (0.052, 0.062, 0.055), 0.95, 62.0, 0.25, more=WOOLLEN)
 wax = worn('M_Wax', (0.50, 0.44, 0.32), (0.38, 0.32, 0.215), 0.42, 12.0, 0.2)
 
 meshes = {}
@@ -1078,8 +1215,11 @@ add('SM_Thermos', thermos(), olive)
 add('SM_Thermos_Cup', thermos_cup(), metal)
 
 add('SM_Blankets', blankets(), wool)
-add('SM_Hammock', hammock(), fabric, thin=0.4)
+add('SM_Hammock', hammock(), canvas, thin=0.4)
 add('SM_Hammock_Hook', hammock_hook(), metal)
+add('SM_Bed', bed(), ticking)
+add('SM_Bed_Blanket', bed_blanket(), woollen)
+add('SM_Bed_Pallets', bed_pallets(), planks)
 add('SM_Boots', boots(), leather)
 add('SM_Boots_Soles', boots_soles(), black)
 add('SM_Coat', coat(), cloth)

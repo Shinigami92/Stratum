@@ -5,9 +5,10 @@ Plays the packaged game (Tools/package.sh) with the saves and recordings of the 
     ... play.ps1 -Flat                      on the screen
     ... play.ps1 -New                       from the beginning
     ... play.ps1 -Start Sphere_Dawn         from this light sphere, saves nothing
+    ... play.ps1 -Guest Friend_1            for somebody else: own save, own recordings and the settings of a first start, all in Saved/Guests/Friend_1. The same name again goes on there
     ... play.ps1 -Test                      the test level L_Test, see docs/spoilers/TEST_PLACES.md. It is not in the package, so the engine plays it from the project
 #>
-param([switch]$Flat, [switch]$New, [string]$Start = "", [switch]$Test, [string[]]$More = @())
+param([switch]$Flat, [switch]$New, [string]$Start = "", [ValidatePattern("^\w*$")][string]$Guest = "", [switch]$Test, [string[]]$More = @())
 
 $Root = Split-Path $PSScriptRoot
 if ($Test) {
@@ -18,8 +19,13 @@ if ($Test) {
 }
 $Game = "$Root\Saved\StagedBuilds\Windows\Stratum\Binaries\Win64\Stratum.exe"
 if (-not (Test-Path $Game)) { throw "There is no packaged game, run Tools/package.sh first" }
+$Folder = $Root
+if ($Guest) {
+	$Folder = "$Root\Saved\Guests\$Guest"
+	New-Item -ItemType Directory -Force -Path $Folder | Out-Null
+}
 # Two backslashes at the end, or the last one escapes the quote
-$Arguments = @("-userdir=`"$Root\\`"")
+$Arguments = @("-userdir=`"$Folder\\`"")
 if ($Flat) { $Arguments += "-nohmd" } else { $Arguments += "-vr" }
 if ($New) { $Arguments += "-StratumNewGame" }
 if ($Start) { $Arguments += "-StratumStart=$Start" }

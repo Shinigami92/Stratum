@@ -9,8 +9,13 @@
   SM_Board_Insulator  stack of discs, origin at its foot, 160 tall
   SM_Board_Plate      the switch frame, 830 wide and 430 tall. Origin on the floor, front at +X. Tracks at y -280 (bridge), 0 (lift) and 280 (gate, no handle)
   SM_Board_Slide      carriage in a track with room for a lever. Origin in the middle of its front, 60 x 84, wheels behind it
-  SM_Board_Bar        cover that comes down over a lever. Origin at the wall behind it, reaches 62 out, 72 wide, 96 tall
+  SM_Board_Bar        cover that comes down over a lever. Origin at the wall behind it, reaches 66 out, 72 wide, 96 tall
+  SM_Board_Cover_Rods what carries it from above, with shoes on the outside of its tracks. SM_Board_Cover_Arm: for the one that comes from the side (-Y). Both have the origin of the cover
   SM_Board_Bob        the plumb bob, 800 tall, radius 170. Origin at its tip
+  SM_Board_Scale, _Marks, _Marks_Old, _Gauge, _Pot, _Pot_Paint, _Rule
+                      the place where somebody measures how far the hall has leaned over. All with the origin on the floor below the tip, the older marks are at +Y
+  SM_Board_Load_Iron, _Lit
+                      ribs, pipes and rungs, and the lit windows of the block behind the window. For SM_Mega_A with the scale (0.9, 2.7, 1.5) and the same origin
   SM_Board_Gate       right half (+X) of a round gate, radius 312, cut off 235 below the middle. Origin in the middle of the circle, its plane is X and Z
   SM_Board_Bridge     300 wide, from x -2210 to 0. Origin at its tip, 0 is the walking surface
 """
@@ -26,7 +31,7 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import kit_lib
 importlib.reload(kit_lib)   # an open editor would keep the old version
-from kit_lib import Shape, existing, report, static_mesh
+from kit_lib import Shape, existing, material, report, static_mesh
 
 concrete, metal, deck, paint, glow = existing('M_Concrete'), existing('M_Metal'), existing('M_Deck'), existing('M_Door'), existing('M_Light_Warm')
 PROP = 2252.0                       # from wall to wall
@@ -198,16 +203,162 @@ for y in (-21, 21):
         slide.tube(0.6, y, z, 3, 2, 6, pitch=90, size=2.5)
 add('SM_Board_Slide', slide, collision=Shape().box(-7, 0, 0, 14, 58, 84), lod_scale=1.0)
 
-bar = Shape().box(59, 0, 0, 6, 72, 96, size=60, bevel=1.5)
+bar = Shape().box(56, 0, 0, 5, 66, 90, size=60)
 for y in (-33, 33):
-    bar.box(29, y, 0, 58, 6, 95, size=30, bevel=1)
-bar.box(29, 0, 45.5, 57, 62, 5, size=30).box(29, 0, -45.5, 57, 62, 5, size=30)
-for z in (-28, 28):                                     # two heavy bands, and a wedge that holds it down
-    bar.box(63.5, 0, z, 4, 76, 12, size=8, bevel=1)
-    for y in (-37, 37):
-        bar.box(30, y, z, 62, 3, 12, size=5)
-bar.box(66, 0, 0, 7, 13, 36, size=8, bevel=1.5)
+    bar.box(28, y, 0, 55, 5, 91, size=30).box(59, 1.03 * y, 0, 10, 8, 80, size=12, bevel=1)              # side, and the edge in front of it
+    for z in (-43.5, 43.5):
+        bar.box(28, 1.07 * y, z, 56, 4.4, 9, size=8, bevel=0.8)
+    for z in (-15, 15):
+        bar.box(28, 1.07 * y, z, 54, 3.2, 6, size=6)
+for z in (-43.5, 43.5):
+    bar.box(27, 0, z, 53, 60, 5, size=30).box(59.4, 0, z, 11, 76, 9, size=12, bevel=1)
+    for y in (-31, -10.5, 10.5, 31):
+        bar.tube(65.4, y, z, 1.7, 1.8, 6, pitch=90, size=2)
+for turn in (-38.5, 38.5):                              # a cross that stiffens the front
+    bar.box(59.2 + 0.01 * turn, 0, 0, 3.4, 5.5, 92, roll=turn, size=5)
+bar.box(60, 0, 0, 6, 17, 17, size=8, bevel=1)
+bar.path([(61, -12, -4), (70, -12, -4), (72, -10, -4), (72, 10, -4), (70, 12, -4), (61, 12, -4)], 1.5, 8, size=4)      # the handle
+for y in (-12, 12):
+    bar.box(61, y, -4, 3, 7, 11, size=4)
 add('SM_Board_Bar', bar, paint, Shape().box(32, 0, 0, 62, 72, 96), lod_scale=1.0)
+
+rods = Shape()
+for y in (-41, 41):
+    side = 1 if y > 0 else -1
+    rods.tube(21, y, 146, 2.4, 236, 10, size=5).tube(21, y, 262, 4, 5, 6, size=5).box(21, y - side, 34, 10, 9, 13, size=8, bevel=1).tube(21, y, 43, 3.6, 4, 6, size=5)
+    for z in (-30, 30):
+        rods.box(-7, side * 46.5, z, 26, 4, 14, size=6, bevel=0.8).box(6, side * 42.5, z + 0.7, 8.6, 11, 11, size=6)
+add('SM_Board_Cover_Rods', rods, lod_scale=1.0)
+
+arm = Shape().box(7, -50, 57, 8, 142, 9, size=9, bevel=1).box(7.4, 0, 50, 10, 34, 13, size=9, bevel=1)
+arm.box(2, -98, 57.5, 6, 40, 25, size=8, bevel=1).box(-4.5, -98, 67.6, 19, 38, 4, size=6)               # it hooks over the rail
+for y in (-112, -84):
+    arm.tube(5.6, y, 66, 2.2, 2.4, 6, pitch=90, size=3).tube(5.6, y, 49, 2.2, 2.4, 6, pitch=90, size=3).tube(-6, y, 71, 4, 4, 8, size=5)
+for y in (-11, 11):
+    arm.tube(13, y, 50, 2, 2, 6, pitch=90, size=3)
+add('SM_Board_Cover_Arm', arm, lod_scale=1.0)
+
+
+# --- Below the plumb bob ----------------------------------------------------------------------------------
+
+MARKS = (690, 622, 545, 455, 350, 226)                  # where the tip was, from old to new. Now it is at 0
+SCALE = -400, 770
+fresh, faded = material('M_Board_Mark', (0.70, 0.67, 0.58), 0.95), material('M_Board_Mark_Old', (0.40, 0.39, 0.34), 0.95)
+
+
+def scale():
+    """Plates of steel with gaps of 1 cm, through which one sees paint: the lines of a ruler, one every 10 cm and a long one every 50. The pins stand where the tip was."""
+    s, (a, b) = Shape(), SCALE
+    for y in range(a, b, 10):
+        s.box(5.75, y + 5, -0.95, 10.5, 9, 4.1, size=10)
+    for y in range(a, b - 20, 50):
+        s.box(18.8, y + 25, -0.95, 15.6, 49, 4.1, size=10)
+    s.box(18.8, b - 10, -0.95, 15.6, 19, 4.1, size=10)
+    for y in range(a, b, 90):
+        s.box(-13.6, y + 45, -0.95, 26.2, 89, 4.1, size=10)
+    for x in (-28.4, 28.4):
+        s.box(x, (a + b) / 2, -0.65, 4, b - a + 8, 4.7, size=10)
+    for y in (a - 2, b + 2):
+        s.box(0, y, -0.75, 53, 4, 4.5, size=10)
+    for i, y in enumerate((*MARKS, 0)):
+        profile = [(9.5, -1), (9.5, 1.7), (8.7, 2.3)]
+        # The heads of the two oldest are gone
+        profile += [(3.4, 2.3), (2.8, 1.7), (0.1, 1.7)] if i < 2 else [(4.6, 2.3), (4.6, 3.0), (3.4, 4.0), (1.4, 4.5), (0.1, 4.6)]
+        s.lathe(0, y, 0, profile, 18, size=10)
+    return s
+
+
+def painted(s, r, a, b, wide, wear, top=0.6):
+    """A line of paint on the floor from a to b. `wear`: how much of it is gone, 0 to 1."""
+    long, yaw = math.dist(a, b), math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+    n = max(1, round(long / 6.5))
+    for i in range(n):
+        if r.random() >= wear * 0.75:
+            t, piece = (i + 0.5) / n, long / n * r.uniform(1 - 0.45 * wear, 1)
+            s.box(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, top / 2 - 1, piece, wide * r.uniform(1 - 0.5 * wear, 1), top + 2, yaw=yaw + 0.01, size=10)      # not straight: no box for separate()
+
+
+def marks(which):
+    s, r, (a, b) = Shape(), random.Random(61), SCALE
+    old, places = which == 'old', (*MARKS, 0)
+    middle = 400                                        # up to here the paint in the lines of the scale is fresh
+    s.box(0, (middle + b) / 2 if old else (a + middle) / 2, -1.25, 53, b - middle if old else middle - a, 3.5, size=100)
+    for i, y in enumerate(places):
+        wear = max(0.0, 0.62 - 0.125 * i)
+        if (i < 4) != old:
+            continue
+        for k in range(12):                             # a ring around the pin, on the plates
+            p, q = math.tau * k / 12, math.tau * (k + 0.86) / 12
+            painted(s, r, (15 * math.cos(p), y + 15 * math.sin(p)), (15 * math.cos(q), y + 15 * math.sin(q)), 2.4, wear, 1.7)
+        right = 72 if y == 0 else 38
+        painted(s, r, (right, y), (right + 13, y + 8), 2.6, wear)                                      # a tip that points at it, and one stroke more every time
+        painted(s, r, (right, y - 1), (right + 13, y - 8), 2.6, wear)
+        for k in range(i + 1):
+            x = right + 25 + 9 * k + 7 * (k // 3) + r.uniform(-0.8, 0.8)
+            painted(s, r, (x + r.uniform(-1.5, 1.5), y - r.uniform(9, 12)), (x + r.uniform(-1.5, 1.5), y + r.uniform(9, 12)), 3.4, wear)
+        if i + 1 < len(places):                         # how far it went until the next time: a line with two ends, and a dot for every 22 cm
+            c, d = y - 5, places[i + 1] + 5
+            painted(s, r, (-46, c), (-46, d), 2.0, wear)
+            for end in (c, d):
+                painted(s, r, (-53, end), (-39, end), 2.0, wear)
+            n = round((c - d) / 22)
+            for k in range(n):
+                s.box(-60, (c + d) / 2 + 9 * (k - (n - 1) / 2), -0.7, 4.2, 4.2, 2.6, yaw=20 + 31 * k, size=10)
+    return s
+
+
+def gauge():
+    """A frame that one can walk under. Four bars slide on it until they are around the bob, and a pin on each of them almost touches it."""
+    s, c = Shape(), Shape()
+    for x in (-165, 165):
+        for y in (-165, 165):
+            s.box(x, y, 106, 9, 9, 214, size=9, bevel=1).box(x, y, 0.4, 28, 28, 4, size=9, bevel=1)
+            c.box(x, y, 106, 9, 9, 214)
+            for i in (-9.5, 9.5):
+                s.tube(x + i, y + i, 3, 1.8, 2.2, 6, size=3)
+        s.box(x, 0, 205.8, 7.6, 330, 8, size=8, bevel=0.8).box(0, x, 206.2, 330, 7.2, 7.4, size=8, bevel=0.8)
+        for k in range(-7, 8):                          # a scale on each of the two long ones
+            s.box(x * 0.972, 20 * k, 207 if k % 5 else 205, 1.2, 0.9, 5 if k % 5 else 8.6, size=6)
+        side = 1 if x > 0 else -1
+        s.box(0, side * 44, 213.4, 346, 5, 5.6, size=8, bevel=0.6).box(side * 44, 0, 219.6, 5, 346, 5.8, size=8, bevel=0.6)
+        for q in (-165, 165):
+            s.box(q, side * 44, 212, 13, 11, 10.8, size=8, bevel=0.8).box(side * 44, q, 214.6, 11.4, 13.4, 17, size=8, bevel=0.8)
+        # The pins, with a knurled head outside
+        s.tube(0, side * 41, 213.4, 0.8, 21, 8, roll=90, size=4).tube(0, side * 53, 213.4, 2.6, 5, 8, roll=90, size=4)
+        s.tube(side * 43.5, 0, 219.6, 0.8, 17, 8, pitch=90, size=4).tube(side * 54, 0, 219.6, 2.6, 5, 8, pitch=90, size=4)
+        c.box(x, 0, 206, 8, 330, 8).box(0, x, 206, 330, 8, 8)
+    return s, c
+
+
+POT = -268, 262                                         # beside the stool
+add('SM_Board_Scale', scale(), lods=False)
+add('SM_Board_Marks', marks('new'), fresh, lods=False)
+add('SM_Board_Marks_Old', marks('old'), faded, lods=False)
+shape, hull = gauge()
+add('SM_Board_Gauge', shape, collision=hull, lod_scale=1.0)
+
+x, y = POT
+pot = Shape().lathe(x, y, 0, [(7.9, 0), (8.3, 0.5), (8.3, 14), (8.9, 14.4), (8.9, 15), (7.8, 15), (7.8, 5)], 20, size=10)
+pot.path([(x + 8.6 * math.cos(math.pi * k / 10), y - 9 - 4 * math.sin(math.pi * k / 10), 12.5 - 11 * math.sin(math.pi * k / 10)) for k in range(11)], 0.3, 6, size=10)       # its handle hangs down
+pot.tube(x + 2.5, y, 15.9, 0.8, 26, 8, pitch=90, yaw=24, size=10).box(x + 14.6, y + 5.4, 15.9, 5, 3.6, 1.5, yaw=24, size=10)                                     # a brush across it
+add('SM_Board_Pot', pot, lods=False)
+drops, own = Shape().tube(x, y, 6, 7.7, 2, 20, size=10).box(x + 19, y + 7.3, 15.9, 5, 3.2, 1.2, yaw=24, size=10), random.Random(5)
+drops.box(x - 8.5, y + 1, 9.5, 0.7, 3.4, 9, size=10).box(x - 8.6, y + 3.4, 11.4, 0.7, 1.5, 5.5, size=10)
+for k in range(9):                                      # drops on the way to the last mark
+    t = (k + own.uniform(0.3, 0.9)) / 10
+    wide = own.uniform(0.9, 2.4)
+    drops.tube(x * (1 - t) + own.uniform(-5, 5), y * (1 - t) + own.uniform(-5, 5), -0.2, wide, 1.6, 8, size=10)
+for k, (dx, dy, turn) in enumerate(((30, 20, 15), (37, 14, 70), (24, 33, -40))):                        # sticks of chalk
+    drops.tube(x + dx, y + dy, 0.8, 0.8, 7.5 - 2 * k, 8, pitch=90, yaw=turn, size=10)
+add('SM_Board_Pot_Paint', drops, fresh, lods=False)
+
+rule, at = Shape(), (-228, 300)                         # a folding rule, half open
+for k in range(6):
+    turn = (24, -31, 27, -22, 58, -12)[k]
+    end = at[0] + 19 * math.cos(math.radians(turn)), at[1] + 19 * math.sin(math.radians(turn))
+    rule.box((at[0] + end[0]) / 2, (at[1] + end[1]) / 2, 0.35 + 0.6 * (k % 2), 21, 1.8, 0.5, yaw=turn, size=10).tube(*end, 0.8, 0.5, 1.7, 8, size=10)
+    at = end
+add('SM_Board_Rule', rule, existing('M_Wood'), lods=False)
 
 
 # --- What moves -------------------------------------------------------------------------------------------
@@ -263,4 +414,89 @@ def bridge():
 
 shape, hull = bridge()
 add('SM_Board_Bridge', shape, deck, hull, meters=True, lod_scale=1.0)
+
+
+# --- The block behind the window ----------------------------------------------------------------------------
+
+LOAD_HIGH, LOAD_WIDE = 7500, 13300
+LOAD_FACE, LOAD_BAY = 1620, 950                         # its own relief sticks out up to 1800. Nothing here goes beyond 1900, or it would cut into the floor of the hall on its way down
+LOAD_FLOORS = [620 + 1250 * k for k in range(6)]
+LOAD_LAMPS = ((950, 2450), (-400, 4480), (350, 7000))   # y and height, their light is in place_board.py
+
+
+def load():
+    """Three scales, so that the speed can be read: beams that pass every 5 s, windows and pipes, rungs and small lamps. Returns iron and light."""
+    s, lit, r = Shape(), Shape(), random.Random(23)
+    for i in range(-7, 8):
+        s.box(1750, LOAD_BAY * i, LOAD_HIGH / 2 + 60, 262, 90, LOAD_HIGH + 124, size=100).box(1888, LOAD_BAY * i, LOAD_HIGH / 2 + 63, 12, 180, LOAD_HIGH + 130, size=100)
+        lit.box(1890, LOAD_BAY * i, LOAD_HIGH + 146, 16, 16, 24, size=60)                              # along the upper edge, the last thing that passes
+    s.box(1880, 0, LOAD_HIGH + 88, 10, LOAD_WIDE, 9, size=30)
+    for k, z in enumerate(LOAD_FLOORS):
+        s.box(1740, 0, z, 256, LOAD_WIDE, 96, size=100).box(1743, 0, z - 54, 262, LOAD_WIDE + 6, 13, size=60).box(1743.5, 0, z + 54, 263, LOAD_WIDE + 8, 13, size=60)
+        for i in range(-10, 11):
+            if (i + k) % 3 == 0:
+                lit.box(1870, 475 * i + 237, z, 6, 120, 9, size=60)
+    for i in range(-5, 5):                              # what is in the bays
+        for k, z in enumerate(LOAD_FLOORS[:-1]):
+            y, low, near = LOAD_BAY * (i + 0.5), z + 62, abs(i + 0.5) < 3
+            kind = 'rungs' if i == -1 else r.choice(('cabin', 'cabin', 'pipes', 'duct', 'slats', 'brace') if near else ('cabin', 'pipes', 'brace', 'slats'))
+            if kind == 'rungs':                         # up along the whole block, on its left a cabin on every second floor
+                for side in (-26, 26):
+                    s.box(1842, y - 250 + side, low + 565, 9, 7, 1130, size=30)
+                for q in range(25):
+                    s.box(1842, y - 250, low + 22 + 45 * q, 5, 50, 5, size=20)
+                for q in range(4):
+                    s.box(1745, y - 250, low + 150 + 280 * q, 190, 60, 8, size=20)
+                kind = 'cabin' if k % 2 else 'pipes'
+                y, wide = y + 130, 420
+            else:
+                wide = 700
+            if kind == 'cabin':
+                n = r.choice((3, 4, 5)) if wide > 500 else 3
+                w, h, up = 100 * n + 40, r.uniform(210, 300), low + r.uniform(180, 640)
+                s.box(1725, y, up + h / 2, 210, w, h, size=100).box(1738, y, up + h + 9, 272, w + 50, 16, size=40).box(1738, y, up - 9, 268, w + 40, 17, size=40)
+                for q in range(n):
+                    a = y + 100 * (q - (n - 1) / 2)
+                    s.box(1832, a, up + 0.55 * h - 33, 12, 66, 7, size=20).box(1832, a, up + 0.55 * h + 33, 12, 66, 7, size=20)
+                    if r.random() < 0.62:
+                        lit.box(1829, a, up + 0.55 * h, 5, 44, 56, size=60)
+                    else:
+                        s.box(1829.5, a, up + 0.55 * h, 5, 46, 58, size=20)
+                for q in range(int(w / 60) + 1):        # a railing in front of it
+                    s.box(1866, y - w / 2 + 60 * q, up + 24, 5, 5, 54, size=20)
+                s.box(1866.5, y, up + 52, 6, w + 30, 6, size=20)
+            elif kind == 'pipes':
+                for q in range(r.choice((2, 3, 4)) if wide > 500 else 2):
+                    a, thick = y - wide * 0.38 + wide * 0.24 * q + r.uniform(-20, 20), r.choice((14, 20, 32))
+                    s.tube(1822 - thick, a, low + 565, thick, 1134, 12, size=2 * thick)
+                    for m in range(4):
+                        s.box(1814 - thick, a, low + 130 + 280 * m + 17 * q, 2 * thick + 24, 2 * thick + 16, 16, size=20)
+                if r.random() < 0.5:
+                    lit.box(1836, y + wide * 0.4, low + r.uniform(200, 900), 8, 12, 60, size=60)
+            elif kind == 'duct':
+                up = low + r.uniform(250, 800)
+                s.tube(1790, y, up, 66, 862, 16, roll=90, size=130)
+                for q in range(5):
+                    s.tube(1790, y - 340 + 170 * q, up, 74, 14, 16, roll=90, size=40)
+                s.box(1728, y + 180, up - 210, 190, 130, 280, size=60)
+            elif kind == 'slats':
+                up, h = low + r.uniform(200, 420), 460
+                s.box(1712, y, up + h / 2, 180, 560, h + 40, size=100)
+                for q in range(9):
+                    s.box(1812, y, up + 26 + 51 * q, 34, 520, 7, pitch=-32, size=30)
+            else:
+                turn = math.degrees(math.atan2(850, 1130))
+                for side in (-1, 1):
+                    s.box(1822 + 9 * side, y, low + 565, 16, 34, 1380, roll=side * turn, size=30)
+                s.box(1828, y, low + 565, 40, 130, 130, size=60)
+    for y, z in LOAD_LAMPS:                             # three lamps on arms, two tubes each
+        s.box(1760, y, z + 34, 262, 26, 22, size=30).box(1880, y, z + 26, 30, 250, 16, size=30)
+        for side in (-1, 1):
+            lit.box(1880, y + 62 * side, z + 9, 22, 108, 16, size=100)
+    return s, lit
+
+
+shape, lamps = load()
+add('SM_Board_Load_Iron', shape, thin=20.0, lod_scale=1.0)
+add('SM_Board_Load_Lit', lamps, glow, thin=20.0, lod_scale=1.0)
 RESULT = report(meshes)

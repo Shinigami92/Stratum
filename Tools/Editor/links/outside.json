@@ -153,12 +153,36 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Row_Outside_Door"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 2.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Door_Outside"
       },
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 2.6
+      "delay": 2.7
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Outside_Door_Weight"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 2.7
      }
     }
    ]

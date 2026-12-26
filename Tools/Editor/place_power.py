@@ -102,8 +102,14 @@ def below_exit(row):
 
 
 p.rows('Pillar/Walls', [below_exit(row) for row in sized(rp.round_room(IN, HIGH - LOW, openings, z=LOW, side='Out', seed=5), K)])
-for (a, b, *_), z, tall in ((into, F, 1.0125), (out, F, 1.0125), (leave, DEEP, 1)):        # a little higher than the frame inside, both reach into the same wall
-    p.rows('Pillar/Frames', sized([rp.on_wall('SM_Portal', IN, (a + b) / 2, z=z, side='Out', scale=(1, 1, tall))], K))
+p.rows('Pillar/Frames', sized([rp.on_wall('SM_Portal', IN, (leave[0] + leave[1]) / 2, z=DEEP, side='Out')], K))
+for a, b, *_ in (into, out):
+    # The frame outside has the same opening as the one inside, 238 wide. Both are open at the back, so one lining of steel covers the joint, and one sill the edges of the floors
+    a = (a + b) / 2
+    p.rows('Pillar/Frames', sized([rp.on_wall('SM_Portal', IN, a, z=F, side='Out', scale=(1 / K, 1 / K, 1), out=10)], K))
+    for r0, r1, u0, u1, low, high in ((1225, 1296, -150, -116.5, -3, 301), (1225, 1296, 116.5, 150, -3, 301), (1228, 1293, -130, 130, 286, 304), (1151, 1366, -122, 122, -3.5, 2)):
+        x, y = (v + w for v, w in zip(d(a, (r0 + r1) / 2), d(a + 90, (u0 + u1) / 2)))
+        p.turned('Pillar/Frames', x, y, F + high, r1 - r0, u1 - u0, high - low, a, collide=False)
 for z in (HIGH, LOW + 60):                      # rims where it gets thicker
     p.ring_of_blocks('Pillar/Rims', 0, 0, z, 1271, 202, 70, 24)
 for z in (-1300, -1750, -4350, -4700):

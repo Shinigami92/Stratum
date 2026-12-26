@@ -4,10 +4,13 @@ other field braced crosswise, here and there sheets missing with the dark frame 
   SM_Wall_Iron_A to _D              as SM_Wall_Works_A: 10 x 10 m, faces +X, origin at the bottom center. Sticks out 40 (the girder at one side), the sheets are at 0 to 3
   SM_Wall_In_25_Iron_A to _D        as SM_Wall_In_25_A
       _A sheets, _B braced, for whole columns from top to bottom, _C sheets missing, _D brackets of stairs that are gone, not for where the player gets to
+  SM_Wall_Iron_E to _G              for where the player stands right in front of it: their rivets are round. 7000 triangles instead of 1100 to 1600, so only flat ones, and
+                                    only for these places. _E sticks out 8 and has no girder and no beams, for stairs that touch the wall. _F and _G are like _A, side by side
 round_room(..., style='iron') and wall_name('iron', ...) of round_place.py know which one belongs where.
 The material is M_Concrete, like that of the walls they replace: surface_lib.py and works_look.py turn it into rusty plates, bare steel or green paint.
 """
 import importlib
+import math
 import os
 import sys
 
@@ -25,13 +28,32 @@ importlib.reload(round_lib)
 import wall_lib
 importlib.reload(wall_lib)
 from kit_lib import existing, report, static_mesh
-from wall_lib import DOWN, LEFT, RIGHT, UP, Arc, Flat, Wall, hull
+from wall_lib import DOWN, LEFT, OUT, RIGHT, UP, Arc, Flat, Wall, hull
 
 concrete = existing('M_Concrete')
 GIRDER = 46, 40.0                                       # width of its flanges and depth
 ROWS = [0, 196, 398, 596, 801, 1000]                    # edges of the sheets
 GIRTS = 500, 988                                        # beams across, from girder to girder
 FRAME = 58.0                                            # how deep one sees where a sheet is missing
+
+
+class Near(Wall):
+    """Its rivets are caps of 24 triangles instead of three flat ones: those look like cones from an arm's length."""
+
+    def rivets(self, points, radius=2.7, size=2.6):
+        def build(out, error):
+            n, high = 8, 0.58 * radius
+            for u, z, d in points:
+                rings = []
+                for r, h, side, front, shade in ((1.0, 0.0, 0.90, 0.44, 0.74), (0.70, 0.72, 0.62, 0.78, 0.92)):
+                    around = [(math.cos(math.tau * (i + 0.5) / n), math.sin(math.tau * (i + 0.5) / n)) for i in range(n)]
+                    rings.append([out.vertex(u, z, d + h * high, (side * c, side * e, front), (shade, 0.135, 0.02, 0.0), (r * radius * c, r * radius * e, 0.0)) for c, e in around])
+                top = out.vertex(u, z, d + high, OUT, (0.97, 0.135, 0.02, 0.0))
+                for i in range(n):
+                    j = (i + 1) % n
+                    out.quad(rings[0][i], rings[0][j], rings[1][j], rings[1][i])
+                    out.triangles.append((top, rings[1][i], rings[1][j]))
+        return self.part(size, build)
 
 
 def girder(s, u):
@@ -45,6 +67,13 @@ def girder(s, u):
         s.block(u - wide / 2 + 2, u + wide / 2 - 2, z - 1.5, z + 1.5, deep - 5, 5.0, size=7, tone=tone, low=0.45, high=0.85)
     s.rivets([(u + side * 0.31 * wide, 25 + 50 * k, deep) for k in range(20) for side in (-1, 1)], 3.2, 3.0)
     s.corner(u + wide / 2 + 5, 1, 40, 0.42).corner(u - wide / 2 - 5, -1, 40, 0.42)
+
+
+def strap(s, u):
+    """A flat iron over the joint, where there is no room for a girder."""
+    s.block(u - 28, u + 28, 0.4, 999.6, 5.5, 0.0, bevel=0.8, size=9, tone=s.tone(0.02), low=0.72, high=0.95, skip=(UP, DOWN))
+    s.rivets([(u + side * 19, 25 + 50 * k, 5.5) for k in range(20) for side in (-1, 1)], 3.2, 3.0)
+    s.corner(u + 28, 1, 14, 0.2)
 
 
 def girt(s, a, b, z, deep=22.0, high=22.0):
@@ -96,12 +125,12 @@ def ladder(s, a, b):
 
 def iron(face, kind, seed):
     """One panel of 10 m height. Returns the shape and its collision."""
-    s = Wall(face, seed, iron=True)
-    half, (wide, deep) = face.half, GIRDER
+    s = (Near if kind in 'EFG' else Wall)(face, seed, iron=True)
+    half, (wide, deep), flat = face.half, GIRDER, kind == 'E'
     s.bright, s.closes = 0.92, 0.30
     u = -half + 5.5 + wide / 2
-    girder(s, u)
-    s.corner(half, -1, 40, 0.30)
+    (strap if flat else girder)(s, u)
+    s.corner(half, -1, 40, 0.10 if flat else 0.30)
     a, b = u + wide / 2, half
     # Long sheets, the seams are never above each other
     seams = ((0.40, 0.78), (0.20, 0.62)) if half > 400 else ((0.58,), (0.34,))
@@ -112,7 +141,7 @@ def iron(face, kind, seed):
         frame(s, max(hole[0], a), *hole[1:])
         s.block(max(hole[0], a) - 0.5, hole[1] + 0.5, hole[2] - 1.2, hole[2] + 0.4, 0.4, -5.0, size=1.7, low=0.4, high=0.6, tone=0.135)
     s.slab()
-    for z in GIRTS:
+    for z in () if flat else GIRTS:
         girt(s, a, b, z)
     if kind == 'B':
         braced(s, a, b, 13, 489)
@@ -123,12 +152,14 @@ def iron(face, kind, seed):
         s.loose([(x0 + 14, z1 - 9, 3.5), (x1 + 8, z1 - 66, 8.0), (x1 - 40, z1 - 262, 19.0), (x0 - 34 if x0 - 34 > a else a + 3, z1 - 204, 15.0)], size=16)
     if kind == 'D':
         ladder(s, a + 8, b - 8)
+    if flat:
+        return s, hull(face, [(-half, half, 0, 1000, -100, 8)])
     return s, hull(face, [(-half, half, 0, 1000, -100, 8), (u - wide / 2, u + wide / 2, 0, 1000, 0, deep), *((a, b, z - 11, z + 11, 0, 22) for z in GIRTS)])
 
 
 meshes = {}
-for i, letter in enumerate('ABCD'):
-    for name, face in ((f'SM_Wall_Iron_{letter}', Flat()), (f'SM_Wall_In_25_Iron_{letter}', Arc(25))):
+for i, letter in enumerate('ABCDEFG'):
+    for name, face in ((f'SM_Wall_Iron_{letter}', Flat()), (f'SM_Wall_In_25_Iron_{letter}', Arc(25)))[:2 if letter in 'ABCD' else 1]:
         shape, bodies = iron(face, letter, 71 + i)
         meshes[name] = static_mesh(name, shape, concrete, bodies)
 RESULT = report(meshes)

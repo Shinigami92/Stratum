@@ -27,6 +27,7 @@
 #include "ShaderCompiler.h"
 #include "Stratum.h"
 #include "UnrealClient.h"
+#include "WorldPartition/WorldPartitionSubsystem.h"
 
 namespace StratumViewCheck
 {
@@ -220,11 +221,23 @@ void UStratumViewCheck::Tick(float DeltaTime)
 		Frames = 0;
 	}
 
+	if (Picture < 0 && Frames == 30)
+	{
+		// Another place takes as long as the disk needs, no matter how fast the frames go by.
+		constexpr double LongestWait = 40.0;
+		UWorldPartitionSubsystem* Streaming = UWorld::GetSubsystem<UWorldPartitionSubsystem>(GetWorld());
+		if (Streaming && !Streaming->IsAllStreamingCompleted() && FPlatformTime::Seconds() - ViewStart < LongestWait)
+		{
+			return;
+		}
+	}
+
 	++Frames;
 	if (Picture < 0)
 	{
 		if (Frames == 1)
 		{
+			ViewStart = FPlatformTime::Seconds();
 			GetWorld()->GetWorldSettings()->SetTimeDilation(1.f);
 			ApplyEvents(Views[ViewIndex]);
 			Aim(0);

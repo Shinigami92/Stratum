@@ -140,11 +140,19 @@ ROWS, HALL = 12, (TOP - BOTTOM) / 12
 LEVEL = [BOTTOM + HALL * i for i in range(ROWS + 1)]        # -550 to 508 is row 6, 508 to 1567 row 7, 1567 to 2625 row 8, 2625 to 3683 row 9
 OWN_WEST = {(0, 6), (4, 7), (5, 7), (6, 7)}                 # fields of the west wall with an opening
 OWN_SOUTH = {(0, 8), (0, 9)}
+# Fields that the player stands right in front of, (column, row): beside the stairs, the ledges and the platforms
+NEAR = {'west': {(1, 6), (2, 6), (2, 5), (3, 5), (7, 7), (7, 9)}, 'north': {(0, 6), (1, 6)}, 'south': {(1, 9), (2, 9)}, 'dam': {(2, 2), (2, 3), (3, 2), (3, 3), (5, 3), (5, 4)}}
+STAIRS_SOUTH = 'south', 1, 9                # the stairs up to the lever touch this one, so it is without a post
 
 
-def panel(k, i, x, y, z, yaw, wide, tall, pitch=0.0, there=True):
-    """`k`, `i`: its column and row, they decide what it looks like"""
-    kind = rp.wall_name('iron', k, i)
+def near(wall, c, i):
+    """The wall piece for a field in reach: no braces and no brackets, and its rivets are round. '' for all others"""
+    return '' if (c, i) not in NEAR[wall] else 'SM_Wall_Iron_E' if (wall, c, i) == STAIRS_SOUTH else f'SM_Wall_Iron_{"GF"[(c + i) % 2]}'
+
+
+def panel(k, i, x, y, z, yaw, wide, tall, pitch=0.0, there=True, own=''):
+    """`k`, `i`: its column and row, they decide what it looks like, unless it has its `own` piece"""
+    kind = own or rp.wall_name('iron', k, i)
     r.random()                              # so that everything after it stays as it was
     if there:
         p.add('Hall/Walls', kind, x, y, z, yaw=yaw, pitch=pitch, scale=(1, wide / 1000, tall / 1000), collide=True)
@@ -154,14 +162,14 @@ for row in range(ROWS):
     z = LEVEL[row]
     for c in range(8):
         if (c, row) not in OWN_WEST:
-            panel(c + 1, row, WEST, NORTH - 450 - 900 * c, z, 0, 900, HALL)
+            panel(c + 1, row, WEST, NORTH - 450 - 900 * c, z, 0, 900, HALL, own=near('west', c, row))
     for c in range(4):
         x = WEST + 525 + 1050 * c
         if x - 525 > dam(z + HALL) + 60:
             continue                        # behind the leaning wall
-        panel(c + 1, row, x, NORTH, z, -90, 1050, HALL)
+        panel(c + 1, row, x, NORTH, z, -90, 1050, HALL, own=near('north', c, row))
         if (c, row) not in OWN_SOUTH:
-            panel(c, row, x, SOUTH, z, 90, 1050, HALL)
+            panel(c, row, x, SOUTH, z, 90, 1050, HALL, own=near('south', c, row))
 for c in range(8):
     y = NORTH - 450 - 900 * c
     for i in range(4):
@@ -169,14 +177,15 @@ for c in range(8):
         panel(c + 1, i, dam(FOOT), y, BOTTOM + (FOOT - BOTTOM) / 4 * i, 180, 900, (FOOT - BOTTOM) / 4)
     for i in range(5):
         z = FOOT + (KNEE - FOOT) / 5 * i
-        panel(c + 1, i + 1, dam(z), y, z, 180, 900, (KNEE - FOOT) / 5 / COS, pitch=25)
+        panel(c + 1, i + 1, dam(z), y, z, 180, 900, (KNEE - FOOT) / 5 / COS, pitch=25, own=near('dam', c, i))
 for c in range(1, 8):                       # ribs: the leaning wall is a row of buttresses
     y = NORTH - 900 * c
     for i in range(5):
         z = FOOT + (KNEE - FOOT) / 5 * i
         if y == -3100 and i or y == -2200 and i == 1:       # there the second weight slides, and here the first one comes down
             continue
-        p.add('Hall/Ribs', 'SM_Works_Rib', dam(z), y, z, yaw=180, pitch=25, scale=(1.35, 1.3, (KNEE - FOOT) / 5 / COS / 1000))
+        p.add('Hall/Ribs', 'SM_Works_Rib', dam(z), y, z, yaw=180, pitch=25, scale=(1.35, 1.3, (KNEE - FOOT) / 5 / COS / 1000),
+              collide=(y, i) in ((-2200, 2), (-2200, 3), (-4000, 3), (-4000, 4)))           # those that stand on a platform. They are 2 m deep, nobody walks through that
     for i in range(4):
         p.add('Hall/Ribs', 'SM_Works_Rib', dam(FOOT), y, BOTTOM + (FOOT - BOTTOM) / 4 * i, yaw=180, scale=(1, 1, (FOOT - BOTTOM) / 4000))
         if i < 3 or c < 7:
@@ -246,6 +255,8 @@ for z in (2270, 3300):
     p.block('Hall/South_Frame', 2300, 2600, SOUTH - 6, SOUTH + 30, z, z + 30, collide=False)
 for z in (LEVEL[8] + 16, LEVEL[10] - 18):
     p.block('Hall/South_Frame', WEST, 2650, SOUTH - 4, SOUTH + 22, z - 30, z + 30, collide=False)
+for z in (LEVEL[9], LEVEL[10]):             # the post of the next field leaves out the stairs, it ends at a beam below and above them
+    p.block('Hall/South_Frame', 2651, 3703, SOUTH - 4, SOUTH + 47, z - 27, z + 9, collide=False)
 
 # --- 3. First ledge, stairs down, bridge to weight 1 --------------------------------------------------------------------------------
 
@@ -340,7 +351,8 @@ for y in (-2380, -3400, -4390):             # rope wheels that no longer turn
     p.add('Gallery/Wheels', 'SM_Weight_Wheel', 880, y, BRIDGE + 500)
     for x in (760, 1000):
         p.block('Gallery/Wheels', x - 34, x + 34, y - 66, y + 66, BRIDGE + 1000, GTOP, collide=False)
-        p.block('Gallery/Wheels', x - 22, x + 22, y - 40, y + 40, BRIDGE, BRIDGE + 460, collide=False)
+        p.block('Gallery/Wheels', x - 22, x + 22, y - 40, y + 40, BRIDGE, BRIDGE + 460)
+    p.block(CLIP, 834, 926, y - 350, y + 350, BRIDGE + 61, BRIDGE + 500)          # the wheel, for whoever climbs onto its foundation
     for x in (870, 890):
         for s in (-1, 1):
             if (y, s) != (-3400, 1):        # this one snapped
@@ -350,7 +362,7 @@ for i in range(2):
     cable('Gallery/Ropes', (870 + 20 * i, -2996, BRIDGE + 501), (868 + 24 * i, -2968 + 9 * i, BRIDGE + 62), 1.3)
 # up to the ledge at the north end, back along the west side, over to the exit
 p.add('Gallery/Stair', 'SM_Stair', 1300, -1660, BRIDGE - 0.5, yaw=180, collide=True)
-p.block('Gallery/Ledge', GX0, 508, -1812, GY1, PIT - 40, PIT)
+p.block('Gallery/Ledge', GX0, 500, -1812, GY1, PIT - 40, PIT)
 p.block('Gallery/Ledge', GX0, 620, -4938, -1810, PIT - 40, PIT)
 p.block('Gallery/Ledge', GX0, GX1, GY0, -4936, PIT - 40, PIT)
 for y in (-1830, -2600, -3400, -4200, -4960):
@@ -365,6 +377,7 @@ for x, yaw in ((744, 0), (1056, 180)):
     p.block('Gallery/Things', *sorted((x, x - 26 if yaw == 0 else x + 26)), -5433, -5407, PIT, GTOP)
     p.add('Gallery/Things', 'SM_Hammock_Hook', x, -5420, PIT + 138, yaw=yaw)
 p.rows('Gallery/Things', rp.thing('SM_Hammock', 900, -5420, PIT + 138))
+p.block(CLIP, 757, 1043, -5464, -5376, PIT + 60, PIT + 92)         # the body stops at it, too. Hands feel the cloth itself
 p.rows('Gallery/Things', rp.thing('SM_Crate_Plastic', 1118, -5430, PIT, 12))
 p.rows('Gallery/Things', rp.thing('SM_Radio', 1116, -5428, PIT + 28, 100))
 
@@ -381,7 +394,7 @@ p.sphere('Sphere_Pit', WEST, -5400, PIT, 0, view=0, later=[(L('Lever_Weights'), 
 slab('Way/Land', 3520, 3920, -6390, -4990, LAND, beams='y')
 slab('Way/Land', 3919, 4640, -6390, -6040, LAND)
 slab('Way/Land', 4250, 4640, SOUTH - 40, -6389, LAND, beams='y')
-for a in ((3525, -4999, 3911, -4999), (3911, -4999, 3911, -6040), (3911, -6049, 4631, -6049), (4631, -6049, 4631, SOUTH + 40), (3529, -5900, 3529, -6381), (3529, -6381, 4245, -6381)):
+for a in ((3525, -4999, 3911, -4999), (3911, -4999, 3911, -6040), (3911, -6049, 4631, -6049), (4631, -6049, 4631, SOUTH + 6), (3529, -5900, 3529, -6381), (3529, -6381, 4245, -6381)):
     p.rail('Way/Rail', *a, LAND)
 for x, y in ((3536, -5010), (3904, -5010), (3536, -5880), (3904, -5880)):       # it hangs from the ceiling
     for i in range(3):
@@ -390,9 +403,32 @@ for x, y in ((3536, -5010), (3904, -5010), (3536, -5880), (3904, -5880)):       
 for x in (4350, 4560):
     p.add('Way/Brackets', 'SM_Works_Bracket', x, SOUTH, LAND - 75, yaw=90, scale=(1.5, 1.2, 1.3))
 edge(3517, -5360, LAND, 700)
-p.add('Way/Stairs', 'SM_Stair', 4250, -6545, LAND - 0.5, yaw=180, collide=True)
 
-HOLE = 2250, 2650, SOUTH, -6250             # in front of the slot, so that one can look down through it
+
+def flight(group, x, y, z, yaw, rails, strings):
+    """As in place_crane.py: SM_Stair, whose railings are part of its mesh, with railings and stringers only where there is room for them. They are at these distances from its
+    middle, + is to the right when going up. What one feels and hears is still SM_Stair, which nobody sees, so no side is open."""
+    a, pitch, long = math.radians(yaw), 32.005, 943.4
+
+    def put(mesh, u, v, up, size, tilt=0.0, where=group, collide=False):
+        p.add(where, mesh, x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a), z + up, yaw=yaw, pitch=tilt, scale=[k / 100 for k in size], collide=collide)
+
+    p.add(CLIP, 'SM_Stair', x, y, z, yaw=yaw, collide=True)
+    for i in range(25):
+        put('SM_Bar', 32 * (i + 0.5), 0, 20 * (i + 1) - 4, (35, 290, 8))
+    for v in strings:
+        put('SM_Bar', 400, v, 235, (long, 10, 40), pitch)
+    for v in rails:
+        for h in (55, 110):
+            put('SM_Bar', 400, v, 250 + h, (long, 5, 5), pitch)
+        for u in range(50, 800, 100):
+            put('SM_Bar', u, v, u * 0.625 + 55, (4.6, 4.6, 110))
+        put('SM_Block', 400, v, 300, (long, 10, 110), pitch, CLIP, True)
+
+
+flight('Way/Stairs', 4250, -6545, LAND - 0.5, 180, rails=(-131,), strings=(-131,))      # on the other side the steps end at the wall
+
+HOLE = 2250, 2650, SOUTH, -6350             # in front of the slot, so that one can look down through it
 slab('Way/Top', WEST - 40, HOLE[0], SOUTH - 40, -6010, HIGH)
 slab('Way/Top', HOLE[0], HOLE[1], HOLE[3], -6010, HIGH)
 slab('Way/Top', HOLE[1], 3450, SOUTH - 40, -6010, HIGH)
@@ -431,8 +467,10 @@ for i, s in enumerate((-1, 1)):
     p.attach(p.single(f'Weights_Hoist_Roller_{i}', 'SM_Block', HOIST0[0] + s * 20, HOIST0[1], HOIST0[2] + ROPE + 16 + s * 20 * rise, pitch=math.degrees(math.atan(rise)), scale=(0.22, 0.5, 0.12)), hoist)
 p.attach(p.single('Weights_Hoist_Plate', 'SM_LightStrip_Dead', HOIST0[0] + 60, HOIST0[1] - 156, HOIST0[2] + 121, yaw=90, scale=(1.25, 0.1, 2.4)), hoist)
 p.attach(p.button('Button_Weights_Hoist', HOIST0[0] + 60, HOIST0[1] - 148, HOIST0[2] + 125, 90, [(L('Weights_Hoist'), ACT.TOGGLE, 0)]), hoist)
-p.attach(p.single('Weights_Glow_Hoist', 'SM_LightStrip', HOIST0[0], HOIST0[1], HOIST0[2] + 338, scale=(0.8, 0.2, 0.5)), hoist)
-p.attach(p.lamp('Weights_Lamp_Hoist', HOIST0[0], HOIST0[1], HOIST0[2] + 300, 7, 1000, color=COLD, strip=0), hoist)
+# Dark until Lever_Wheel_Gate gives power: in the first playthrough the lit lift was taken for the way on
+p.attach(p.single('Weights_Glow_Hoist', 'SM_LightStrip_Dead', HOIST0[0], HOIST0[1], HOIST0[2] + 338, scale=(0.8, 0.2, 0.5)), hoist)
+p.attach(p.light_row('Row_Weights_Hoist', [(HOIST0[0] - 8, HOIST0[1], HOIST0[2] + 338, 0)], fix=None, length=80, high=0.5, dead=False, cold=True, max_lights=1,
+    light_intensity=7, light_radius=1000.0, light_color=unreal.Color(r=COLD[0], g=COLD[1], b=COLD[2], a=255)), hoist)
 p.button('Button_Weights_Hoist_End', 3410, HOIST1[1] + 188, HIGH + 125, 180, [(L('Weights_Hoist'), ACT.MOVE_TO_END, 0)])
 p.block('Way/Hoist', EAST + 24, EAST + 50, HOIST0[1] - 216, HOIST0[1] - 184, SILL, SILL + 160)
 p.button('Button_Weights_Hoist_Start', EAST + 50, HOIST0[1] - 200, SILL + 125, 0, [(L('Weights_Hoist'), ACT.MOVE_TO_START, 0)])
@@ -562,7 +600,7 @@ for side in (-1, 1):                        # and the pressure that held them op
 
 # --- 9. The rope through the slot, the lever, the exit ------------------------------------------------------------------------------------------------------
 
-RX, RY = 2360, -6500                        # it comes down here, right in front of whoever stands at the lever
+RX, RY = 2360, -6500                        # it comes down here, behind the lever for whoever stands at it, a little to the right
 cable('Rope', (CX - 60, CY - 90, TOP - 330), (RX + 30, RY + 200, TOP - 330), 3.4)           # below the girders, from box to box
 p.add('Hall/Sheaves', 'SM_Works_Sheave', RX, RY + 90, TOP, yaw=90, scale=(1, 1, 1.5))
 cable('Rope', (RX, RY, TOP - 170), (RX, RY, 2650), 3.4)
@@ -579,10 +617,24 @@ p.block('Rope/Pulley', 2290, 2610, SOUTH - 52, SOUTH - 16, wz - 32, wz + 32, col
 knot = p.mover('Weights_Rope', 'SM_Block', RX, RY, HIGH + 20, (0, 0, 250), 140, sounds=None, scale=(0.42, 0.34, 0.9), acceleration=120.0, start_sound=heard('Chain_Tighten', 'Creak_2'), sound_radius=3000.0)
 p.attach(p.single('Weights_Rope_Mark', 'SM_LightStrip_Warm', RX, RY + 18, HIGH + 20, yaw=90, scale=(0.3, 0.07, 1.6)), knot)
 
-LX, LY, LYAW = 2700, -6250, 128
+# It faces whoever comes from the stairs. From where one stands, at (2655, -6185), the rope and the clamp in the next hall are seen through the slot: only the strip north of the
+# hole has this view
+LX, LY, LYAW = 2575, -6235, 32
 c, s = math.cos(math.radians(LYAW)), math.sin(math.radians(LYAW))
 p.turned('Lever/Post', LX - 13 * c, LY - 13 * s, HIGH + 172, 26, 62, 172, LYAW)
 p.turned('Lever/Post', LX - 13 * c, LY - 13 * s, HIGH + 12, 60, 84, 12, LYAW, collide=False)
+
+
+def behind(out, aside):
+    """x and y of a point behind the post"""
+    return LX - (26 + out) * c - aside * s, LY - (26 + out) * s + aside * c
+
+
+p.turned('Lever/Back', *behind(1.2, 0), HIGH + 160, 2.6, 50, 132, LYAW, collide=False)              # its back is seen on the way out: a lid, a box, and the cables down into the floor
+p.turned('Lever/Back', *behind(8, -6), HIGH + 138, 14, 28, 38, LYAW, collide=False)
+for k, aside in enumerate((-13, -5, 3)):
+    p.turned('Lever/Back', *behind(6.4, aside), HIGH + 101, 3.4 - 0.5 * k, 3.4 - 0.5 * k, 104, LYAW, collide=False)
+p.turned('Lever/Back', *behind(5, -5), HIGH + 46, 6.4, 26, 4, LYAW, collide=False)
 p.lever('Lever_Weights', LX, LY, HIGH + 125, LYAW, [
     (L('Weights_Jet_-1'), ACT.POWER_ON, 0.25), (L('Weights_Jet_1'), ACT.POWER_ON, 0.45),
     *((L(f'Weights_Claw_{i}'), ACT.MOVE_TO_END, 0.1) for i in range(4)),                       # caught, wherever it is
@@ -644,6 +696,7 @@ p.post_lamp('Land', 3870, -5060, LAND, 0, 13, 2000, 250, color=PALE)
 p.post_lamp('Stairs_Top', 4585, -6095, LAND, 0, 9, 1500, 250, color=PALE)
 p.wall_lamp('Exit', 2000, SOUTH + 5, HIGH + 402, 90, 10, 1500, 150, color=PALE)
 p.wall_lamp('Slot', 2450, SOUTH + 5, HIGH + 402, 90, 20, 1400, 260, high=1.2, gap=60, color=PALE)       # onto the rope and the pulley, that is what the lever moves
+p.wall_lamp('Stairs_Wall', 3860, SOUTH + 60, LAND + 500, 90, 8, 900, 100, high=0.7, color=PALE)          # onto the steps
 p.post_lamp('Top', 3395, -6070, HIGH, 0, 11, 1900, 250, color=PALE)
 
 # --- Sound --------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -750,8 +803,8 @@ p.go('walk', 4445, -6215, LAND)
 p.go('walk', 4445, -6545, LAND)
 p.go('walk', 3390, -6545, HIGH)
 p.go('walk', 3200, -6250, HIGH)
-p.go('walk', 2626, -6150, HIGH)
-p.go('shot', '12_Slot', -97, -18)
+p.go('walk', 2655, -6180, HIGH)
+p.go('shot', '12_Slot', -112, -18)
 p.go('use', 'Lever_Weights')
 p.go('sleep', 4.5)
 p.go('walk', 3100, -6190, HIGH)

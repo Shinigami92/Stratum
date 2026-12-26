@@ -28,7 +28,7 @@ importlib.reload(place_lib)
 importlib.reload(rp)
 from place_lib import ACT, CLIP, COLD, L, quiet
 
-p = place_lib.Place('wheel')
+p = place_lib.Place('wheel', {'SM_Wall_In_25_Plain': [((-100, -27.2, 0), (0, 27.2, 100))]})        # so that no block ends in one plane with a cut edge of the wall
 r = p.rng
 
 # --- Numbers --------------------------------------------------------------------------------------------------------
@@ -102,15 +102,30 @@ openings += [(168.75, 175, 2450, 3470),                 # the rope
              (166.25, 226.25, 4100, 7600),              # the funnel of the long lift
              (-68.75, -51.25, 3540, 8000)]              # the cabins
 openings.append((68.75, 75, -1504 - LOW, -1252 - LOW))                               # the niche at the stairs up
+openings.append((-6.25, 6.25, 72 - LOW, 732 - LOW))                                 # the round window behind the hub, its lining fills the corners
 ways = []                                   # angles of the doors to the outer wall and back
 for a in (60, 143.5):
     hole, frame = rp.door(25, a, z=SECOND - LOW, base=LOW, width=200)
     openings.append(hole)
     frames += frame
     ways.append((hole[0] + hole[1]) / 2)
+# One floor for every spot: the wall ends 5 cm below each door, and a sill of its own lies on it, see sill()
+DOORS = {round(z - LOW, 1) for z in (0, SECOND, HIGH)}
+openings = [(a, b, z0 - 5 if round(z0, 1) in DOORS else z0, z1) for a, b, z0, z1 in openings]
 walls = rp.round_room(25, TOP - LOW, openings, z=LOW, floor=True, roof='dome', seed=7, style='iron')
 p.rows('Hall/Walls', big(q for q in walls if q[6][2] > 0))      # with three doors above each other it also returns pieces turned upside down, which would close the middle one
 p.rows('Hall/Frames', big(frames))
+
+
+def sill(angle, z, out=3096):
+    """The floor in a door of the round wall: a slab as deep as the wall between two iron edges, 1.2 cm above the ledge that ends at it. The corridor begins below its outer edge."""
+    for a, b, wide, thick in ((3003, 3013, 272, 10), (3013, out - 10, 270, 46), (out - 10, out, 272, 10)):
+        p.turned('Hall/Sills', *d(angle, (a + b) / 2), z + 1.2, b - a, wide, thick, angle)
+
+
+for a, z in ((180, 0), (0, HIGH), (-45, 0), (-45, SECOND), (-45, HIGH), *((q, SECOND) for q in ways)):
+    sill(a, z)
+sill(275, SECOND, 3150)                     # there the corridor leaves at an angle
 
 
 def funnel(a):
@@ -124,7 +139,7 @@ def shaft(a):
 for i in range(8):                          # frame of the funnel
     a = 166.25 + 7.5 * (i + 0.5)
     e = 0.7 * (i % 2)
-    p.turned('Hall/Funnel', *d(a, 3035), 500 + e, 230 + 2 * e, 414, 62 + e, a)
+    p.turned('Hall/Funnel', *d(a, 3035), 505 + e, 230 + 2 * e, 414, 67 + e, a)     # 5 cm above the cut edge of the wall
     p.turned('Hall/Funnel', *d(a, 3035), 4062 + e, 230 + 2 * e, 414, 62 + e, a)
 for a in (165.4, 227.1):
     p.turned('Hall/Funnel', *d(a, 3035), 4080, 240, 92, 3660, a)
@@ -143,7 +158,7 @@ for s in (-1, 1):
 for i in range(16):
     b0, b1 = -1576 + 197 * i, -1576 + 197 * (i + 1)
     inner = math.sqrt(3050 ** 2 - ((abs(b0) + abs(b1)) / 2) ** 2)
-    for z0, z1 in ((431, 497), (4003, 4069)):
+    for z0, z1 in ((431, 494), (4003, 4069)):
         collar(inner, 3125 + 0.7 * (i % 2), b0, b1, z0 + 0.7 * (i % 2), z1 + 0.7 * (i % 2))
 for a in (-69.4, -50.75):                   # and of the opening with the cabins
     p.turned('Hall/Shaft', *d(a, 2972), 4430, 90, 44, 4530, a, collide=False)
@@ -163,7 +178,7 @@ for i, a in enumerate((143, 188, 258)):     # dead cables from one wall to the o
     cable('Hall/Cables', (*d(a, 3015), 4300 - 60 * i), (*d(a + 128, 3015), 4250 - 50 * i), 1.6 - 0.3 * i)
 
 # Entrance. Beside it the channel with the rope
-p.block('Entrance', 0, 700, -230, 230, -60, -0.6)
+p.block('Entrance', 0, 3700 - 3090, -230, 230, -60, -0.6)
 p.block('Entrance', 0, 640, -230, 230, 290, 390)
 p.block('Entrance', 0, 640, -230, -130, -0.6, 290)
 p.block('Entrance', 0, 640, 130, 300, -1210, 290)
@@ -286,7 +301,8 @@ def in_niche(group, out0, out1, side0, side1, z0, z1, collide=True):
     p.turned(group, *niche((out0 + out1) / 2, (side0 + side1) / 2), z1, out1 - out0, side1 - side0, z1 - z0, 71.875, collide=collide)
 
 
-in_niche('Niche', 2930, 3310, -200, 200, NICHE - 40, NICHE - 0.7)
+in_niche('Niche', 2994, 3310, -200, 200, NICHE - 40, NICHE - 0.7)
+in_niche('Niche/Sill', 2944, 2998, -200, 200, NICHE - 40, NICHE + 1.2)                  # over the joint to the landing
 in_niche('Niche', 2992, 3310, -200, 200, NICHE + 240, NICHE + 290)
 for s in (-1, 1):
     in_niche('Niche', 2990, 3310, *sorted((s * 146, s * 200)), NICHE - 1, NICHE + 241)
@@ -313,9 +329,11 @@ goods = p.spawn(unreal.StratumCarrierLine, 'Wheel_Goods_Lift', f'{p.tag}/Mechani
 p.put(goods, carrier_mesh=p.mesh('SM_Crate_Plastic'), path=[unreal.Vector(0, y, z) for y, z in ((0, 0), (0, 1440), (GOODS[1][1], 1440), (GOODS[1][1], 0))], num_carriers=12, speed=34.0, corner_radius=36.0,
       loop_sound='Chains_Loop', loop_volume=0.7, sound_radius=2200.0)
 p.rows('Things', [q for name, out, side, high, yaw, pitch in (
-    ('SM_Cell_Mattress', 3150, -96, 0, 72, 0), ('SM_Blanket', 3205, -92, 17, 60, 0), ('SM_Crate_Plastic', 3262, 116, 0, 72, 0), ('SM_Crate_Plastic', 3264, 114, 28.4, 76, 0),
+    ('SM_Crate_Plastic', 3262, 116, 0, 72, 0), ('SM_Crate_Plastic', 3264, 114, 28.4, 76, 0),
     ('SM_Crate_Plastic', 3261, 117, 56.8, 70, 0), ('SM_Crate_Plastic', 3204, 118, 0, 70, 0), ('SM_Crate_Plastic', 3206, 115, 28.4, 74, 0), ('SM_Crate_Plastic', 3120, 84, 14, 118, 90),
     ('SM_Cup', 3205, 112, 57, 20, 0)) for q in rp.thing(name, *niche(out, side), NICHE + high, yaw, pitch)])
+for name, solid in (('SM_Bed_Pallets', True), ('SM_Bed', True), ('SM_Bed_Blanket', False)):          # the head lies at the back wall. The body steps onto it, the blanket only stops hands
+    p.add('Things/Bed', name, *niche(3160, -90), NICHE - 0.7, yaw=72.4, collide=solid)
 
 # --- 3. The foundation ----------------------------------------------------------------------------------------------
 
@@ -409,7 +427,8 @@ p.attach(p.single('Clamp_Wheel_Rope', 'SM_Cable', 3062, ROPE_Y, ROPE_Z, scale=((
 
 # --- 6. Pier, bridge, far side --------------------------------------------------------------------------------------
 
-p.block('Pier', 1040, 1455, -200, 200, -40, -0.6)
+p.block('Pier', 1064, 1455, -200, 200, -40, -0.6)
+p.block('Pier/Sill', 1054, 1072, -186, 186, -12, 1.2)                    # over the joint to the ledge
 for y in (-191, 191):
     p.rail('Pier/Rail', 1066, y, 1451, y, 0)
 for y in (-231, 231):
@@ -455,7 +474,8 @@ for y in (-FY + 9, FY - 9):
     p.rail('Far/Rail', FX0 + 3, y, FX1, y, 0)
 for x, s in ((FX0 + 9, 1), (FX0 + 9, -1), (FX1 - 9, 1), (FX1 - 9, -1)):
     p.rail('Far/Rail', x, s * 200, x, s * (FY - 9), 0)
-p.add('Far', 'SM_Walkway', FX1 - 4, 0, -0.5, scale=(1.302, 1, 1), collide=True)
+p.add('Far', 'SM_Walkway', FX1, 0, -0.5, scale=(1.288, 1, 1), collide=True)
+p.block('Far/Sill', 6327, 6345, -190, 190, -12, 1.2)                    # over the joint to the ledge
 p.add('Far', 'SM_Truss', FX1 + 10, 0, -221, scale=(1.13, 1, 1))
 for y in (-231, 231):
     s = 1 if y > 0 else -1
@@ -554,7 +574,7 @@ for s in (-1, 1):
     z0 = PIT
     for floor in sorted(stops):
         low, high = stops[floor]
-        tub('Shaft/Front', face, 500, a, b, z0, floor + low)
+        tub('Shaft/Front', face, 500, a, b, z0, floor + low - (4 if floor in FLOORS else 0))        # there the floor of the landing lies on it
         z0 = floor + high
     tub('Shaft/Front', face, 500, a, b, z0, ROOF)
     for z in range(-900, 5100, 158):        # beams, so that one sees how fast it goes
@@ -592,7 +612,7 @@ p.rows('Shaft/Things', rp.thing('SM_Broom', *pat(760, 206), WINDOW, 120))
 for name, z in zip(('First', 'Second', 'Top'), FLOORS):             # landings: from the ledge through the wall, then to the cabins
     g = f'Landings/{name}'
     tub(g, FRONT, 930, -500, 970, z - 50, z - 0.6)
-    tub(g, -172, FRONT, 640, 940, z - 38, z - 0.7)
+    tub(g, -53, FRONT, 640, 940, z - 38, z - 0.7)                   # begins below the sill in the door
     tub(g, FRONT, 990, -560, 1030, z + 330, z + 380)
     tub(g, -60, FRONT, 600, 980, z + 330, z + 379)
     tub(g, 930, 990, -560, 1030, z - 50, z + 330)
@@ -611,7 +631,7 @@ for name, z in zip(('First', 'Second', 'Top'), FLOORS):             # landings: 
 g, z = 'Landings/Back', SECOND
 tub(g, 740, 931, -560, -500, z - 50, z + 330)
 tub(g, 498, 741, -560, -500, z + 260, z + 330)
-tub(g, -345, 742, -1450, -1140, z - 38, z - 0.7)
+tub(g, -208, 742, -1450, -1140, z - 38, z - 0.7)
 tub(g, 440, 742, -1141, -499, z - 38, z - 1.0)
 tub(g, -320, 790, -1510, -1450, z - 50, z + 350)
 tub(g, -150, 500, -1140, -1080, z - 50, z + 350)
@@ -683,7 +703,7 @@ p.lever('Lever_Wheel_Gate', LX, LY, SECOND + 125, LENS, [
     (L('Wheel_Buckets_South'), ACT.POWER_ON, 0.6), (L('Wheel_Sheave_South_0'), ACT.POWER_ON, 0.6), (L('Wheel_Sheave_South_1'), ACT.POWER_ON, 0.6),
     (L('Row_Wheel_Top'), ACT.POWER_ON, 2.2), (L('Wheel_Gate'), ACT.MOVE_TO_END, 3.6), (L('Wheel_Gate_Weight_0'), ACT.MOVE_TO_END, 3.6), (L('Wheel_Gate_Weight_1'), ACT.MOVE_TO_END, 3.6),
     # The way back down into the hall of counterweights. Not with Lever_Outside: in the first playthrough it was taken for the way on, and that meant five minutes through this hall again
-    (L('Weights_Hoist'), ACT.POWER_ON, 0.6), (L('Weights_Hoist_Gate'), ACT.MOVE_TO_END, 0.6)])
+    (L('Weights_Hoist'), ACT.POWER_ON, 0.6), (L('Row_Weights_Hoist'), ACT.POWER_ON, 0.6), (L('Weights_Hoist_Gate'), ACT.MOVE_TO_END, 0.6)])
 for i, a in enumerate((-7.6, 7.6)):
     q = p.mover(f'Wheel_Gate_Weight_{i}', 'SM_Block', *d(a, 2898), HIGH + 540, (0, 0, -LIFTED), GATE_SPEED, a, sounds=None, scale=(0.48, 0.6, 0.9), acceleration=40.0)
     p.attach(p.single(f'Wheel_Gate_Mark_{i}', 'SM_LightStrip_Warm', *d(a, 2867), HIGH + 540, yaw=a + 180, scale=(1, 0.12, 1.8)), q)
@@ -710,7 +730,7 @@ p.turned('Lever/Line', *d(6.3, 2944), HIGH + 424, 13, 13, 100, 6.3, collide=Fals
 
 # --- 11. The exit -----------------------------------------------------------------------------------------------------
 
-p.block('Exit', 6690, 7400, -230, 230, HIGH - 60, HIGH - 0.6)
+p.block('Exit', 3700 + 3090, 7400, -230, 230, HIGH - 60, HIGH - 0.6)
 p.block('Exit', 6760, 6826, -230, 230, HIGH + 290, HIGH + 390)
 p.block('Exit', 6866, 7325, -230, 230, HIGH + 290, HIGH + 390)
 p.block('Exit', 6866, 6890, -142, 142, HIGH + 389, HIGH + 600)              # the gate goes up behind the wall
@@ -750,7 +770,7 @@ def leg(group, a, to, axis):
         p.turned(group, MX + c * t - s * side, s * t + c * side, z1, t1 - t0, wide, thick, a)
 
     far = max(until(-TW), until(TW))
-    piece(2950, far, 0, 2 * TW + 80, SECOND - 0.7, 44)
+    piece(3090, far, 0, 2 * TW + 80, SECOND - 0.7, 44)
     piece(3004, far, 0, 2 * TW + 80, SECOND + TH + 44, 44)
     for side in (-TW - 20, TW + 20):
         piece(3004, until(side), side, 40, SECOND + TH + 1, TH + 3)
@@ -798,7 +818,7 @@ chamber('Ways/Out', 5230, 5770, 3090, 3560, (mx - wide, mx + wide), '-y', BACK)
 wide = (TW + 2) / abs(math.cos(math.radians(ways[1])))
 _, my = leg('Ways/Back', ways[1], 780, 'x')
 chamber('Ways/Back', 240, 760, 1930, 2480, (my - wide, my + wide), '+x', EDGE)
-p.door('Door_Outside', EDGE, OUTSIDE - 50, SECOND, 90, height=262, opens='control')       # Lever_Outside opens it
+p.put(p.door('Door_Outside', EDGE, OUTSIDE - 50, SECOND, 90, height=262, opens='control'), speed=60.0, loop_sound='Weight_Loop', start_sound='Weight_Start', stop_sound='Weight_Stop', sound_radius=4500.0)       # Lever_Outside opens it, slow and heavy, so that one hears where it is
 for i, y in enumerate((3180, 3262, 3426)):  # whoever worked out there left the coat here
     p.rows('Ways/Things', rp.thing('SM_Coat_Hook' if i == 2 else 'SM_Coat', 5230, y, SECOND + 180, 0))
 p.rows('Ways/Things', rp.thing('SM_Crate_Plastic', 5290, 3500, SECOND, 78))
@@ -823,7 +843,132 @@ p.add('Dust', 'SM_Pipe', x, y, MOUTH + 560, yaw=54.8, pitch=-math.degrees(math.a
 p.turned('Dust', *d(54.8, 2962), MOUTH + 560 + climb + 130, 40, 330, 300, 54.8, collide=False)
 
 p.single('Wheel_Port', 'SM_Wheel_Port', 6650, 0, 402, yaw=180)                          # at the end of the way through the hub
-p.single('Wheel_Port_View', 'SM_Wheel_Port_View', 6649, 0, 402, yaw=180)
+p.block(CLIP, 6690, 6720, -335, 335, 60, 745)                                            # nobody climbs through it
+for a in (-9.9, 9.9):                       # the wall around it is a plain one because of the opening, so it got plates
+    for i in range(4):
+        p.add('Hall/Window', 'SM_Wheel_Plate_B' if (i + (a > 0)) % 3 == 1 else 'SM_Wheel_Plate_A', *d(a, 2999), 122 + 242 * i, yaw=a + 180)
+    p.turned('Hall/Window', *d(1.42 * a, 2976), 1170, 52, 56, 1168, 1.42 * a, collide=False)
+for i, a in enumerate((-11.3, -5.65, 0, 5.65, 11.3)):
+    p.add('Hall/Window', f'SM_Wheel_Plate_{"AB"[i % 2]}', *d(a, 2999), 1071, yaw=a + 180, scale=(1, 1, 0.82))
+
+
+def behind_the_port():
+    """A second hall, 17 m deep, between this one and `board`, whose lower wall leans into it on the right. Close behind the window a cog of 13 m turns past, lit from the left, and its shaft
+    leads to the back. There a smaller one turns the other way, buckets go up and down, and ledges with small lamps run along the walls. Nobody gets in, so nothing is solid.
+    `board` begins at x = 7400. Its end wall has steps of 10 m, and further back its wall is at y = 79 - z tan 30,
+    see Walls in place_board.py. Its stairs inside of that wall begin at x = 8690. So nearly everything lies at -Y, and the back wall ends at 8660."""
+    G, slope = 'View_Port', math.tan(math.radians(30))
+    low, high, left, back = -650, 2350, -2400, 8560
+
+    def lean(z):
+        """y of the leaning wall."""
+        return -60 - slope * z
+
+    def panel(kind, x, y, z, yaw, wide, tall=1000.0, pitch=0.0):
+        p.add(f'{G}/Walls', kind, x, y, z, yaw=yaw, pitch=pitch, scale=(1, wide / 1000, tall / 1000))
+
+    works = 'SM_Wall_Works_A', 'SM_Wall_Works_B'
+    # The shell. The wall close to the window ends where the end wall of `board` does, row by row
+    for z0, z1, y0, n in ((low, -250, -245, 1), (-250, 750, -245, 1), (750, 1750, -830, 2), (1750, high, -1400, 2)):
+        wide = (545 - y0) / n
+        for i in range(n):
+            panel(works[(i + n) % 2], 7290, y0 + wide * (i + 0.5), z0, 180, wide, z1 - z0)
+        p.block(f'{G}/Edge', 7252, 7396, y0 - 34, y0 + 12, z0 + 1, z1 + (22 if z1 < high else 0), collide=False)
+    for k in range(4):
+        z = low + 864 * k
+        panel('SM_Board_Panel', (7497 + back) / 2, lean(z), z, -90, back - 7497, 998, -30)
+    m, c, q = (low + high) / 2, math.cos(math.radians(30)), math.sin(math.radians(30))
+    p.add(f'{G}/Shell', 'SM_Block', (7388 + 7498) / 2, lean(m) + 109.5 * c, m + 109.5 * q, yaw=-90, pitch=-30, scale=(2.15, 1.1, (high - low) / c / 100))        # from the wall close by to the leaning one
+    for k in range(3):
+        for i in range(3 if k < 2 else 2):
+            panel(works[(i + k) % 2], back, left + 905 * (i + 0.5), low + 1000 * k, 180, 905)
+        for i in range(2):
+            panel(works[(i + k + 1) % 2], 6830 + 865 * (i + 0.5), left, low + 1000 * k, 90, 865)
+    p.block(f'{G}/Shell', 6700, back + 100, left - 100, 560, low - 60, low, collide=False)
+    p.block(f'{G}/Shell', 6700, back + 100, left - 100, 560, high, high + 60, collide=False)
+    p.block(f'{G}/Shell', 6780, 7392, 545, 600, low, high, collide=False)
+
+    # The cogs. Both turn all the time, they belong to another machine
+    wx, wy, wz = 7085, -400, 110
+    p.drifter('Wheel_Second', 'SM_Wheel_Second', wx, wy, wz, turn=6.0, rotation=unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
+    p.add(f'{G}/Shaft', 'SM_Pipe', wx + 100, wy, wz, pitch=-90, scale=(0.62, 0.62, (back - wx - 100) / 1000))
+    for x in (7560, 8240):                  # its bearings
+        p.block(f'{G}/Shaft', x - 38, x + 38, wy - 66, wy + 66, wz - 70, wz + 62, collide=False)
+        p.block(f'{G}/Shaft', x - 52, x + 52, wy - 96, wy + 96, wz - 100, wz - 69, collide=False)
+        p.block(f'{G}/Shaft', x - 30, x + 30, wy - 60, wy + 60, low, wz - 99, collide=False)
+        p.block(f'{G}/Shaft', x - 24, x + 24, wy - 24, wy + 24, wz + 61, wz + 84, collide=False)
+    p.block(f'{G}/Shaft', 6856, 6966, wy - 58, wy + 58, wz - 62, wz + 58, collide=False)                   # and in front of the hub
+    p.block(f'{G}/Shaft', 6868, 6950, wy - 44, wy + 44, low, wz - 61, collide=False)
+    fx, fy, fz = 7960, -1050, 420
+    p.drifter('Wheel_Third', 'SM_Wheel_Second', fx, fy, fz, turn=-9.0, scale=(0.78, 0.78, 0.78), rotation=unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
+    p.add(f'{G}/Shaft', 'SM_Pipe', fx - 190, fy, fz, pitch=-90, scale=(0.5, 0.5, 0.38))
+    for x in (fx - 150, fx + 150):
+        p.block(f'{G}/Shaft', x - 34, x + 34, fy - 52, fy + 52, fz - 56, fz + 50, collide=False)
+        p.block(f'{G}/Shaft', x - 26, x + 26, fy - 38, fy + 38, low, fz - 55, collide=False)
+
+    # Buckets: one line right behind the window on the right, one far back on the left
+    for name, x, y, half, n, speed in (('Port_Near', 7085, 418, 80, 12, 70.0), ('Port_Far', 8290, left + 330, 120, 8, 55.0)):
+        line = p.spawn(unreal.StratumCarrierLine, p.name_of(f'Buckets_{name}'), f'{p.tag}/Mechanisms', x, y, 0, 90)
+        p.put(line, carrier_mesh=p.mesh('SM_Wheel_Bucket'), path=[unreal.Vector(0, s * half, z) for s, z in ((1, low + 40), (1, high - 60), (-1, high - 60), (-1, low + 40))],
+              num_carriers=n, speed=speed, corner_radius=float(half))
+        for s in (-1, 1):
+            cable(f'{G}/Chains', (x + s * half, y, low), (x + s * half, y, high), 2.0)
+    for y in (150, 206):                    # pipes on the wall behind the first cog
+        for k in range(3):
+            p.add(f'{G}/Pipes', 'SM_Pipe', 7224, y, low + 1000 * k, yaw=180, scale=(0.32, 0.32, 1))
+            p.block(f'{G}/Pipes', 7200, 7292, y - 24, y + 24, low + 1000 * k + 486, low + 1000 * k + 502, collide=False)
+
+    # Ledges along the left wall and the back, with rails, doors and small lamps
+    def ledge_at(x0, x1, y0, y1, z, side):
+        """`side`: where it is open, '+y' or '-x'."""
+        p.block(f'{G}/Ledges', x0, x1, y0, y1, z - 26, z, collide=False)
+        long, at = (x1 - x0, y1 - 8) if side == '+y' else (y1 - y0, x0 + 8)
+        for h, thick in ((110, 7), (60, 4), (14, 14)):
+            box = (x0, x1, at - 3, at + 3) if side == '+y' else (at - 3, at + 3, y0, y1)
+            p.block(f'{G}/Rails', *box, z + h - thick, z + h, collide=False)
+        n = round(long / 210)
+        for i in range(n + 1):
+            u = (x0 if side == '+y' else y0) + 6 + (long - 12) * i / n
+            box = (u - 3, u + 3, at - 2.6, at + 2.6) if side == '+y' else (at - 2.6, at + 2.6, u - 3, u + 3)
+            p.block(f'{G}/Rails', *box, z, z + 104, collide=False)
+            if i % 2:                       # what carries it
+                box = (u - 14, u + 14, y0, y1 - 40) if side == '+y' else (x0 + 40, x1, u - 14, u + 14)
+                p.block(f'{G}/Ledges', *box, z - 66, z - 25.4, collide=False)
+
+    for z in (300, 1200):
+        ledge_at(6830, back, left, left + 250, z, '+y')
+        ledge_at(back - 230, back, left + 251, lean(z + 120) - 70, z - 0.7, '-x')
+    for x, y, z, yaw in ((7330, left + 78, 540, 90), (8060, left + 78, 540, 90), (7700, left + 78, 1440, 90), (8420, left + 78, 1440, 90),
+                         (back - 78, -1840, 540, 180), (back - 78, -760, 540, 180), (back - 78, -1320, 1440, 180)):
+        p.add('Light', 'SM_LightStrip_Warm', x, y, z, yaw=yaw, scale=(1, 0.13, 0.9))
+        c, s = rp.direction(yaw)
+        p.turned(f'{G}/Lamps', x - 26 * c, y - 26 * s, z + 30, 62, 74, 10, yaw, collide=False)
+    p.add('Light', 'SM_Door_Glow', back - 66, -1330, 300, yaw=180, scale=(1, 0.40, 0.62))                    # a door with light behind it
+    for y in (-1330 - 74, -1330 + 74):
+        p.block(f'{G}/Doors', back - 82, back, y - 10, y + 10, 300, 560, collide=False)
+    p.block(f'{G}/Doors', back - 86, back, -1330 - 86, -1330 + 86, 556, 582, collide=False)
+    end = lean(900) + 30                    # a bridge across, between the two cogs
+    for i in range(2):
+        for mesh, z, tall in (('SM_Walkway', 900, 1), ('SM_Truss', 776, 0.6)):
+            p.add(f'{G}/Bridge', mesh, 7640, left + 20 + (end - left - 20) * i / 2, z, yaw=90, scale=((end - left - 20) / 2000, 0.5, tall))
+    cable(f'{G}/Cables', (6900, -1700, 2150), (back - 40, -1450, 1750), 0.9)
+    cable(f'{G}/Cables', (6900, -1560, 2190), (back - 40, -1250, 1840), 0.6)
+    cable(f'{G}/Cables', (7300, -900, 1420), (8500, left + 80, 1700), 0.8)
+
+    # Light from the side, no lamp with shadows. The first one ends before the platform in front of the window
+    seen_from = ['Here_wheel_1']
+    warm = 255, 192, 132
+    p.add('Light', 'SM_LightStrip_Warm', 6866, -1285, 1062, yaw=68, scale=(1, 0.4, 1))
+    p.light_area(p.spot('Wheel_Port_Side', 6885, -1250, 1050, (7250, -250, 0), 320, 1680, 56, 15, shadows=False, color=warm), seen_from)
+    p.add('Light', 'SM_LightStrip_Warm', 7212, 345, 905, yaw=180, scale=(1, 0.32, 0.8))
+    p.light_area(p.lamp('Wheel_Port_Wall', 7150, 345, 880, 24, 1000, strip=0), seen_from)
+    p.light_area(p.lamp('Wheel_Port_Third', 7720, -1750, 330, 44, 1500, strip=0), seen_from)
+    p.light_area(p.spot('Wheel_Port_Back', 7250, -2230, 2200, (8500, -800, 100), 380, 3300, 60, 15, shadows=False, color=COLD), seen_from)
+    p.light_area(p.haze('Wheel_Port_Deep', 7900, -1350, -480, 720, 950, 400, (0.055, 0.032, 0.014), noise=0.3, size=3.0), seen_from)
+    p.light_area(p.haze('Wheel_Port_Far', 8260, -1500, 700, 280, 850, 1100, (0.030, 0.018, 0.009), noise=0.3, size=3.0), seen_from)
+
+
+behind_the_port()
 
 ox, oy = rp.direction(LENS)
 BACKWARDS = LENS - 90                       # what hangs on the right wall of the funnel looks this way
@@ -842,6 +987,26 @@ def level(name, a, b, z, out=0.0):
 
 level('Room', 3560, 1500, 2120, 12)
 level('Hole', 4430, 1343, 2230, 4)
+# Without anything on them the walls of the funnel look empty: the fine grain of the concrete ends 60 m from the camera. So they carry plates, bands and dark streaks, which one also sees from the
+# other end of the hall. Free stay the window (3560), the round opening with its gutter (4430) and the door (5313)
+clad = random.Random(77)
+FREE = (3560, 330, 1880, 2350), (4430, 400, 1850, 2640), (4430, 230, 900, 1851), (4594, 40, 1500, 1851), (5313, 190, 1800, 2400), (6330, 330, 1331, 2000)          # middle, half width, from, to
+for i, (b, floor) in enumerate(zip((1500, 1343, 1186, 1029, 871), (500, 777, 1054, 1331, 1609))):
+    a0, top = 3092 + 893.75 * i, 3960 - 34 * i
+    for side in (1, -1):
+        for k in range(3):
+            a = a0 + 152 + 295 * k
+            for m in range(int((top - floor - 60) / 244)):
+                z = floor + 182 + 244 * m
+                if clad.random() < 0.52 and not (side > 0 and any(abs(a - q) < half + 145 and z0 - 120 < z < z1 + 120 for q, half, z0, z1 in FREE)):
+                    p.add('Levels/Plates', 'SM_Wheel_Plate_B' if clad.random() < 0.3 else 'SM_Wheel_Plate_A', *seen(a, side * b), z, yaw=LENS - 90 * side)
+        for z in (2790, 3420):              # and two bands around all of them
+            collar(a0 + 2, a0 + 890, *sorted((side * (b - 17), side * (b + 1))), z - 34, z, False, 'Levels/Bands')
+        for q, z, tall in ((a0 + clad.uniform(230, 360), top, clad.uniform(0.9, 1.5)), (a0 + clad.uniform(560, 680), 2756, clad.uniform(0.6, 0.9))):
+            if side < 0 or not any(abs(q - f) < half + 200 and z0 < z and z - 900 * tall < z1 for f, half, z0, z1 in FREE):
+                p.add('Levels/Streaks', 'SM_Wheel_Streaks', *seen(q, side * b), z, yaw=LENS - 90 * side, scale=(1, 1, tall))
+for a, b, z, tall in ((3560, 1500, 1955, 1.2), (4430, 1343, 1848, 1.0), (5313, 1186, 1900, 0.85)):          # what ran down below the openings
+    p.add('Levels/Streaks', 'SM_Wheel_Streaks', *seen(a, b), z, yaw=BACKWARDS, scale=(1, 1, tall))
 x, y = seen(5313, 1186)                     # a door under the lamp that hangs there, with a balcony in front of it
 p.add('Levels', 'SM_Balcony', x, y, 1990, yaw=BACKWARDS, scale=(0.5, 0.62, 0.92))
 collar(5313 - 66, 5313 + 66, 1186 - 9, 1187, 1990, 2236, False, 'Levels')

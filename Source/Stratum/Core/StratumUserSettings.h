@@ -61,6 +61,7 @@ namespace StratumDefaults
 	constexpr int32 FlatEdgeSamples = 4;
 	constexpr float Brightness = 100.f;
 	constexpr EStratumDetail Detail = EStratumDetail::High;
+	constexpr bool bDust = true;
 	constexpr bool bVSync = false;
 	/** 0 is no limit. */
 	constexpr float FrameRateLimit = 0.f;
@@ -84,13 +85,17 @@ struct FStratumPicture
 	UPROPERTY(BlueprintReadWrite, Category = "Picture")
 	EStratumDetail Particles = StratumDefaults::Detail;
 
+	/** Fine dust in the air around the player, see AStratumAtmosphere. Also off when Particles is Low. */
+	UPROPERTY(BlueprintReadWrite, Category = "Picture")
+	bool bDust = StratumDefaults::bDust;
+
 	/** How far away things keep their full shape. */
 	UPROPERTY(BlueprintReadWrite, Category = "Picture")
 	EStratumDetail Distance = StratumDefaults::Detail;
 
 	bool operator==(const FStratumPicture& Other) const
 	{
-		return Brightness == Other.Brightness && Shadows == Other.Shadows && Particles == Other.Particles && Distance == Other.Distance;
+		return Brightness == Other.Brightness && Shadows == Other.Shadows && Particles == Other.Particles && bDust == Other.bDust && Distance == Other.Distance;
 	}
 	bool operator!=(const FStratumPicture& Other) const { return !(*this == Other); }
 };

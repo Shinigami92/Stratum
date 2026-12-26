@@ -27,6 +27,9 @@ public:
 	/** DisplayGamma of the engine for a brightness in percent, if it is Normal at 100. */
 	static float GetGamma(float Brightness, float Normal);
 
+	/** Whether the player wants to see dust in the air. AStratumAtmosphere draws it. */
+	bool HasDust() const { return Applied.bDust && Applied.Particles > EStratumDetail::Low; }
+
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;

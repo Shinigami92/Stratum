@@ -258,6 +258,9 @@ namespace StratumMenuPages
 		Connect(Choice(TEXT("Particles"), LOCTEXT("Particles", "Mist and particles"), LOCTEXT("ParticlesHelp", "Medium has still mist. Low also leaves out dust, steam, drops and sparks."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High) }, &Detail),
 			Picture, &FStratumPicture::Particles, StratumDefaults::Detail);
+		FStratumMenuEntry& Dust = Choice(TEXT("Dust"), LOCTEXT("Dust", "Dust in the air"), LOCTEXT("DustHelp", "Fine dust around you, different in every part of the world. Also off while mist and particles are on low."), { 0.0, 1.0 }, &OnOff);
+		Connect(Dust, Picture, &FStratumPicture::bDust, StratumDefaults::bDust);
+		Dust.IsIdle = [Picture] { return (UStratumUserSettings::Get()->*Picture).Particles == EStratumDetail::Low; };
 		Connect(Choice(TEXT("Distance"), LOCTEXT("Distance", "Detail in the distance"), LOCTEXT("DistanceHelp", "How far away things keep their full shape. Changing it takes a moment."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High), Level(EStratumDetail::VeryHigh) }, &Detail),
 			Picture, &FStratumPicture::Distance, StratumDefaults::Detail);

@@ -37,6 +37,20 @@ MOODS = {
                    ambient_intensity=0.09, ambient_color=(200, 190, 175), sun_intensity=0.3, sun_color=(255, 232, 200), exposure=1.9),
 }
 
+# name of the mood: what is in the air around the player, see AStratumMood. The lamps of the place light it, so the color is that of the motes themselves.
+# amount: 1 is about three per cubic meter, 2 the most there is. size: cm. drift: cm/s in the directions of the map. sway: cm. After a change: Tools/run_scripts.sh set_air
+AIR = {
+    'shaft': dict(dust_amount=0.9, dust_size=0.36, dust_color=(0.62, 0.70, 0.85), dust_drift=(3.0, 1.5, -1.5), dust_sway=16),       # fine dust in a weak wind
+    'inside': dict(dust_amount=0.7, dust_size=0.33, dust_color=(0.72, 0.72, 0.72), dust_drift=(0.3, 0.2, -0.8), dust_sway=12),
+    'works': dict(dust_amount=1.2, dust_size=0.50, dust_color=(0.90, 0.40, 0.14), dust_drift=(0.5, 0.5, 2.5), dust_sway=18),        # rust and soot, warm air carries it up
+    'cisterns': dict(dust_amount=1.0, dust_size=0.28, dust_color=(0.50, 0.95, 0.90), dust_drift=(0.5, 0.3, -0.6), dust_sway=8),     # droplets
+    'deep': dict(dust_amount=1.1, dust_size=0.40, dust_color=(0.62, 0.70, 0.85), dust_drift=(9.0, 3.0, -2.0), dust_sway=24),        # out in the wind
+    'layer': dict(dust_amount=1.6, dust_size=0.38, dust_color=(0.75, 0.68, 0.60), dust_drift=(0.0, 0.0, -0.4), dust_sway=6),        # nobody has moved this air for ages
+    'rift': dict(dust_amount=1.4, dust_size=0.46, dust_color=(0.95, 0.86, 0.72), dust_drift=(2.0, 1.0, -9.0), dust_sway=14),        # chalk that falls from the building site
+    'mist': dict(dust_amount=1.2, dust_size=0.32, dust_color=(0.95, 0.97, 1.00), dust_drift=(7.0, 3.0, -1.0), dust_sway=20),        # the mist itself, from close by
+    'planet': dict(dust_amount=1.0, dust_size=0.44, dust_color=(1.00, 0.80, 0.48), dust_drift=(0.6, 0.4, 0.3), dust_sway=10),       # golden, nearly still
+}
+
 S, W, K, L, M, P = 'shaft', 'works', 'cisterns', 'layer', 'mist', 'planet'
 
 PLACES = {

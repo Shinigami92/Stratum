@@ -20,6 +20,19 @@ void FStratumLook::MeasureFogAt(double Z)
 	FogZ = SecondFogZ = Z;
 }
 
+FStratumAir FStratumAir::Blend(const FStratumAir& From, const FStratumAir& To, float Part)
+{
+	FStratumAir Out;
+	Out.Amount = FMath::Lerp(From.Amount, To.Amount, Part);
+	// What is not there has no look of its own
+	const float LookPart = From.Amount <= 0.f ? 1.f : To.Amount <= 0.f ? 0.f : Part;
+	Out.Size = FMath::Lerp(From.Size, To.Size, LookPart);
+	Out.Sway = FMath::Lerp(From.Sway, To.Sway, LookPart);
+	Out.Color = FMath::Lerp(From.Color, To.Color, LookPart);
+	Out.Drift = FMath::Lerp(From.Drift, To.Drift, static_cast<double>(LookPart));
+	return Out;
+}
+
 FStratumLook FStratumLook::Blend(const FStratumLook& From, const FStratumLook& To, float Part)
 {
 	const auto Mix = [Part](const auto& A, const auto& B) { return FMath::Lerp(A, B, Part); };
@@ -44,6 +57,7 @@ FStratumLook FStratumLook::Blend(const FStratumLook& From, const FStratumLook& T
 	Out.Exposure = Mix(From.Exposure, To.Exposure);
 	Out.BackdropTint = Mix(From.BackdropTint, To.BackdropTint);
 	Out.Wind = Mix(From.Wind, To.Wind);
+	Out.Air = FStratumAir::Blend(From.Air, To.Air, Part);
 	return Out;
 }
 
@@ -101,5 +115,6 @@ FStratumLook AStratumMood::GetLook() const
 	Look.Exposure = Exposure;
 	Look.BackdropTint = BackdropTint;
 	Look.Wind = Wind;
+	Look.Air = { DustAmount, DustSize, DustSway, DustColor, DustDrift };
 	return Look;
 }

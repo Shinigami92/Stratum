@@ -6,6 +6,18 @@
 
 class UBoxComponent;
 
+/** The fine things in the air around the eyes: dust, soot, droplets. They only show where light falls on them. */
+struct FStratumAir
+{
+	float Amount = 0.f;
+	float Size = 0.3f;
+	float Sway = 14.f;
+	FLinearColor Color = FLinearColor::White;
+	FVector Drift = FVector::ZeroVector;
+
+	static FStratumAir Blend(const FStratumAir& From, const FStratumAir& To, float Part);
+};
+
 /** Mist and light from everywhere at one moment, with heights in the world. */
 struct FStratumLook
 {
@@ -28,6 +40,7 @@ struct FStratumLook
 	float Exposure = 0.f;
 	FLinearColor BackdropTint = FLinearColor::Black;
 	float Wind = 1.f;
+	FStratumAir Air;
 
 	/** The same mist, only described from another height. */
 	void MeasureFogAt(double Z);
@@ -126,6 +139,26 @@ public:
 	/** Added to the black behind everything. Mist covers it like any other surface. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Light")
 	FLinearColor BackdropTint = FLinearColor(0.f, 0.f, 0.f);
+
+	/** How much is in the air, 0 is nothing. 1 is about three motes per cubic meter, 2 is the most there is. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dust", meta = (ClampMin = "0", ClampMax = "2"))
+	float DustAmount = 0.f;
+
+	/** Half the width of a mote. They differ, this is the middle. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dust", meta = (ClampMin = "0", Units = "cm"))
+	float DustSize = 0.3f;
+
+	/** How far a mote wanders around its way. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dust", meta = (ClampMin = "0", Units = "cm"))
+	float DustSway = 14.f;
+
+	/** Of the motes themselves. How bright they are comes from the lamps around them. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dust")
+	FLinearColor DustColor = FLinearColor(0.7f, 0.7f, 0.7f);
+
+	/** Where all of them go, in cm per second and in the directions of the world. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dust")
+	FVector DustDrift = FVector(0.f, 0.f, -1.5f);
 
 	bool Contains(const FVector& Location) const;
 	double GetVolume() const;

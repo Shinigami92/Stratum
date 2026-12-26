@@ -50,7 +50,8 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 
 **5. Looks**
 
-- [ ] Far views of `line` and `dawn`, the water and the draining in `cistern`, trees and plants (`line`), dust in the air everywhere, jets of wind or steam. The controls still look ordinary (3 of 5), the player body is low priority.
+- [x] Dust in the air everywhere, different in every stratum, with an option in the menu. How it looks in the headset is still open, see `HEADSET_SPOTS.md`.
+- [ ] Far views of `line` and `dawn`, the water and the draining in `cistern`, trees and plants (`line`), jets of wind or steam. The controls still look ordinary (3 of 5), the player body is low priority.
 
 **6. Content**
 

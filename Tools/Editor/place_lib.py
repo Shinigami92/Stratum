@@ -331,8 +331,10 @@ class Place(map_lib.Map):
         """Mist and light from everywhere while the player is in this box. `like`: a name from strata.MOODS, else that of the place. `more` overrides single values.
         `fog_z`: height, in the coordinates of the place, where the mist is thickest."""
         a = self.zone_box(unreal.StratumMood, f'Mood_{self.place}_{label}', 'Zones', x0, x1, y0, y1, z0, z1)
-        values = {**strata.MOODS[like or self.info['mood']], **more}
-        for key in ('fog_color', 'fog_glow'):
+        name = like or self.info['mood']
+        values = {**strata.MOODS[name], **strata.AIR[name], **more}
+        values['dust_drift'] = unreal.Vector(*(float(v) for v in values['dust_drift']))
+        for key in ('fog_color', 'fog_glow', 'dust_color'):
             values[key] = unreal.LinearColor(*values[key], 1)
         for key in ('ambient_color', 'sun_color'):
             r, g, b = values[key]

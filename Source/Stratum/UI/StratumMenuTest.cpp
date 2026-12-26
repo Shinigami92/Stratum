@@ -28,6 +28,7 @@
 #include "UI/StratumKeyBindings.h"
 #include "UI/StratumMenu.h"
 #include "UI/StratumMenuModel.h"
+#include "World/StratumAtmosphere.h"
 #include "UI/StratumMenuSurface.h"
 #include "UI/StratumVideoMode.h"
 #include "UnrealClient.h"
@@ -284,10 +285,15 @@ bool FStratumMenuTest::IsInEffect(const FStratumMenuEntry& Entry) const
 			const UStaticMesh* Mesh = Component ? Component->GetStaticMesh() : nullptr;
 			if (Mesh && Mesh->GetFName() == TEXT("SM_Dust"))
 			{
-				return Component->GetVisibleFlag() == (Value > 0.0);
+				return Component->bRenderInMainPass == (Value > 0.0);
 			}
 		}
 		return true;
+	}
+	if (Entry.Name == TEXT("Dust"))
+	{
+		const TActorIterator<AStratumAtmosphere> Atmosphere(Menu.GetWorld());
+		return !Atmosphere || !Atmosphere->DustMesh || Atmosphere->IsDustShown() == (Value > 0.0);
 	}
 	if (Entry.Name == TEXT("MasterVolume"))
 	{

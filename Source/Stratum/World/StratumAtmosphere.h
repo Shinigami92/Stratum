@@ -10,12 +10,14 @@ class AStaticMeshActor;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
 class USkyLightComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
 
 /**
- * The mist, the light from everywhere, the weak light from above and the exposure of a whole map. One per map, and no other fog, sky light or
+ * The mist, the light from everywhere, the weak light from above, the dust in the air and the exposure of a whole map. One per map, and no other fog, sky light or
  * directional light next to it: the engine only draws one fog.
  * Follows the eyes of the player, or the camera of a benchmark, and slowly turns into the AStratumMood they are in. Without one it stays as it is.
- * Costs nothing while nothing changes.
+ * Costs nothing while nothing changes, except for the dust: a few thousand small quads around the eyes, moved by their material.
  */
 UCLASS()
 class STRATUM_API AStratumAtmosphere : public AActor
@@ -33,8 +35,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Atmosphere")
 	TObjectPtr<AStaticMeshActor> Backdrop;
 
+	/** SM_Air of Tools/Editor/build_effects.py. Without it there is no dust. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Atmosphere")
+	TObjectPtr<UStaticMesh> DustMesh;
+
 	/** The player was put somewhere else while the picture is black: with the next frame everything looks as it does there, without a blend. */
 	static void Snap(const UObject* WorldContext);
+
+	/** Whether there is dust in the air around the eyes right now. */
+	bool IsDustShown() const;
 
 	/** For the editor: shows this mood at once, for pictures of a place and for its reflections. In the game the player's place decides again a moment later. */
 	UFUNCTION(BlueprintCallable, Category = "Atmosphere")
@@ -54,6 +63,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Atmosphere")
 	TObjectPtr<UDirectionalLightComponent> Sun;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Atmosphere")
+	TObjectPtr<UStaticMeshComponent> Dust;
+
 private:
 	void FindOthers();
 	void CollectMoods();
@@ -66,6 +78,10 @@ private:
 	void Follow(float DeltaSeconds);
 	void Enter(const AStratumMood& Mood, bool bAtOnce, double Height);
 	void Blend(float DeltaSeconds);
+	/** Keeps the box of dust around the eyes. The motes themselves stay where they are in the world, or in the cabin the player rides in. */
+	void MoveDust(const FVector& Eyes, float DeltaSeconds, bool bAtOnce);
+	/** How far the floor under the player has moved a point since the last call. */
+	FVector GetCarried(const FVector& Point);
 	FStratumLook ReadLook() const;
 	void Apply(const FStratumLook& Look);
 
@@ -73,6 +89,11 @@ private:
 	FStratumLook Shown;
 	FStratumLook From;
 	FStratumLook To;
+	FStratumAir Air;
+	/** How far all motes have drifted, in boxes. */
+	FVector Drifted = FVector::ZeroVector;
+	TWeakObjectPtr<const USceneComponent> Floor;
+	FTransform FloorWas;
 	float BlendTime = 0.f;
 	/** Seconds since the blend began. */
 	float Blended = 0.f;

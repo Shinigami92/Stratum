@@ -5,15 +5,18 @@
 #include "Components/SceneComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/StratumGraphics.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/Engine.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/SkyLight.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/TextureCube.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInterface.h"
@@ -38,10 +41,31 @@ namespace
 	/** At 0 the engine would take the light out of the scene and put it back later. This is dark enough. */
 	constexpr float DarkestSun = 0.0001f;
 
+	/** The box around the eyes in which there is dust. Has to match AIR_BOX in Tools/Editor/build_effects.py. */
+	const FVector DustBox(900.0, 900.0, 700.0);
+
+	/** Per second, how fast the dust follows a new mood. */
+	constexpr float DustPace = 1.5f;
+
 #if !UE_BUILD_SHIPPING
 	TAutoConsoleVariable<int32> CVarMoodBlend(TEXT("stratum.MoodBlend"), 1,
 		TEXT("0: mist and light of a place are there at once when the camera gets there, for pictures and frame times."));
+
+	TAutoConsoleVariable<int32> CVarDust(TEXT("stratum.Dust"), 1, TEXT("0: no dust in the air, for comparisons. The player has a setting for it."));
 #endif
+
+	bool IsDustOff(const UWorld* World)
+	{
+#if !UE_BUILD_SHIPPING
+		if (CVarDust.GetValueOnGameThread() == 0)
+		{
+			return true;
+		}
+#endif
+		// Not there in benchmarks, which show everything
+		const UStratumGraphics* Graphics = World->GetSubsystem<UStratumGraphics>();
+		return Graphics && !Graphics->HasDust();
+	}
 
 	bool IsBlendOff()
 	{
@@ -94,6 +118,22 @@ AStratumAtmosphere::AStratumAtmosphere()
 	Sun->LightColor = Look.SunColor.ToFColor(true);
 	Sun->SetCastShadows(false);
 
+	Dust = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Dust"));
+	Dust->SetupAttachment(Root);
+	Dust->SetMobility(EComponentMobility::Movable);
+	Dust->SetUsingAbsoluteRotation(true);
+	Dust->SetUsingAbsoluteScale(true);
+	Dust->SetCollisionProfileName(TEXT("NoCollision"));
+	Dust->SetGenerateOverlapEvents(false);
+	Dust->SetCanEverAffectNavigation(false);
+	Dust->SetCastShadow(false);
+	Dust->bAffectDistanceFieldLighting = false;
+	Dust->bAffectDynamicIndirectLighting = false;
+	Dust->bReceivesDecals = false;
+	// It belongs to the eyes of the player, so the editor and the reflections don't show it.
+	Dust->bVisibleInReflectionCaptures = false;
+	Dust->SetVisibleFlag(false);
+
 #if WITH_EDITORONLY_DATA
 	bIsSpatiallyLoaded = false;
 #endif
@@ -109,6 +149,7 @@ void AStratumAtmosphere::BeginPlay()
 	FindOthers();
 	CollectMoods();
 	Shown = ReadLook();
+	Dust->SetStaticMesh(DustMesh);
 
 	// Before the first picture
 	Follow(0.f);
@@ -225,6 +266,54 @@ void AStratumAtmosphere::Follow(float DeltaSeconds)
 		}
 	}
 	Blend(DeltaSeconds);
+	MoveDust(Eyes, DeltaSeconds, bAtOnce);
+}
+
+bool AStratumAtmosphere::IsDustShown() const
+{
+	return Dust->GetVisibleFlag();
+}
+
+FVector AStratumAtmosphere::GetCarried(const FVector& Point)
+{
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	const ACharacter* Body = PC ? PC->GetPawn<ACharacter>() : nullptr;
+	const USceneComponent* Now = Body ? Cast<USceneComponent>(Body->GetMovementBaseObject()) : nullptr;
+	FVector Out = FVector::ZeroVector;
+	if (Now)
+	{
+		if (Now == Floor.Get())
+		{
+			Out = Now->GetComponentTransform().TransformPosition(FloorWas.InverseTransformPosition(Point)) - Point;
+		}
+		FloorWas = Now->GetComponentTransform();
+	}
+	Floor = Now;
+	return Out;
+}
+
+void AStratumAtmosphere::MoveDust(const FVector& Eyes, float DeltaSeconds, bool bAtOnce)
+{
+	// Without this the air of a train would fly through its walls
+	const FVector Carried = GetCarried(Eyes);
+	Air = bAtOnce ? Shown.Air : FStratumAir::Blend(Air, Shown.Air, 1.f - FMath::Exp(-DustPace * DeltaSeconds));
+	const bool bShow = DustMesh && Air.Amount > 0.01f && !IsDustOff(GetWorld());
+	if (bShow != Dust->GetVisibleFlag())
+	{
+		Dust->SetVisibility(bShow);
+	}
+	if (!bShow)
+	{
+		return;
+	}
+	// In whole numbers of boxes nothing changes, so both stay small and exact, 10 km from the origin and after hours.
+	const auto Part = [](const FVector& V) { return FVector(FMath::Frac(V.X), FMath::Frac(V.Y), FMath::Frac(V.Z)); };
+	Drifted = Part(Drifted + (Air.Drift * DeltaSeconds + Carried) / DustBox);
+	const FVector Shift = Part(Drifted - Eyes / DustBox);
+	Dust->SetWorldLocation(Eyes);
+	Dust->SetCustomPrimitiveDataVector4(0, FVector4(Shift, Air.Amount));
+	Dust->SetCustomPrimitiveDataVector4(4, FVector4(Air.Color.R, Air.Color.G, Air.Color.B, Air.Size));
+	Dust->SetCustomPrimitiveDataFloat(8, Air.Sway);
 }
 
 void AStratumAtmosphere::Enter(const AStratumMood& Mood, bool bAtOnce, double Height)

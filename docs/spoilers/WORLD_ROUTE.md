@@ -101,6 +101,7 @@ Git Bash, project root, editor closed.
 | `Tools/build_some.sh <label> <kit+kit or -> <place+place>` | Builds meshes, then places, then walks these places with both pawns. Results in `Saved/<label>.txt`, contact sheets in `Saved/Sheets/` |
 | `Tools/run_strata.sh <label> <place+place>` | Only walks. `whole`: all of it in one go. `loops L1+L3`: the ways back. `ending`: the end |
 | `Tools/run_scripts.sh check_overlap` | Which parts of one place lie inside the box of another, although streaming never shows both |
+| `Tools/run_scripts.sh set_air` | Gives all moods of the map the dust from `AIR` in `strata.py` after a change there, without building the places again |
 | `Tools/run_menu_test.sh` | Every option of the settings menu with both pawns, about a minute |
 | `Tools/run_starts.sh [Sphere+Sphere]` | Starts at every light sphere, as after loading: does the player stand or fall? About 6 minutes for all 46 |
 | `LOOPFILE=Tools/hold_checks.txt PAWNS=VR Tools/run_strata.sh <label> loops all -StratumControlShots` | Hands that hold levers, chains, wheels and rungs, the ways to walk with the stick, and the buttons of the crane |

@@ -8,13 +8,16 @@ Safe to run again. Run build_textures.py first (T_Noise).
     SM_Drops    drops falling through 3 x 3 x 60 m, origin at the top
     SM_Steam    puffs rising 3 m, origin at the vent
     SM_Sparks   bursts every few seconds from the origin towards +X, falling about 4 m
+    SM_Air      the dust in the air around the player. AStratumAtmosphere moves it along, how it looks in a place is in strata.AIR. The only one that is lit by lamps
 
+-OnlyEffects=<part of the name> builds only those.
 Custom primitive data 0 to 2: wind in cm/s along the axes of the actor (dust and steam). 3: added brightness, -1 turns it off.
 Every actor starts at another point in time, depending on its position.
 """
 import importlib
 import os
 import random
+import re
 import sys
 
 import unreal
@@ -90,6 +93,19 @@ if (T > 0.0 && S < 1.0 && Chance > 0.25)
 }
 '''
 
+# The box around the eyes that StratumAtmosphere.cpp calls DustBox. `Shift` moves all motes on, in boxes, so that they stay where they are while the box follows the player
+AIR_BOX = (900, 900, 700)
+AIR = '''
+const float3 Box = float3(%d.0, %d.0, %d.0);
+float3 C = 2.0 * frac(float3(R1, R2.x) + Shift) - 1.0;
+float3 Phase = 6.2832 * float3(R2.x, R1);
+float3 Slow = Time * float3(0.23, 0.19, 0.15) * (0.6 + 0.8 * R2.y), Quick = Time * float3(0.71, 0.63, 0.57);
+P = 0.5 * C * Box + Sway * (sin(Slow + Phase) + 0.35 * sin(Quick + 3.0 * Phase.yzx));
+Half = Size * lerp(0.5, 1.8, R2.y * R2.y * R2.y);
+Fade = saturate(4.0 - 4.0 * length(C)) * saturate(12.0 * (0.5 * Amount - frac(97.3 * R1.x + 31.7 * R1.y)) + 1.0) * step(0.001, Amount);
+Fade *= 0.6 + 0.4 * sin(Time * (0.4 + 1.3 * R2.x) + 40.0 * R1.x);
+''' % AIR_BOX
+
 END = '''
 float3 Offset = P - Rest;
 Offset = Offset.x * X + Offset.y * Y + Offset.z * Z;
@@ -119,6 +135,12 @@ GLOW = '''
 float2 R = saturate(1.0 - Corner * Corner);
 return lerp(Color, float3(5.0, 1.0, 0.15), saturate(Life)) * Fade * R.x * R.y;
 '''
+# How much of a mote there is. The light does the rest. Far ones are a pixel or two and need all of it, close ones are out of focus: soft and thin
+MASK = '''
+float R = saturate(1.0 - dot(Corner, Corner));
+float Near = saturate((1.0 / max(length(float2(ddx(Corner.x), ddy(Corner.x))), 0.001) - 1.5) / 4.0);
+return Fade * lerp(smoothstep(0.0, 0.7, R), 0.6 * R * R, Near);
+'''
 CLOUD = '''
 float R = saturate(1.0 - dot(Corner, Corner));
 float N = Texture2DSample(Clouds, CloudsSampler, 0.11 * Corner + Shift + float2(0.0, 0.006) * Time).r;
@@ -128,11 +150,15 @@ return Color * Fade * R * R * smoothstep(0.32, 0.72, N) * Depth;
 
 
 def effect_material(name, move, color, look, cloudy=False):
+    """Without a `color` it is lit by the lamps around it, and gets its look from the custom primitive data that AStratumAtmosphere::MoveDust writes."""
+    lit = color is None
+    more = dict(translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING, tangent_space_normal=False) if lit else {}
     mat, node = new_material(
-        name, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, two_sided=True,
+        # Foliage lets light through: motes are brightest when one looks towards the lamp behind them, as real ones are
+        name, shading_model=unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE if lit else unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, two_sided=True,
         # The only translucency pass that is drawn with MSAA
         translucency_pass=unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF, use_translucency_vertex_fog=False,
-        used_with_instanced_static_meshes=True)
+        used_with_instanced_static_meshes=not lit, **more)
     kinds = unreal.CustomMaterialOutputType
 
     def uv(index, y):
@@ -149,8 +175,18 @@ def effect_material(name, move, color, look, cloudy=False):
     place = node(unreal.MaterialExpressionTruncateLWC, -1000, 900)
     mel.connect_material_expressions(node(unreal.MaterialExpressionObjectPositionWS, -1200, 900), '', place, '')
     seed = custom(node, 'return frac(dot(Place, float3(0.00137, 0.00071, 0.00193)));', kinds.CMOT_FLOAT1, Place=(place, ''))
-    data = node(unreal.MaterialExpressionVectorParameter, -1200, 1100, parameter_name='Wind', default_value=unreal.LinearColor(0, 0, 0, 0),
-                use_custom_primitive_data=True, primitive_data_index=0)
+
+    def told(parameter, index):
+        """Four numbers that the actor sets, see SetCustomPrimitiveData."""
+        return node(unreal.MaterialExpressionVectorParameter, -1200, 1100 + 60 * index, parameter_name=parameter, default_value=unreal.LinearColor(0, 0, 0, 0),
+                    use_custom_primitive_data=True, primitive_data_index=index)
+
+    if lit:
+        shift, tint, sway = told('Shift', 0), told('Tint', 4), told('Sway', 8)
+        data = dict(Shift=(shift, ''), Amount=(shift, 'A'), Size=(tint, 'A'), Sway=(sway, 'R'), Gain=(node(unreal.MaterialExpressionConstant, -1200, 1700, r=0.0), ''))
+    else:
+        wind = told('Wind', 0)
+        data = dict(Wind=(wind, ''), Gain=(wind, 'A'))
     seconds = node(unreal.MaterialExpressionTime, -1200, 1300)
 
     outputs = []
@@ -165,7 +201,7 @@ def effect_material(name, move, color, look, cloudy=False):
                                world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE_NO_OFFSETS), ''),
                    Corner=uv(0, 300), R1=uv(1, 380), R2=uv(2, 460),
                    X=axis(1, 0, 0, 550), Y=axis(0, 1, 0, 650), Z=axis(0, 0, 1, 750),
-                   Seed=(seed, ''), Wind=(data, ''), Gain=(data, 'A'), Time=(seconds, ''))
+                   Seed=(seed, ''), Time=(seconds, ''), **data)
     if not mel.connect_material_property(moved, '', unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET):
         raise RuntimeError(f'{name}: the movement was not connected')
 
@@ -175,6 +211,19 @@ def effect_material(name, move, color, look, cloudy=False):
         if not mel.connect_material_expressions(moved, key, n, ''):
             raise RuntimeError(f'{name}: {key} was not connected')
         return n, ''
+
+    if lit:
+        mask = custom(node, look, kinds.CMOT_FLOAT1, Corner=uv(0, 1500), Fade=passed('Fade', 1500))
+        towards = node(unreal.MaterialExpressionCameraVectorWS, -200, 1700)
+        flat = (node(unreal.MaterialExpressionConstant, -200, 1800, r=1.0), ''), (node(unreal.MaterialExpressionConstant, -200, 1850, r=0.0), '')
+        wanted = unreal.MaterialProperty
+        for (source, pin), to in (((mask, ''), wanted.MP_OPACITY), ((tint, ''), wanted.MP_BASE_COLOR), ((tint, ''), wanted.MP_SUBSURFACE_COLOR), ((towards, ''), wanted.MP_NORMAL),
+                                  (flat[0], wanted.MP_ROUGHNESS), (flat[1], wanted.MP_SPECULAR)):
+            if not mel.connect_material_property(source, pin, to):
+                raise RuntimeError(f'{name}: {to} was not connected')
+        mel.recompile_material(mat)
+        lib.save_loaded_asset(mat)
+        return mat
 
     inputs = {'Corner': uv(0, 1500), 'Fade': passed('Fade', 1500),
               'Color': (node(unreal.MaterialExpressionConstant3Vector, -1200, 1600, constant=unreal.LinearColor(*color, 1)), '')}
@@ -244,10 +293,14 @@ def effect(name, quads, *look, **options):
     return mesh
 
 
-meshes = {
-    'SM_Dust': effect('Dust', Quads(150, (-320, -320, -220), (320, 320, 220), 1), DUST, (0.85, 0.72, 0.55), SOFT),
-    'SM_Drops': effect('Drops', Quads(40, (-160, -160, -6030), (160, 160, 30), 2), DROPS, (0.38, 0.45, 0.55), LINE),
-    'SM_Steam': effect('Steam', Quads(12, (-120, -120, -15), (120, 120, 370), 3, even=True), STEAM, (0.11, 0.12, 0.13), CLOUD, cloudy=True),
-    'SM_Sparks': effect('Sparks', Quads(24, (-10, -150, -500), (300, 150, 130), 4), SPARKS, (22.0, 13.0, 5.0), GLOW),
+only = re.search(r'-OnlyEffects=(\S+)', unreal.SystemLibrary.get_command_line())
+x, y, z = (v / 2 + 40 for v in AIR_BOX)
+wanted = {
+    'SM_Dust': lambda: effect('Dust', Quads(150, (-320, -320, -220), (320, 320, 220), 1), DUST, (0.85, 0.72, 0.55), SOFT),
+    'SM_Drops': lambda: effect('Drops', Quads(40, (-160, -160, -6030), (160, 160, 30), 2), DROPS, (0.38, 0.45, 0.55), LINE),
+    'SM_Steam': lambda: effect('Steam', Quads(12, (-120, -120, -15), (120, 120, 370), 3, even=True), STEAM, (0.11, 0.12, 0.13), CLOUD, cloudy=True),
+    'SM_Sparks': lambda: effect('Sparks', Quads(24, (-10, -150, -500), (300, 150, 130), 4), SPARKS, (22.0, 13.0, 5.0), GLOW),
+    'SM_Air': lambda: effect('Air', Quads(4000, (-x, -y, -z), (x, y, z), 5), AIR, None, MASK),
 }
+meshes = {name: make() for name, make in wanted.items() if not only or only.group(1) in name}
 RESULT = report(meshes)

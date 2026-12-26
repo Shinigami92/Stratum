@@ -25,7 +25,7 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 
 | Start at | Try | Look for |
 |---|---|---|
-| new game, Sphere_Weights, Sphere_Drain, Sphere_Site | The dust in the air: stand still for a moment, walk, ride something. Turn it off and on, menu, Graphics, "Dust in the air" | Does it fit the place? Too much, too little, too large? Do motes close to the eyes disturb, does it flicker? In a cabin it has to stay in the cabin |
+| new game, Sphere_Weights, Sphere_Drain, Sphere_Site | The dust in the air: stand still for a moment, walk, ride something. Turn it off and on, menu, Graphics, "Dust in the air" | Does it fit the place? Too much, too little, too large? Do motes close to the eyes disturb, does it flicker? During a ride it should fly past, which is not built yet, see `BACKLOG.md` |
 | new game | Hands, lamp in the right fist, body on in the menu, look down, crouch, turn fast | Angle of glove and lamp (GloveAngle -28, LampGloveAngle -40 are estimates), body in the way |
 | new game | First ladder in `rim`: climb until both hands pulse, let go. Again with the stick, again with jump. Let go in the middle | Off at the top without a fall, in the middle still a fall |
 | new game | The first two minutes: stove, chalk days, the model of the shaft, stand inside its frame and look up | Does the model make one curious? Is it bright enough? |

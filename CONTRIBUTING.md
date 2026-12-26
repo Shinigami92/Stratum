@@ -68,7 +68,7 @@ powershell -ExecutionPolicy Bypass -File Tools\play.ps1           # in VR, with 
 
 ### The download for players
 
-`Tools/release.sh 0.1.0` after `Tools/package.sh` makes `Saved/Release/Stratum-0.1.0.zip`: a Shipping build without debug files, with one file to start on the screen and one for VR. It stops if the package contains engine plugins that Epic does not allow to give away, or if the zip file is too large for a release on GitHub.
+`Tools/release.sh 0.1.0` after `Tools/package.sh` makes `Saved/Release/Stratum-0.1.0.zip`: a Shipping build without debug files, with one file to start on the screen and one for VR. It stops if the package contains engine plugins that Epic does not allow to give away, or if the zip file has 2 GiB or more, which GitHub does not take as one file of a release. Then it would have to be split into several parts. 0.1.0 has 0.86 GiB.
 
 ## Rules for files
 

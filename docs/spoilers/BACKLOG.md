@@ -51,10 +51,12 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 **5. Looks**
 
 - [x] Dust in the air everywhere, different in every stratum, with an option in the menu. How it looks in the headset is still open, see `HEADSET_SPOTS.md`.
+- [ ] Dust stays where it is while the player rides a lift or a train, so that it flies past and shows the motion (decided by the user on 2026-12-26). Today it travels with the floor: `GetCarried` in `AStratumAtmosphere`. To look at afterwards: closed cabins, where it would come through the walls, and the fast part of the train rides.
 - [ ] Far views of `line` and `dawn`, the water and the draining in `cistern`, trees and plants (`line`), jets of wind or steam. The controls still look ordinary (3 of 5), the player body is low priority.
 
 **6. Content**
 
+- [ ] In a few places something gives way at a gap: a metal plate, for example, falls down before, between or after a jump (idea of the user, 2026-12-26). Few, so that it stays a surprise. To solve for each: the way on and the way back stay possible, also after loading, and the player sees and hears why it fell.
 - [ ] More physical puzzles like the crane, the first one in the tower of `chain`, which is too short.
 - [ ] A reason for the journey, without words: the power went out, and the player brings it back. Explains the way home, why the giant train in `mist` is sent off, and makes the ending less sudden.
 - [ ] `rise`: looking straight up to see where the lift goes is uncomfortable. Show the goal further ahead.
@@ -71,6 +73,7 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 
 ### Before the next release
 
+- [ ] The zip file stays below 2 GiB, the most that GitHub takes per file of a release. 0.1.0 has 0.86 GiB. `Tools/release.sh` prints the size and fails above the limit. If it gets larger, the download has to be split into several parts, which makes it harder for players. Before that: leave the old maps out (see "Needs a decision").
 - [ ] The round in the headset, first table of `HEADSET_SPOTS.md`.
 - [ ] Everything the automatic player can test: all places with both pawns, all loops, saving, menu, stray, then the packaged game.
 - [ ] `README.md`: the comfort settings now include the direction of walking and the dead zone of the stick. Left out until then, because the download does not have them yet.

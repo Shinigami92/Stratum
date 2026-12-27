@@ -610,7 +610,7 @@ def bay(x, y, yaw, loads):
     c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
     p.add('Arrival/Luggage', 'SM_Chain_Shelf', x, y, EXIT_Z, yaw=yaw, collide=True)
     p.add('Arrival/Luggage', 'SM_Chain_Tags', x, y, EXIT_Z, yaw=yaw, scale=(1, packed.choice((1, -1)), 1))
-    for load, z in zip(loads, (*kit.BOARDS, 309.4)):
+    for load, z in zip(loads, (*kit.BOARDS, kit.SHELF_TOP)):
         if load == 'B':
             p.add('Arrival/Luggage', 'SM_Chain_Bundles', x, y, EXIT_Z + z, yaw=yaw, scale=(1, packed.choice((1, -1)), packed.uniform(0.9, 1.1)))
         elif load in 'Ss':

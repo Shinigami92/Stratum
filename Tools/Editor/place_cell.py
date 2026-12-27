@@ -89,7 +89,7 @@ p.add('Room/Bed', 'SM_Cell_Mattress', *at(BED, 446), 7.4, yaw=BED + 94, collide=
 p.add('Room/Bed', 'SM_Cell_Blanket', *at(BED, 446), 7.4, yaw=BED + 94)
 p.add('Room/Bed', 'SM_Cell_Boards', *at(BED - 29, 474), 0, yaw=BED + 60, scale=(0.74, 0.62, 0.9), collide=True)            # and a smaller one, made
 p.add('Room/Bed', 'SM_Cell_Mattress', *at(BED - 29, 474), 6.6, yaw=BED + 63, scale=(0.68, 0.72, 0.8), collide=True)
-p.rows('Room/Bed', rp.thing('SM_Blankets', *at(BED - 35, 466), 35, BED + 61, scale=(0.8, 0.8, 0.6)))
+p.rows('Room/Bed', rp.thing('SM_Blankets', *at(BED - 35, 466), 24.4, BED + 61, scale=(0.8, 0.8, 0.6)))
 # The light itself hangs lower than its cage, or the shadow of the cage is a black disc on the whole ceiling
 # It hangs from the rib at the head of the bed, so that one reaches its cord without climbing over the bed
 home, cord = p.cord_lamp('Cell_Home', 'Cell_Cord', *at(15, 573), 212, 195, 97, (*at(45, 60), 250))
@@ -101,10 +101,10 @@ p.trigger('Cell_Dark', RX - 620, RX + 620, RY - 620, RY + 620, -50, 400, [(L('Ce
 p.light_area(p.light_row('Row_Cell', [(*at(a, 545), 292, a + 180) for a in (97.5, 142.5, 187.5, 232.5, 277.5, 322.5)], length=70, high=0.55, interval=0.0, thud=False, power_sound='Light_Thud',
                          max_lights=2, light_intensity=2.6, light_radius=700.0), ['Here_cell_0'])
 p.link(cord, effects=effects([(L('Cell_Home'), ACT.POWER_ON, 0.0), (L('Row_Cell'), ACT.POWER_ON, 1.9)]), after=[L('Lever_Ring')])
-p.rows('Room/Things', rp.thing('SM_Crate_Wood', *at(BED + 17.5, 520), 0, BED + 8))
+p.rows('Room/Things', rp.thing('SM_Crate_Wood', *at(BED + 17.5, 520), 38, BED + 8, 180))
 p.rows('Room/Things', rp.thing('SM_Candle', *at(BED + 16.5, 512), 38, 10))
 p.rows('Room/Things', rp.thing('SM_Books', *at(BED + 19, 526), 38, 75))
-p.rows('Room/Things', rp.thing('SM_Boots', *at(BED - 15, 408), 0, 200))
+p.rows('Room/Things', rp.thing('SM_Boots', *at(BED - 14, 364), 0, 200))
 p.rows('Room/Things', rp.thing('SM_Boots', *at(BED - 22, 392), 0, 172, scale=(0.62, 0.62, 0.62)))
 p.add('Room/Things', 'SM_Notches', *at(BED + 1, 598), 118, yaw=BED - 179)
 p.add('Room/Things', 'SM_Notches', *at(BED + 5.5, 598), 102, yaw=BED - 174.5)
@@ -187,7 +187,7 @@ p.haze('Cell_Cave', *beside(498, 6), 176, 105, 105, 95, (0.050, 0.029, 0.013), n
 
 ta, tb = 425, KIT_DEEP - 62                             # the table, with its long side along the wall
 p.rows('Kitchen/Things', rp.thing('SM_Table_Folding', *beside(ta, tb), 0, 135))
-for name, a, b, turn in (('SM_Plate', -8, -8, 30), ('SM_Kettle', 34, 6, 200), ('SM_Radio', -40, 10, -50), ('SM_Candle', 14, 12, 0)):
+for name, a, b, turn in (('SM_Plate', -8, -8, 30), ('SM_Kettle', 34, 6, 200), ('SM_Radio', -40, 10, -50), ('SM_Candle', 6, 17, 0)):
     p.rows('Kitchen/Things', rp.thing(name, *beside(ta + a, tb + b), 74, turn))
 p.add('Kitchen/Things', 'SM_Cup', *beside(ta + 12, tb - 14), 74, yaw=80)
 p.rows('Kitchen/Things', rp.thing('SM_Chair_Wood', *beside(ta - 26, tb - 78), 0, 152))
@@ -251,8 +251,8 @@ cut('Corridor/Collar', PART - 25, PART + 25, -120, 120, 262, 379)
 for a, b, mesh in ((-616, 147.2, 'SM_Cell_Days'), (-205, 147.2, 'SM_Cell_Days'), (-616, -147.2, 'SM_Cell_Days'), (-205, -147.2, 'SM_Cell_Days_Last')):
     p.add('Corridor/Days', mesh, *model(a, b), 0, yaw=H2 + (90 if b < 0 else -90))
 NEXT = -205 + 59.4                      # along the wall: where the next stroke belongs, the fourth of the last group
-p.rows('Corridor/Days', rp.thing('SM_Crate_Wood', *model(NEXT - 14, -118), 0, H2 + 86, scale=(0.9, 0.9, 0.8)))
-p.rows('Corridor/Days', rp.thing('SM_Candle', *model(NEXT - 30, -124), 30, 0))
+p.rows('Corridor/Days', rp.thing('SM_Crate_Wood', *model(NEXT - 14, -118), 30.4, H2 + 86, 180, scale=(0.9, 0.9, 0.8)))
+p.rows('Corridor/Days', rp.thing('SM_Candle', *model(NEXT - 30, -124), 30.4, 0))
 # One stroke is one round. The chalk is dead until the player has something to count
 stroke = p.spawn(unreal.StratumLightRow, 'Cell_Stroke', f'{p.tag}/Mechanisms', *model(NEXT, -147.2), 94)
 p.put(stroke, lamp_mesh=p.mesh('SM_Cell_Stroke'), interval=0.045, thud=False, power_sound='Chalk_Stroke', max_lights=0,
@@ -320,7 +320,7 @@ for name in ('SM_Cell_Model', 'SM_Cell_Model_Metal', 'SM_Cell_Model_Thread', 'SM
 p.add('Model/Things', 'SM_Cell_Ladder', *model(AT[0] + 60, AT[1] - 196), PIT, yaw=H2 + 96, collide=True)
 # A lamp lies on the floor in front of it and throws its shadow on the walls. A weak cold one inside of it, where out there the mist shines
 low = model(AT[0] - 222, AT[1] - 96)
-p.rows('Model/Things', rp.thing('SM_Crate_Wood', *low, PIT, H2 + 20, scale=(0.7, 0.7, 0.7)))
+p.rows('Model/Things', rp.thing('SM_Crate_Wood', *low, PIT + 26.6, H2 + 20, 180, scale=(0.7, 0.7, 0.7)))
 p.rows('Model/Lamp', [(name, *low, PIT + 28, H2 + 30, 58, (1, 1, 1), False) for name in ('SM_Lamp_Cage', 'SM_Lamp_Cage_Glow')])
 p.light_area(p.lamp('Cell_Model', *model(AT[0] - 212, AT[1] - 90), PIT + 58, 26, 1300, shadows=True, strip=0), ['Here_cell_1', 'Here_cell_2'])
 p.lamp('Cell_Model_Mist', *model(AT[0] + 20, AT[1]), PIT + 52, 3.5, 330, strip=0, color=COLD)
@@ -331,18 +331,18 @@ bench = 60
 p.rows('Model/Things', rp.thing('SM_Table_Folding', *model(G0 + 34, bench), PIT, H2))
 for i, name in enumerate(('SM_Cell_Drawings', 'SM_Cell_Drawings_Lines')):
     p.add('Model/Things', name, *model(G0 + 0.6, bench + 12), PIT + 158, yaw=H2)
-for name, a, b, turn in (('SM_Toolbox_Open', 20, -30, 80), ('SM_Books', 34, 30, 20), ('SM_Candle', 22, 8, 0)):
+for name, a, b, turn in (('SM_Toolbox_Open', 34, -32, 80), ('SM_Books', 34, 30, 20), ('SM_Candle', 22, 8, 0)):
     p.rows('Model/Things', rp.thing(name, *model(G0 + a, bench + b), PIT + 74, H2 + turn))
 p.add('Model/Things', 'SM_Cup', *model(G0 + 46, bench - 2), PIT + 74, yaw=20)
 p.rows('Model/Things', rp.thing('SM_Stool', *model(G0 + 76, bench - 74), PIT, 0))
-p.rows('Model/Things', rp.thing('SM_Crate_Wood', *model(G0 + 26, bench + 122), PIT, H2 + 4))
+p.rows('Model/Things', rp.thing('SM_Crate_Wood', *model(G0 + 26, bench + 122), PIT + 38, H2 + 4, 180))
 p.rows('Model/Things', rp.thing('SM_Crate_Plastic', *model(G0 + 24, bench + 176), PIT, H2 - 8))
 p.rows('Model/Things', rp.thing('SM_Paper_Boat', *model(G0 + 26, bench + 122), PIT + 38, H2 + 60))
 
 # Behind it, the place where they caught what drips from the ceiling
 W0 = DEEP + 330
-for name, a, b, turn in (('SM_Bucket_Tall', 6, -72, 20), ('SM_Bucket_Dented', -46, -104, 70), ('SM_Jerrycan', 62, -124, 92), ('SM_Jerrycan', 84, -122, 84), ('SM_Jerrycan', 107, -124, 95), ('SM_Jerrycan', 130, -121, 88),
-                         ('SM_Jerrycan', 152, -124, 90), ('SM_Hose_Coil', -118, -104, 10), ('SM_Crate_Plastic', 196, -112, 86)):
+for name, a, b, turn in (('SM_Bucket_Tall', 6, -72, 20), ('SM_Bucket_Dented', -46, -104, 70), ('SM_Jerrycan', 62, -124, 2), ('SM_Jerrycan', 84, -122, -6), ('SM_Jerrycan', 107, -124, 5), ('SM_Jerrycan', 130, -121, -2),
+                         ('SM_Jerrycan', 152, -124, 0), ('SM_Hose_Coil', -118, -104, 10), ('SM_Crate_Plastic', 196, -112, 86)):
     p.rows('Corridor/Water', rp.thing(name, *model(W0 + a, b), 0, H2 + turn))
 p.add('Corridor/Water', 'SM_Bucket', *model(W0 + 60, -78), 0, yaw=0)
 p.sound('Cell_Drip', 'Cistern_Loop', *model(W0, -70), 60, 0.22, 700, 1.25)
@@ -369,7 +369,7 @@ for x0, x1, z0, z1 in ((-74, 74, SLIT[2] - 9, SLIT[2]), (-74, 74, SLIT[3], SLIT[
 p.rows('Corridor/Watch', rp.thing('SM_Stool', SLIT[0] + 16, wall_y - 44, 0, 25))
 p.rows('Corridor/Watch', rp.thing('SM_Blankets', SLIT[0] + 16, wall_y - 44, 45, 65, scale=(0.8, 0.8, 0.5)))
 p.add('Corridor/Watch', 'SM_Cup', SLIT[0] - 40, wall_y - 4, SLIT[2], yaw=200)
-p.rows('Corridor/Watch', rp.thing('SM_Candle', SLIT[0] + 47, wall_y - 2, SLIT[2], 0))
+p.rows('Corridor/Watch', rp.thing('SM_Candle', SLIT[0] + 47, wall_y + 7, SLIT[2], 0))
 p.rows('Corridor/Watch', rp.thing('SM_Crate_Wood', SLIT[0] - 66, wall_y - 32, 0, 95, scale=(0.8, 0.8, 0.7)))
 p.sound('Cell_Slit', 'Cavern_Loop', -10540, 900, 150, 0.4, 1500, 0.7)
 

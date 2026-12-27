@@ -68,6 +68,7 @@ WEIGHT_R, WEIGHT_H, WEIGHT_ROPE = 480, 2400, 2375
 FRONT = (3000, 4200, 900)               # along Y, high, and how deep its niches reach
 FRONTS = (('A', 5), ('B', 8), ('Top', 14))              # name and seed
 BOARDS = (12.0, 92.0, 172.0, 252.0)     # upper sides of the boards of the shelf
+SHELF_TOP = 312.6                       # and of the one on its posts
 
 
 def shell(z):
@@ -665,8 +666,10 @@ def shelf():
     for i, z in enumerate(BOARDS):
         for k in range(3):                                  # three planks, not quite in line
             s.box(10 + 19.6 * k, r.uniform(-1.5, 1.5), z - 1.3 + 0.05 * k, 18.9, 198 + r.uniform(-2, 3), 2.6, yaw=r.uniform(-0.3, 0.3), bevel=0.5, size=40)
+    for k in range(3):                                      # and the top, on the posts
+        s.box(10 + 19.6 * k, r.uniform(-1.5, 1.5), SHELF_TOP - 1.3 + 0.05 * k, 18.9, 198 + r.uniform(-2, 3), 2.6, yaw=r.uniform(-0.3, 0.3), bevel=0.5, size=40)
     s.box(1.2, 0, 155, 1.6, 9, 330, roll=31, size=12).box(59, 0, 303, 2.4, 200, 11, bevel=0.5, size=30)       # a brace behind, and a board where a number was
-    return s, Shape().box(29, 0, 155, 58, 200, 310)
+    return s, Shape().box(29, 0, 156.3, 58, 200, 312.6)
 
 
 def bundles():

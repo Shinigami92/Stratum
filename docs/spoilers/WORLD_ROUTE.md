@@ -106,6 +106,8 @@ Git Bash, project root, editor closed.
 | `Tools/build_some.sh <label> <kit+kit or -> <place+place>` | Builds meshes, then places, then walks these places with both pawns. Results in `Saved/<label>.txt`, contact sheets in `Saved/Sheets/` |
 | `Tools/run_strata.sh <label> <place+place>` | Only walks. `whole`: all of it in one go. `loops L1+L3`: the ways back. `ending`: the end |
 | `Tools/run_scripts.sh check_overlap` | Which parts of one place lie inside the box of another, although streaming never shows both |
+| `Tools/run_scripts.sh check_things [-Place=mist+dawn]` | Small things that hover, stand on an edge or stand inside each other. The list is in `Saved/Build_check_things.txt`. What hangs on a string or lies tipped over on purpose is listed too, look at the picture first |
+| `Tools/compare_pictures.sh <before> <after> <sheet.png> [places] [least %]` | Which pictures of two rounds differ most, as pairs on one sheet |
 | `Tools/run_scripts.sh set_air` | Gives all moods of the map the dust from `AIR` in `strata.py` after a change there, without building the places again |
 | `Tools/test_level.sh` | One of every control and mechanism with both pawns, in a level of their own. That one and where to test what: `TEST_PLACES.md` |
 | `Tools/run_menu_test.sh` | Every option of the settings menu with both pawns, about a minute |

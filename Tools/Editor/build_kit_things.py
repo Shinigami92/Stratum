@@ -827,14 +827,14 @@ def broom_bristles():
 
 
 def crate_wood():
-    """60 along Y, 42 deep, 38 high, open at the top."""
+    """60 along Y, 42 deep, 38 high, open at the top. Upside down (z + 38, pitch 180) its bottom is a seat or a table."""
     s, r = wood(), random.Random(6)
     x, y, high = 21.0, 30.0, 38.0
     for a in (-1, 1):
         for b in (-1, 1):
-            s.box(a * (x - 3.4), b * (y - 3.4), high / 2 + 0.6, 3.4, 3.4, high - 2, bevel=0.35)
+            s.box(a * (x - 3.4), b * (y - 3.4), high / 2 + 0.8, 3.4, 3.4, high - 1.6, bevel=0.35)
     for k in range(4):
-        z = 5.1 + 9.3 * k
+        z = 4.2 + 9.4 * k
         for a in (-1, 1):
             off = r.uniform(-0.25, 0.25)
             s.box(a * (x - 0.85), off, z, 1.6, 2 * y - r.uniform(0, 0.8), 8.4, bevel=0.3)
@@ -842,7 +842,7 @@ def crate_wood():
                 s.box(off, a * (y - 2.6), z + 0.1, 2 * x - 3.7, 1.6, 8.4, bevel=0.3)
     s.box(0, y - 2.4, 23.6, 2 * x - 3.7, 1.6, 8.0, pitch=7, bevel=0.3)      # came loose
     for k in range(4):
-        s.box(0, -21 + 14 * k, 1.9, 2 * x - 4.0, 13.3, 1.5, bevel=0.3)
+        s.box(0, -19.8 + 13.2 * k, 0.9, 2 * x - 4.0, 12.6, 1.5, bevel=0.3)
     return s, Hull().span(-x, x, -y, y, 0, high)
 
 
@@ -853,7 +853,7 @@ def crate_bands():
             s.box(a * 21.15, y, 19.2, 0.3, 3, 37, bevel=0.08, size=4)
             for z in (5, 14.4, 23.6, 33):
                 s.tube(a * 21.4, y, z, 0.6, 0.4, sides=8, pitch=90)
-        s.box(0, y, 0.55, 42, 3, 0.3, bevel=0.08, size=4)
+        s.box(0, y, 0.02, 42, 3, 0.3, bevel=0.08, size=4)
     for a in (-1, 1):
         for b in (-1, 1):
             s.box(a * 21.3, b * 28.5, 36.2, 0.35, 3.4, 3.4, bevel=0.1).box(a * 19.4, b * 30.2, 36.2, 3.4, 0.35, 3.4, bevel=0.1)

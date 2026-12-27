@@ -201,7 +201,7 @@ p.attach(p.single('Gantry_Red', 'SM_Crane_Gantry_Red', WEST, LINE, Z, folder='Me
 # What lies on its deck, beside the way
 for name, mesh, x, y, yaw, k in (('Crate_0', 'SM_Crate_Wood', -290, 420, 12, 1.5), ('Crate_1', 'SM_Crate_Wood', -210, 480, 80, 1.3), ('Crate_1_Bands', 'SM_Crate_Wood_Bands', -210, 480, 80, 1.3), ('Crate_0_Bands', 'SM_Crate_Wood_Bands', -290, 420, 12, 1.5),
                                  ('Hose', 'SM_Hose_Coil', -280, -420, 30, 1.6), ('Hose_Ends', 'SM_Hose_Coil_Ends', -280, -420, 30, 1.6)):
-    rides(f'Gantry_{name}', mesh, WEST + x, LINE + y, Z + 1, solid=mesh == 'SM_Crate_Wood', yaw=yaw, scale=(k, k, k))
+    rides(f'Gantry_{name}', mesh, WEST + x, LINE + y, Z + (0 if 'Crate' in name else 1), solid=mesh == 'SM_Crate_Wood', yaw=yaw, scale=(k, k, k))
 for i in (0, 1):                                # the hose has no collision of its own. Low enough to step over
     rides(f'Gantry_Hose_Solid_{i}', 'SM_Block', WEST - 280, LINE - 420, Z + 11, solid=True, seen=False, yaw=30 + 45 * i, scale=(0.74, 0.74, 0.2))
 for i, (x, y) in enumerate(((-362, -674), (-362, 674), (362, -674), (362, 674))):          # a small lamp at each foot of the frame, upright on the post, so one sees the deck and its edges

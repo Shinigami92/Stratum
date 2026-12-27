@@ -827,7 +827,7 @@ p.lever('Lever_Plate', LEVER_X, LEVER_Y, TOP - 880 + 125, LEVER_YAW, [
     (L('Dawn_Cage'), ACT.POWER_ON, 0), (L('Dawn_Level'), ACT.MOVE_TO_END, 0.8), (L('Dawn_Set'), ACT.MOVE_TO_END, 1.4), (L('Dawn_Hook'), ACT.MOVE_TO_END, 1.4), (L('Dawn_Crane'), ACT.MOVE_TO_END, 7.0),
     (L('Dawn_Hook'), ACT.MOVE_TO_START, 30.0), (L('Dawn_Dust_West'), ACT.MOVE_TO_END, LANDS), (L('Dawn_Dust_East'), ACT.MOVE_TO_END, LANDS + 0.15)])
 have('K2', 'SM_Crate_Wood', 10330, 330, -880, 14)
-have('K2', 'SM_Crate_Wood', 10322, 392, -880, 40)
+have('K2', 'SM_Crate_Wood', 10322, 402, -880, 40)
 have('K2', 'SM_Bucket_Tall', 10350, 268, -880, 40)
 thing('K2', 'SM_Mist_Tarp', 11010, 180, -880, 80, True)
 

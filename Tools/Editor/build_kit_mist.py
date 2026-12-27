@@ -709,21 +709,21 @@ def masonry(courses, seed):
 
 
 def bricks():
-    """A stack of them on two slats, 104 x 76 x 66, some taken away"""
+    """A stack of them, 104 x 76 x 61, some taken away"""
     r, s = random.Random(31), Shape()
-    s.box(0, 0, 25, 100, 72, 42, size=60)                   # the inside
+    s.box(0, 0, 20.9, 100, 72, 42, size=60)                 # the inside
     for z in range(7):
         for i in range(4):
             for y in (-1, 1):
                 if z == 6 and (i > 1 or y > 0):
                     continue
-                s.box(-39 + 26 * i + r.uniform(-0.8, 0.8), y * 31.5, 9 + 8.2 * z, 24.6, 13, 7.9, size=9)
+                s.box(-39 + 26 * i + r.uniform(-0.8, 0.8), y * 31.5, 4 + 8.2 * z, 24.6, 13, 7.9, size=9)
         if z < 6:
             for x in (-1, 1):
-                s.box(x * 46 + 0.3 * r.random(), 0, 9 + 8.2 * z, 12.4, 48, 7.9, size=9)
+                s.box(x * 46 + 0.3 * r.random(), 0, 4 + 8.2 * z, 12.4, 48, 7.9, size=9)
     for i in range(3):
-        s.box(-34 + 26 * i, -6, 50.6, 24.6, 22, 7.9, size=9)
-    return s, Shape().box(0, 0, 30, 104, 78, 60)
+        s.box(-34 + 26 * i, -6, 45.6, 24.6, 22, 7.9, size=9)
+    return s, Shape().box(0, 0, 27.5, 104, 78, 55)
 
 
 def formwork():

@@ -187,7 +187,7 @@ Decided by the user (2026-12-26)
 After his next run
 
 - [ ] Did he find the loose things, throw them, take them along? His recording has `TakeThing`, `DropThing` (with the speed in m/s) and `LostThing`. If he likes them: the same in the other places, and the things that only look loose (`SM_Cup`, books, stools, crates).
-- [ ] Things behind `line` stand on open crates (`SM_Crate_Plastic`, `SM_Crate_Wood`) and hover in them. Look for them when a place is built again. In `weights` and `wheel` such crates are upside down now.
+- [x] Things behind `line` stood on open crates (`SM_Crate_Plastic`, `SM_Crate_Wood`) and hovered in them. Such crates are upside down now, and `Tools/run_scripts.sh check_things` finds the next ones.
 
 **8. Ideas after the night of 2026-12-26**
 

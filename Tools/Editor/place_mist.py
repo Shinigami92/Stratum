@@ -326,7 +326,7 @@ wall(f'{O}/Niche', a + 120, b - 200, back - 66, back - 20, 38, 46)
 for x in (a + 160, (a + b) / 2 - 40, b - 240):
     wall(f'{O}/Niche', x - 14, x + 14, back - 60, back - 24, 0, 38)
 wall(f'{O}/Niche', a - 10, b + 10, y0 - 40, y0 + 6, high, high + 34, False)
-p.single('Mist_Suitcase', 'SM_Mist_Suitcase', b - 130, back - 50, 0, 12, only_seen=False, folder='Things')
+p.single('Mist_Suitcase', 'SM_Mist_Suitcase', b - 130, back - 50, -1.2, 12, only_seen=False, folder='Things')
 p.single('Mist_Umbrella', 'SM_Mist_Umbrella', b - 141, back - 70, 0, 102, folder='Things')
 # On the roof: a small house with the sphere, the lever at the corner that looks at the train
 HUT = (31650.0, -250.0)
@@ -668,10 +668,10 @@ def reel(group, x, y, z, yaw=0.0, full=True):
 # The first dock. Trace: a toy train on a string, its nose towards the line. The large one is on the horizon
 D = 'Dock_1'
 rails(D, 0, (8, 70), (1508, 70))
-put(D, 'Wagon', 960, 70, 2.2, 0, True)
-have(D, 'SM_Crate_Wood', 985, 62, 36.2, 84)
-have(D, 'SM_Crate_Wood', 935, 80, 36.2, 95)
-have(D, 'SM_Crate_Plastic', 962, 70, 74.5, 12)
+put(D, 'Wagon', 960, 70, 0, 0, True)
+have(D, 'SM_Crate_Wood', 988, 62, 34, -6)
+seat(D, 935, 72, 34, 5)
+have(D, 'SM_Crate_Plastic', 933, 71, 72, 8)
 goods(D, 1310, -585, 0, 4)
 put(D, 'Cabinet', 985, -655, 0, 180, True)
 put(D, 'Cabinet_Glow', 985, -655, 0, 180)
@@ -693,7 +693,7 @@ for i, (u, v) in enumerate(rows(-HX + 6, HX - 6, 600)):
 # The outpost. Its trace is the suitcase, so there is only what was unloaded and never went on
 D = 'Outpost'
 rails(D, 0, (RIM[0] + 8, 70), (29160, 70))
-put(D, 'Wagon', 29060, 70, 2.2, 180, True)
+put(D, 'Wagon', 29060, 70, 0, 180, True)
 put(D, 'Pipes', 29290, 480, 0, 91, True)
 have(D, 'SM_Crate_Wood', 29270, 180, 0, 8)
 have(D, 'SM_Crate_Plastic', 29285, 118, 0, -12)
@@ -765,13 +765,13 @@ put(D, 'Louver', 14101, 4980, 215, 0)
 put(D, 'Louver', 15499, 4470, 100, 180)
 put(D, 'Louver', 15900, 4921, 92, 90)
 have(D, 'SM_Crate_Wood', 15620, 4800, 170, 20)
-put(D, 'Wagon', 17480, 5450, 2.2, 0, True)      # this is as far as one gets with it
-have(D, 'SM_Crate_Wood', 17500, 5440, 36.2, 88)
-have(D, 'SM_Crate_Wood', 17448, 5462, 36.2, 93)
+put(D, 'Wagon', 17480, 5450, 0, 0, True)      # this is as far as one gets with it
+have(D, 'SM_Crate_Wood', 17500, 5440, 34, -2)
+have(D, 'SM_Crate_Wood', 17448, 5462, 34, 3)
 have(D, 'SM_Crate_Wood', 17575, 5600, 0.8, 31)
 have(D, 'SM_Crate_Plastic', 17580, 5670, 0.8, 5)
 goods(D, 17380, 4560, 0.6, 96)
-put(D, 'Wagon', 18210, 5450, 2.2, 180, True)
+put(D, 'Wagon', 18210, 5450, 0, 180, True)
 reel(D, 18560, 5800, 0.6, 115)
 put(D, 'Patch', 16560, 5185, 0.9, 182)
 put(D, 'Drain', 15330, 5075, 0.9)
@@ -976,10 +976,10 @@ for i in range(round((high - 150 - ropeway.MAST_FOOT - 46) / 100)):
     p.add('Cable/Mast', 'SM_Ladder', *on_line(ropeway.MAST - 48, 0, ropeway.MAST_FOOT + 46 + 100 * i), yaw=LINE + 180)
 # Beside it is the last roof of the mountain. The two from both ends met here, half way for nobody
 SHOULDER = 4801.0
-for mesh, u, v, h, yaw in (('SM_Stool', 13585, 352, 0, 20), ('SM_Stool', 13694, 384, 0, 65), ('SM_Crate_Wood', 13641, 372, 0, 104), ('SM_Crate_Wood_Bands', 13641, 372, 0, 104),
+for mesh, u, v, h, yaw in (('SM_Stool', 13585, 352, 0, 20), ('SM_Stool', 13694, 384, 0, 65), ('SM_Crate_Wood', 13641, 372, 38, 104), ('SM_Crate_Wood_Bands', 13641, 372, 38, 104),
                            ('SM_Cup', 13630, 362, 38, 200), ('SM_Cup', 13652, 385, 38, 15), ('SM_Cable_Basket', 13600, 428, 0, 40),
                            ('SM_Cable_Signal', 13560, 246, 0, 0), ('SM_Cable_Signal', 13340, 376, 0, 180)):
-    p.add('Cable/Things', mesh, *on_line(u, v, SHOULDER + h), yaw=LINE + yaw)
+    p.add('Cable/Things', mesh, *on_line(u, v, SHOULDER + h), yaw=LINE + yaw, pitch=180 if 'Crate' in mesh else 0)       # the crate is their table, upside down
 out, up = ropeway.SIGNAL_LENS
 row = p.light_row('Mist_Row_Cable', [(*on_line(13340 - out + 8, 376, SHOULDER + up), LINE + 180), (*on_line(13560 + out - 8, 246, SHOULDER + up), LINE)], fix=None, length=396, high=0.94, dead=False)
 p.put(row, lamp_mesh=p.mesh('SM_Cable_Signal_Glow'), interval=0.6, thud=False, power_sound='None', max_lights=0)

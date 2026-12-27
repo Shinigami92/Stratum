@@ -256,7 +256,7 @@ p.rows('Station/Things', rp.thing('SM_Thermos', tx - 22, ty + 22, F + 74, 60))
 p.rows('Station/Things', rp.thing('SM_Coat', *d(176, 1166), F + 170, 356))
 p.rows('Station/Things', rp.thing('SM_Toolbox_Open', *d(153.5, 930), F, 100))       # somebody wanted to repair it: tools, spare insulators in a crate, a plan of cables on the floor
 p.rows('Station/Things', rp.thing('SM_Crate_Wood', *d(147, 1010), F, 62))
-for x, y, yaw, pitch in ((*d(143.5, 960), 30, 94.1), (*d(145.2, 925), 95, 94.1), (*d(142.2, 1010), 0, 0)):          # they get thinner, so one that lies touches the floor with its first and its last disc
+for x, y, yaw, pitch in ((*d(143.5, 960), 30, 94.1), (*d(145.2, 925), 118, 94.1), (*d(142.2, 1010), 0, 0)):          # they get thinner, so one that lies touches the floor with its first and its last disc
     p.add('Station/Things', 'SM_Power_Insulator', x, y, F + (15.9 if pitch else 0), yaw=yaw, pitch=pitch, collide=True)
 
 # --- 5. The platform towards the ring, with the lever ------------------------------------------------------------------
@@ -433,7 +433,7 @@ for i, (a, z, k) in enumerate(((mid - 3, 236, 0.8), (mid + 4, 222, 1.0))):
 p.turned('Well/Plate', *d(140, 500), DEEP + 215, 40, 130, 215, 140)
 p.sphere('Sphere_Dark', *d(140, 480), DEEP, 320, view=-90, stand=140)
 cx, cy = d(168, 432)
-p.rows('Well/Things', rp.thing('SM_Crate_Wood', cx, cy, DEEP, 20))
+p.rows('Well/Things', rp.thing('SM_Crate_Wood', cx, cy, DEEP + 38, 20, 180))
 b = p.mesh('SM_Crate_Wood')
 p.lamp_to_take('Lamp_Dark', cx, cy, DEEP + (b.get_bounding_box().max.z if b else 45) + 9.2, yaw=60, spare=True)
 

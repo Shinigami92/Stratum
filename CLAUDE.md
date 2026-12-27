@@ -53,6 +53,6 @@ Logs: `Saved/Logs/Stratum.log`. Check it for errors and warnings after every run
 - VR results need a person in the headset: write exact steps and what to look for, then wait.
 - Ask before adding plugins or marketplace content, and before large deletions.
 - Commit finished work yourself: compiled, tested as far as the change needs it, and `git status` looked through. One commit per topic, message like `feat: ...`, `fix: ...`, `docs: ...`, without spoilers and without attribution lines.
-- Never push. The user looks at the history and pushes. Don't rewrite commits that are already pushed, and don't discard changes you didn't make.
+- Never write to the internet: no push, release, issue, comment, upload or published page. Reading is fine. The user looks at the history and pushes. Don't rewrite commits that are already pushed, and don't discard changes you didn't make.
 - The `unreal-mcp` server controls the open editor. Make one call at a time.
 - The renderer is Forward + MSAA, without Nanite and Lumen. Don't change renderer settings without measuring again with `Tools/run_benchmark.ps1`, see `docs/DESIGN.md`.

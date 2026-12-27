@@ -6,6 +6,11 @@
   SM_Power_Glow         a thin ring of light around an insulator, only there while it carries current. Origin at the foot of the insulator
   SM_Power_Clamp        what holds the three strands in the passage, and a small lamp. Origin on the floor below the strands, +X away from the wall, strands along Y at STRANDS
   SM_Power_Ledge_Plain  SM_Ledge_Out_12 without the bracket below, for above a door. The same origin
+  SM_Power_Break        the wall of the well where somebody broke through, 30 degrees wide and BREAK_HIGH high, middle at +X. _Core: the stone in the break, _Iron: the bars that stood
+                        in it. Origin: axis of the pillar, on the bottom of the well
+  SM_Power_Chunk_A, _B, _C  pieces of that wall, 35 to 70 across, origin on the floor
+  SM_Power_Rim          15 degrees of a raised rim of steel around the hole in the floor. Origin: middle of the circle, on the floor, middle at +X
+  SM_Power_Hatch        a hatch of steel that is shut, 104 x 136, 38 above the floor. Origin on the wall and on the floor, faces +X
   SM_Power_Pier_End     the end of the pier, cut to fit the ledge around the pillar, see pier_end(). Origin: where the last SM_Walkway ends, +X along the way
 """
 import importlib
@@ -24,7 +29,7 @@ import round_place as rp
 importlib.reload(rp)
 import round_lib
 importlib.reload(round_lib)
-from kit_lib import Shape, existing, report, static_mesh
+from kit_lib import Shape, append_buffers, cross, existing, report, static_mesh, sub, unit
 from round_lib import ABOVE, LEFT, Hull, Line, Round, ngon, rect, wall
 
 concrete, metal, deck = existing('M_Concrete'), existing('M_Metal'), existing('M_Deck')
@@ -257,6 +262,236 @@ def clamp():
     return s.box(-4, 0, 85, 5, 9.5, 6, size=8)
 
 
+def hatch():
+    """A way into what lies behind the wall of the passage, shut: a frame, a leaf with ribs, two hinges, two handles. Origin on the wall and on the floor, faces +X, 104 x 136."""
+    s = Shape()
+    low, high, half = 38.0, 174.0, 52.0
+    middle = (low + high) / 2
+    for y in (-half + 5, half - 5):
+        s.box(2.4, y, middle, 5.8, 10, high - low, bevel=0.6, size=40)
+    for z in (low + 5, high - 5):
+        s.box(2.3, 0, z, 5.4, 2 * half - 20, 10, bevel=0.6, size=40)
+    s.box(1.0, 0, middle, 3.0, 2 * half - 22, high - low - 22, bevel=0.5, size=60)          # the leaf, a finger wide gap all around
+    for z in (middle - 34, middle, middle + 34):
+        s.box(3.1, 0, z, 1.8, 2 * half - 34, 6, bevel=0.5, size=14)
+    for y in (-half + 21, half - 21):
+        s.box(3.0, y, middle, 1.5, 5, high - low - 32, bevel=0.4, size=14)
+    for z in (low + 30, high - 30):                                                          # hinges
+        s.tube(5.6, -half + 10.5, z, 1.9, 17, 10, size=8).box(4.0, -half + 17, z, 1.6, 13, 11, bevel=0.3, size=10)
+        s.box(5.6, half - 13, z, 3.4, 6, 6, bevel=0.5, size=8)                                # a boss, and the handle that turns on it and lies over the frame
+        s.box(8.0, half - 19, z + 8, 1.8, 3.6, 25, roll=32, bevel=0.5, size=12)
+    for y in (-half + 5, half - 5):
+        for k in range(5):
+            s.tube(5.6, y, low + 14 + (high - low - 28) * k / 4, 1.4, 1.5, 6, pitch=90, size=4)
+    return s
+
+
+# --- The broken wall ------------------------------------------------------------------------------------------------------------------
+# It used to be made of the plain pieces of the wall at different heights, which looked like stairs. Concrete breaks in facets, around the stones in it, and the bars stay
+
+BREAK_R, BREAK_THICK, BREAK_HIGH, BREAK_WIDE = 512.0, 44.0, 330.0, 30.0
+
+
+def faceted(m, triangles, towards):
+    """Every triangle with its own normal, so that the edges of the facets stay hard. `towards(middle)`: roughly where it looks."""
+    vertices, normals, index = [], [], []
+    for corners in triangles:
+        n = cross(sub(corners[1], corners[0]), sub(corners[2], corners[0]))
+        if sum(v * v for v in n) < 1e-6:
+            continue
+        n = unit(n)
+        way = towards(tuple(sum(c[k] for c in corners) / 3 for k in range(3)))
+        if sum(a * b for a, b in zip(n, way)) < 0:
+            n = tuple(-v for v in n)
+        k = len(vertices)
+        vertices += corners
+        normals += [n] * 3
+        index.append((k, k + 1, k + 2))
+    append_buffers(m, vertices, normals, index)
+
+
+def rock(s, at, size, r, squash=0.7, size_lod=None):
+    """A piece of broken stone: a ball of few facets, pushed in and out."""
+    rings, sides = 4, 7
+    turn = r.uniform(0, 6.28)
+    rows = []
+    for i in range(rings + 1):
+        up = math.pi * i / rings
+        ring = []
+        for k in range(sides):
+            a = turn + math.tau * (k + 0.5 * (i % 2)) / sides
+            q = size * (r.uniform(0.68, 1.05) if 0 < i < rings else 0.8)
+            ring.append((at[0] + q * math.sin(up) * math.cos(a), at[1] + q * math.sin(up) * math.sin(a), at[2] + q * squash * math.cos(up)))
+        rows.append(ring)
+    triangles = []
+    for lower, upper in zip(rows, rows[1:]):
+        for k in range(sides):
+            a, b, c, d = lower[k], lower[(k + 1) % sides], upper[k], upper[(k + 1) % sides]
+            triangles += [(a, b, d), (a, d, c)]
+    s.parts.append((size_lod or 2.2 * size, lambda m, error: faceted(m, triangles, lambda q: sub(q, at))))
+
+
+def broken_wall():
+    r = random.Random('power_break')
+    half = math.radians(BREAK_WIDE / 2)
+    middle = 158.0
+
+    def place(u, z, out):
+        """u: cm along the wall, out: cm behind its face"""
+        a = u / BREAK_R
+        return (BREAK_R + out) * math.cos(a), (BREAK_R + out) * math.sin(a), z
+
+    # The edge: corners at random distances, straight in between, with small teeth on it
+    corners = 19
+    angles = [math.tau * (i + r.uniform(-0.32, 0.32)) / corners for i in range(corners)]
+    reach = [r.uniform(0.80, 1.10) for _ in range(corners)]
+    n = 114
+
+    def edge(k):
+        t = math.tau * k / n
+        for i in range(corners):
+            a, b = angles[i], angles[(i + 1) % corners] + (math.tau if i == corners - 1 else 0)
+            for q in (t, t + math.tau, t - math.tau):
+                if a <= q < b:
+                    f = (q - a) / (b - a)
+                    return t, reach[i] * (1 - f) + reach[(i + 1) % corners] * f
+        return t, 1.0
+
+    teeth = [r.uniform(-3.2, 3.2) for _ in range(n)]
+    front = []
+    for k in range(n):
+        t, q = edge(k)
+        front.append((112 * q * math.cos(t) + teeth[k] * math.cos(t), middle + 128 * q * math.sin(t) + teeth[k] * math.sin(t)))
+    limit = half * BREAK_R
+
+    def border(k):
+        """Where the ray from the middle through this point of the edge meets the rectangle around."""
+        u, z = front[k][0], front[k][1] - middle
+        f = min(limit / abs(u) if abs(u) > 1e-6 else 1e9, ((BREAK_HIGH - middle) if z > 0 else middle) / abs(z) if abs(z) > 1e-6 else 1e9)
+        return u * f, middle + z * f
+
+    outer = [border(k) for k in range(n)]
+    for u, z in ((-limit, 0), (limit, 0), (-limit, BREAK_HIGH), (limit, BREAK_HIGH)):          # the closest points move into the four corners
+        k = min(range(n), key=lambda i: math.dist(outer[i], (u, z)))
+        outer[k] = (u, z)
+    face = Shape()
+
+    def draw_face(m, error):
+        vertices, normals, triangles = [], [], []
+        rows = 4
+        for j in range(rows + 1):
+            for k in range(n):
+                f = j / rows
+                u, z = (outer[k][i] * (1 - f) + front[k][i] * f for i in (0, 1))
+                vertices.append(place(u, z, 0.0))
+                a = u / BREAK_R
+                normals.append((-math.cos(a), -math.sin(a), 0.0))
+        for j in range(rows):
+            for k in range(n):
+                a, b, c, d = j * n + k, j * n + (k + 1) % n, (j + 1) * n + k, (j + 1) * n + (k + 1) % n
+                triangles += [(a, b, d), (a, d, c)]
+        append_buffers(m, vertices, normals, triangles)
+
+    face.parts.append((300, draw_face))
+    core = Shape()
+    rows, depth = [], 6
+    slope = [r.uniform(-16, 12) for _ in range(corners)]          # the hole gets wider or narrower on its way through
+    for j in range(depth + 1):
+        f = j / depth
+        row = []
+        for k in range(n):
+            u, z = front[k]
+            long = math.hypot(u, z - middle)
+            i = int(k * corners / n)
+            push = 0.0 if j == 0 else slope[i] * f + r.uniform(-3.4, 3.4) - 5.0 * math.sin(math.pi * f)
+            row.append(place(u * (1 - push / long), middle + (z - middle) * (1 - push / long), BREAK_THICK * f + (r.uniform(-2, 2) if 0 < j < depth else 0)))
+        rows.append(row)
+    triangles = []
+    for a_, b_ in zip(rows, rows[1:]):
+        for k in range(n):
+            a, b, c, d = a_[k], a_[(k + 1) % n], b_[k], b_[(k + 1) % n]
+            triangles += [(a, b, d), (a, d, c)] if (k + len(triangles)) % 4 else [(a, b, c), (b, d, c)]
+    centre = place(0, middle, BREAK_THICK / 2)
+    core.parts.append((300, lambda m, error: faceted(m, triangles, lambda q: sub(centre, q))))
+    for _ in range(95):                                           # stones that stick out of the break
+        k, j = r.randrange(n), r.randrange(1, depth)
+        rock(core, rows[j][k], r.uniform(1.4, 3.6), r, 0.85, 6)
+
+    # The bars stood in a grid, 14 cm behind the face. What is left of them is bent into the hole
+    iron = Shape()
+    for upright in (True, False):
+        at = -88.0 if upright else 62.0
+        while at < (90 if upright else 262):
+            for way in (-1, 1):
+                close = [q for q in front if abs((q[0] if upright else q[1]) - at) < 7 and ((q[1] - middle) if upright else q[0]) * way > 0]
+                if not close or r.random() < 0.18:
+                    continue
+                stop = (min if way > 0 else max)((q[1] if upright else q[0]) for q in close)
+                long, lean, out = r.uniform(14, 62), r.uniform(-0.5, 0.5), r.uniform(-0.9, 0.35)
+                points = []
+                for i in range(7):
+                    f = i / 6
+                    along = stop + way * 16 - way * (16 + long) * f
+                    bent = max(f - 0.25, 0.0) ** 1.6 * long
+                    u, z = (at + lean * bent, along) if upright else (along, at + (lean - 0.35) * bent)
+                    points.append(place(u, z, 14 + out * bent))
+                iron.path(points, 0.85, 6, size=8)
+            at += r.uniform(17, 24)
+
+    hull = Shape()
+    for i in range(10):                                           # what one can't walk through
+        u0, u1 = -limit + 2 * limit * i / 10, -limit + 2 * limit * (i + 1) / 10
+        inside = [q[1] for q in front if u0 - 4 <= q[0] <= u1 + 4]
+        for z0, z1 in ([(0, min(inside)), (max(inside), BREAK_HIGH)] if inside else [(0, BREAK_HIGH)]):
+            x, y, _ = place((u0 + u1) / 2, 0, BREAK_THICK / 2)
+            hull.box(x, y, (z0 + z1) / 2, BREAK_THICK, u1 - u0 + 4, z1 - z0, yaw=math.degrees((u0 + u1) / 2 / BREAK_R))
+    return face, core, iron, hull
+
+
+def chunk(size, seed):
+    """A piece of the wall: one side is still smooth, the rest is broken."""
+    r = random.Random(f'power_chunk_{seed}')
+    s = Shape()
+    rock(s, (0, 0, 0.36 * size), size, r, 0.5, 60)
+    for _ in range(9):
+        a, q = r.uniform(0, 6.28), r.uniform(0.55, 0.8) * size
+        rock(s, (q * math.cos(a), q * math.sin(a), r.uniform(0.2, 0.5) * size), r.uniform(1.6, 3.4), r, 0.85, 6)
+    return s
+
+
+def rim_piece():
+    """Steel around the hole, as high as a hand is long: nothing rolls into the well, and one sees where the floor ends."""
+    s = Shape()
+    profile = [(509, 0.2), (509, 15), (511.5, 18), (524, 18), (526.5, 15), (526.5, 1.6), (541, 1.6), (541, 0.2)]
+    n, half = 6, 7.5
+
+    def build(m, error):
+        steps = n if error < 1.5 else 2
+        triangles_v, normals, triangles = [], [], []
+        for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
+            long = math.hypot(r1 - r0, z1 - z0)
+            nr, nz = -(z1 - z0) / long, (r1 - r0) / long          # out of the metal
+            base = len(triangles_v)
+            for i in range(steps + 1):
+                a = math.radians(-half + 2 * half * i / steps)
+                for q, z in ((r0, z0), (r1, z1)):
+                    triangles_v.append((q * math.cos(a), q * math.sin(a), z))
+                    normals.append((nr * math.cos(a), nr * math.sin(a), nz))
+            for i in range(steps):
+                a = base + 2 * i
+                triangles += [(a, a + 1, a + 3), (a, a + 3, a + 2)]
+        append_buffers(m, triangles_v, normals, triangles)
+
+    s.parts.append((200, build))
+    a = math.radians(half)
+    for side in (-1, 1):                                          # the plates that join two pieces
+        s.box(527.6 * math.cos(a * side * 0.965), 527.6 * math.sin(a * side * 0.965), 9.5, 1.4, 7, 13, yaw=math.degrees(a * side * 0.965), bevel=0.3, size=13)
+    for k in range(4):
+        a = math.radians(-half + 2 * half * (k + 0.5) / 4)
+        s.tube(534 * math.cos(a), 534 * math.sin(a), 2.6, 1.7, 2.2, 6, size=4)
+    return s
+
+
 def add(name, shape, material, collision=None, **more):
     meshes[name] = static_mesh(name, shape, material, collision, **more)
 
@@ -280,5 +515,13 @@ for spot in BULBS:
 add('SM_Power_Bulbs', glass, existing('M_Power_Glass'))
 add('SM_Power_Arc', arc(), existing('M_Power_Arc'))
 add('SM_Power_Clamp', clamp(), metal, thin=2.0)
+add('SM_Power_Hatch', hatch(), existing('M_Door_Fine'), Shape().box(2.5, 0, 106, 5, 104, 136), thin=2.0)
 add('SM_Power_Glow', glow(), existing('M_Power_Arc'))
+face, core, iron, hull = broken_wall()
+add('SM_Power_Break', face, concrete, hull, lods=False)
+add('SM_Power_Break_Core', core, existing('M_Stone'), lods=False)
+add('SM_Power_Break_Iron', iron, existing('M_Rim_Iron'), lods=False)
+for i, (kind, size) in enumerate((('A', 26), ('B', 19), ('C', 34))):
+    add(f'SM_Power_Chunk_{kind}', chunk(size, i), existing('M_Stone'), Shape().box(0, 0, 0.36 * size, 1.5 * size, 1.5 * size, 0.7 * size), lod_scale=1.0)
+add('SM_Power_Rim', rim_piece(), metal, thin=3.0)
 RESULT = report(meshes)

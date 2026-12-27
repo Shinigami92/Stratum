@@ -94,7 +94,8 @@ EXIT = 240
 leave, _ = rp.door(IN, EXIT, base=DEEP)
 SLITS = (0, 180)                            # narrow windows of the passage
 up = F - LOW
-openings = [(a, b, z0 + up, z1 + up) for a, b, z0, z1 in [above(into), above(out), *views]] + [(leave[0], leave[1], DEEP - LOW, DEEP - LOW + 298)]
+# The windows are 3 cm larger outside: the edges of both walls must not lie in one plane
+openings = [(a, b, z0 + up, z1 + up) for a, b, z0, z1 in [above(into), above(out), *((a, b, z0 - 3, z1 + 3) for a, b, z0, z1 in views)]] + [(leave[0], leave[1], DEEP - LOW, DEEP - LOW + 298)]
 openings += [(a - 1.25, a + 1.25, DEEP - LOW + 60, DEEP - LOW + 225) for a in SLITS]
 SUNK = 20                                   # below the way out the wall ends inside the floor and not level with it
 
@@ -255,6 +256,7 @@ for i in range(n):                              # railing, open where one can go
     a, b = 360 / n * i, 360 / n * (i + 1)
     if not 202 < (a + b) / 2 < 248:
         p.rail('Station/Rail', *d(a, 545), *d(b, 545), F)
+        p.add('Station/Rim', 'SM_Power_Rim', 0, 0, F, yaw=(a + b) / 2)
 
 # Somebody worked here. The lamp is what they left
 tx, ty = d(158, 985)
@@ -265,6 +267,14 @@ p.rows('Station/Things', rp.thing('SM_Thermos', tx - 22, ty + 22, F + 74, 60))
 p.rows('Station/Things', rp.thing('SM_Coat', *d(176, 1166), F + 170, 356))
 p.rows('Station/Things', rp.thing('SM_Toolbox_Open', *d(153.5, 930), F, 100))       # somebody wanted to repair it: tools, spare insulators in a crate, a plan of cables on the floor
 p.rows('Station/Things', rp.thing('SM_Crate_Wood', *d(147, 1010), F, 62))
+# Along the wall beside it: what was brought to repair the boards, and never used up
+for a, reach, z, yaw in ((172.0, 1100, 0, 81), (176.0, 1104, 0, 77), (173.9, 1102, 1, 84)):
+    h = p.mesh('SM_Crate_Wood').get_bounding_box().max.z
+    p.rows('Station/Things', rp.thing('SM_Crate_Wood', *d(a, reach), F + z * h, yaw))
+for mesh in ('SM_Mist_Drum', 'SM_Mist_Drum_Cable'):                                 # new cable for the bundle. Its end lies on the floor
+    p.add('Station/Things', mesh, *d(166.5, 1030), F, yaw=166.5 + 150, collide=mesh == 'SM_Mist_Drum')
+for a, reach, z, yaw in ((171.4, 1092, 1, 30), (171.0, 1112, 1, 0)):
+    p.add('Station/Things', 'SM_Power_Insulator', *d(a, reach), F + p.mesh('SM_Crate_Wood').get_bounding_box().max.z, yaw=yaw)
 for x, y, yaw, pitch in ((*d(143.5, 960), 30, 94.1), (*d(145.2, 925), 118, 94.1), (*d(142.2, 1010), 0, 0)):          # they get thinner, so one that lies touches the floor with its first and its last disc
     p.add('Station/Things', 'SM_Power_Insulator', x, y, F + (15.9 if pitch else 0), yaw=yaw, pitch=pitch, collide=True)
 
@@ -378,6 +388,8 @@ def alive(label, mesh, spots, start, interval, sound='None', acts=None, **more):
 ALIVE = []
 alive('Row_Power_Glow', 'SM_Power_Glow', GLOWS[::-1], 0.8, 0.09)
 alive('Row_Power_Arcs', 'SM_Power_Arc', ARCS, 3.1, 0.16, 'Power_Up', max_lights=3, light_intensity=7.0, light_radius=620.0, light_color=unreal.Color(r=150, g=160, b=255, a=255))
+# Small lamps on the rim of the well. They shine flat over the floor, so one sees where it ends, and the floor its joints and its wear
+alive('Row_Power_Rim', 'SM_LightStrip_Warm', [(*d(v, 529), F + 9.5, v, 0.16) for v in (7.5, 52.5, 97.5, 142.5, 187.5, 262.5, 307.5)], 3.4, 0.12, max_lights=2, light_intensity=5.0, light_radius=430.0)
 alive('Row_Power_Steam', 'SM_Steam', [(*d(a, WALL + 62), z, a, k) for a, z, k in ((172, Z0 + 6, 0.8), (228, Z0 + 4, 0.7), (394, -2660 + 4, 0.9), (452, -2840 + 4, 0.8), (541, F + 4, 0.9))]
       + [(*d(a, 1080), F + 6, a, 0.55) for a in (75, 285)], 2.0, 0.5, acts=ACTS)              # the first answer to the lever
 
@@ -391,10 +403,8 @@ fine = rp.ARC / rp.PLAIN[6]
 for i in range(round(360 / fine)):
     a = (i + 0.5) * fine
     low = DEEP + (262 if abs(rp.wrapped(a - DOOR_A)) < (door6[1] - door6[0]) / 2 else 0)
-    if HOLE[0] < a < HOLE[1]:                   # here the wall broke out, see below
-        k = round((a - HOLE[0]) / fine - 0.5)
-        low = DEEP + (238, 282, 274, 291, 268, 216)[k % 6]
-        p.rows('Well/Rest', sized([rp.on_wall('SM_Wall_In_6_Plain', 6, a, z=DEEP, scale=(1, 1, (64, 38, 47, 33, 52, 78)[k % 6] / 100))], k6))
+    if HOLE[0] < a < HOLE[1]:                   # here the wall broke out: SM_Power_Break, 330 high
+        low = DEEP + 330
     p.rows('Well/Wall', sized([rp.on_wall('SM_Wall_In_6_Plain', 6, a, z=low, scale=(1, 1, (F - 64 - low) / 100))], k6))
 for i in range(12):
     a = 30 * i + 15
@@ -413,7 +423,7 @@ def behind(group, reach, side, top, long, wide, thick, turn=0.0, collide=False):
 NICHE = 724                                     # its last wall. The passage begins right behind it
 behind('Well/Old', 620, 0, DEEP - 0.5, 250, 420, 40, collide=True)
 behind('Well/Old', NICHE + 12, 0, DEEP + 330, 24, 420, 370, collide=True)
-behind('Well/Old', 625, 0, DEEP + 330, 250, 420, 30)
+behind('Well/Old', 643, 0, DEEP + 330, 210, 420, 30)           # behind the wall, or its edge hangs over the hole like a lit beam
 for u in (-1, 1):
     behind('Well/Old', 632, 178 * u, DEEP + 310, 200, 30, 350, collide=True)
     behind('Well/Old', 596 + 34 * (u > 0), 74 * u - 12, DEEP + 304, 26, 26, 304)
@@ -424,10 +434,12 @@ for u, k in ((92, 0.13), (108, 0.09), (-96, 0.16)):
     p.add('Well/Old', 'SM_Pipe', *(v + w for v, w in zip(d(mid, NICHE - 26), d(mid + 90, u))), DEEP, yaw=mid, scale=(k, k, 0.3))
 wx, wy = (v + w for v, w in zip(d(mid, 668), d(mid + 90, -20)))
 p.add('Well/Old', 'SM_Hoist_Wheel', wx, wy, DEEP + 150, yaw=mid, pitch=90, scale=(0.24, 0.24, 0.2))
+for mesh in ('SM_Power_Break', 'SM_Power_Break_Core', 'SM_Power_Break_Iron'):
+    p.add('Well/Break', mesh, 0, 0, DEEP, yaw=mid, collide=mesh == 'SM_Power_Break')
+for kind, a, reach, yaw in (('C', 206, 430, 15), ('A', 216.5, 418, 130), ('B', 212, 372, 250), ('B', 199.5, 408, 80), ('A', 221, 455, 300)):          # what fell out of it
+    p.add('Well/Break', f'SM_Power_Chunk_{kind}', *d(a, reach), DEEP - 1.5, yaw=yaw, collide=True)
 for mesh, a, reach, yaw, k in (('SM_Rubble', 201, 468, 20, 0.62), ('SM_Rubble', 219, 560, 140, 0.8), ('SM_Rebar', 207.5, 486, 110, 0.8), ('SM_Rebar', 222, 492, 60, 0.6)):
     p.add('Well/Rubble', mesh, *d(a, reach), DEEP, yaw=yaw, scale=(k, k, k))
-for a, z, long, pitch in ((197, 236, 52, 24), (203, 279, 40, -14), (209, 270, 62, 30), (215, 288, 44, 8), (222, 250, 58, -28)):       # iron that hangs out of the edge
-    p.turned('Well/Iron', *d(a, 498), DEEP + z, long, 2.4, 2.4, a + 170, pitch=pitch, collide=False)
 
 LEDGES = ((180, F - 240), (270, F - 470), (0, F - 700))
 for a, z in LEDGES:
@@ -483,6 +495,11 @@ for i in (9, 21):                               # rubble at the side
         a = math.degrees(math.atan2(y, x))
         p.rows('Passage/Things', rp.thing('SM_Stones', *d(a, math.hypot(x, y) - 85), DEEP, r.uniform(0, 360)))
         p.add('Passage/Things', 'SM_Rebar', *d(a + 1.2, math.hypot(x, y) - 78), DEEP, yaw=a + 80, scale=(0.7, 0.7, 0.7))
+
+for x, y, yaw in ((1000, -128, 180), (-1017, 232, 0)):                              # ways into what lies behind the wall, shut
+    p.add('Passage/Hatches', 'SM_Power_Hatch', x, y, DEEP, yaw=yaw, collide=True)
+for i, (x, y, long, wide, yaw) in enumerate(((893, 150, 96, 40, 97), (585, 760, 70, 34, 140), (-905, 60, 84, 36, 88))):          # it drips from the pipes. Half of their sizes
+    p.single(f'Power_Puddle_{i + 1}', 'SM_Mist_Puddle', x, y, DEEP + 1.4 + 0.07 * i, yaw, scale=((long + 34) / 100, (wide + 26) / 100, 1), data=(long + 34, wide + 26, 0.37 * i + 0.6, 0.0), folder='Passage/Water')
 
 # The strands from the bundle: over the door, down the wall and along the inner side, on brackets. Small lamps on the brackets come on with the lever, so one sees where the current goes
 STRANDS = ((46, 0.86), (59, 0.72), (71, 0.80))     # height and thickness
@@ -564,9 +581,9 @@ for label, a, z, i in (('Ring_1', 176, Z0 + 330, 22), ('Ring_2', 236, Z0 + 320, 
     soft(label, a, z)
 p.wall_lamp('Station_Door', *d(203, 1150), F + 330, 23, 8, 1300, 120)             # the one on the table has the shadows here
 p.wall_lamp('Station_Goal', *d(0, 1150), F + 455, 180, 13, 1500, 150)          # above the way out to the platform. The first thing to see from the entrance
-rows_, at = rp.bracket_lamp(*d(158, 1170), F + 260, 158 + 180, 70)
+rows_, at = rp.bracket_lamp(*d(158, 1170), F + 232, 158 + 180, 150)          # over the table, so that it stands in a pool of light
 p.rows('Station/Lamp', rows_)
-p.light_area(p.lamp('Power_Table', *at, 9, 1000, shadows=True, strip=0), ['Here_power_0', 'Here_power_1', 'Here_power_2'])        # not from the first view of the shaft
+p.light_area(p.lamp('Power_Table', *at, 13, 900, shadows=True, strip=0), ['Here_power_0', 'Here_power_1', 'Here_power_2'])        # not from the first view of the shaft
 p.wall_lamp('Platform', *d(22, WALL + 40), F + 280, 22, 16, 1400, 150)
 soft('Platform', 22, F + 280)
 p.wall_lamp('Well', *d(202, 480), F - 150, 22, 6, 900, 80, high=0.7)

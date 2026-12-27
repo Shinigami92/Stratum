@@ -58,6 +58,18 @@ All from the run up to the tree, in the order of the way. Section 11 of `BACKLOG
 | Sphere_Supply | The way to the large window and what happens there. Stand still in front of it once | Stronger than the last time? Is the room moving or the outside? Any dizziness? |
 | Sphere_Yard | The garden, first from above, then inside. Touch trunk and poles | Does it draw you from above? Leaves: too bright near the lamps? |
 
+## After the pictures of 2026-12-27, about 10 minutes
+
+New since the critic and the blind comparisons, see "A critic that rates pictures" in `BACKLOG.md`. Only seen in pictures of the flat screen so far.
+
+| Start at | Try | Look for |
+|---|---|---|
+| Sphere_Power | The table and the crates in the station, up close, head to the side | Do things stand on the floor? The soft shadow below them must not float, flicker or look like a hole |
+| Sphere_Power | From the platform with the lever at the far wall, both eyes | Does the tower of pipes stand clearly in front of the mist? Anything that glitters on its stairs and railings? |
+| Sphere_Power | The broken wall at the bottom of the well, up close | Depth in the break, no thin or see-through edges |
+| any steel door or plate | Go close until it fills the view, with the lamp | Rust as flakes with an edge. Does the pattern repeat too early? |
+| any concrete wall | The same from 30 cm | Pores and sand. Sharp enough, no shimmer when the head moves |
+
 ## Everything else
 
 | Start at | Try | Look for |

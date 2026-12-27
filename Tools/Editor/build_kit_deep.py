@@ -44,9 +44,9 @@ def at(place, x, y, z):
 LOOKS = {
     'Deep': dict(fine=True, above=(at('deep', 1450, 200, 720), 82000, (0.115, 0.16, 0.21)), below=(at('deep', 1150, 20, -720), 45000, (0.075, 0.105, 0.135))),
     # For two views that are 700 m apart: the upper light stands behind the wall that grows (V5, `fans`), the lower one below the crack in the pipe (V4, `drain`)
-    'Fans': dict(above=(at('fans', 260, -1750, 480), 90000, (0.075, 0.170, 0.165)), below=(at('drain', 87, 0, -640), 26000, (0.045, 0.120, 0.090))),
+    'Fans': dict(fine=True, above=(at('fans', 260, -1750, 480), 90000, (0.075, 0.170, 0.165)), below=(at('drain', 87, 0, -640), 26000, (0.045, 0.120, 0.090))),
     # Over the sea of mist above stage 5 (V7, `rise`): a cool light far behind everything, and from below, right under the window, the gold that falls in through the open blinds
-    'Rise': dict(above=(at('rise', -5200, 300, 900), 300000, (0.120, 0.105, 0.135)), below=(at('rise', -160, 30, -160), 42000, (0.300, 0.165, 0.055))),
+    'Rise': dict(fine=True, above=(at('rise', -5200, 300, 900), 300000, (0.120, 0.105, 0.135)), below=(at('rise', -160, 30, -160), 42000, (0.300, 0.165, 0.055))),
     # The horizon of stage 5 (V6, `dawn` to `chain`): morning light behind the farthest towers, as seen from all four places, and the pale sea of mist below them.
     # Not 'Dawn': M_Dawn_Far already is the material of build_kit_dawn.py
     'Horizon': dict(fine=True, above=(at('dawn', 900, -11500, 900), 900000, (0.240, 0.210, 0.172)), below=(at('dawn', 1500, -2300, -500), 170000, (0.050, 0.060, 0.070)),

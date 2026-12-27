@@ -742,6 +742,6 @@ if __name__ != 'build_kit_chain':           # place_chain.py only wants the size
     add('SM_Chain_Shelf', shape, wood, hull, lod_scale=1.0)
     add('SM_Chain_Bundles', bundles(), existing('M_Cloth'), lod_scale=1.0)
     add('SM_Chain_Tags', tags(), existing('M_Paper'), lod_scale=1.0)
-    add('SM_Chain_Boards', boards(), material('M_Chain_Paint', (0.050, 0.098, 0.084), 0.55, texture='Paint', tile=200.0), lod_scale=1.0)
+    add('SM_Chain_Boards', boards(), material('M_Chain_Paint', (0.050, 0.098, 0.084), 0.55, texture='Plaster', tile=200.0), lod_scale=1.0)
     material('M_Chain_Plaster', (0.255, 0.290, 0.270), 0.75, texture='Plaster', tile=400.0, world=True)
     RESULT = report(meshes)

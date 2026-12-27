@@ -1039,8 +1039,8 @@ def build():
     glass = material('M_Rise_Pane', (0.0, 0.0, 0.0), 1.0, emissive=(1.25, 0.56, 0.17))
     window, weak = window_lib.window_material('M_Rise_Window', (1.25, 0.56, 0.17)), window_lib.window_material('M_Rise_Window_Dim', (0.20, 0.085, 0.026))
     leaves = material('M_Rise_Leaves', (0.050, 0.105, 0.028), 0.75)
-    blue = material('M_Rise_Paint_Blue', (0.130, 0.270, 0.400), 0.55, texture='Paint', tile=160.0)
-    green = material('M_Rise_Paint_Green', (0.170, 0.300, 0.235), 0.45, texture='Paint', tile=160.0)
+    blue = material('M_Rise_Paint_Blue', (0.130, 0.270, 0.400), 0.62, texture='Plaster', tile=320.0)           # not 'Paint': its chips are those of steel
+    green = material('M_Rise_Paint_Green', (0.170, 0.300, 0.235), 0.55, texture='Plaster', tile=320.0)
     town, meshes = Town(), {}
 
     def add(name, shape, mat, collision=None, **more):

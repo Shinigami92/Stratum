@@ -235,7 +235,7 @@ From the fresh judges and a first-time player who only had the pictures. What th
 - [ ] `fans`: the large plain bulkhead looks like camouflage (`build_kit_fans.py`).
 - [ ] `wheel`: a plain block with a sloping cap in the hall (24_LookingBack), haze cut off at a pillar (18).
 - [x] `line`: a zigzag line where the dome meets the wall. A cornice covers it.
-- [ ] `rise` and `blinds`: the towers a kilometer away had large blurry smudges (`rise` 07, `blinds` 14 and 19). Since 2026-12-27 their dirt has edges and the noise along walls is gone, but some walls are still soft. The warm glow in 02 is the lantern outside the window, that is right.
+- [x] `rise` and `blinds`: the towers a kilometer away had large blurry smudges (`rise` 07, `blinds` 14 and 19). Since 2026-12-27 their dirt has edges and the noise along walls is gone, but some walls are still soft. The warm glow in 02 is the lantern outside the window, that is right.
 - [x] `stacks`: the nearest thick cable of the tree had a hard kink.
 
 **A critic that rates pictures (2026-12-27).** An agent gave 44 pictures 5.9 of 10 on average (light 6.0, materials 5.3, detail 6.0, composition 6.4, believability 5.9). What came out of it, all in shaders and without a cost in stereo:
@@ -246,6 +246,14 @@ From the fresh judges and a first-time player who only had the pictures. What th
 - [x] `line`: a glowing slit and galleries of the vessels behind the window floated in the air.
 - [x] Every stratum has its own housing for its lamps now: straps, a wire guard, a drip hood, blades, a slim frame, an enamel shade (`LAMPS` in `place_lib.py`, `build_kit_lamps.py`).
 - [x] A second agent compared old and new pictures without knowing which is which: new better in 15 of 25 pairs, no difference in 6, old better in 4. What lost is fixed: streaks across flat ceilings, half transparent rust like dried mud, stretched pits in the pipes, opposite walls that mirrored each other. The wide fall in `cistern` has strands and an uneven upper edge.
+
+- [x] New textures of steel, paint, plates and concrete (`build_textures.py`), after a study of four scans: about 95 % of a coat is whole, it comes off along broken edges in few places, and thin rust runs down from there (`Islands`, `Runs`). A first try with single scratches lost the blind comparison, they looked like dabs of a brush. Concrete has pores and sand now, and weaker clouds.
+- [x] `power`: a wall that is really broken instead of stairs of blocks, a rim with small lamps around the well, a workplace with things on it, hatches and puddles in the passage, and a tower of pipes and stairs in front of the far wall of the shaft (`build_kit_riser.py`).
+- [x] Chairs, tables, crates and other things on a floor have a soft contact shadow (`build_kit_contact.py`, `CONTACT` in `map_lib.py`).
+- [x] The lamp on the flat screen is held at the height of a hand, so things throw shadows one can see. The lamp in VR is as it was.
+- [x] `rise` and `fans` have the detailed far towers of the other places. Stains on walls beyond 100 m have a border instead of being out of focus (`M_Planet2_Built`).
+- [x] Third blind comparison, everything of the day against the evening before: new better in 23 of 28 pairs, no difference in 4, old better in 1 (`stacks` 14, extra seams on the posts). Frame time in stereo +0.01 ms on average.
+- [ ] From the same judge, still open: small slabs on the walls of the shaft without a visible support (`ring` 18, `power` 08 and 11), curved lines in the layers of `seam` that look like wood, a drum of cable whose end is a stiff rod (`power` 07), two beams that end in the air (`rim` 22), a dent in the plates that repeats (`weights`, `mist`).
 
 The same critic on all 19 pictures of `power`: 5.9. With the player's lamp 5.1, without it 6.3. It thinks about 7.5 is possible there and 8 is not, and says that light can't be replaced by textures.
 

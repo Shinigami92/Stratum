@@ -79,20 +79,24 @@ Surface Make(float2 uv)
 
     // Rust begins where water stays: at seams, under rivets, and in clouds
     float near = exp(-min(border, abs(cut)) / 7.0);
-    float run = saturate(1.5 * Fbm(uv, int2(64, 2), 4, 557) + 0.25) * exp(-q.y / 70.0);
-    float rust = smoothstep(0.02, 0.26, broad + 0.5 * mottled + 0.12 * grain + 0.28 * near + 0.35 * run + 0.15 * (r.y - 0.5) - 0.06);
+    float isle = Islands(uv, 12, 0.56, 559);
+    float leak = saturate(2.2 * Fbm(uv, int2(90, 2), 4, 557) - 0.10) * exp(-q.y / 55.0);        // runs that begin at the upper seam of a plate
+    float rust = smoothstep(0.10, 0.34, 0.6 * broad + 0.7 * mottled + 0.12 * grain + 0.42 * near + 0.20 * leak + 0.15 * (r.y - 0.5) - 0.12);       // in the seams and along them
+    rust = max(rust, smoothstep(0.0, 0.05, isle));
+    float run = max(Runs(uv, 12, 0.56, 0.12, 559), 0.9 * leak) * saturate(0.8 + 1.2 * Noise(uv, int2(340, 6), 569)) * (1.0 - rust);
     float scale = smoothstep(0.26, 0.30, broad + 0.8 * mottled) * rust;     // thick scales of rust
 
     s.Height = 0.35 * broad + 0.5 * dome - 0.3 * hole - 0.6 * seam + 0.35 * saturate(cut / 0.5) * (two ? 1.0 : 0.0)
         + rust * (0.05 * mottled + 0.05 * grain) + 0.10 * scale;
-    float tone = 0.5 + 0.12 * broad + 0.10 * mottled + 0.10 * grain * rust;
+    float tone = 0.5 + 0.06 * broad + 0.05 * mottled + 0.03 * grain + 0.10 * grain * rust;
     tone *= 1.0 - 0.5 * max(max(seam, lap), hole);
+    tone *= 1.0 - 0.35 * saturate(rust * 2.0) * saturate(1.0 - rust);
     tone *= (1.0 - 0.25 * rim) * (1.0 + 0.25 * dome * (1.0 - rust));
     float3 tint = lerp(float3(1.14, 0.96, 0.80), float3(0.80, 0.84, 0.90), saturate(0.5 + 1.6 * mottled));
     s.Color = tone * lerp(float3(1.0, 1.0, 1.0), tint, rust);
-    s.Rough = saturate(lerp(0.46 + 0.10 * mottled - 0.10 * dome, 0.90, rust));
+    s.Rough = saturate(lerp(0.47 + 0.04 * mottled - 0.10 * dome + 0.18 * run, 0.90, rust));
     s.Cavity = 1.0 - 0.7 * max(seam, hole) - 0.25 * max(rim, lap);
-    s.Stain = rust * (1.0 - 0.35 * dome);
+    s.Stain = max(rust * (1.0 - 0.35 * dome), 0.48 * run);
     return s;
 }
 '''),
@@ -489,6 +493,7 @@ BRANCH if (seen > 0.0)
             fine = lerp(fine, fine2, mixed);
         }
     }
+    if (Cause > 0.0 && wall == 0.0) fine.b = saturate(2.0 * fine.b - 1.0);         // rust of a floor or a ceiling is only the spots, runs hang on walls (Runs in build_textures.py)
     fine.b *= lerp(StainLeast, 1.0, smoothstep(0.38, 0.52, 0.5 * (clouds.g + clouds2.r)));
 
     // Up close. The mip maps of this texture average out to nothing, and after 9 m it is not even read
@@ -733,7 +738,7 @@ def skin_material(name, textures, detail, blocks=False, slats=False, **look):
 
 STEEL = {'Tint': (0.10, 0.105, 0.11), 'Dull': 0.45, 'Metallic': 0.6, 'Tile': 200.0, 'Slabs': 0.0, 'Rust': 1.0, 'StainLeast': 0.65,
          'Grain': 0.7, 'GritTone': 0.09, 'GritRough': 0.10, 'Chips': 0.75, 'ChipColor': (0.24, 0.24, 0.245), 'ChipRough': 0.34, 'ChipMetal': 0.8, 'Runs': 0.55, 'Dust': 0.45, 'Damp': 0.5,
-         'Cause': 1.0}
+         'Cause': 1.0, 'StainFar': 0.05}
 MATERIALS = {
     # The kit, only better: same textures, same colors
     'M_Concrete_Fine': dict(textures='Concrete', detail='Detail_Rough'),
@@ -746,7 +751,7 @@ MATERIALS = {
     'M_Bar': dict(textures='Paint', detail='Detail_Smooth', **{**STEEL, 'Tint': (0.150, 0.155, 0.160), 'Dull': 0.5, 'Metallic': 0.25}),
     # 2: the works
     'M_Plate': dict(textures='Plate', detail='Detail_Smooth', **{
-        **STEEL, 'Tint': (0.105, 0.098, 0.090), 'Dull': 0.58, 'Metallic': 0.45, 'Tile': 400.0, 'Slabs': 2.0, 'StainColor': (0.098, 0.043, 0.020), 'StainFar': 0.20,
+        **STEEL, 'Tint': (0.105, 0.098, 0.090), 'Dull': 0.58, 'Metallic': 0.45, 'Tile': 400.0, 'Slabs': 2.0, 'StainColor': (0.098, 0.043, 0.020), 'StainFar': 0.10,
         'StainLeast': 0.55, 'Runs': 0.8, 'RunTone': 0.45, 'Dust': 0.5, 'DustColor': (0.095, 0.070, 0.050), 'Cause': 0.7}),
     # 3: the cisterns
     'M_Plaster': dict(textures='Plaster', detail='Detail_Rough', Tint=(0.150, 0.168, 0.165), Dull=0.46, Tile=400.0, Slabs=0.0, StainTone=0.5, StainRough=-0.10, StainUnder=0.8, StainFar=0.04,

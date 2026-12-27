@@ -1657,12 +1657,13 @@ if __name__ != 'build_kit_dawn':          # place_dawn.py and place_mist.py only
     tin = material('M_Dawn_Tin', (0.118, 0.126, 0.130), 0.50, 0.45, texture='Metal', tile=200.0, rust=True, world=True)
     primer, brick, line = existing('M_Builders_Primer'), material('M_Dawn_Brick', (0.150, 0.082, 0.060), 0.9, texture='Plaster', tile=90.0, bump=0.6), existing('M_Rope')
     slab = existing('M_Dawn_Plate')
+    dark_pane = material('M_Dawn_Glass', (0.012, 0.015, 0.017), 0.10)              # like M_Mist_Glass, which is built after this kit
     grey = grey_wood('M_Dawn_Wood')
     for letter, seed, wide_street in (('C', 81, False), ('D', 82, True)):
         solid, lamps, panes = house_front(seed, wide_street)
         add(f'SM_Dawn_Front_{letter}', solid, existing('M_Dawn_Wall'))
         add(f'SM_Dawn_Front_{letter}_Lamps', lamps, lods=False)
-        add(f'SM_Dawn_Front_{letter}_Panes', panes, existing('M_Mist_Glass'))
+        add(f'SM_Dawn_Front_{letter}_Panes', panes, dark_pane)
     add('SM_Dawn_Attic', attic(), grey)
     add('SM_Dawn_Attic_Roof', attic_roof(), tin)
     add('SM_Dawn_Planks', planks(), grey)

@@ -389,7 +389,7 @@ for i in range(16):
 
 # --- What one sees when the first door opens: cold air behind the pillar, and left of it a gap in the far wall with a second space behind --------------------
 
-p.haze('Shaft_Pillar', 7900, 300, 1700, 1200, 6000, 8000, (0.036, 0.053, 0.074), noise=-1.4)      # fades out before the lamps below the ring
+p.haze('Shaft_Pillar', 8900, 300, 1700, 1000, 6000, 8000, (0.036, 0.053, 0.074), noise=-1.4)      # fades out before the lamps below the ring
 G0, G1, GZ0, GZ1 = GAP
 # First a throat of 40 m with walls that one sees well, then a hall that is so deep that the mist hides its end. In it towers in three rows with mist between them, and a wheel
 # as large as a house block behind everything. From the first door one looks to the left into it, from the crane to the right and up. Its random numbers are its own
@@ -503,9 +503,23 @@ for i, (y, z, roll) in enumerate(((-5300, GZ1 + 190, 0), (G0 - 190, -700, 90))):
     p.lamp(f'Gap_Frame_{i}', HALF - 560, y, z - (0 if roll else 60), 620, 3000, strip=0, glow=380)
 p.lamp('Gap_Walk', HALF + 2300, -6300, 1500, 1700, 4300, strip=0)
 
+# --- A tower of pipes and stairs in front of the far wall, left of the ring as seen from the station in the pillar. The mist behind it makes it a black shape ---------------
+
+RISER_X, RISER_Y, RISER_DOOR = 8280, 600, 3000          # from the first door it stands behind the pillar. At Y = 1000 and more it gets in the way of SIGHTS
+for i in range(12):
+    z = -9000 + 2000 * i
+    if keep.free((RISER_X - 420, RISER_Y - 360, z), (RISER_X + 220, RISER_Y + 360, z + 2000), 900):
+        p.add('Riser', 'SM_Shaft_Riser', RISER_X, RISER_Y, z, yaw=180)
+        if i % 2 == 0:
+            p.add('Riser', 'SM_Shaft_Riser_Arm', RISER_X, RISER_Y, z, yaw=180)
+        if i % 3 == 1:                          # somebody left the light on
+            p.add('Riser/Light', 'SM_LightStrip_Warm', RISER_X - 176, RISER_Y + 60, z + 1230, yaw=180, scale=(1, 0.3, 1.3))
+    else:
+        print('Riser: no room at', z)
+
 # --- Doors for scale: at the lower rim of the ring, halfway up, beside the gap. Somebody left the light on --------------------------------------
 
-for u, z in ((RING_Y - 3560, RING_Z - 1500), (RING_Y - 1750, 2600), (RING_Y + 2300, 5200), (G1 + 900, 900), (G0 - 1100, 3300)):
+for u, z in ((RING_Y - 3560, RING_Z - 1500), (RISER_Y, RISER_DOOR), (RING_Y - 1750, 2600), (RING_Y + 2300, 5200), (G1 + 900, 900), (G0 - 1100, 3300)):
     p.add('Lost/Scale', 'SM_Door_Blind', HALF - 62, u, z, yaw=180, scale=(1.4, 1, 1))
     p.add('Lost/Scale', 'SM_Door_Glow', HALF - 78, u, z, yaw=180)
     p.block('Lost/Scale', HALF - 420, HALF - 10, u - 330, u + 330, z - 46, z - 1, collide=False)

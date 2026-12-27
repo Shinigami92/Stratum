@@ -32,9 +32,9 @@ from kit_lib import Shape, existing, material, report, static_mesh
 
 STEEL = dict(textures='Metal', detail='Detail_Smooth', Tile=200.0, Slabs=0.0, Rust=1.0, Grain=0.7, GritTone=0.09, GritRough=0.10, ChipRough=0.34, ChipMetal=0.8, Cause=0.8)
 STONE = dict(textures='Concrete', detail='Detail_Rough')
-OLD = dict(STONE, Tint=(0.182, 0.138, 0.094), Dull=0.82, Broad=0.42, StainTone=0.32, StainRough=-0.24, StainFar=0.18, Calm=0.45, Chips=1.0, ChipColor=(0.27, 0.23, 0.18),
+OLD = dict(STONE, Tint=(0.182, 0.138, 0.094), Dull=0.82, Broad=0.42, StainTone=0.32, StainRough=-0.24, StainFar=0.09, Calm=0.45, Chips=1.0, ChipColor=(0.27, 0.23, 0.18),
            Runs=1.0, RunTone=0.26, RunRough=-0.30, Dust=0.45, DustColor=(0.125, 0.100, 0.070))
-RUST = dict(STEEL, Cause=0.45, Tint=(0.098, 0.076, 0.056), Dull=0.62, Metallic=0.40, StainColor=(0.122, 0.049, 0.019), StainFar=0.34, StainLeast=0.92, Chips=0.5, ChipColor=(0.21, 0.19, 0.17),
+RUST = dict(STEEL, Cause=0.45, Tint=(0.098, 0.076, 0.056), Dull=0.62, Metallic=0.40, StainColor=(0.122, 0.049, 0.019), StainFar=0.24, StainLeast=0.92, Chips=0.5, ChipColor=(0.21, 0.19, 0.17),
             Runs=0.9, RunTone=0.42, Dust=0.4, DustColor=(0.105, 0.078, 0.052))
 LOOKS = {
     'M_Rim_Stone': OLD,

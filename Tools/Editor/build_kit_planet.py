@@ -1628,8 +1628,15 @@ if (Close > 0.0)
     const float Skim = Pixel / Much / max(abs(dot(N, Dir)), 0.12);      // along a wall one looks past, a pixel covers more of it. Stains smaller than that are only noise
     // Soft clouds of 60 m looked like a picture out of focus, so far away every plate of 27 x 17 m has one tone. Not along the normal: a wall right between two cells would flicker
     if (Much > 1.0) Spot = lerp((floor(Spot / float3(190.0, 190.0, 120.0)) + 0.5) * float3(190.0, 190.0, 120.0), Spot, step(0.7, abs(N)));
-    float Dirt = 0.80 + 0.42 * GiantNoise(Spot * float3(0.00050, 0.00050, 0.00028) + float3(3.0, 0.0, 0.0)) * saturate(1.6 - Skim / 700.0)
-        + 0.20 * GiantNoise(Spot * float3(0.0023, 0.0023, 0.0012) + float3(0.0, 0.0, 9.0)) * saturate(1.6 - Skim / 140.0);
+    const float Cloud = GiantNoise(Spot * float3(0.00050, 0.00050, 0.00028) + float3(3.0, 0.0, 0.0)) * saturate(1.6 - Skim / 700.0);
+    const float Grime = GiantNoise(Spot * float3(0.0023, 0.0023, 0.0012) + float3(0.0, 0.0, 9.0)) * saturate(1.6 - Skim / 140.0);
+    float Dirt = 0.80 + 0.42 * Cloud + 0.20 * Grime;
+    const float Crisp = Much > 1.0 ? 0.0 : saturate((Pixel - 8.0) / 22.0);
+    if (Crisp > 0.0)                                // from about 100 m on the same clouds alone are a picture out of focus. There they have a border, and the border has detail
+    {
+        const float Torn = Cloud + 0.60 * Grime + 0.35 * GiantNoise(Spot * float3(0.0078, 0.0078, 0.0036) + float3(5.0, 0.0, 2.0)) * saturate(1.6 - Skim / 45.0);
+        Dirt = lerp(Dirt, 0.80 + 0.26 * (smoothstep(-0.07, 0.11, Torn) - 0.5) * saturate(1.6 - Skim / 700.0) + 0.10 * Grime, Crisp);
+    }
     float3 Glow = 0.0;
     if (abs(N.z) < 0.5)
     {

@@ -86,7 +86,8 @@ out, _ = rp.door(IN, OUT_A, z=1000 - LOW, x=TX, y=TY, base=LOW)
 hole = (-32.5, -7.5, 560 - LOW, 900 - LOW)      # broken out, with a view of the ring
 openings = [into, out, hole]
 p.rows('Tank/Inside', rp.round_room(IN, HIGH - LOW, openings, TX, TY, LOW, seed=3, style='shaft'))
-p.rows('Tank/Outside', outer(rp.round_room(IN, HIGH - LOW, openings, TX, TY, LOW, side='Out', seed=5, sectors=[*range(17, 24), *range(0, 7)], style='shaft')))
+wider = (*hole[:2], hole[2] - 3, hole[3] + 3)      # both walls are as thick as they overlap, so their edges must not lie in one plane: it flickered over the hole
+p.rows('Tank/Outside', outer(rp.round_room(IN, HIGH - LOW, [into, out, wider], TX, TY, LOW, side='Out', seed=5, sectors=[*range(17, 24), *range(0, 7)], style='shaft')))
 for (a, b, z0, z1) in (into, out):
     # Two round frames with the same opening, 238 wide, and between them one lining that covers their open backs. Inside, a block of concrete holds the frame in front of
     # everything that runs along the wall: pipes end in it and don't cross the door

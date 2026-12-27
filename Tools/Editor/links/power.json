@@ -241,6 +241,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Row_Power_Rim"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.4
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Row_Power_Pilots"
       },
       "action": {

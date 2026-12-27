@@ -9,6 +9,8 @@ T_Noise holds plain clouds. The materials use it for large differences between p
 V runs downwards on walls. PNG previews go to Saved/Textures.
 The surfaces of the single strata are in build_surfaces.py, which uses the functions of this file.
 """
+import re
+
 import unreal
 
 FOLDER = '/Game/Stratum/Textures'
@@ -91,6 +93,27 @@ float Borders(float2 uv, int period, int seed)
     return b - a;
 }
 
+// Where a coat has come off: over 0 inside of irregular islands with broken edges. They gather in few places of a tile, the smaller ones around the larger ones. Not ellipses or strokes:
+// spots of one shape and direction look like dabs of a brush, however well they are placed
+float Islands(float2 uv, int period, float least, int seed)
+{
+    float2 push = float2(Fbm(uv, period * 3, 3, seed + 20), Fbm(uv, period * 3, 3, seed + 30)) * (0.5 / period);
+    return Fbm(uv + push, period, 4, seed) + 0.30 * Fbm(uv, period * 10, 3, seed + 10) + 0.9 * Fbm(uv, 3, 2, seed + 40) - least;
+}
+
+// What water carries down from there, in thin lines (V runs downwards). `far`: in tiles
+float Runs(float2 uv, int period, float least, float far, int seed)
+{
+    float best = 0.0;
+    float2 at = uv + float2(0.0015 * Noise(uv, int2(40, 5), seed + 50), 0.0);
+    [loop] for (int k = 1; k <= 80; k++)
+    {
+        float q = k / 80.0;
+        best = max(best, saturate(10.0 * Islands(at - float2(0.0, far * q), period, least, seed)) * (1.0 - q) * (1.0 - q));
+    }
+    return best * saturate(0.25 + 1.9 * Noise(uv, int2(120, 3), seed + 51));
+}
+
 struct Surface { float3 Color; float Height; float Rough; float Cavity; float Stain; };
 '''
 
@@ -106,6 +129,16 @@ Surface Make(float2 uv)
     float broad = Fbm(uv, 5, 5, 11);
     float mottled = Fbm(uv, 28, 4, 23);
     float grain = Fbm(uv, 440, 3, 31);
+    // Pores and sand, the finest thing one sees. In photographs most of the contrast of concrete is smaller than 1 cm, large clouds are weak
+    float sand = Noise(uv, 1000, 33);
+    float pores = saturate(Holes(uv, 560, 0.55 * smoothstep(-0.10, 0.45, broad + 0.8 * mottled), 0.08, 0.34, 45).x * 2.0);         // they gather in places
+    // Every fourth plate was cast against boards: each has its own tone and its grain, and a fine burr stands between two
+    float boards = plateRand.y > 0.75 ? 1.0 : 0.0;
+    float across = frac(uv.y * 4.0) * 13.0;
+    int board = int(floor(uv.y * 4.0)) * 13 + int(floor(across));
+    float boardTone = Rand(int2(plate.x * 7 + 3, board), 256, 47).x - 0.5;
+    float burr = saturate(1.0 - min(frac(across), 1.0 - frac(across)) / 0.035) * boards;
+    float wood = Noise(uv, int2(24, 700), 49) * boards;
 
     // Air holes from casting, a few big ones and many small ones
     float big = saturate(Holes(uv, 52, 0.10 + 0.35 * plateRand.z, 0.02, 0.075, 41).x * 2.5);
@@ -130,14 +163,15 @@ Surface Make(float2 uv)
     float streak = saturate(1.6 * Fbm(uv, int2(80, 2), 4, 91) + 0.9 * Fbm(uv, int2(18, 4), 3, 97) - 0.05 + 0.3 * (Rand(plate, 4, 59).y - 0.5));
     float damp = smoothstep(0.06, 0.30, Fbm(uv + 0.37, 7, 5, 101) + 0.35 * (plateRand.y - 0.6));
 
-    s.Height = 0.10 * mottled + 0.03 * grain - 0.35 * big - 0.15 * small - 0.30 * joint - 0.9 * tieHole - 0.25 * crack
+    s.Height = 0.10 * mottled + 0.03 * grain + 0.02 * sand - 0.06 * pores + 0.05 * burr + 0.025 * wood + 0.05 * boards * boardTone - 0.35 * big - 0.15 * small - 0.30 * joint - 0.9 * tieHole - 0.25 * crack
         + worn * (0.10 * saturate(stones * 2.0) - 0.08);
-    float tone = 0.5 + 0.16 * broad + 0.16 * mottled + 0.10 * grain + 0.05 * worn * (stones - 0.3);
+    float tone = 0.5 + 0.09 * broad + 0.09 * mottled + 0.10 * grain + 0.05 * sand + 0.05 * worn * (stones - 0.3) + boards * (0.05 * boardTone + 0.015 * wood);
     tone *= 1.0 - 0.45 * saturate(big + 0.6 * small);
+    tone *= (1.0 - 0.30 * pores) * (1.0 - 0.18 * burr);
     tone *= 1.0 - 0.55 * max(joint, max(tieHole, crack));
-    tone *= 1.0 - 0.20 * damp;
+    tone *= 1.0 - 0.16 * damp;
     s.Color = tone * lerp(float3(1.03, 1.0, 0.95), float3(0.95, 1.0, 1.05), saturate(0.5 + broad));
-    s.Rough = saturate(0.86 + 0.10 * grain + 0.08 * worn - 0.42 * damp * (1.0 - 0.6 * worn));
+    s.Rough = saturate(0.86 + 0.10 * grain + 0.08 * worn - 0.24 * damp * (1.0 - 0.6 * worn));
     s.Cavity = 1.0 - 0.7 * max(max(big, joint), max(tieHole, crack)) - 0.3 * small;
     s.Stain = streak;
     return s;
@@ -156,17 +190,20 @@ Surface Make(float2 uv)
     float scratch = smoothstep(0.62, 0.75, abs(Noise(bent, int2(5, 210), 239))) * smoothstep(0.1, 0.3, Noise(uv, 7, 241));
     scratch = max(scratch, smoothstep(0.62, 0.75, abs(Noise(bent, int2(190, 6), 251))) * smoothstep(0.15, 0.35, Noise(uv, 6, 257)));
 
-    float rust = smoothstep(0.17, 0.35, broad + 0.55 * mottled + 0.15 * grain);
-    float pit = saturate(Holes(uv, 130, 0.5, 0.1, 0.4, 263).x * 2.0);
-    float spots = saturate(Holes(uv, 48, 0.16, 0.05, 0.22, 269).x * 3.0);
-    rust = saturate(max(rust, spots * 0.9));
+    // Bare spots of a hand and of a coin, and a thin film of rust around them
+    float isle = max(Islands(uv, 7, 0.46, 263), Islands(uv, 24, 0.49, 269));
+    float rust = smoothstep(0.0, 0.05, isle);
+    float run = max(Runs(uv, 7, 0.46, 0.22, 263), 0.8 * Runs(uv, 24, 0.49, 0.10, 269));
+    run = max(run, 0.6 * smoothstep(-0.07, 0.0, isle)) * (1.0 - rust);
+    float pit = saturate(Holes(uv, 130, 0.5, 0.1, 0.4, 281).x * 2.0);
 
     s.Height = 0.10 * broad + 0.05 * mottled + 0.010 * rolled - 0.02 * scratch + rust * (0.06 + 0.06 * grain - 0.10 * pit);
-    float tone = 0.5 + 0.14 * broad + 0.10 * mottled + 0.10 * rolled + 0.22 * scratch * (1.0 - rust);
-    s.Color = tone * (1.0 + rust * 0.5 * (grain + mottled));
-    s.Rough = saturate(lerp(0.40 + 0.16 * mottled + 0.10 * rolled + 0.10 * broad - 0.10 * scratch, 0.92, rust));
+    float tone = 0.5 + 0.06 * broad + 0.05 * mottled + 0.07 * rolled + 0.05 * grain + 0.22 * scratch * (1.0 - rust);
+    tone *= 1.0 - 0.35 * saturate(rust * 2.0) * saturate(1.0 - rust);           // a dark rim, where the coat lifts off
+    s.Color = tone * (1.0 + rust * 0.7 * (grain + mottled));
+    s.Rough = saturate(lerp(0.42 + 0.05 * mottled + 0.08 * rolled + 0.04 * broad - 0.10 * scratch + 0.20 * run, 0.90, rust));
     s.Cavity = 1.0 - 0.45 * rust * pit;
-    s.Stain = rust;
+    s.Stain = max(rust, 0.48 * run);            // over a half: the spot, below: only its run. Floors and ceilings take the spots alone
     return s;
 }
 '''),
@@ -177,22 +214,20 @@ Surface Make(float2 uv)
     float broad = Fbm(uv, 3, 5, 311);
     float mottled = Fbm(uv, 20, 5, 317);
     float grain = Fbm(uv, 200, 3, 331);
-    // Paint flakes off along ragged borders, bare rusty metal shows
-    float flake = broad + 0.75 * mottled + 0.10 * grain;
-    float bare = smoothstep(0.235, 0.25, flake);
-    float rim = smoothstep(0.17, 0.235, flake) * (1.0 - bare);
-    float chips = saturate(Holes(uv + 0.004 * float2(mottled, grain), 60, 0.12, 0.05, 0.25, 337).x * 12.0);
-    bare = max(bare, chips);
+    // Paint flakes off along broken edges, and bare rusty metal shows
+    float flake = max(Islands(uv, 6, 0.46, 359), Islands(uv, 20, 0.50, 367));
+    float bare = smoothstep(0.0, 0.02, flake);
+    float rim = smoothstep(-0.05, 0.0, flake) * (1.0 - bare);
     // Rust runs down from there
-    float run = saturate(1.8 * Fbm(uv, int2(34, 1), 4, 347) + 0.4 * broad - 0.12);
+    float run = max(Runs(uv, 6, 0.46, 0.24, 359), 0.8 * Runs(uv, 20, 0.50, 0.10, 367)) * (1.0 - bare);
     float orange = Fbm(uv, 150, 2, 353);
 
     s.Height = 0.09 * (1.0 - bare) + 0.04 * rim + 0.02 * orange * (1.0 - bare) + 0.05 * bare * grain + 0.12 * broad;
-    float tone = 0.52 + 0.10 * broad + 0.06 * mottled + 0.04 * grain;
+    float tone = 0.52 + 0.05 * broad + 0.04 * mottled + 0.04 * grain;
     s.Color = tone * lerp(1.0, 0.75, rim * 0.5);
-    s.Rough = saturate(lerp(0.52 + 0.12 * mottled + 0.10 * broad, 0.88 + 0.1 * grain, max(bare, 0.5 * run)));
+    s.Rough = saturate(lerp(0.52 + 0.05 * mottled + 0.05 * broad, 0.88 + 0.1 * grain, max(bare, 0.5 * run)));
     s.Cavity = 1.0 - 0.35 * rim;
-    s.Stain = saturate(max(bare * (0.85 + 0.3 * grain), 0.55 * run));
+    s.Stain = saturate(max(bare * (0.85 + 0.3 * grain), 0.48 * run));
     return s;
 }
 '''),
@@ -280,6 +315,9 @@ def build_surface(name, tile, size, make):
 
 # build_surfaces.py imports this file for its functions and paints textures of its own with them.
 if __name__ != 'build_textures':
-    RESULT = {'Noise': build('T_Noise', 512, '', CLOUDS)}
+    only = re.search(r'-Only=([\w+]+)', unreal.SystemLibrary.get_command_line())           # -Only=Metal+Concrete
+    RESULT = {} if only else {'Noise': build('T_Noise', 512, '', CLOUDS)}
     for surface, (tile, size, make) in SURFACES.items():
+        if only and surface not in only.group(1).split('+'):
+            continue
         RESULT.update(build_surface(surface, tile, size, make))

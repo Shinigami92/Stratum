@@ -77,6 +77,12 @@ def is_scenery(kind):
                     unreal.DirectionalLight, unreal.ExponentialHeightFog)
 
 
+# Things that stand on a floor and get a soft dark patch below them, see build_kit_contact.py: (kind, how far it reaches out in cm, share of the size that touches the floor)
+CONTACT = {**{f'SM_{name}': ('Solid', 15, 1.0) for name in ('Crate_Wood', 'Crate_Plastic', 'Jerrycan', 'Bucket_Tall', 'Bucket_Dented', 'Toolbox', 'Toolbox_Open', 'Armchair', 'Blankets', 'Power_Rack')},
+           **{f'SM_{name}': ('Open', 12, 1.0) for name in ('Stool', 'Table_Folding', 'Chair_Wood', 'Chair_Wood_Broken', 'Chair_Wood_Tipped', 'Cart', 'Bed')},
+           'SM_Mist_Drum': ('Solid', 12, 0.75)}
+
+
 class Map:
     def __init__(self, name, tag=None, flat_parts=None, offset=(0.0, 0.0, 0.0), far_tag=None):
         """`flat_parts`: more entries like FLAT_PARTS, for meshes of this map.
@@ -416,9 +422,25 @@ class Map:
                 self.batches[key] = [row for row in rows if sorted(abs(v) for v in row[6])[1] >= 0.2]
         self.batches = {key: rows for key, rows in self.batches.items() if rows}
 
+    def contacts(self):
+        """Lays the patches of CONTACT. Not below what stands on another one of these things: there the patch would hang over the edge."""
+        found = [(name, row) for (group, name, _), rows in self.batches.items() if name in CONTACT and group != CLIP for row in rows if not row[4] and not row[5] and min(row[6]) > 0]
+        for name, (x, y, z, yaw, _, _, scale) in found:
+            if any(other is not None and 3 < z - other[2] < 130 and math.hypot(x - other[0], y - other[1]) < 90 for _, other in found):
+                continue
+            box = self.mesh(name).get_bounding_box() if self.mesh(name) else None
+            if not box or abs(box.min.z * scale[2]) > 6:                    # its origin is not on the floor
+                continue
+            kind, out, share = CONTACT[name]
+            c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+            mx, my = (box.min.x + box.max.x) / 2 * scale[0], (box.min.y + box.max.y) / 2 * scale[1]
+            wide, long = (box.max.x - box.min.x) * scale[0] * share + 2 * out, (box.max.y - box.min.y) * scale[1] * share + 2 * out
+            self.add('Contact', f'SM_Contact_{kind}', x + mx * c - my * s, y + mx * s + my * c, z + 0.7, yaw=yaw, scale=(wide / 100, long / 100, 1))
+
     def flush(self):
         if self.shared:             # only the places of L_Strata, the old maps stay as they were
             self.steel()
+            self.contacts()
         # A mirrored instance (one negative scale) among others is drawn inside out: black, or not at all. So these get an actor of their own that is mirrored as a whole
         parts = []
         for key, rows in self.batches.items():

@@ -142,7 +142,7 @@ for cx in (-HALF, HALF):                # the wall planes leave a crack in the c
 
 for z in range(Z_MIN, Z_MAX, 1000):
     if not PILLAR_WORKED[0] <= z < PILLAR_WORKED[1]:
-        p.rows(f'Pillar/{(z - Z_MIN) // 10000}', round_place.round_room(PILLAR_R, 1000, z=z, side='Out', seed=r.random()))
+        p.rows(f'Pillar/{(z - Z_MIN) // 10000}', round_place.round_room(PILLAR_R, 1000, z=z, side='Out', seed=r.random(), style='shaft'))
 for low, high in ((Z_MIN, PILLAR_WORKED[0]), (PILLAR_WORKED[1], Z_MAX)):        # its core, so that no light comes through the joints
     p.block('Pillar/Core', -760, 760, -760, 760, low, high)
 
@@ -401,7 +401,7 @@ def edge_piece(mesh, along, at):
     """One piece of the frame. `along`: which edge of the opening, `at`: y or z where the piece begins. The wall goes on away from the opening"""
     y, z, away = {'left': (G0, at, (0, -1, 0)), 'right': (G1, at + 1000, (0, 1, 0)), 'top': (at, GZ1, (0, 0, 1)), 'bottom': (at + 1000, GZ0, (0, 0, -1))}[along]
     turn = unreal.MathLibrary.make_rot_from_xy(unreal.Vector(-1, 0, 0), unreal.Vector(*away))
-    p.add('Gap/Edge' if mesh == 'SM_Gap_Frame' else 'Gap/Torn', mesh, HALF, y, z, yaw=turn.yaw, pitch=turn.pitch, roll=turn.roll)
+    p.add('Gap/Edge' if mesh == 'SM_Gap_Frame' else 'Gap/Torn', mesh, HALF, y - 2 * away[1], z - 2 * away[2], yaw=turn.yaw, pitch=turn.pitch, roll=turn.roll)       # 2 cm into the opening, in one plane with the wall panels it flickers
 
 
 TORN = (('left', GZ1 - 1000), ('top', G0), ('right', GZ0 + 1000))        # here it broke off
@@ -550,7 +550,7 @@ for k in range(24):
     for j, x in enumerate((-900, 100, 1100, 2100)):         # inside
         if (k, j) in ((0, 3), (11, 2), (5, 3), (6, 3)):     # the ways of `ring` go through here
             continue
-        lying('Ring/Inside', f'SM_Wall_In_25_{"AB"[(k + j) % 2]}', HALF + x, a, RING_R, 1, scale=(RING_K, RING_K, 1))
+        lying('Ring/Inside', f'SM_Wall_In_25_Iron_{"ABD"[(k + j) % 3]}', HALF + x, a, RING_R, 1, scale=(RING_K, RING_K, 1))
     lying('Ring/Inside', 'SM_Dome_25', HALF + 3100, a, RING_R, 1, scale=(RING_K, RING_K, RING_K))
 hoop('Ring/Lip', 2170, 2560, HALF - 1050, HALF - 780, 48)
 hoop('Ring/Collar', 2230, 2480, HALF - 790, HALF - 180, 48, 0)

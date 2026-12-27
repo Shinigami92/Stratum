@@ -135,7 +135,7 @@ All built on 2026-12-26 and checked by the automatic player and in pictures. The
 
 Left over
 
-- [ ] Four tiny spots flicker at the large opening beside the crane ride (`Walls_North_4`, at 10010 -4000 562), seen in a picture only.
+- [x] Four tiny spots flickered at the large opening beside the crane ride (`Walls_North_4`, at 10010 -4000 562): its frame lay in one plane with the wall beside it (2026-12-27).
 - [ ] Fine detail of walls fades out between 35 and 60 m (`SURFACE` in `kit_lib.py`), that was the reason for the wall without texture (12). `wheel` has its own wall now. A solution for all places costs one more texture sample everywhere, so measure it first.
 
 Hands that stop at things are "better than before", levers feel right, what the big levers change was noticed (three questions on the page).
@@ -221,10 +221,22 @@ From the fresh judges and a first-time player who only had the pictures. What th
 
 - **Three dark places in a row:** `drain`, `spiral` and `fans`. `spiral` has a color of its own, and since 2026-12-26 two landmarks that one sees from below: washing on a line right across the tank, and water that seeps out under its window. Since 2026-12-27 one rides a part of it on the rising water. It is still long without a wide view.
 - **The tube lamp with three segments** is in every stratum.
-- **Old random plates** are nearly gone: since 2026-12-27 the shaft has walls of its own (`SM_Wall_Shaft_A` to `_C`, `build_kit_walls_shaft.py`): cast ribs from top to bottom, courses, large slabs. Every view into the shaft got 0.1 to 0.6 ms faster in stereo, `403_FirstView` stayed at 8.4 ms. Left with the old ones: the pillar, the halls of the hoist and the inside of the tank in `rim`, the back of the hall in `crane`, the station in `power`, the well and the inside of the large ring in `ring`. One style for radius 12 in `round_place.py` covers most of it. The inside of the large ring needs no new kit: `SM_Wall_In_25_Iron_A`, `_B` and `_D` fit.
+- **Old random plates** are gone from everything one sees for longer than a moment (2026-12-27). The shaft has walls of its own, `build_kit_walls_shaft.py`: `SM_Wall_Shaft_A` to `_C` for flat walls, and the style `shaft` in `round_place.py` for radius 12, inside and outside (tank, pillar, station). Cast ribs from top to bottom, courses, large slabs. Every view into the shaft got faster in stereo, up to 0.9 ms, `403_FirstView` went from 8.5 to 8.3 ms. The old ones are left in `cell` (`Gap/Walls`) and at the oldest parts behind other things.
 - **The own lamp is never really needed.** The first player got through without missing it anywhere, only the old paint asks for it. Since 2026-12-27 there is one dark room in `drain` that asks for it.
 - [x] **White streaks on black water after the train ride** (`drain`, `cistern`): gone since 2026-12-27. While the train passes, `AStratumLoadArea` hides all of `drain`, also its reflection captures, and brings it back a few parts per frame. In Forward an object looks once for its capture, when it is added. Water that came back before its capture found none, was never asked again and mirrored capture 0, the lamps of the cabin. Captures stay visible now. Only a test that rides the train and walks on shows it, a walk that begins at `Sphere_Line` never did.
 - **Indirect light** is missing everywhere, see "Looks".
+
+**Review of all route pictures (2026-12-27).** Two agents looked at every picture of the way and listed 41 flaws. Fixed on the same day: lamps without a housing (`line`, `mist`, `stacks`), rods of the pier that hung from nothing, ropes in `rise` that ended in the air beside bare drums, braces of the ride frames in `builders` the wrong way round, walled-up windows in `dawn`, clamps in `power`, dark blocks side by side on the edges of slabs everywhere, half of the lit rooms in `stacks` and the sacks in `chain` drawn inside out. Left:
+
+- [x] `drain`: a hard edge between two water surfaces. It is one now, because an object of water mirrors one picture only.
+- [x] `cistern`: water lines on the wall were ribbons with corners.
+- [ ] `cistern`: rectangles show through the falling water at 22 (`place_basin.py`).
+- [ ] `spiral`: the falling water has mist at its foot but no rings.
+- [ ] `fans`: the large plain bulkhead looks like camouflage (`build_kit_fans.py`).
+- [ ] `wheel`: a plain block with a sloping cap in the hall (24_LookingBack), struts without foot plates (04, 05), haze cut off at a pillar (18).
+- [x] `line`: a zigzag line where the dome meets the wall. A cornice covers it.
+- [ ] `rise`: a warm glow low on the walls of the cage with no lamp in sight (02), near towers with large blurry smudges (07). The same in `blinds` (14, 19).
+- [x] `stacks`: the nearest thick cable of the tree had a hard kink.
 
 ## Along the way
 

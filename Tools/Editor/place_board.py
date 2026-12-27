@@ -487,7 +487,7 @@ for i, y in enumerate((C_Y, B_Y, A_Y)):
     else:
         glow(feeds[0], a, b, 0.35)
         glow(feeds[1], b, c, 0.35)
-    p.add('Feeds', 'SM_Board_Insulator', b[0], b[1], b[2] + 165, scale=(1, 1, -1))
+    p.add('Feeds', 'SM_Board_Insulator', b[0], b[1], b[2] + 165, roll=180)
     p.add('Feeds', 'SM_Board_Insulator', a[0], a[1], a[2] - 160, collide=True)
     p.block('Feeds', a[0] - 32, a[0] + 32, a[1] - 34, a[1] + 34, STATION - 5, a[2] - 158)
 p.block('Feeds', FEED_HUB[0] - 130, FEED_HUB[0] + 130, FEED_HUB[1] - 14, FEED_HUB[1] + 14, FEED_HUB[2] + 164, FEED_HUB[2] + 196, collide=False)

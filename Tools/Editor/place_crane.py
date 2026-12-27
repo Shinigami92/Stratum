@@ -50,7 +50,7 @@ def wall(group, side, plane, u0, u1, z0, z1, holes=(), thick=60, skin=True):
                     for i in range(nu):
                         for k in range(nz):
                             u = a + (b - a) * (i + 0.5) / nu
-                            p.add(group + '_Skin', f'SM_Wall_{"ABC"[(i + 2 * k + int(-a)) % 3]}', *((plane, u) if side[1] == 'x' else (u, plane)), at + (low - at) * k / nz, yaw=yaw,
+                            p.add(group + '_Skin', f'SM_Wall_Shaft_{"ABC"[(i + 2 * k + int(-a)) % 3]}', *((plane, u) if side[1] == 'x' else (u, plane)), at + (low - at) * k / nz, yaw=yaw,
                                   scale=(0.55, (b - a) / nu / 1000, (low - at) / nz / 1000), collide=True)
             at = max(at, high)
 
@@ -224,7 +224,7 @@ def clad(side, plane, u0, u1, z0, z1, deep=0.8):
     n = max(1, round((z1 - z0) / 1000))
     for k in range(n):
         at = (plane, (u0 + u1) / 2) if side[1] == 'x' else ((u0 + u1) / 2, plane)
-        p.add('Ride/Mass_Skin', f'SM_Wall_{"ABC"[(k + int(plane)) % 3]}', *at, z0 + (z1 - z0) * k / n, yaw=yaw, scale=(deep, (u1 - u0) / 1000, (z1 - z0) / n / 1000))
+        p.add('Ride/Mass_Skin', f'SM_Wall_Shaft_{"ABC"[(k + int(plane)) % 3]}', *at, z0 + (z1 - z0) * k / n, yaw=yaw, scale=(deep, (u1 - u0) / 1000, (z1 - z0) / n / 1000))
 
 
 clad('-x', MX - 560, -7110, -6250, Z - 3000, Z + 1900)
@@ -291,7 +291,7 @@ for x0, x1, z0, z1 in ((2985, D0, -5005, -2995), (D1, 7015, -5005, -2995), (D0, 
 p.add('Hall/Frame', 'SM_Hall_Frame', EAST, -W, Z, yaw=90, collide=True)
 for i, (x0, x1) in enumerate(((2985, 3850), (3850, D0 - 54), (D1 + 54, 6150), (6150, 7015))):
     for k in (0, 1):
-        p.add('Hall/Front_Skin', f'SM_Wall_{"ABC"[(i + 2 * k) % 3]}', (x0 + x1) / 2, -W, -5005 + 1005 * k, yaw=90, scale=(0.55, (x1 - x0) / 1000, 1.005), collide=True)
+        p.add('Hall/Front_Skin', f'SM_Wall_Shaft_{"ABC"[(i + 2 * k) % 3]}', (x0 + x1) / 2, -W, -5005 + 1005 * k, yaw=90, scale=(0.55, (x1 - x0) / 1000, 1.005), collide=True)
 for x in (D0 - 60, D1 + 60):                    # two pillars carry what is above the door
     p.block('Hall/Front_Skin', x - 22, x + 22, -W, -W + 44, Z + 327, -3010, collide=False)
 p.block('Hall/Front_Skin', D0 - 90, D1 + 90, -W, -W + 60, Z + 328, Z + 372, collide=False)
@@ -318,7 +318,7 @@ p.block('Hall/Floor', X0, X1, FRONT, Y1, LOW, Z)
 p.block('Hall/Floor', 5900, X1, Y0, FRONT, LOW, Z)
 p.rail('Hall/Rail', 3640, FRONT + 9, 5900, FRONT + 9, Z)              # also along the stairs, which have none on this side
 for i, x in enumerate((4820, 5540)):            # the wall behind the winch
-    p.add('Hall/Floor_Skin', f'SM_Wall_{"BA"[i]}', x, FRONT, LOW, yaw=-90, scale=(0.5, 0.71, 0.49), collide=True)
+    p.add('Hall/Floor_Skin', f'SM_Wall_Shaft_{"BA"[i]}', x, FRONT, LOW, yaw=-90, scale=(0.5, 0.71, 0.49), collide=True)
 for x in (4470, 5180, 5890):
     p.block('Hall/Floor_Skin', x - 26, x + 26, FRONT - 40, FRONT, LOW, Z - 1, collide=False)
 for z, s in ((LOW + 440, 0.2), (LOW + 400, 0.13)):
@@ -425,10 +425,10 @@ p.light_row('Row_Winch_2', [(x, Y0 + 5, TOP - 200, 90) for x in (3560, 4060, 434
 # The walls are full of what once ran here
 for i, (x0, x1) in enumerate(((X0, 3755), (3845, 4555), (4645, 5355), (5445, 6155), (6245, X1))):
     for z0, z1 in (((LOW, UP - 41),) if i == 4 else ()) + ((UP, TOP),):          # below, the wall is open or carries the lever
-        p.add('Hall/Back_Skin', f'SM_Wall_{"BCA"[(i + (z0 > LOW)) % 3]}', (x0 + x1) / 2, Y0, z0, yaw=90, scale=(0.36, (x1 - x0) / 1000, (z1 - z0) / 1000), collide=False)
+        p.add('Hall/Back_Skin', f'SM_Wall_Shaft_{"BCA"[(i + (z0 > LOW)) % 3]}', (x0 + x1) / 2, Y0, z0, yaw=90, scale=(0.36, (x1 - x0) / 1000, (z1 - z0) / 1000), collide=False)
 for y0, y1, z0, z1, name in ((-11190, Y1, UP + 60, TOP, 'A'), (-11190, Y1, Z, UP + 60, 'C')):
-    p.add('Hall/Back_Skin', f'SM_Wall_{name}', X0, (y0 + y1) / 2, z0, yaw=0, scale=(0.3, (y1 - y0) / 1000, (z1 - z0) / 1000), collide=False)
-p.add('Hall/Back_Skin', 'SM_Wall_B', X1, -12140, UP, yaw=180, scale=(0.36, 0.91, 0.49), collide=False)
+    p.add('Hall/Back_Skin', f'SM_Wall_Shaft_{name}', X0, (y0 + y1) / 2, z0, yaw=0, scale=(0.3, (y1 - y0) / 1000, (z1 - z0) / 1000), collide=False)
+p.add('Hall/Back_Skin', 'SM_Wall_Shaft_B', X1, -12140, UP, yaw=180, scale=(0.36, 0.91, 0.49), collide=False)
 for x, r in ((3930, 13), (3966, 9), (4500, 11), (5520, 15), (5562, 9), (5590, 9), (6110, 12)):
     p.add('Hall/Pipes', 'SM_Pipe', x, Y0 + 26 + r * 1.4, LOW, yaw=90, scale=(r / 60, r / 60, (TOP - LOW) / 1000))
 for y, r in ((-12330, 12), (-12370, 8), (-11930, 10), (-11700, 14)):
@@ -505,7 +505,15 @@ wall('Loft/Walls', '+y', RY0, RX0, RX1, LOWER - 60, ROOF, PALE_2)
 for i, hole in enumerate(PALE_2):
     bright(f'Loft_Pale_{i}', 'Loft', RY0, *hole, 560, (0.062, 0.088, 0.118), [x for x in range(int(hole[0]) + 166, int(hole[1]) - 60, 166)])
     for x, wide in ((hole[0] + 130, 36), (hole[1] - 190, 48)):
-        p.block('Loft/Behind', x - wide, x + wide, RY0 - 330 - wide, RY0 - 330 + wide, hole[2] - 40, hole[3] + 40, collide=False)
+        p.block('Loft/Behind', x - wide, x + wide, RY0 - 170 - wide, RY0 - 170 + wide, hole[2] - 40, hole[3] + 40, collide=False)
+    a, b = hole[0] + 130, hole[1] - 190                     # what the light behind shows black: beams between the two, a walkway and somebody's ladder
+    long, high = math.hypot(b - a, hole[3] - Z - 330), hole[3] - Z - 330
+    p.add('Loft/Behind', 'SM_Block', (a + b) / 2, RY0 - 170, Z + 330 + high / 2, pitch=math.degrees(math.atan2(high, b - a)) * (-1) ** i, scale=(long / 100, 0.16, 0.2))
+    p.block('Loft/Behind', hole[0] - 40, hole[1] + 40, RY0 - 260, RY0 - 180, Z + 300, Z + 330, collide=False)
+    for z in (Z + 375, Z + 425):
+        p.block('Loft/Behind', hole[0] - 40, hole[1] + 40, RY0 - 184, RY0 - 180, z, z + 4, collide=False)
+    for k in range(int((hole[1] - hole[0]) // 150) + 1):
+        p.block('Loft/Behind', hole[0] + 20 + 150 * k, hole[0] + 25 + 150 * k, RY0 - 185, RY0 - 180, Z + 329, Z + 429, collide=False)
 p.block('Loft/Walls', RX0 - 60, RX1 + 60, RY0 - 60, RY1 + 4, ROOF, ROOF + 60)
 p.block('Loft/Floor_Low', RX0 - 60, RX1 + 60, RY0 - 60, RY1 + 4, LOWER - 60, LOWER)
 for x in range(RX0 + 300, RX1, 600):

@@ -1022,6 +1022,8 @@ for z in (450, 2850, 4350):                             # what holds and leads i
     for s in (-1, 1):
         x = X + s * (hx + 46)
         straight('Guides', (x, LEFT - 30, z), (x, RIGHT + 30, z), 34, 60)
+        for y in (LEFT, RIGHT):                         # a plate holds each end at the wall between two cells
+            p.block('Guides', *sorted((X + s * 128, X + s * (hx + 70))), y - 28, y + 28, z - 48, z + 48, False)
         for y in (Y - 150, Y + 150):
             p.block('Guides', *sorted((x - s * 17, x - s * 30)), y - 24, y + 24, z - 60, z + 60, False)
 for s in (-1, 1):
@@ -1230,7 +1232,7 @@ for n, (x, z, x1, z1, thick) in enumerate(((4010, 560, 3700, -700, 3.4), (4060, 
     for one, two in zip(line, line[1:]):
         rope('Things/Cables', one, two, thick)
 for k in range(7, 12):                                      # how deep the chimney is
-    p.add('Light', 'SM_LightStrip', cx(41) + (70 if k % 2 else -80), cy(-18) - M / 2 + T + 7, k * M + 236, yaw=90, scale=(1, 0.34, 0.8))
+    p.wall_lamp('', cx(41) + (-5 if k == 7 else 70 if k % 2 else -80), cy(-18) - M / 2 + T + 40, k * M + 236, 90, length=136, high=0.8, color=COLD)
 p.lamp('Stacks_Chimney_Lamp', cx(41), cy(-18) - 60, 7 * M + 150, 9, 900, strip=0, color=COLD)
 upright((41, -18, 7), 5, 1.4)
 p.rows('Things', rp.thing('SM_Armchair', cx(14) - 30, cy(-1) + 62, 1500, -78))                 # somebody sat here and looked at the other side

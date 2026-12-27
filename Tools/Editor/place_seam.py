@@ -462,6 +462,12 @@ def outside(name, x0, x1, y0, y1, z0, z1, eye, girders):
             p.block('Rooms/Outside/Iron', x0 + 42 + 340 * k, x0 + 60 + 340 * k, *sorted((wall - side * 172, wall - side * 190)), z0, z1, False)
     for x, z in girders:
         p.add('Rooms/Outside/Girders', 'SM_Truss', x, y0 + 5, z, yaw=90, scale=((y1 - y0 - 10) / 1000, 1, 1))
+    for i, (part, back) in enumerate(((0.17, 330), (0.46, 520), (0.80, 420))):     # far back columns in the dust with lamps on them, so that it does not end in an even grey
+        x, y, wide = x1 - back, y0 + part * (y1 - y0), 58 - 9 * i
+        p.block('Rooms/Outside/Iron', x - wide, x + wide, y - wide, y + wide, z0, z1, False)
+        for z in range(int(eye) - 250 + 130 * i, int(z1) - 120, 430):
+            p.block('Rooms/Outside/Iron', x - wide - 22, x + wide, y - wide - 60, y + wide + 60, z, z + 34, False)
+            p.add('Rooms/Outside/Lamps', 'SM_LightStrip', x - wide - 30, y + 34 * (-1) ** i, z - 22, yaw=180, scale=(1, 0.18, 0.5))
     p.haze(f'Seam_{name}_Back', x1 - 500, (y0 + y1) / 2, eye - 150, 800, (y1 - y0) / 2 - 30, (z1 - z0) / 2, (0.108, 0.105, 0.097), top=-0.8, noise=0.5, size=6.0)
     p.haze(f'Seam_{name}_Low', (x0 + x1) / 2 + 150, (y0 + y1) / 2, z0 + 150, (x1 - x0) / 2 - 160, (y1 - y0) / 2 - 40, eye - z0 - 400, (0.086, 0.084, 0.078), top=-0.8, noise=0.5, size=6.0)
 

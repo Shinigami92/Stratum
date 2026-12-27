@@ -85,8 +85,8 @@ into, _ = rp.door(IN, IN_A, z=-LOW, x=TX, y=TY, base=LOW)
 out, _ = rp.door(IN, OUT_A, z=1000 - LOW, x=TX, y=TY, base=LOW)
 hole = (-32.5, -7.5, 560 - LOW, 900 - LOW)      # broken out, with a view of the ring
 openings = [into, out, hole]
-p.rows('Tank/Inside', rp.round_room(IN, HIGH - LOW, openings, TX, TY, LOW, seed=3))
-p.rows('Tank/Outside', outer(rp.round_room(IN, HIGH - LOW, openings, TX, TY, LOW, side='Out', seed=5, sectors=[*range(17, 24), *range(0, 7)])))
+p.rows('Tank/Inside', rp.round_room(IN, HIGH - LOW, openings, TX, TY, LOW, seed=3, style='shaft'))
+p.rows('Tank/Outside', outer(rp.round_room(IN, HIGH - LOW, openings, TX, TY, LOW, side='Out', seed=5, sectors=[*range(17, 24), *range(0, 7)], style='shaft')))
 for (a, b, z0, z1) in (into, out):
     # Two round frames with the same opening, 238 wide, and between them one lining that covers their open backs. Inside, a block of concrete holds the frame in front of
     # everything that runs along the wall: pipes end in it and don't cross the door
@@ -397,7 +397,7 @@ HX0, HX1, HY0, HY1 = 1000, 4700, W + 60, 12640
 WELL = (10900, 11700)                                # the well goes from wall to wall
 HOIST_X, HOIST_T = 3000, GAL - FL                    # middle of the weight, and how far everything moves
 IN_X, WINDOW = (1520, 1760), (3480, 4280, 330, 960)
-SKIN = ('SM_Wall_A', 'SM_Wall_B', 'SM_Wall_C')
+SKIN = ('SM_Wall_Shaft_A', 'SM_Wall_Shaft_B', 'SM_Wall_Shaft_C')
 
 
 def wall(group, side, plane, u0, u1, z0, z1, holes=(), thick=60, skin=True):
@@ -649,6 +649,11 @@ for y in (WY - 330, WY + 330):                       # what carries it
     p.block('Hoist/Cave', WX - 70, WX + 70, y - 85, y + 85, CAVE[4], WZ + 50, collide=False)
     p.block('Hoist/Cave', WX - 150, WX + 150, y - 70, y + 70, WZ - 90, WZ + 90, collide=False)
 p.block('Hoist/Cave', WX - 34, WX + 34, WY - 400, WY + 400, WZ - 34, WZ + 34, collide=False)
+# A second one far behind it, half in the pit. No lamp reaches it, so it turns black in front of the mist that rises there
+p.drifter('Hoist_Wheel_Back', 'SM_Hoist_Wheel', WX + 280, 16960, WZ - 960, turn=-9.0, scale=(0.95, 0.95, 0.95), rotation=unreal.Rotator(roll=90, pitch=0, yaw=0))
+for y in (16960 - 190, 16960 + 190):
+    p.block('Hoist/Cave', WX + 230, WX + 330, y - 45, y + 45, CAVE[4], WZ - 930, collide=False)
+p.block('Hoist/Cave', WX + 254, WX + 306, 16960 - 240, 16960 + 240, WZ - 986, WZ - 934, collide=False)
 # Work lamps on both bearings shine along its spokes, and cold light from the corner of the roof runs over the teeth: its shape is what one should see first
 for i, (side, over) in enumerate(((-1, 1), (1, -1))):
     x, y = WX + over * 250, WY + side * 372
@@ -905,9 +910,9 @@ for y in (8400, 6700):
 
 
 
-def soft(label, x, y, z, out, size):
-    """The haze around a lamp. Not for walls with a room behind them, it would come out on the other side."""
-    c, s = d(out, 70)
+def soft(label, x, y, z, out, size, away=70):
+    """The haze around a lamp. Not for walls with a room behind them, it would come out on the other side. `away`: from its wall, 0 for a lamp on a post."""
+    c, s = d(out, away)
     p.haze(f'Rim_Soft_{label}', x + c, y + s, z - 12, size * 0.7, size * 0.7, size * 0.5, (0.034, 0.020, 0.009), noise=-1.6)
 
 
@@ -947,7 +952,7 @@ for i, (t, side) in enumerate(((0.55, -186), (0.8, 186))):
     x, y = (q[1][k] + (q[2][k] - q[1][k]) * t - d(q[3] - 90)[k] * side for k in (0, 1))
     if i:
         p.post_lamp('Bridge_1', x, y, BRIDGE_Z, q[3], 22, 2200, 260)
-        soft('Bridge_1', x, y, BRIDGE_Z + 250, q[3], 240)
+        soft('Bridge_1', x, y, BRIDGE_Z + 262, q[3], 240, 0)
     else:                                       # 5 m away from the other one, it is dead
         p.turned('Bridge/Things', x, y, BRIDGE_Z + 262, 14, 140, 20, q[3], collide=False)
         p.block('Bridge/Things', x - 5, x + 5, y - 5, y + 5, BRIDGE_Z, BRIDGE_Z + 246, collide=False)
@@ -981,7 +986,7 @@ p.wall_lamp('Down_4', -180, W - 60, -1750, -90, 18, 1900, 160)
 p.wall_lamp('Pier', -1250, W - 60, -2060, -90, 24, 2200, 180)
 soft('Pier', -1250, W, -2060, -90, 300)
 p.post_lamp('Pier_1', -1500 + 186, 7100, -2400, 0, 20, 2300, 260)
-soft('Pier_1', -1500 + 186, 7100, -2145, 0, 240)
+soft('Pier_1', -1500 + 186, 7100, -2400 + 262, 0, 240, 0)
 
 # --- Sound, zones ---------------------------------------------------------------------------------------------------------------
 

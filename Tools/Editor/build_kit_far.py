@@ -15,7 +15,7 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import kit_lib
 importlib.reload(kit_lib)   # an open editor would keep the old version
-from kit_lib import Shape, custom, lib, mel, new_material, report, static_mesh
+from kit_lib import COURSES, Shape, custom, lib, mel, new_material, report, static_mesh
 
 # --- Material ----------------------------------------------------------------
 
@@ -28,11 +28,13 @@ FAR_HOLE_COLOR = (0.115, 0.16, 0.21)
 FAR_DEEP = (185000, -20000, -75000)         # middle of the glow below the lower layer
 FAR_DEEP_REACH = 85000
 FAR_DEEP_COLOR = (0.075, 0.105, 0.135)
+FAR_COURSES = False                         # fields of different brightness, see kit_lib.py. build_kit_deep.py turns them on
 
 # `Part` is random per box of a mesh (vertex color), `Instance` per instance: overlapping masses stay apart without any texture.
 FAR_SHADE = '''
 float3 n = normalize(Normal);
 float shade = lerp(0.6, 1.4, Part * Part) * lerp(0.7, 1.1, Instance);
+FIELDS
 float3 color = Dark * (0.6 + 0.4 * n.z);
 float3 v = Hole.xyz - Pos;
 float d = dot(v, v);
@@ -40,7 +42,7 @@ color += HoleColor * saturate(dot(n, v) * rsqrt(d)) * exp(-d / (HOLE_REACH * HOL
 v = Deep.xyz - Pos;
 d = dot(v, v);
 color += DeepColor * saturate(dot(n, v) * rsqrt(d)) * exp(-d / (DEEP_REACH * DEEP_REACH));
-return color * shade;
+return color * shade * field;
 '''
 
 
@@ -53,7 +55,7 @@ def far_material(name):
 
     position = node(unreal.MaterialExpressionTruncateLWC, -900, 100)
     mel.connect_material_expressions(node(unreal.MaterialExpressionWorldPosition, -1100, 100), '', position, '')
-    code = FAR_SHADE.replace('HOLE_REACH', f'{FAR_HOLE_REACH:.1f}').replace('DEEP_REACH', f'{FAR_DEEP_REACH:.1f}')
+    code = FAR_SHADE.replace('FIELDS', COURSES if FAR_COURSES else 'const float field = 1.0;').replace('HOLE_REACH', f'{FAR_HOLE_REACH:.1f}').replace('DEEP_REACH', f'{FAR_DEEP_REACH:.1f}')
     color = custom(node, code, unreal.CustomMaterialOutputType.CMOT_FLOAT3,
                    Pos=(position, ''), Normal=(node(unreal.MaterialExpressionVertexNormalWS, -900, 200), ''),
                    Part=(node(unreal.MaterialExpressionVertexColor, -900, 300), 'G'), Instance=(node(unreal.MaterialExpressionPerInstanceRandom, -900, 400), ''),

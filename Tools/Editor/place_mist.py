@@ -371,8 +371,10 @@ p.put(line, drum=unreal.Vector(kit.REEL, 0, kit.REEL_Z), drum_radius=kit.WOUND, 
 for part, name in (('masts', 'Line_Mast'), ('spans', 'Line'), ('lamps', 'Line_Lamp'), ('drum_mesh', 'Reel'), ('loose_part', 'Line_Loose')):
     line.get_editor_property(part).set_static_mesh(p.mesh(f'SM_Mist_{name}'))
 p.link(line, train=L('Mist_Train'))
-p.light_row('Mist_Dock_Lamps', [(GATE[0] - 210, 2594, 330, -90), (GATE[0] + 210, 2594, 330, -90), (MID - 330, DOCK_3[2] + 40, 262, 90)], fix=None, length=130, dead=False, interval=0.5,
+p.light_row('Mist_Dock_Lamps', [(GATE[0] - 210, 2594, 330, -90), (GATE[0] + 210, 2594, 330, -90), (MID - 330, DOCK_3[2] + 40, 262, 90)], fix=None, length=130, dead=False, housed=True, interval=0.5,
             max_lights=2, light_intensity=16.0, light_radius=1300.0)
+for u in (-40, 40):                             # the third one stands on two posts at the edge of the dock
+    p.block('Dock_3/Rail', MID - 330 + u - 4, MID - 330 + u + 4, DOCK_3[2] + 30, DOCK_3[2] + 38, -1, 290, False)
 p.lever('Lever_Beacons', lx, ly, G + 125, 125,
         [(L('Mist_Line'), ACT.POWER_ON, 0.6), (L('Mist_Beacons'), ACT.POWER_ON, 1.4), (L('Mist_Train'), ACT.POWER_ON, TRAIN_WAITS), (L('Mist_Dock_Lamps'), ACT.POWER_ON, 3.0),
          (L('Mist_Gangway'), ACT.MOVE_TO_END, 3.5), (L('Mist_Gate'), ACT.MOVE_TO_END, 4.0),
@@ -1009,7 +1011,7 @@ p.post_lamp('Outpost_Dock', 28120, -380, 0, 0, 20, 1500, 270)
 p.wall_lamp('Outpost_Ledge', 29950, HOUSE[2], 240, -90, 10, 1200, 130)
 p.wall_lamp('', 31900, HOUSE[2], 240, -90, length=130, dead=True)
 p.lamp('Mist_Niche', (NICHE[0] + NICHE[1]) / 2 - 60, NICHE[2] - 130, 205, 7, 800, strip=0)
-p.add(f'{O}/Niche', 'SM_LightStrip_Warm', (NICHE[0] + NICHE[1]) / 2 - 60, NICHE[2] - 12, 232, yaw=90, scale=(1, 0.3, 0.6))
+p.wall_lamp('', (NICHE[0] + NICHE[1]) / 2 - 60, NICHE[2] - 60, 232, -90, length=130, high=0.6)
 p.wall_lamp('Outpost_Stairs', HOUSE[1], -430, 330, 0, 10, 1200, 120)
 p.wall_lamp('Outpost_Hut', HUT[0] - 120, HUT[1] - 170, G + 215, -90, 9, 1100, 90)
 p.post_lamp('Girder_End', HOUSE[0] + 430, 330, G, 180, 15, 1300, 250)

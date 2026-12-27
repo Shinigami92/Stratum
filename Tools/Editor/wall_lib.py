@@ -43,10 +43,10 @@ class Flat:
 
 
 class Arc:
-    """The inside of a circle of `radius` meters, 15 degrees of it. u is measured on the surface and grows with the angle."""
+    """The inside of a circle of `radius` meters, 15 degrees of it, or with `inside` False the outside of a cylinder. u is measured on the surface and grows with the angle."""
 
-    def __init__(self, radius):
-        self.big, self.curve, self.steps = 100.0 * radius, round_lib.wall(100.0 * radius, True), rp.FACETS[radius]
+    def __init__(self, radius, inside=True):
+        self.big, self.curve, self.steps, self.inside = 100.0 * radius, round_lib.wall(100.0 * radius, inside), rp.FACETS[radius], inside
         self.half, self.n = self.big * math.radians(rp.ARC / 2), self.steps
 
     def detail(self, error):
@@ -295,13 +295,14 @@ class Wall:
                 strip([(z0, d0, BACK), (z1, d0, BACK)], cuts)
         return self.part(size or min(u1 - u0, z1 - z0, max(d1 - base, 0.5)), build, z1)
 
-    def slab(self, thick=100.0, light=False):
-        """What the wall is made of, thinner behind a hole. `light`: far away it loses its upper and lower side. Its front is not there, the fields cover it."""
+    def slab(self, thick=100.0, light=False, end=0.0):
+        """What the wall is made of, thinner behind a hole. `light`: far away it loses its upper and lower side. Its front is not there, the fields cover it.
+        `end`: so much shorter on all four sides."""
         def build(out, error):
             half, holes = self.face.half, self.open(error)
             inner = Wall(self.face, 1)
             # It ends 2 cm behind the sides of a recess. In one plane with them both flicker
-            for a, b, c, e in around((-half, half, 0.0, 1000.0), [(max(h[0] - 2, -half), min(h[1] + 2, half), max(h[2] - 2, 0.0), min(h[3] + 2, 1000.0)) for h in holes]):
+            for a, b, c, e in around((-half + end, half - end, end, 1000.0 - end), [(max(h[0] - 2, -half), min(h[1] + 2, half), max(h[2] - 2, 0.0), min(h[3] + 2, 1000.0)) for h in holes]):
                 inner.block(a, b, c, e, -3.0, -thick, low=0.8, high=0.8, tone=0.135, stain=0.0, back=True, front=False, skip=(UP, DOWN) if light and error > 20 else ())
             for a, b, c, e, depth, _ in holes:
                 inner.block(a, b, c, e, -depth - 0.5, -thick, low=0.5, high=0.5, tone=0.135, stain=0.0, back=True, front=False)
@@ -591,11 +592,11 @@ class Wall:
         if groove:
             def cut(out, error):
                 ts = [i / 8 for i in range(9)]
-                rows = [[out.vertex(u0 + 1.5 + (wide - 3) * t, z, surface(t, z) + 0.35, OUT, (shade, 0.135, 0.3, 0.0)) for t in ts] for z, shade in
+                rows = [[out.vertex(u0 + 1.5 + (wide - 3) * t, z, surface(t, z) + 0.8, OUT, (shade, 0.135, 0.3, 0.0)) for t in ts] for z, shade in
                         ((groove - 1.6, 0.62), (groove + 1.6, 0.30))]
                 for i in range(8):
                     out.quad(rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i])
-            self.part(3.2, cut)
+            self.part(2.4, cut)              # closer to the slab or for longer, and the two flicker in the distance
         return self
 
     # --- For kit_lib.static_mesh() ------------------------------------------------------

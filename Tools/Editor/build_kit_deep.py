@@ -49,11 +49,11 @@ LOOKS = {
     'Rise': dict(above=(at('rise', -5200, 300, 900), 300000, (0.120, 0.105, 0.135)), below=(at('rise', -160, 30, -160), 42000, (0.300, 0.165, 0.055))),
     # The horizon of stage 5 (V6, `dawn` to `chain`): morning light behind the farthest towers, as seen from all four places, and the pale sea of mist below them.
     # Not 'Dawn': M_Dawn_Far already is the material of build_kit_dawn.py
-    'Horizon': dict(above=(at('dawn', 900, -11500, 900), 900000, (0.240, 0.210, 0.172)), below=(at('dawn', 1500, -2300, -500), 170000, (0.050, 0.060, 0.070)),
+    'Horizon': dict(fine=True, above=(at('dawn', 900, -11500, 900), 900000, (0.240, 0.210, 0.172)), below=(at('dawn', 1500, -2300, -500), 170000, (0.050, 0.060, 0.070)),
                     meshes=('Trunk_A', 'Trunk_B', 'Trunk_C', 'Mass_A', 'Mass_B', 'Hanging', 'Roots', 'Ceiling_A', 'Ceiling_B', 'Bridge', 'Hoses', 'Frame', 'Block', 'Brick', 'Climber', 'Arm')),
     # What the cable cars of `chain` go towards (4b in place_chain.py). Its light comes from below: something burns in the mouth under the second ride, and what stands around it is black
     # down to where it gets a dirty yellow edge. Above there is only a little cold light, from a hole in the layer 2 km ahead and to the left
-    'Chain': dict(above=(at('chain', 2350, -760, 820), 175000, (0.060, 0.066, 0.072)), below=(at('chain', 420, 0, -420), 52000, (0.150, 0.118, 0.036)),
+    'Chain': dict(fine=True, above=(at('chain', 2350, -760, 820), 175000, (0.060, 0.066, 0.072)), below=(at('chain', 420, 0, -420), 52000, (0.150, 0.118, 0.036)),
                   meshes=('Trunk_A', 'Trunk_B', 'Trunk_C', 'Mass_A', 'Mass_B', 'Hanging', 'Roots', 'Ceiling_A', 'Ceiling_B', 'Bridge', 'Hoses', 'Frame', 'Block', 'Brick', 'Climber', 'Arm')),
 }
 
@@ -79,6 +79,7 @@ meshes = {}
 for look, row in LOOKS.items():
     for name, (middle, reach, color) in (('HOLE', row['above']), ('DEEP', row['below'])):
         far.update({f'FAR_{name}': middle, f'FAR_{name}_REACH': reach, f'FAR_{name}_COLOR': color})
+    far['FAR_COURSES'] = look != 'Deep'          # that one has beams and lattices enough
     material = far['far_material'](f'M_{look}_Far')
     for name, shape in shapes:
         short = name.removeprefix('SM_Far_')

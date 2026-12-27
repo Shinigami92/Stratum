@@ -384,15 +384,15 @@ class Place(map_lib.Map):
         self.housing((x, y, floor + height + 25 + 9.5), (0, 0, -1), (-math.sin(a), math.cos(a), 0), yaw, 140, 0.5, 0, 0.0, -90.0, tray=False)
         return self.lamp(self.name_of(label), x, y, floor + height, intensity, radius, shadows, yaw, color, glow, 140, height)
 
-    def light_row(self, label, lamps, fix='wall', length=160, high=0.7, dead=True, **more):
+    def light_row(self, label, lamps, fix='wall', length=160, high=0.7, dead=True, housed=False, **more):
         """Lamps that come on one after another. Dark until a control gives power. lamps: (x, y, z, yaw), with `gap` and `lean` of wall_lamp() behind it if needed.
-        `fix`: 'wall' or 'ceiling' finds the surface as above, None leaves them where they are (then something has to hold them).
+        `fix`: 'wall' or 'ceiling' finds the surface as above, None leaves them where they are (then something has to hold them, `housed` gives them a housing there).
         `more`: interval, thud, power_sound, max_lights, light_intensity, light_radius, light_color"""
         x0, y0, z0 = lamps[0][:3]
         r = self.spawn(unreal.StratumLightRow, label, f'{self.tag}/Light', x0, y0, z0)
         r.set_editor_property('lamp_mesh', self.mesh('SM_LightStrip' if more.pop('cold', False) else 'SM_LightStrip_Warm'))
         self.put(r, **{k: float(v) if k in ('interval', 'light_intensity', 'light_radius') else v for k, v in more.items()})
-        self.lamps.append(dict(kind='row', actor=r, label=label, lamps=[(*v, 0, 0)[:6] for v in lamps], fix=fix, length=length, high=high, dead=dead))
+        self.lamps.append(dict(kind='row', actor=r, label=label, lamps=[(*v, 0, 0)[:6] for v in lamps], fix=fix, length=length, high=high, dead=dead, housed=housed))
         return r
 
     def thread(self, name, row=None, dead=(), lit=(), start=None, **more):
@@ -586,6 +586,8 @@ class Place(map_lib.Map):
                 q = self.strip('SM_LightStrip_Dead', at, o, yaw, d['length'], d['high'], gap, ceiling, 0.0, uneven, lean=lean)
             else:
                 q = [at[k] + o[k] * (gap + 8) for k in range(3)]
+                if d.get('housed'):
+                    self.housing(at, o, (-o[1], o[0], 0.0), yaw, d['length'], d['high'], gap)
             # The lamp that glows lies around the dead one, a little larger
             placed.append(unreal.Transform(location=[q[0] - x0, q[1] - y0, q[2] - z0], rotation=unreal.Rotator(pitch=lean, yaw=yaw),
                                            scale=[d['high'] + 0.06, d['length'] / 400 + 0.01, 0.66] if ceiling else [1.12, d['length'] / 400 + 0.01, d['high'] + 0.06]))

@@ -240,7 +240,7 @@ def cage():
         for sy in (-1, 1):
             s.box(sx * x, sy * y, CAGE / 2 - 4, 13, 13, CAGE + 8, size=60, bevel=1.5)
             s.box(sx * x, sy * y, 3, 24, 24, 6, bevel=1)
-            s.box(sx * x, sy * (y - 34), CAGE - 36, 6, 8, 98, roll=sy * 45, size=20)
+            s.box(sx * x, sy * (y - 34), CAGE - 36, 6, 8, 98, roll=-sy * 45, size=20)            # from the post to the frame above it
             c.box(sx * x, sy * y, CAGE / 2, 13, 13, CAGE)
     for i, sy in enumerate((-1, 1)):
         s.box(0, sy * y, CAGE, 2 * x + 13, 14 + i * 0.6, 20, size=40, bevel=1.5)

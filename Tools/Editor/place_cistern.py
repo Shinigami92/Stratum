@@ -239,7 +239,7 @@ for s in (-1, 1):                           # a new plate for the dome hangs on 
     on_crane(f'Rope_{s + 1}', 'SM_Block', 3900, 170 * s, 2745, scale=(0.05, 0.05, 11.5))
     on_crane(f'Strip_{s + 1}', 'SM_LightStrip', 3900 + 260 * s, 0, 3290, yaw=90, pitch=0, scale=(1, 0.4, 0.8))
 on_crane('Trolley', 'SM_Block', 3900, 0, 3318, scale=(1.5, 4.2, 0.5))
-on_crane('Plate', 'SM_Deck_Slab_8', 3900, 0, 1775, yaw=0, pitch=88)
+on_crane('Plate', 'SM_Cistern_Plate', 3900, 0, 1775, yaw=0, pitch=88)
 
 # Cables from the roof of the tower to the wall
 for angle, sag in ((158, 0.8), (201, 0.62), (246, 0.75), (318, 0.9), (72, 0.66)):

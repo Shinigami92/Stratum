@@ -374,8 +374,7 @@ for wall_x, desks_x, z, across in ((X4, X3 - 130, L4, (-705, 395)), (X3, X2 - 13
     p.duct('Ducts', desks_x - 175, -1560, desks_x - 175, 1230, z)
     for y in across:
         p.duct('Ducts', wall_x + 6, y, desks_x - 209, y, z)
-        for v in (-9, 6):                       # on to the desks
-            p.add('Ducts', 'SM_Cable', desks_x - 144, y + v, z + 1.2, yaw=v, scale=(0.17, 0.24, 0.24))
+        p.duct('Ducts', desks_x - 141, y, desks_x + 24, y, z)       # and on to the desks
 
 p.rail('Rails', X3 - 9, -1660, X3 - 9, 1240, L4)
 p.rail('Rails', X3 - 9, 1562, X3 - 9, 1660, L4)
@@ -662,6 +661,8 @@ k = (END - WALL + 20) / 3
 for i in range(3):
     p.add(G, 'SM_Walkway', WALL - 20 + k * i, 0, -0.5, scale=(k / 1000, 1, 1), collide=True)
     p.add(G, 'SM_Truss', WALL - 20 + k * i, 0, -221, scale=(k / 1000, 1, 1))
+for y in (-194, 194):                                   # the rails begin half a meter before their first post
+    p.block(f'{G}/Struts', WALL - 20, WALL - 15, y - 2.5, y + 2.5, 0, 113, False)
 for y in (-150, 150):
     p.turned(f'{G}/Struts', 6930, y, -940, 2500, 44, 44, 0, pitch=33, collide=False)
 for s in (-1, 1):                                       # in the opening at its end lies the platform of the next place

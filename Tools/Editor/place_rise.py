@@ -389,17 +389,20 @@ for y in (2900, 4050, 5200):
 K, AXIS = 1.25, F + 640                                     # the drums: how much larger than those of the crane, and their height
 MX = 1700
 for i, y in enumerate((3230, 4900)):
-    d = p.drifter(f'Rise_Drum_{i}', 'SM_Crane_Drum', MX, y, AXIS, turn=(-1) ** i * 18.0, rotation=unreal.Rotator(pitch=90, yaw=0, roll=0))
+    tip = 90 * (-1) ** i                                    # the second one lies the other way round, so its ropes pass beside those of the first
+    d = p.drifter(f'Rise_Drum_{i}', 'SM_Crane_Drum', MX, y, AXIS, turn=18.0, rotation=unreal.Rotator(pitch=tip, yaw=0, roll=0))
     p.scenery.remove(d)                                     # they turn from then on, also after loading
     d.set_actor_scale3d(unreal.Vector(K, K, K))
     p.put(d, powered=False, start_time=4.0)
+    p.attach(p.single(f'Rise_Drum_{i}_Rope', 'SM_Rise_Drum_Rope', MX, y, AXIS, pitch=tip, scale=(K, K, K), folder='Mechanisms'), d, part='mesh')
     for x in (MX - 940, MX + 940):
         p.add('Drums/Bearings', 'SM_Crane_Bearing', x, y, F, scale=(1, 0.72, (AXIS - F + 96) / 696), collide=True)
     p.block('Drums/Foot', MX - 1060, MX + 1060, y - 230, y + 230, F - 1, F + 34)
-    at, low, wheel = y - 260 * K - 7, AXIS - 8, HIGH - 340     # its ropes leave the grooves at the side, half as high as the drum, go up, over a wheel and through the wall into the hall of the town
-    for off in ((-675, -225, 225, 675), (-575, -125, 125, 575))[i]:                          # grooves of SM_Crane_Drum: every 40, so the ropes of one drum pass between those of the other
-        x = MX + off
+    at, low, wheel = y - 263 * K, AXIS - 8, HIGH - 340         # its ropes leave the turns on it at the side, half as high as the drum, go up, over a wheel and through the wall into the hall of the town
+    for turn in (1, 20, 39, 58):                            # those turns of SM_Rise_Drum_Rope from which a rope goes up
+        x = MX + (-1) ** i * K * (456 - kit.TURN * (turn + 0.5))
         p.add('Drums/Ropes', 'SM_Cable', x, at, low, pitch=90, scale=((wheel - low) / 1000, 1.1, 1.1))
+        p.add('Drums/Ropes', 'SM_Cable', x, at, low + 4, yaw=90, pitch=-73, scale=(0.15, 1.1, 1.1))          # and its end goes in between the turns
         p.add('Drums/Sheaves', 'SM_Crane_Sheave', x, at - 72, wheel, yaw=90, scale=(0.8, 0.8, 0.8))
         p.add('Drums/Ropes', 'SM_Cable', x, at - 72, wheel + 72, yaw=-90, scale=((at - 72 - DY0 + 10) / 1000, 1.1, 1.1))
         for q in (-32, 26):                                 # what the wheel hangs from

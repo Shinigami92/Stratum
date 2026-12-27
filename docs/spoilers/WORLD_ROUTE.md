@@ -84,7 +84,8 @@ They are in `WORLD_PLAN.md` ("Rules for every place") and `Saved/Agents/places.m
 - One script per place (`Tools/Editor/place_<name>.py`), own coordinates, own random generator. It carries its own test route.
 - Everything large and still is unloaded with its place (`AStratumLoadArea`, runtime Data Layer). The place before and the one after always are loaded, doors wait for them (`AStratumLoadDoor`).
 - What is far away and larger than a place gets a `far_tag` and an area of its own.
-- Nothing floats, nothing clips, lamps only through `wall_lamp`, `ceiling_lamp`, `post_lamp`.
+- Nothing floats, nothing clips, lamps only through `wall_lamp`, `ceiling_lamp`, `post_lamp`, or `light_row(..., housed=True)` where no wall is behind them.
+- One negative scale mirrors an instance. `flush()` in `map_lib.py` gives those an actor of their own, among others they would be drawn inside out.
 - A sphere before every place where one can fall. Nobody can be locked out.
 
 ## Trying it

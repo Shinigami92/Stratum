@@ -58,11 +58,20 @@ for i in range(5):
     if i < 3:
         p.add('Pier', 'SM_Truss', -1500, 5200 - long * i, Z0 - 221, yaw=-90, scale=(long / 1000, 1, 1))
 p.add('Pier', 'SM_Power_Pier_End', -1500, PIER_END, Z0 - 0.5, yaw=-90, collide=True)
+
+
+def to_pillar(group, x, y, z, size=78):
+    """A beam from the pillar to what hangs at x, y: without it the rods of a bridge end in the air. `z`: its middle."""
+    away = math.hypot(x, y)
+    p.turned(group, x * (1 + 1150 / away) / 2, y * (1 + 1150 / away) / 2, z, away - 1150 + size, size * 0.8, size, math.degrees(math.atan2(y, x)), collide=False)
+
+
 for y in (4300, 2500):                      # it hangs from above
     for x in (-1715, -1285):
         p.turned('Pier/Rods', x, y, 1600, 7, 7, 4180, 0, collide=False)
     p.block('Pier/Rods', -1740, -1260, y - 22, y + 22, Z0 - 196, Z0 - 166, collide=False)
     p.block('Pier/Rods', -1800, -1200, y - 40, y + 40, 1590, 1660, collide=False)
+    to_pillar('Pier/Rods', -1500, y, 1698)
 for x in (-1640, -1360):                    # and rests on the pillar. Flat enough that one can walk below it later
     p.turned('Pier/Struts', (x - 1130) / 2, 900, Z0 - 132, 760, 34, 34, 125, pitch=14.5, collide=False)
 
@@ -79,7 +88,7 @@ def above(hole):
     return hole[0], hole[1], hole[2], hole[3] + 8
 
 
-p.rows('Station/Walls', rp.round_room(IN, 1000, [above(into), above(out), *views], 0, 0, F, roof='dome', seed=11))
+p.rows('Station/Walls', rp.round_room(IN, 1000, [above(into), above(out), *views], 0, 0, F, roof='dome', seed=11, style='shaft'))
 p.rows('Station/Frames', frame_in + frame_out)
 EXIT = 240
 leave, _ = rp.door(IN, EXIT, base=DEEP)
@@ -94,14 +103,14 @@ def below_exit(row):
     name, x, y, z, yaw, pitch, s, c = row
     if abs(rp.wrapped(math.degrees(math.atan2(y, x)) - EXIT)) > rp.ARC:
         return row
-    if z == LOW and name == 'SM_Wall_Out_12':
+    if z == LOW and name.startswith('SM_Wall_Out_12') and not name.endswith('_Plain'):
         return name, x, y, z, yaw, pitch, (s[0], s[1], s[2] * (DEEP - SUNK - LOW) / (DEEP - LOW)), c
     if z == DEEP:
         return name, x, y, z - SUNK, yaw, pitch, (s[0], s[1], s[2] + SUNK / 100), c
     return row
 
 
-p.rows('Pillar/Walls', [below_exit(row) for row in sized(rp.round_room(IN, HIGH - LOW, openings, z=LOW, side='Out', seed=5), K)])
+p.rows('Pillar/Walls', [below_exit(row) for row in sized(rp.round_room(IN, HIGH - LOW, openings, z=LOW, side='Out', seed=5, style='shaft'), K)])
 p.rows('Pillar/Frames', sized([rp.on_wall('SM_Portal', IN, (leave[0] + leave[1]) / 2, z=DEEP, side='Out')], K))
 for a, b, *_ in (into, out):
     # The frame outside has the same opening as the one inside, 238 wide. Both are open at the back, so one lining of steel covers the joint, and one sill the edges of the floors
@@ -501,12 +510,9 @@ for (x0, y0, _), (x1, y1, h) in zip(trail[1:], trail[2:]):
     for k in range(n):
         x, y = x0 + (x1 - x0) * (k + 0.5) / n, y0 + (y1 - y0) * (k + 0.5) / n
         h_ = math.degrees(math.atan2(y1 - y0, x1 - x0))
-        qx, qy = d(h_ + 90, 5)
-        p.turned('Passage/Brackets', x + qx, y + qy, DEEP + 80, 6, 18, 46, h_, collide=False)
-        qx, qy = d(h_ - 90, 5.5)
-        p.turned('Passage/Brackets', x + qx, y + qy, DEEP + 84, 13, 9, 9, h_, collide=False)
-        qx, qy = d(h_ - 90, 10.2)
-        PILOTS.append((x + qx, y + qy, DEEP + 79.5, h_ - 90, 0.05))
+        p.add('Passage/Brackets', 'SM_Power_Clamp', x, y, DEEP, yaw=h_ - 90)
+        qx, qy = d(h_ - 90, 6)
+        PILOTS.append((x + qx, y + qy, DEEP + 85, h_ - 90, 0.05))
 
 alive('Row_Power_Pilots', 'SM_LightStrip_Warm', PILOTS[1::3], 3.6, 0.05)         # without real lights, the passage stays the place for the own lamp
 
@@ -540,6 +546,8 @@ for y in (-2300, -2850):
     p.block('Bridge/Beams', -1230, -770, y - 20, y + 20, DEEP - 90, DEEP - 38, collide=False)
     for x in (-1225, -775):
         p.turned('Bridge/Rods', x, y, DEEP + 2600, 6, 6, 2690, 0, collide=False)
+    p.block('Bridge/Rods', -1260, -740, y - 18, y + 18, DEEP + 2580, DEEP + 2620, collide=False)
+    to_pillar('Bridge/Rods', -1000, y, DEEP + 2640, 44)
 for x in (-1130, -870):
     p.turned('Bridge/Struts', x + 130, -1700, DEEP - 200, 1000, 30, 30, 75, pitch=-24, collide=False)
 

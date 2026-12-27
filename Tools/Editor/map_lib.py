@@ -419,10 +419,16 @@ class Map:
     def flush(self):
         if self.shared:             # only the places of L_Strata, the old maps stay as they were
             self.steel()
-        for (group, name, collide), rows in self.batches.items():
+        # A mirrored instance (one negative scale) among others is drawn inside out: black, or not at all. So these get an actor of their own that is mirrored as a whole
+        parts = []
+        for key, rows in self.batches.items():
+            turned = [row for row in rows if row[6][0] * row[6][1] * row[6][2] < 0]
+            parts += [(key, [row for row in rows if row[6][0] * row[6][1] * row[6][2] >= 0], 1)] if len(turned) < len(rows) else []
+            parts += [(key, [[x, -y, z, -yaw, pitch, -roll, [sx, -sy, sz]] for x, y, z, yaw, pitch, roll, (sx, sy, sz) in turned], -1)] if turned else []
+        for (group, name, collide), rows, side in parts:
             if not self.mesh(name):
                 continue
-            a = self.spawn(unreal.StratumInstancedMesh, f'{group}_{name}{"" if collide else "_NC"}'.replace('/', '_'), f'{self.tag}/{group}')
+            a = self.spawn(unreal.StratumInstancedMesh, f'{group}_{name}{"" if collide else "_NC"}{"_Mirrored" if side < 0 else ""}'.replace('/', '_'), f'{self.tag}/{group}', scale=(1, side, 1))
             c = a.get_editor_property('instances')
             c.clear_instances()
             c.set_static_mesh(self.mesh(name))

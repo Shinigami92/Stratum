@@ -51,6 +51,19 @@ def custom(node, code, output, outputs=(), preamble='', **inputs):
     return n
 
 
+# For the unlit materials of what is far away: fields of 26 x 9 m, each a little darker or brighter, so a flat side of 300 m gets a size. `n`: normal, `Pos`: in the world.
+# Every border is as soft as a pixel, and a field smaller than about 4 pixels is gone, so nothing glitters. Leaves a factor in `field`
+COURSES = '''
+#define FAR_TONE(c) frac(sin(dot(c, float2(12.9898, 78.233))) * 43758.5453)
+float2 grid = float2(abs(n.x) > abs(n.y) ? Pos.y : Pos.x, Pos.z) / float2(2600.0, 900.0);
+float2 pixel = max(fwidth(grid), 0.0001);
+float2 cell = floor(grid + 0.5 * pixel);
+float2 part = saturate((grid + 0.5 * pixel - cell) / pixel);
+float tone = lerp(lerp(FAR_TONE(cell - 1.0), FAR_TONE(cell - float2(0.0, 1.0)), part.x), lerp(FAR_TONE(cell - float2(1.0, 0.0)), FAR_TONE(cell), part.x), part.y);
+float field = lerp(1.0, lerp(0.74, 1.16, tone), saturate((0.27 - max(pixel.x, pixel.y)) / 0.15) * step(abs(n.z), 0.7));
+'''
+
+
 def new_material(name, **props):
     """An empty material and a function that adds nodes to it. For materials that share nothing with material() below."""
     path = f'{FOLDER}/{name}'

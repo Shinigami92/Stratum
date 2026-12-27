@@ -653,7 +653,7 @@ for x in COLUMNS_X:
         for i in range(2):
             p.add('Hall/Columns', 'SM_Drain_Column', x, y, BASIN + 1000 * SHAFT * i, yaw=turn + 90 * i, scale=(1, 1, SHAFT), collide=True)
         p.add('Hall/Columns', 'SM_Drain_Capital', x, y, ROOF - 260, yaw=turn, collide=True)
-water((HX0 + HX1) / 2, (HY0 + HY1) / 2, WATER, 3200, puddle=False)
+water(14100, 2800, WATER, 6200, 5200, puddle=False)       # one for this hall and the next: it takes the picture it mirrors from around its middle, and two of them had a hard edge between them
 def foot(x, y):
     """Where a column goes into the water: a broken collar of lime, paler than the rest, with some stones on it. Without it the columns seem to hang above the dark water"""
     p.ring_of_blocks('Hall/Lime', x, y, WATER + 7, COLUMN_R + 17, 40, 26, 16, skip=lambda a: r_foot.random() < 0.12, first=r_foot.uniform(0, 20))
@@ -726,7 +726,6 @@ for x0, x1, y0, y1 in ((BX0, 14450, HY1 + 100, 6800), (14450, BX1, HY1 + 100, 56
     p.block('Hall/Behind', x0, x1, y0, y1, ROOF + r_own.uniform(2, 12), ROOF + 100, False)
 for x, y, size in ((14900, 6350, 0.30), (14100, 7350, 0.26)):
     p.add('Hall/Behind', 'SM_Hanging_C', x, y, ROOF + 720, yaw=r_own.uniform(0, 360), scale=(size, size, 0.24))
-water(14100, 6250, WATER - 1.5, 2300, 3900, puddle=False)
 p.add('Hall/Behind', 'SM_LightStrip', 13250 + 96, 6800, WELL + 420, scale=(1, 0.2, 0.9))
 p.add('Hall/Behind', 'SM_LightStrip', 14450 + 60, 6800 - 85, WELL + 300, yaw=-55, scale=(1, 0.2, 0.9))
 for x, y, z, size in ((12650, 7480, 250, 0.10), (15050, 7560, 330, 0.12), (13850, 7700, 215, 0.07), (11900, 7300, 380, 0.09), (16250, 7420, 160, 0.09)):      # smaller and smaller, so that it looks larger than it is
@@ -907,7 +906,7 @@ p.turned('Well/Grate', x, y, GRATE_Z + 48, 192, 172, 8, 292, collide=False)
 p.add('Light/Skylights', 'SM_LightStrip', x, y, GRATE_Z + 26, yaw=292, scale=(13, 0.38, 0.5))
 for i in range(8):
     p.turned('Well/Grate', *d((x, y), 292, 22 * i - 77), GRATE_Z, 4, 164, 9, 292, collide=False)
-p.haze('Drain_Well_Air', x, y, WELL + 560, 88, 88, 780, (0.024, 0.074, 0.054), top=0.45)
+p.haze('Drain_Well_Air', x, y, WELL + 520, 150, 150, 830, (0.013, 0.040, 0.029), top=0.45, noise=-0.7)
 p.haze('Drain_Hall_Far', 14700, 900, WELL + 420, 1500, 420, 440, (0.005, 0.018, 0.013), noise=0.3)                      # all of these end above the water, or it cuts them off
 p.haze('Drain_Hall_West', HX0 + 150, 3000, -330, 300, 1300, 740, (0.008, 0.026, 0.019), noise=0.3)
 p.haze('Drain_Hall_East', HX1 - 180, 2900, -560, 300, 1500, 560, (0.010, 0.031, 0.023), noise=0.3)

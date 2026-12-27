@@ -879,6 +879,11 @@ def tree():
             d = [q[k] - w[k] for k in range(3)]
             for k, drop in ((0.5, 40), (0.7, 130), (0.75, more.uniform(210, 330))):
                 points.append((q[0] + d[0] * k, q[1] + d[1] * k, q[2] - drop))
+            for _ in range(2):                          # it bends there, it is not broken: every corner is cut twice
+                bend = [points[-6]]
+                for a, b in zip(points[-6:], points[-5:]):
+                    bend += [tuple(a[k] + (b[k] - a[k]) * t for k in range(3)) for t in (0.25, 0.75)]
+                points = [*points[:-6], *bend, points[-1]]
             q = points[-1]
             for i in range(6):
                 t = math.tau * i / 6 + n
@@ -889,7 +894,7 @@ def tree():
         else:                                           # on to the back wall of its cell
             points.append((nx * (HALF_HALL + DEEP - 6) - ny * u, ny * (HALF_HALL + DEEP - 6) + nx * u, z // M * M + max(z % M - more.uniform(30, 120), 40)))
         s = olive if n % 5 == 2 else rust if n % 11 == 4 else black
-        s.path(points, thick, 8, size=max(2.2 * thick, 12))
+        s.path(points, thick, 12 if thick >= 9 else 8, size=max(2.2 * thick, 12))
         if thick >= 7:
             clamps(points[4:], thick, more.uniform(60, 300))
         n += 1

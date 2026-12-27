@@ -419,6 +419,21 @@ def hoop(s, r0, r1, z0, z1, steps=36, bevel=1.5, **more):
 
 # --- The dome ----------------------------------------------------------------------
 
+def plate():
+    """A new piece for the dome, 8 m long (X) and 4 wide, that hangs from the crane: a sheet with a frame and ribs on both sides, and two eyes for the ropes at its upper end (+X)"""
+    s = Shape().box(0, 0, 0, 790, 390, 8, size=400)
+    for y in (-192, 192):
+        s.box(0, y, 0, 800, 18, 52, bevel=1.5, size=60)
+    for x in (-391, 391):
+        s.box(x, 0, 0, 18, 366, 52, bevel=1.5, size=60)
+    for x in (-196, 0, 196):
+        s.box(x, 0, 0, 14, 366, 40, bevel=1.5, size=40)
+    s.box(0, 0, 0, 764, 12, 34, bevel=1.5, size=34)
+    for y in (-170, 170):
+        s.box(412, y, 0, 36, 40, 7, bevel=1.5, size=30).tube(428, y, 0, 13, 14, 12, size=14)
+    return s
+
+
 def dome(lean=None):
     """Built like dome() in build_kit_round.py, with ribs that can be read from 60 m away. Nowhere steeper than 44 degrees, so the texture keeps its direction.
     `lean`: leaves half of a hole in the piece, at the side of the smaller (-1) or larger angles (1)."""
@@ -811,9 +826,14 @@ def tide(reach, first, last, steps, seed, inwards=False):
     r = random.Random(seed)
     s, sign = Round(), -1.0 if inwards else 1.0
     wave = [3 * math.sin(3 * math.tau * i / steps + seed) + 2 * math.sin(7 * math.tau * i / steps) for i in range(steps + 1)]
+
+    def torn(most):
+        """An edge that goes up and down without corners, and closes after a full turn."""
+        waves = [(f, r.uniform(0, math.tau), r.uniform(0.5, 1.0) / (1 + 5 * f / steps)) for f in (int(steps * q) for q in (0.05, 0.08, 0.13, 0.19, 0.27))]
+        return [most * 0.62 * sum(size * math.sin(math.tau * f * i / steps + turn) for f, turn, size in waves) for i in range(steps + 1)]
     for upper, lower, rough in ((4, -24, 3.5), (-52, -59, 2.5), (-88, -92, 1.6)):
-        tops = [upper + wave[i] + rough * r.uniform(-1, 1) for i in range(steps + 1)]
-        lows = [lower - wave[i] + 1.6 * rough * r.uniform(-1, 1) for i in range(steps + 1)]
+        tops = [upper + wave[i] + v for i, v in enumerate(torn(rough))]
+        lows = [min(lower - wave[i] + v, tops[i] - 0.4) for i, v in enumerate(torn(1.6 * rough))]
         if last - first == 360:
             tops[-1], lows[-1] = tops[0], lows[0]
 
@@ -833,15 +853,15 @@ def tide(reach, first, last, steps, seed, inwards=False):
 
 def tide_wall():
     """Origin on the axis of the lake. It lies on the plain fields of the wall, the ribs stand out of it."""
-    return tide(lambda a: BIG - 2.5, -HALF, HALF, 45, 5, True)
+    return tide(lambda a: BIG - 2.5, -HALF, HALF, 180, 5, True)
 
 
 def tide_tower():
-    return tide(lambda a: RIB + 0.8 if abs((a + 15) % 30 - 15) < 2.9 else TOWER_OUT + 0.8, 0, 360, 180, 6)
+    return tide(lambda a: RIB + 0.8 if abs((a + 15) % 30 - 15) < 2.9 else TOWER_OUT + 0.8, 0, 360, 360, 6)
 
 
 def tide_ring():
-    return tide(lambda a: 100.0, 0, 360, 39, 8)
+    return tide(lambda a: 100.0, 0, 360, 156, 8)
 
 
 def tide_pier():
@@ -851,7 +871,7 @@ def tide_pier():
     corner = math.degrees(math.atan2(70.8, 105.8))
     s = Round()
     for i, (first, last) in enumerate(((-corner, corner), (corner, 180 - corner), (180 - corner, 180 + corner), (180 + corner, 360 - corner))):
-        s.parts += tide(reach, first, last, 12, 9 + i).parts
+        s.parts += tide(reach, first, last, 48, 9 + i).parts
         s.grains += [(1.0, 0.0, 0.0)] * 3
     return s
 
@@ -1034,6 +1054,7 @@ add('SM_Cistern_Dome_Broken_B', dome(-1))
 add('SM_Cistern_Tower', tower())
 add('SM_Cistern_Tower_Door', tower_door())
 add('SM_Cistern_Cap', cap())
+add('SM_Cistern_Plate', plate(), metal, thin=6.0)
 add('SM_Cistern_Balcony', balcony(), metal, thin=5.0)
 add('SM_Cistern_Console', console(), metal, lod_scale=1.0)
 add('SM_Cistern_Stair', stair(2900 / 6, 25), metal, thin=5.0)

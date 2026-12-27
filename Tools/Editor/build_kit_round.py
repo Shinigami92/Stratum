@@ -112,6 +112,9 @@ def wall_plain(radius, inside):
     cut = 1.2 / math.dist(p, q)
     line = Line((0, 0, 0), (0, 0, 100), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)).stations()
     section = [back0, (p[0] - 1.2, p[1]), (p[0], p[1] + (q[1] - p[1]) * cut), (q[0], q[1] - (q[1] - p[1]) * cut), (q[0] - 1.2, q[1]), back1]
+    if not inside:                          # both sides of a wall go through all of it. In one plane their ends flicker, so behind its edge this one is a little narrower
+        less = math.copysign(0.6, q[1] - p[1])
+        section = [(back0[0], back0[1] + less), (p[0] - 4, p[1] + less), *section[1:5], (q[0] - 4, q[1] - less), (back1[0], back1[1] - less)]
     return Round().loft(line, section, size=ALWAYS), Hull().loft(line, [back0, p, q, back1])
 
 

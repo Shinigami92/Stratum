@@ -2087,6 +2087,7 @@ def vault():
     s.lathe(0, VAULT_Y, 0, [(r, dome_z(r)) for r in (EYE + (VAULT_R + 6 - EYE) * i / steps for i in range(steps + 1))], 72, smooth=True)
     s.lathe(0, VAULT_Y, 0, [(EYE, 3300), (EYE, CROWN - 1)], 48, smooth=True).span(-EYE - 20, EYE + 20, VAULT_Y - EYE - 20, VAULT_Y + EYE + 20, 3300, 3340)
     s.lathe(0, VAULT_Y, 0, [(EYE - 14, CROWN + 60), (EYE - 14, CROWN - 40), (EYE + 70, CROWN - 40), (EYE + 74, CROWN + 10)], 48)                  # ring around it
+    s.lathe(0, VAULT_Y, 0, [(VAULT_R + 6, SPRING + 52), (VAULT_R - 40, SPRING + 52), (VAULT_R - 44, SPRING + 44), (VAULT_R - 44, SPRING - 6), (VAULT_R - 38, SPRING - 12), (VAULT_R + 6, SPRING - 12)], 72)      # a cornice, or the dome cuts the flat walls in a zigzag
     ribs_of_dome(s, c)
     half, run, n = STAIR                                                                    # down from the train
     for i in range(n):

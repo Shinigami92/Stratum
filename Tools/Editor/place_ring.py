@@ -54,7 +54,7 @@ def d(angle, reach=1.0):
 
 # --- Walls that are not plain -------------------------------------------------------------------------------------------
 
-SKIN = ('SM_Wall_A', 'SM_Wall_B', 'SM_Wall_C')
+SKIN = ('SM_Wall_Shaft_A', 'SM_Wall_Shaft_B', 'SM_Wall_Shaft_C')
 
 
 def wall(group, side, plane, u0, u1, z0, z1, holes=(), thick=100, skin=0.35):
@@ -516,7 +516,7 @@ SEEN.append(big_row('Ring_New_Truss', 'SM_Truss_Curve_80', [(x, y, z - 221, yaw,
 # A wall stands in front of the ledges with the drops. Through the tank one still gets behind it
 NEW = (4420, 5930, 560, 1560)
 GAP = (-W + 25, -W + 345, 930)                      # its opening towards the bridge: x from and to, upper edge
-SEEN.append(big_row('Ring_New_Wall', 'SM_Wall_B', [(-W + 420, NEW[0] + 377.5 + 755 * i, NEW[2] + 500 * k, 0, 0, (0.6, 0.755, 0.5)) for i in range(2) for k in range(2)]))
+SEEN.append(big_row('Ring_New_Wall', 'SM_Wall_Shaft_A', [(-W + 420, NEW[0] + 377.5 + 755 * i, NEW[2] + 500 * k, 0, 0, (0.6, 0.755, 0.5)) for i in range(2) for k in range(2)]))
 boxes = [(-W - 40, -W + 460, NEW[0], NEW[1] + 30, NEW[3] - 15, NEW[3] + 55), (-W - 35, -W + 455, NEW[0] + 5, NEW[1] + 25, NEW[2] - 50, NEW[2] + 10),       # roof and foot
          (-W - 20, GAP[0], NEW[1] - 60, NEW[1], NEW[2], NEW[3]), (GAP[1], -W + 420, NEW[1] - 60, NEW[1], NEW[2], NEW[3]), (GAP[0] - 1, GAP[1] + 1, NEW[1] - 59, NEW[1] - 1, GAP[2], NEW[3])]
 boxes += [(-W + 407, -W + 457, NEW[0] + 1480 / 6 * k, NEW[0] + 30 + 1480 / 6 * k, NEW[2] + 10, NEW[3] - 10) for k in range(7)]

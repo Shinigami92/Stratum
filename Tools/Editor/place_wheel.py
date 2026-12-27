@@ -337,9 +337,9 @@ GOODS = (3420, 0), (3420, 78)                # where the crates go up and down
 for out, side in GOODS:
     for s in (-1, 1):
         q = niche(out, side + s * 28.5)
-        cable('Niche/Ropes', (*q, -2300), (*q, -700), 0.16)
+        cable('Niche/Ropes', (*q, -2300), (*q, -700), 0.30)
 goods = p.spawn(unreal.StratumCarrierLine, 'Wheel_Goods_Lift', f'{p.tag}/Mechanisms', *niche(*GOODS[0]), -2240, 71.875)       # turned like the niche, and with it the crates
-p.put(goods, carrier_mesh=p.mesh('SM_Crate_Plastic'), path=[unreal.Vector(0, y, z) for y, z in ((0, 0), (0, 1440), (GOODS[1][1], 1440), (GOODS[1][1], 0))], num_carriers=12, speed=34.0, corner_radius=36.0,
+p.put(goods, carrier_mesh=p.mesh('SM_Crate_Hung'), path=[unreal.Vector(0, y, z) for y, z in ((0, 0), (0, 1440), (GOODS[1][1], 1440), (GOODS[1][1], 0))], num_carriers=12, speed=34.0, corner_radius=36.0,
       loop_sound='Chains_Loop', loop_volume=0.7, sound_radius=2200.0)
 p.rows('Things', [q for name, out, side, high, yaw, pitch in (
     ('SM_Crate_Plastic', 3262, 116, 0, 72, 0), ('SM_Crate_Plastic', 3264, 114, 28.4, 76, 0),

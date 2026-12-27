@@ -164,7 +164,7 @@ def wall():
             if abs(i) < 1 and -340 < z - 100 < 340:
                 continue
             q = s.dice.uniform(1.02, 1.08) * size / 1000
-            out = 0 if abs(i) < 3 else s.dice.uniform(-45, 25)
+            out = -1.2 * (i % 2 + 2 * (k % 2)) if abs(i) < 3 else s.dice.uniform(-45, 25)         # they overlap, so no two neighbors may stand in one plane
             s.big(f'Ceiling_{s.dice.choice("AB")}', WALL_X + out, y, z, *s.dice.choice(FLAT), scale=(q, q, s.dice.choice((0.10, 0.14, 0.18))))
     for y, w, z1 in ((-1010, 0.34, NEXT), (-330, 0.28, NEXT), (-1580, 0.6, NEXT), (240, 0.55, NEXT), (-2250, 0.8, 420), (930, 0.8, NEXT), (1900, 0.9, NEXT), (-3300, 1.0, NEXT)):     # what leans on it
         s.trunk(WALL_X - 60 * w, y, FOOT, z1, w, masses=4)

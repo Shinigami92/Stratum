@@ -179,7 +179,7 @@ def sand_wall(k, wide, tall, skin=1.0):
     return wall_name('sand', k, 0), (skin, wide / 1000, tall / 1000)
 
 
-def wall_name(style, k, i, low=None, radius=None, shift=0, solid=False):
+def wall_name(style, k, i, low=None, radius=None, shift=0, solid=False, side='In'):
     """The panel for column `k` and row `i` (0 is the lowest) of a wall with an own look, see STYLES. `radius`: 25 and so on, None is a flat one of 10 x 10 m.
     `low`: with traces of water, by itself the lowest row. `solid`: there is something right behind it, so nothing that one looks into. Side by side or above each other there are never two of the same, except for the columns with pipes."""
     low = i == 0 if low is None else low
@@ -193,13 +193,15 @@ def wall_name(style, k, i, low=None, radius=None, shift=0, solid=False):
     if style == 'iron':                         # every other column is braced
         kind = (k // 2 + 2 * i) % 5
         return f'SM_Wall_{size}Iron_{"B" if k % 2 == 0 else "C" if kind == 1 and not solid else "D" if kind == 3 and i else "A"}'
+    if style == 'shaft':                        # every third column is fluted from top to bottom, and now and then a field was never closed
+        return f'SM_Wall_{side}_{radius}_Shaft_{"B" if k % 3 == 0 else "C" if (5 * k + 3 * i) % 11 == 4 and not solid else "A"}'
     if style == 'sand':                         # the joints run through from top to bottom
         return f'SM_Wall_Sand_{"ABAC"[k % 4]}'
     raise ValueError(f'There is no style {style}')
 
 
 # and the radii that have it. build_kit_walls_<style>.py
-STYLES = {'water': (6, 25, 60), 'iron': (25,), 'sand': ()}
+STYLES = {'water': (6, 25, 60), 'iron': (25,), 'sand': (), 'shaft': (12,)}
 
 
 def round_room(radius, height, openings=(), x=0.0, y=0.0, z=0.0, side='In', floor=False, roof=None, seed=1, sectors=range(24), style=None):
@@ -209,7 +211,7 @@ def round_room(radius, height, openings=(), x=0.0, y=0.0, z=0.0, side='In', floo
     `floor`: a square block below, wider than the room. `roof`: 'flat' or 'dome' (not for 60 m). `sectors`: numbers from 0 to 23, for a part of the
     circle, sector k goes from 15 k to 15 k + 15 degrees. `style`: panels with an own look, see STYLES. Everything else stays where it is."""
     r = known_radius(radius)
-    if style and (side != 'In' or r not in STYLES[style]):
+    if style and ((side != 'In' and style != 'shaft') or r not in STYLES[style]):
         raise ValueError(f'There are no {style} walls for {side} {r}')
     rng = random.Random(seed)
     steps = PLAIN[r]
@@ -236,7 +238,7 @@ def round_room(radius, height, openings=(), x=0.0, y=0.0, z=0.0, side='In', floo
         while i < rows_up:
             if not cut[i]:
                 kind = f'_{rng.choice("AB")}' if r >= 25 else ''
-                name = wall_name(style, k, i, radius=r, shift=shift) if style else f'SM_Wall_{side}_{r}{kind}'
+                name = wall_name(style, k, i, radius=r, shift=shift, side=side) if style else f'SM_Wall_{side}_{r}{kind}'
                 rows.append(on_wall(name, r, (k + 0.5) * ARC, x, y, z + i * high, side, (1, 1, high / PANEL)))
                 i += 1
                 continue

@@ -396,6 +396,7 @@ const float3 shift = SurfaceRand(0.0, seed, 0);
 // Distances in cm: to the closest edge, to the upper edge, and to the middle of a narrow way
 float fromEdge = 1000.0, fromMiddle = 1000.0;
 float fromTop = Lower < 0.99 ? 200.0 * Lower : 1000.0;      // from the vertex color, if a mesh has it
+float tall = 1.0;           // water leaves no runs on the edge of a slab. There they were only dark blocks side by side, like a barcode
 if (Blocks > 0.0)
 {
     const float3 rest = Half - abs(Pos);        // the smallest one is the face itself, the next one is what counts
@@ -405,6 +406,7 @@ if (Blocks > 0.0)
     {
         fromEdge = edge / clamp(min(narrow, Half.z) / 12.0, 0.1, 1.0);     // thin bars only get thin chips
         fromTop = Half.z - Pos.z;
+        tall = smoothstep(40.0, 150.0, 2.0 * Half.z);
         if (narrow > 60.0 && narrow < 260.0) fromMiddle = Half.x < Half.y ? abs(Pos.x) : abs(Pos.y);
     }
     if (wall > 0.0) p += float2(1000.0 * shift.x, Half.z + 200.0 * floor(5.0 * shift.y));       // a joint at the upper edge
@@ -504,7 +506,7 @@ BRANCH if (near > 0.0)
         fine.g -= 0.14 * trod;
         t.xy *= 1.0 - 0.5 * trod;
     }
-    wet = near * Runs * run * saturate(0.22 + exp(-max(fromTop, 0.0) / 110.0) + 0.9 * under);
+    wet = near * Runs * run * tall * saturate(0.22 + exp(-max(fromTop, 0.0) / 110.0) + 0.9 * under);
     t.xy *= 1.0 - 0.6 * dust;
 
     bc = lerp(bc, fineColor, near);

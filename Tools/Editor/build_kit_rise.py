@@ -15,6 +15,7 @@ mapped by the mesh and not by the world, and there are few meshes instead of man
   SM_Rise_Paint_Blue, SM_Rise_Paint_Green     the coat on the walls of the room with the cage and of the one below the ropes
   SM_Rise_Panes         lit windows and the glass of the lamps
   SM_Rise_Ropes         four bundles that go up 470 m from the corners
+  SM_Rise_Drum_Rope     the rope on SM_Crane_Drum in the hall of the drums, turn beside turn, as thin as the ropes that leave it. Same origin and axis (Z)
   SM_Rise_Front, SM_Rise_Front_Panes, SM_Rise_Front_Dim    20 x 20 m of the towers along the way, their lit slits and those that are nearly dark. Origin: middle of the lower edge, on the wall. Sticks out along +X
   SM_Rise_Lantern, SM_Rise_Lantern_Glass     a lamp of the town on a post of 250 that stands on its origin, for the quay
   SM_Rise_Cage          a bird cage with an open door, hangs from its origin. The first trace of a person
@@ -33,6 +34,7 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
 import build_kit_maglev as kit
 importlib.reload(kit)
 from build_kit_maglev import Boxes, existing, material, report, static_mesh
+from kit_lib import Shape
 
 # --- The town ---------------------------------------------------------------------------------------------
 
@@ -51,6 +53,7 @@ WIDE = 130
 LEVER = (2800, -632, 1318)                  # on a post beside the view, looks towards -X
 ROPES = ((150, -1300), (150, 1300), (3600, -1300), (3600, 1300))
 ROPE_LONG = 47000
+TURN = 10.6                                 # from one turn on the drums to the next, before they are scaled
 CAGE = (1008, 34, 640)                      # it hangs in the window above the street
 PLANT = (1163, 838, 104)                    # on the sill beside the chair
 CHAIR = (1262, 915, 0, 188)                 # x, y, floor, yaw
@@ -1050,6 +1053,7 @@ def build():
     add('SM_Rise_Paint_Blue', town.blue, blue, lods=False)
     add('SM_Rise_Paint_Green', town.green, green, lods=False)
     add('SM_Rise_Ropes', ropes(), metal, lods=False)
+    add('SM_Rise_Drum_Rope', drum_rope(), existing('M_Cable'), lod_scale=1.0)
     shape, panes, dim = front()
     add('SM_Rise_Front', shape, concrete)
     add('SM_Rise_Front_Panes', panes, glass, lods=False)
@@ -1060,6 +1064,15 @@ def build():
     add('SM_Rise_Cage', cage(), metal, lod_scale=1.0)
     add('SM_Rise_Plant', plant(), leaves, lod_scale=1.0)
     return report(meshes)
+
+
+def drum_rope():
+    low, turns = -456.0, 60
+    line = [(258.5, low)]
+    for i in range(turns):
+        z = low + TURN * i
+        line += [(265.0, z + 0.9), (269.6, z + 0.5 * TURN), (265.0, z + TURN - 0.9), (261.5, z + TURN)]
+    return Shape().lathe(0, 0, 0, [(263.0, low), (263.0, low + TURN * turns)], 40, smooth=True).lathe(0, 0, 0, line, 40, smooth=True, size=14.0)          # far away only the cylinder below it is left
 
 
 if __name__ != 'build_kit_rise':        # place_rise.py only wants the numbers

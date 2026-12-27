@@ -43,7 +43,7 @@ def ladder():
     for y in (-25, 25):
         s.box(0, y, 50, 3, 6, 100, size=6, bevel=0.6)
     for z in (12.5, 37.5, 62.5, 87.5):
-        s.tube(0, 0, z, 1.6, 50, 8, roll=90, size=4)
+        s.tube(0, 0, z, 1.35, 50, 8, roll=90, size=4)               # thinner than the rails at its sides, or it pokes out of them
     for y in (-25, 25):
         s.box(-10, y, 50, 20, 2, 5, size=3)
     return s

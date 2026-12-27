@@ -860,6 +860,14 @@ def crate_bands():
     return s
 
 
+def crate_hung():
+    """The plastic crate with a clamp at each end, for a lift with two ropes, 28.5 beside its middle"""
+    s, hull = crate_plastic()
+    for b in (-1, 1):
+        s.span(-8, 8, *sorted((b * 25.6, b * 27.2)), 12, 27.5, bevel=0.3, size=8).box(0, b * 28.5, 20, 6, 6, 13, bevel=0.6, size=8)
+    return s, hull
+
+
 def crate_plastic():
     """52 along Y, 36 deep, 28 high. Ribs, slots and a grip at both ends."""
     s = Thing()
@@ -1246,6 +1254,7 @@ add('SM_Books_Pages', books(True), paper)
 add('SM_Radio', radio(), olive)
 add('SM_Radio_Front', radio_front(), metal)
 add('SM_Fishing_Pole', fishing_pole(), planks)
+add('SM_Crate_Hung', crate_hung(), plastic)
 add('SM_Fishing_Line', fishing_line(), black, lods=False)
 add('SM_Paper_Boat', paper_boat(), paper)
 add('SM_Notches', notches(), concrete)

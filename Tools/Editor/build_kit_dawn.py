@@ -57,7 +57,8 @@ WARM_LAMP, COLD_LAMP = (13.0, 7.4, 3.2), (9.0, 11.0, 13.0)
 FAR_CODE = '''
 if (Paint.b > 0.9) return lerp(Warm, Cold, step(0.5, Paint.g)) * Power * Power;
 float3 n = normalize(Normal);
-float shade = lerp(0.6, 1.4, Paint.g * Paint.g) * (Shade > 0.0 ? Shade : 1.0) * (Paint.r > 0.9 ? 0.3 : 1.0);
+FIELDS
+float shade = field * lerp(0.6, 1.4, Paint.g * Paint.g) * (Shade > 0.0 ? Shade : 1.0) * (Paint.r > 0.9 ? 0.3 : 1.0);
 return (Dark + Sky * (0.5 + 0.5 * n.z) + Glow * saturate(dot(n, Light))) * shade;
 '''
 
@@ -73,7 +74,9 @@ def far_material(name, dark=FAR_DARK, sky=FAR_SKY, glow=FAR_GLOW):
     light = (math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), math.sin(b))
     paint = node(unreal.MaterialExpressionVertexColor, -900, 300)
     shade = node(unreal.MaterialExpressionScalarParameter, -900, 450, parameter_name='Shade', default_value=0.0, use_custom_primitive_data=True, primitive_data_index=0)
-    color = custom(node, FAR_CODE, unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+    position = node(unreal.MaterialExpressionTruncateLWC, -900, 100)
+    mel.connect_material_expressions(node(unreal.MaterialExpressionWorldPosition, -1100, 100), '', position, '')
+    color = custom(node, FAR_CODE.replace('FIELDS', kit_lib.COURSES), unreal.CustomMaterialOutputType.CMOT_FLOAT3, Pos=(position, ''),
                    Normal=(node(unreal.MaterialExpressionVertexNormalWS, -900, 200), ''), Paint=(paint, ''), Power=(paint, 'A'), Shade=(shade, ''),
                    Dark=constant(dark, 550), Sky=constant(sky, 650), Glow=constant(glow, 750), Light=constant(light, 850),
                    Warm=constant(WARM_LAMP, 950), Cold=constant(COLD_LAMP, 1050))
@@ -1333,8 +1336,8 @@ def torn():
 
 def house_front(seed, wide_street):
     """Fourteen floors of a house, 10 m wide, for the streets between the roofs. Faces +X, origin at the middle of its upper edge. Only the one for `wide_street` has balconies"""
-    r, s, l = random.Random(seed), Shape(), Far()
-    a = At(s, lamps=l)
+    r, s, l, glass = random.Random(seed), Shape(), Far(), Shape()
+    a, panes = At(s, lamps=l), At(glass)
     w, high, bays = 1000.0, 330.0, 4
     for i in range(14):
         z = -high * i
@@ -1352,6 +1355,8 @@ def house_front(seed, wide_street):
                 a.box(-30, y, z - 250, 5, 5, 160, size=8).box(-30, y, z - 224, 4.6, 124, 5, size=8)
                 if q > 0.93:
                     a.lamp(-34.5, y + 31, z - 251, 1, 56, 150, r.uniform(0.020, 0.075))
+                for side in (-1, 1) if q <= 0.93 else (-1,):        # without them the wall behind shows its plaster
+                    panes.box(-33.4, y + side * 31, z - 250, 1.2, 60, 158, yaw=side * 0.25, size=30)
             if r.random() < 0.7:
                 a.box(3, y, z - 328, 20, 138, 6, size=16)
             if wide_street and r.random() < 0.16 and i:
@@ -1365,7 +1370,7 @@ def house_front(seed, wide_street):
                 a.tube(9, y + 6 * (i % 4), z - high, 6, 2 * high, 8, size=14)
     for y0, z0, y1, z1 in ((-388, -700, 262, -640), (-120, -1480, 262, -1700)):
         a.path([(4, y0 + (y1 - y0) * t / 6, z0 + (z1 - z0) * t / 6 - 40 * math.sin(math.pi * t / 6)) for t in range(7)], 2, 5, size=5)
-    return s, l
+    return s, l, glass
 
 
 ATTIC = (1200.0, 460.0, 460.0)                  # length along +X, half its width, height of the ridge
@@ -1654,9 +1659,10 @@ if __name__ != 'build_kit_dawn':          # place_dawn.py and place_mist.py only
     slab = existing('M_Dawn_Plate')
     grey = grey_wood('M_Dawn_Wood')
     for letter, seed, wide_street in (('C', 81, False), ('D', 82, True)):
-        solid, lamps = house_front(seed, wide_street)
+        solid, lamps, panes = house_front(seed, wide_street)
         add(f'SM_Dawn_Front_{letter}', solid, existing('M_Dawn_Wall'))
         add(f'SM_Dawn_Front_{letter}_Lamps', lamps, lods=False)
+        add(f'SM_Dawn_Front_{letter}_Panes', panes, existing('M_Mist_Glass'))
     add('SM_Dawn_Attic', attic(), grey)
     add('SM_Dawn_Attic_Roof', attic_roof(), tin)
     add('SM_Dawn_Planks', planks(), grey)

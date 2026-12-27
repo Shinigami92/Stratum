@@ -4,6 +4,7 @@
   SM_Power_Rack         a frame with four big glass bulbs that turn the current, 300 wide and 262 high. Back at x = 0, +X to the room, origin on the floor.
   SM_Power_Bulbs        their glass, SM_Power_Arc the arc that burns in one of them. Origin of the arc: the foot of its bulb (see BULBS)
   SM_Power_Glow         a thin ring of light around an insulator, only there while it carries current. Origin at the foot of the insulator
+  SM_Power_Clamp        what holds the three strands in the passage, and a small lamp. Origin on the floor below the strands, +X away from the wall, strands along Y at STRANDS
   SM_Power_Ledge_Plain  SM_Ledge_Out_12 without the bracket below, for above a door. The same origin
   SM_Power_Pier_End     the end of the pier, cut to fit the ledge around the pillar, see pier_end(). Origin: where the last SM_Walkway ends, +X along the way
 """
@@ -235,6 +236,27 @@ def pier_end():
 PIER_END = 428.0
 
 
+STRANDS = ((46, 0.86), (59, 0.72), (71, 0.80))      # as in place_power.py: height and thickness of the strands
+
+
+def clamp():
+    """A plate at the wall, a strap around each strand, and the box of the small lamp above them"""
+    s = Shape().box(-6.8, 0, 61, 1.6, 15, 58, bevel=0.4, size=40)
+    for z in (35, 87):
+        for y in (-4.5, 4.5):
+            s.tube(-5.6, y, z, 1.3, 1.6, 6, pitch=90, size=3)
+    for z, thick in STRANDS:
+        k = 6.0 * thick + 0.7
+        for side in (-1, 1):
+            s.box((k - 6) / 2, 0, z + side * (k + 0.4), k + 7, 4.6, 0.9, bevel=0.2, size=12)
+        s.box(k + 0.4, 0, z, 0.9, 4.6, 2 * k + 1.6, bevel=0.2, size=12)
+        s.tube(k + 1.2, 0, z, 1.1, 1.6, 6, pitch=90, size=3)
+    s.box(0.5, 0, 81.5, 15, 11, 1.4, bevel=0.3, size=14).box(0.5, 0, 88.5, 15, 11, 1.4, bevel=0.3, size=14)
+    for y in (-5, 5):
+        s.box(0.5, y, 85, 15, 1.2, 6.5, bevel=0.2, size=14)
+    return s.box(-4, 0, 85, 5, 9.5, 6, size=8)
+
+
 def add(name, shape, material, collision=None, **more):
     meshes[name] = static_mesh(name, shape, material, collision, **more)
 
@@ -257,5 +279,6 @@ for spot in BULBS:
     bulb(glass, *spot)
 add('SM_Power_Bulbs', glass, existing('M_Power_Glass'))
 add('SM_Power_Arc', arc(), existing('M_Power_Arc'))
+add('SM_Power_Clamp', clamp(), metal, thin=2.0)
 add('SM_Power_Glow', glow(), existing('M_Power_Arc'))
 RESULT = report(meshes)

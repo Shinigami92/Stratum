@@ -408,6 +408,14 @@ def aboard(a):
     return p.attach(a, row3)
 
 
+def housed(label, x, y, z, yaw, length, high, tray=True, clips=1):
+    """What housing() of place_lib.py builds, for a lamp that rides along: a trough, two caps and straps over the glass"""
+    a = math.radians(yaw)
+    parts = [('Tray', 0.0, (length + 5) / 100)] * tray + [('End', s * (length / 2 + 4.7), 1.0) for s in (-1, 1)] + [('Clip', length * ((i + 1) / (clips + 1) - 0.5), 1.0) for i in range(clips)]
+    for i, (name, t, wide) in enumerate(parts):
+        aboard(p.single(f'Line_{label}_Case_{i}', f'SM_Lamp_{name}', x - math.sin(a) * t, y + math.cos(a) * t, z, yaw, scale=(1.08 if name == 'Clip' else 1.0, wide, high + 0.05), folder='Light'))
+
+
 aboard(p.single('Line_Things', 'SM_Line_Things', R3, FIRST, F, folder='Mechanisms'))
 aboard(p.mover('Line_Door_Home', 'SM_Line_Deck_Leaf', R3, slot(2), F, (0, kit.SLIDE, 0), 60, 180, sound_radius=4500.0, **DOOR))
 aboard(p.mover('Line_Door_Porch', 'SM_Line_Deck_Leaf', R3, slot(4), F, (0, kit.SLIDE, 0), 60, 0, sound_radius=3000.0, **DOOR))
@@ -419,8 +427,11 @@ for name, y in (('Rooms', END1 - 13.6), ('End', END0 + 13.6)):                  
 for n, side in ((1, -1), (2, 1)):
     x, y = R3 + side * 94, END0 + 8
     aboard(p.single(f'Line_Signal_{n}_Dead', 'SM_LightStrip_Dead', x, y + 1, F + 150, yaw=90, scale=(0.3, 0.07, 0.86), folder='Mechanisms'))
+    housed(f'Signal_{n}', x, y, F + 150, 90, 30, 0.92, False, 0)
     aboard(p.light_row(f'Line_Signal_{n}', [(x, y, F + 150, 90)], fix=None, length=30, high=0.92, dead=False, thud=False, power_sound='Crank_Latch', max_lights=0))
 p.relay('Line_Relay_End', R3, END0, F, 2, [(L(f'Line_Grille_End_{q}'), ACT.MOVE_TO_END, 0.8) for q in 'LR'], lamps=('Line_Signal_1', 'Line_Signal_2'))
+housed('Home_Lamp', R3 + 10, slot(2) + kit.LONG / 2 - 19, F + 236, -90, 110, 0.6)
+housed('Bunks_Lamp', R3, slot(3) - kit.LONG / 2 + 19, F + 236, 90, 90, 0.5)
 # Light in the rooms, dark until lever 1. Only the strip over the seeds burns, one sees it from the porch through the bars, at the end of the dark
 aboard(p.light_row('Line_Home_Lamp', [(R3 + 10, slot(2) + kit.LONG / 2 - 19, F + 236, -90)], fix=None, length=110, high=0.6, dead=False, thud=False, power_sound='Light_Thud', max_lights=1, light_intensity=5.5,
                    light_radius=620.0))
@@ -505,6 +516,7 @@ last = [(L('Line_Row_3'), ACT.MOVE_TO_START, WARN), (L('Line_Door_Porch'), ACT.M
 for i, t in enumerate(TIPS):
     last += [(L(f'Line_Tip_{i}'), ACT.MOVE_TO_END, WARN + t), (L(f'Line_Drop_{i}'), ACT.POWER_ON, WARN + t + LETS_GO)]
 last += [(L(f'Line_Crash_{i}'), ACT.MOVE_TO_END, WARN + TIPS[k] + LETS_GO + 2.2) for i, k in enumerate((0, 2, 4, 5))]
+housed('End_Signal', R3 + 115, LY + 40, F + 152, 180, 40, 0.4, clips=0)
 aboard(p.light_row('Line_End_Signal', [(R3 + 115, LY + 40, F + 152, 180)], fix=None, length=40, high=0.4, dead=False, thud=False, power_sound='Crank_Latch', max_lights=0))
 aboard(p.lever('Lever_Wagon_4', LX, LY, F + 125, kit.LAST[2], last))
 # The bridge waits until somebody comes out of the wagon and looks at it: it is worth seeing

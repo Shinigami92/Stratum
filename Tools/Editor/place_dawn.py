@@ -438,7 +438,7 @@ def fronts(name, sides, x0, x1, y0, y1, top, lamps=True):
         for i in range(n):
             c = a + (b - a) * (i + 0.5) / n
             x, y = (c, plane) if across else (plane, c)
-            for more in ('', '_Lamps') if lamps else ('',):
+            for more in ('', '_Panes', '_Lamps') if lamps else ('', '_Panes'):
                 p.add(f'Roofs/{name}/Fronts', f'SM_Dawn_Front_{"D" if side.endswith("D") else "C"}{more}', x, y, top, yaw=yaw, scale=(1, (b - a) / n / 1000, 1))
     for i in range(3):
         wall(f'Roofs/{name}/Body', x0 + 44, x1 - 44, y0 + 44, y1 - 44, top - 5600 - 1000 * i, top - 4600 - 1000 * i, False)

@@ -98,7 +98,7 @@ Surface Make(float2 uv)
 GROWN_LOOK = dict(
     Old=(0.031, 0.034, 0.039), New=(0.058, 0.061, 0.063),      # the closer to the building site, the younger and paler
     From=9000.0, To=20500.0,                                    # along the way, in cm
-    Dull=0.84, Bump=0.85, FloorBump=0.45, Grain=0.55, Dust=0.35, DustColor=(0.062, 0.059, 0.055))
+    Dull=0.84, Bump=0.85, FloorBump=0.28, Grain=0.55, Dust=0.35, DustColor=(0.062, 0.059, 0.055))
 # Mapped by its place in the world from three sides, without UVs and without anything per piece, so that no piece shows where it ends.
 # `Pos` counts from the entrance of `seam`, or floats would be too coarse 10 km from the origin
 GROWN_SKIN = """
@@ -162,6 +162,7 @@ for (int k = 0; k < 3; k++)
             color *= 1.0 + 0.12 * close * d.z;
             fine.g += 0.06 * close * d.z;
         }
+        if (k == 2) color = lerp(1.0, color, 0.5);          // walked on for ages: the lines are nearly gone. As strong as on a wall they looked like cloth
         bc += share[k] * color * lerp(1.0, lerp(0.74, 1.24, which.z), k == 2 ? 0.35 : 1.0);
         m += share[k] * fine;
         const float across = max(abs(dx.y), abs(dy.y));                 // a line is 4 cm wide: its relief ends before it is as narrow as a pixel, or it shimmers

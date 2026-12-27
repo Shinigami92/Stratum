@@ -742,6 +742,7 @@ for u, v, size in ((690, -10, 0.105), (610, 30, 0.07), (800, -30, 0.075)):      
     p.add('Rooms/Stairs/Mass', 'SM_Hanging_B', *stairs.at(u, v), stairs.z + stairs.high + 10, yaw=90 + r.uniform(-6, 6), scale=(size, size, size * 0.62))           # and ends above the line from the top of the stairs to the hole
 dim('', stairs, 'f', 230, up=750, length=60)
 dim('Stairs_2', stairs, 'b', 330, up=1240, intensity=3.5)
+dim('Stairs_3', stairs, 'r', 820, up=330, intensity=6, length=60, radius=1100)          # under the second flight: from below its steps stand in front of a lit wall
 
 # 9b. A hole in the wall over the first flight, and behind it the light of the builders. It begins to close when one comes to the stairs: stone after stone slides in from the side, and with
 # the last one it is dark. Then the machine takes its lamp and drives on. Nothing depends on it

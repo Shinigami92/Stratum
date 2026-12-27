@@ -839,7 +839,7 @@ p.wall_lamp('Balcony', *c(255, 440), L0 + 270, 255, 17, 1400, 110, glow=200)
 for angle in (180, 300, 60):                # three rows of lamps down the tower. It is the gauge of the lake: one after another comes out of the water
     for z in range(-3900, 1400, 250):
         if not -230 < z < 130:
-            p.wall_lamp('', *c(angle, 445), z, angle, length=130, slope=90, color=COLD, light=False)
+            p.wall_lamp('', *c(angle, 445), z, angle, length=130, slope=90, color=COLD, light=False, bare=True)
 for k in range(24):
     p.wall_lamp('', *c(15 * k + 7.5, NEAR), TOP - 90, 15 * k + 187.5, length=240, color=COLD, light=False, high=0.8)
 

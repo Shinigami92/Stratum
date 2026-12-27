@@ -1056,7 +1056,7 @@ def steps():
 
 # --- Rain on the decks -------------------------------------------------------------------------------------
 # M_Drain_Puddle of build_kit_drain.py with another outline: slow noise pushes it around, so out of the same ellipse no two come out alike. Data: half its size along X and Y, a number of its
-# own, and 1 for a streak: what stays in a joint, long and broken up
+# own, 1 for a streak: what stays in a joint, long and broken up, and 1 under the open mist
 PUDDLE = '''
 const float2 size = max(Data.xy, 1.0);
 const float2 q = Local.xy / 100.0 * size;
@@ -1083,6 +1083,9 @@ Normal = normalize(float3(slope, 1.0));
 Rough = lerp(0.52 + 0.3 * n2, 0.06, pool);
 const float along = pow(1.0 - saturate(Parameters.CameraVector.z), 3.0);         // who looks along the water sees a mirror, who looks down sees the floor
 Opacity = lerp(wet * (0.50 + 0.25 * n2), lerp(0.55, 0.97, along), pool);
+// Height fog is only there while the game runs, so the captures that water mirrors do not know it, and under a pale sky puddles were black. This is its color
+const float facing = saturate(dot(normalize(float3(5.0 * slope, 1.0)), Parameters.CameraVector));
+Sky = saturate(Mist) * float3(0.064, 0.077, 0.091) * lerp(0.2, 1.0, smoothstep(-2.0, 20.0, shore - wide)) * (0.02 + 0.98 * pow(1.0 - facing, 5.0));
 return lerp(float3(0.0110, 0.0105, 0.0095), float3(0.0045, 0.0060, 0.0052), pool);
 '''
 
@@ -1106,7 +1109,7 @@ def puddle_material(name):
         return node(unreal.MaterialExpressionTextureObject, -900, y, texture=found, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR), ''
 
     more = []
-    for key, kind in (('Normal', kinds.CMOT_FLOAT3), ('Rough', kinds.CMOT_FLOAT1), ('Opacity', kinds.CMOT_FLOAT1)):
+    for key, kind in (('Normal', kinds.CMOT_FLOAT3), ('Rough', kinds.CMOT_FLOAT1), ('Opacity', kinds.CMOT_FLOAT1), ('Sky', kinds.CMOT_FLOAT3)):
         output = unreal.CustomOutput()
         output.set_editor_property('output_name', key)
         output.set_editor_property('output_type', kind)
@@ -1116,8 +1119,9 @@ def puddle_material(name):
                   Local=through(unreal.MaterialExpressionVertexInterpolator, unreal.MaterialExpressionLocalPosition, 150),
                   Time=(node(unreal.MaterialExpressionTime, -900, 300), ''), Clouds=texture('Noise', 450), Ripples=texture('Ripples', 650),
                   Data=(node(unreal.MaterialExpressionVectorParameter, -900, 850, parameter_name='Data', use_custom_primitive_data=True, primitive_data_index=0), ''),
-                  Streak=(node(unreal.MaterialExpressionScalarParameter, -900, 1050, parameter_name='Streak', use_custom_primitive_data=True, primitive_data_index=3), ''))
-    for key, target in (('', 'BASE_COLOR'), ('Normal', 'NORMAL'), ('Rough', 'ROUGHNESS'), ('Opacity', 'OPACITY')):
+                  Streak=(node(unreal.MaterialExpressionScalarParameter, -900, 1050, parameter_name='Streak', use_custom_primitive_data=True, primitive_data_index=3), ''),
+                  Mist=(node(unreal.MaterialExpressionScalarParameter, -900, 1200, parameter_name='Mist', use_custom_primitive_data=True, primitive_data_index=4), ''))
+    for key, target in (('', 'BASE_COLOR'), ('Normal', 'NORMAL'), ('Rough', 'ROUGHNESS'), ('Opacity', 'OPACITY'), ('Sky', 'EMISSIVE_COLOR')):
         if not mel.connect_material_property(look, key, getattr(unreal.MaterialProperty, f'MP_{target}')):
             raise RuntimeError(f'{name}: {key or "the result"} was not connected to {target}')
     mel.connect_material_property(node(unreal.MaterialExpressionConstant, -200, 300, r=0.5), '', unreal.MaterialProperty.MP_SPECULAR)

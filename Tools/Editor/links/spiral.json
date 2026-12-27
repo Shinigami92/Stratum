@@ -43,6 +43,34 @@
    }
   ],
   [
+   "Spiral_Splash_Floor_On",
+   "target",
+   {
+    "L": "Spiral_Splash_Floor"
+   }
+  ],
+  [
+   "Spiral_Splash_Floor_Off",
+   "target",
+   {
+    "L": "Spiral_Splash_Floor"
+   }
+  ],
+  [
+   "Spiral_Splash_On",
+   "target",
+   {
+    "L": "Spiral_Splash"
+   }
+  ],
+  [
+   "Spiral_Splash_Off",
+   "target",
+   {
+    "L": "Spiral_Splash"
+   }
+  ],
+  [
    "Spiral_Flooded_0",
    "surface",
    {
@@ -144,6 +172,54 @@
       "struct": "StratumControlEffect",
       "target": {
        "L": "Spiral_Fall_2_Off"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 23.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Splash_Floor_On"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.7359888208449203
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Splash_Floor_Off"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 7.641157304046667
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Splash_On"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 7.241157304046666
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Splash_Off"
       },
       "action": {
        "A": "POWER_ON"

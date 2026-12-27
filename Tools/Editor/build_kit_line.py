@@ -1393,6 +1393,26 @@ def works():
                     s.brush(0.40).span(at - 32, at + 32, y - wide - 32, y - wide - 8, 816, 822).tube(at, y - wide - 20, (822 + high) / 2, 2, high - 822, 6)
                 # What tells how large it is: a seam around the cone, a hatch with its bolts, and a ladder up the wall and over the cone
                 tone = 0.26 + 0.02 * (i % 4)
+                # Plates that overlap, and what ran down from under the rim. A smooth cone in the mist could be as small as a bottle
+                s.brush(tone)
+                for k in range(10):
+                    u, v = math.cos((k + 0.5) * math.pi / 5), math.sin((k + 0.5) * math.pi / 5)
+                    s.path([(at + q * u, y + q * v, base + z) for q, z in ((wide + 1, 1100), (wide + 1, tall), (wide * 0.80 + 2, tall + 262), (wide * 0.34 + 4, tall + 618))], 9, 4, size=60)
+                for z in range(1500, int(tall) - 200, 420):
+                    s.lathe(at, y, base + z, [(wide + 1, 0), (wide + 9, 3), (wide + 9, 15), (wide + 1, 18)], 20)
+                own = random.Random(f'drips {i}')
+                for _ in range(9):
+                    a = -math.pi / 2 + own.uniform(-1.1, 1.1)
+                    s.brush(own.uniform(0.15, 0.22)).box(at + (wide + 1.5) * math.cos(a), y + (wide + 1.5) * math.sin(a), top - 90 - 0.5 * (deep := own.uniform(260, 900)), 3, own.uniform(14, 46), deep, yaw=math.degrees(a))
+                # A gallery around the neck, as wide as a person needs it
+                s.brush(0.24).lathe(at, y, top + 640, [(wide * 0.34, 0), (wide * 0.34 + 150, 0), (wide * 0.34 + 150, 14), (wide * 0.34, 14)], 20)
+                for k in range(20):
+                    u, v = math.cos((k + 0.5) * math.pi / 10), math.sin((k + 0.5) * math.pi / 10)
+                    s.tube(at + (wide * 0.34 + 143) * u, y + (wide * 0.34 + 143) * v, top + 706, 3, 106, 6)
+                for z in (704, 756):
+                    s.path([(at + (wide * 0.34 + 143) * math.cos(k * math.pi / 10), y + (wide * 0.34 + 143) * math.sin(k * math.pi / 10), top + z) for k in range(21)], 2.6, 4, size=30)
+                s.brush(*Painted.WARM_SPOT).span(at - 34, at + 34, y - wide * 0.34 - 12, y - wide * 0.34 + 20, top + 850, top + 866)          # a lamp over its door
+                s.brush(0.15).span(at - 45, at + 45, y - wide * 0.34 - 5, y - wide * 0.34 + 20, top + 654, top + 838)
                 s.brush(tone).lathe(at, y, top + 430, [(wide * 0.585, 0), (wide * 0.62, 6), (wide * 0.60, 26), (wide * 0.56, 30)], 20)
                 for side in (-0.56, 0.60):
                     x0, y0 = at + side * wide, y - wide * math.sqrt(1 - side * side)

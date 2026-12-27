@@ -375,11 +375,12 @@ class Place(map_lib.Map):
 
     # --- Lamps that find what they are fixed to ---
 
-    def wall_lamp(self, label, x, y, z, out, intensity=12, radius=1300, length=160, gap=0, color=WARM, light=True, dead=False, shadows=False, high=1.0, glow=0, slope=0.0, lean=0.0):
+    def wall_lamp(self, label, x, y, z, out, intensity=12, radius=1300, length=160, gap=0, color=WARM, light=True, dead=False, shadows=False, high=1.0, glow=0, slope=0.0, lean=0.0, bare=False):
         """A strip of light on a wall. `out`: the direction from the wall towards the lamp. x and y may be up to 4 m away from the wall, it is found by a ray.
         `gap`: cm between wall and lamp, with brackets. `slope`: turns the strip along the wall, 90 is upright. `lean`: how far the wall looks up, in degrees, or the
-        lamp would stand in it with one edge and off it with the other. Without a `label` it gets no real light."""
-        self.lamps.append(dict(kind='wall', label=label, at=(x, y, z), out=out, intensity=intensity, radius=radius, length=length, gap=gap, color=color,
+        lamp would stand in it with one edge and off it with the other. Without a `label` it gets no real light.
+        `bare`: nothing covers its sides, for lamps on something round that one also sees from beside it."""
+        self.lamps.append(dict(kind='wall', bare=bare, label=label, at=(x, y, z), out=out, intensity=intensity, radius=radius, length=length, gap=gap, color=color,
                                light=light and not dead, dead=dead, shadows=shadows, high=high, glow=glow, slope=slope, lean=lean))
 
     def ceiling_lamp(self, label, x, y, z, yaw=0.0, intensity=9, radius=1100, length=140, gap=0, color=WARM, light=True, dead=False, shadows=False, wide=1.0, glow=0):
@@ -539,12 +540,12 @@ class Place(map_lib.Map):
                 continue
             at, o, uneven = found
             mesh = 'SM_LightStrip_Dead' if d['dead'] else 'SM_LightStrip_Warm' if d['color'] == WARM else 'SM_LightStrip'
-            place = self.strip(mesh, at, o, d['out'], length, d['high'], max(d['gap'], 0), d['kind'] == 'ceiling', d['slope'], uneven, d['color'] == WARM or d['color'] == COLD, d['lean'])
+            place = self.strip(mesh, at, o, d['out'], length, d['high'], max(d['gap'], 0), d['kind'] == 'ceiling', d['slope'], uneven, d['color'] == WARM or d['color'] == COLD, d['lean'], d.get('bare', False))
             if d['light'] and label:
                 away = 30 if d['kind'] == 'ceiling' else 28
                 self.lamp(self.name_of(label), *(place[k] + o[k] * away for k in range(3)), d['intensity'], d['radius'], d['shadows'], d['out'], d['color'], d['glow'], 0)
 
-    def strip(self, mesh, at, o, out, length, high, gap, ceiling, slope=0.0, uneven=0.0, glowing=True, lean=0.0):
+    def strip(self, mesh, at, o, out, length, high, gap, ceiling, slope=0.0, uneven=0.0, glowing=True, lean=0.0, bare=False):
         """One strip at a surface, and what holds it. Returns its middle."""
         half = 12 * 0.6 if ceiling else 6
         away = gap + half + 1.5
@@ -555,7 +556,7 @@ class Place(map_lib.Map):
             self.add('Light', mesh, *q, yaw=out, pitch=lean, roll=slope, scale=(1, length / 400, high))
         a, s = math.radians(out), math.radians(slope)
         along = (-math.sin(a) * math.cos(s), math.cos(a) * math.cos(s), math.sin(s))
-        self.housing(at, o, along, out, length, high / 2 if ceiling else high, gap, slope, -90.0 if ceiling else lean)
+        self.housing(at, o, along, out, length, high / 2 if ceiling else high, gap, slope, -90.0 if ceiling else lean, tray=not bare)
         if gap > 4 or uneven > 6:
             deep = gap + uneven + 3
             for t in (-0.32, 0.32):
@@ -571,6 +572,8 @@ class Place(map_lib.Map):
         build_kit_lamps.py."""
         import surface_lib
         ends, long, over, every, deep = LAMPS.get(surface_lib.stratum_of(self.place), LAMPS['shaft'])
+        if not tray:            # on a pole one sees it from behind and from far away: nothing may cover its sides, or it looks switched off
+            ends, long, over = 'End' if ends == 'Cheek' else ends, tuple(n for n in long if n not in ('Frame', 'Shade')), over or 'Clip'
         def part(name, t, wide=1.0, deep=1.0):
             self.add('Light/Holders', f'SM_Lamp_{name}', *(at[k] + along[k] * t + o[k] * gap for k in range(3)), yaw=out, pitch=pitch, roll=slope, scale=(deep, wide, high + 0.05))
 

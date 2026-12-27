@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 # Every line is one run of the editor, about ten minutes. LIMIT: seconds after which one is given up
 runs=(
 	build_textures+build_kit+build_kit_demo+build_surfaces+build_effects+build_sounds
-	build_kit_things+build_kit_contact+build_kit_loose+build_kit_round+build_kit_growth+build_kit_lamps+build_kit_maglev+build_kit_far+build_kit_controls
+	build_kit_things+build_kit_contact+build_kit_splash+build_kit_loose+build_kit_round+build_kit_growth+build_kit_lamps+build_kit_maglev+build_kit_far+build_kit_controls
 	build_kit_builders+build_kit_player+build_kit_giant+build_kit_planet
 	build_kit_shaft_look+build_kit_rim+build_kit_power+build_kit_crane+build_kit_shaft2+build_kit_shaft3+build_kit_riser+build_kit_fine+build_kit_thread+build_kit_cell+build_kit_weights
 	build_kit_wheel+build_kit_wheel_views+build_kit_works+build_kit_works_look+build_kit_walls_shaft+build_kit_walls_iron+build_kit_walls_water+build_kit_walls_sand+build_kit_board+build_kit_outside+build_kit_line

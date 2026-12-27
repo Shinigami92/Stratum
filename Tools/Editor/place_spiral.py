@@ -333,6 +333,7 @@ for s in (HUB - 260, HUB - 560):
 FALLS_AT = tank(-150, 0, HUB - 60 - 700)
 map_z = lambda z: p.to_map(0, 0, z)[2]
 FULL = 400.0
+COMES = 3.6                                 # seconds from the lever until the surface rises: the first water has to fall 50 m
 falling = []                                # effects of the lever, seconds after the first water
 for k in range(3):
     foot = POOL + 1892 * k
@@ -345,6 +346,20 @@ for k in range(3):
         p.put(f, data_index=index, time=time, start_sound='Structure_Groan_4' if name == 'On' and k == 2 else 'None', **{'from': map_z(before), 'to': map_z(after)})
         p.link(f, target=L(label))
         falling.append((L(f'{label}_{name}'), ACT.POWER_ON, delay))
+# Where it lands: first on the floor, which leans, and once the surface has come up that far on the water. Below the surface nothing may be left of the first one, it would be drawn over it
+lands = (FALLS_AT[1] - F[1]) / CT
+dry = tank(FALLS_AT[0] - F[0], lands, 1.5)
+p.scenery.remove(p.single('Spiral_Splash_Floor', 'SM_Splash', *dry, 90, -TILT, scale=(3.4, 3.4, 1), data=(0.0, 340.0, 1.0), folder='Water'))          # always loaded, like what fades it
+p.attach(p.single('Spiral_Splash', 'SM_Splash', *FALLS_AT[:2], POOL + 1.7, scale=(3.4, 3.4, 1), data=(0.0, 340.0, 1.0), folder='Water'), water)
+rise = dry[2] - 340 * ST - POOL             # until the surface touches the lower end of the first one
+drowned = COMES + (math.sqrt(2 * rise / RAMP_UP) if rise < SPEED_UP ** 2 / (2 * RAMP_UP) else SPEED_UP / (2 * RAMP_UP) + rise / SPEED_UP)
+lands = math.sqrt((FALLS_AT[2] - dry[2]) / 490)
+for label, name, before, after, time, delay in (('Spiral_Splash_Floor', 'On', 0.0, 1.0, 1.0, lands), ('Spiral_Splash_Floor', 'Off', 1.0, 0.0, 1.8, drowned - 0.6),
+                                                ('Spiral_Splash', 'On', 0.0, 1.0, 1.2, drowned - 1.0), ('Spiral_Splash', 'Off', 1.0, 0.0, 2.8, None)):
+    f = p.spawn(unreal.StratumFader, f'{label}_{name}', f'{p.tag}/Mechanisms', *FALLS_AT)
+    p.put(f, data_index=0 if name == 'On' else 2, time=time, start_sound='None', **{'from': before, 'to': after})
+    p.link(f, target=L(label))
+    falling.append((L(f'{label}_{name}'), ACT.POWER_ON, delay))
 
 # --- 2. In, below the ramp -----------------------------------------------------------------------------------------------------------------
 
@@ -400,7 +415,6 @@ steep = math.hypot(*way) / RISES            # it also goes along the wall, in th
 swims = p.mover('Spiral_Float', 'SM_Spiral_Float', *FLOAT_0, way, SPEED_UP * steep, FLOAT_YAW, acceleration=RAMP_UP * steep, sounds=None, loop_sound='Chains_Loop', loop_volume=0.35,
                 start_sound='Plate_Creak_2', stop_sound='Plate_Creak', sound_radius=2500.0)
 UNDER_WAY = 24.0                            # seconds
-COMES = 3.6                                 # the first water has to fall 50 m
 
 
 def aboard(u, v, up=0.0, at=FLOAT_0):

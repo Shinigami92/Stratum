@@ -11,6 +11,7 @@
   SM_Power_Chunk_A, _B, _C  pieces of that wall, 35 to 70 across, origin on the floor
   SM_Power_Rim          15 degrees of a raised rim of steel around the hole in the floor. Origin: middle of the circle, on the floor, middle at +X
   SM_Power_Hatch        a hatch of steel that is shut, 104 x 136, 38 above the floor. Origin on the wall and on the floor, faces +X
+  SM_Power_Hatch_Frame  the reveal around it, cast with the wall: it stands 11 out, so the hatch lies in the wall and not on it. Same origin
   SM_Power_Pier_End     the end of the pier, cut to fit the ledge around the pillar, see pier_end(). Origin: where the last SM_Walkway ends, +X along the way
 """
 import importlib
@@ -260,6 +261,14 @@ def clamp():
     for y in (-5, 5):
         s.box(0.5, y, 85, 15, 1.2, 6.5, bevel=0.2, size=14)
     return s.box(-4, 0, 85, 5, 9.5, 6, size=8)
+
+
+def hatch_frame():
+    s, c = Shape(), Shape()
+    for x, y, z, a, b, h in ((5.5, -60.5, 106, 11, 16, 170), (5.5, 60.5, 106, 11, 16, 170), (5.5, 0, 183, 11, 105, 16), (6.5, 0, 28.5, 13, 105, 18)):        # the lowest one is a step
+        s.box(x, y, z, a, b, h, bevel=1.4, size=60)
+        c.box(x, y, z, a, b, h)
+    return s, c
 
 
 def hatch():
@@ -516,6 +525,8 @@ add('SM_Power_Bulbs', glass, existing('M_Power_Glass'))
 add('SM_Power_Arc', arc(), existing('M_Power_Arc'))
 add('SM_Power_Clamp', clamp(), metal, thin=2.0)
 add('SM_Power_Hatch', hatch(), existing('M_Door_Fine'), Shape().box(2.5, 0, 106, 5, 104, 136), thin=2.0)
+frame, frame_hull = hatch_frame()
+add('SM_Power_Hatch_Frame', frame, concrete, frame_hull, thin=8.0)
 add('SM_Power_Glow', glow(), existing('M_Power_Arc'))
 face, core, iron, hull = broken_wall()
 add('SM_Power_Break', face, concrete, hull, lods=False)

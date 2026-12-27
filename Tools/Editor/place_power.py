@@ -498,6 +498,7 @@ for i in (9, 21):                               # rubble at the side
 
 for x, y, yaw in ((1000, -128, 180), (-1017, 232, 0)):                              # ways into what lies behind the wall, shut
     p.add('Passage/Hatches', 'SM_Power_Hatch', x, y, DEEP, yaw=yaw, collide=True)
+    p.add('Passage/Hatches', 'SM_Power_Hatch_Frame', x, y, DEEP, yaw=yaw, collide=True)
 for i, (x, y, long, wide, yaw) in enumerate(((893, 150, 96, 40, 97), (585, 760, 70, 34, 140), (-905, 60, 84, 36, 88))):          # it drips from the pipes. Half of their sizes
     p.single(f'Power_Puddle_{i + 1}', 'SM_Mist_Puddle', x, y, DEEP + 1.4 + 0.07 * i, yaw, scale=((long + 34) / 100, (wide + 26) / 100, 1), data=(long + 34, wide + 26, 0.37 * i + 0.6, 0.0), folder='Passage/Water')
 

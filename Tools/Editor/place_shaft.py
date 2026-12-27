@@ -225,6 +225,18 @@ for (group, name, _), rows in list(p.batches.items()):      # and below the olde
 
 # --- Doors, balconies and stairs without a goal ---------------------------------------------
 
+
+def carried(group, x, y, below, yaw, reach, wide, deep=230):
+    """What holds a slab at the wall: two braces, and a beam under its outer edge. x, y: at the wall, in the middle of the slab. `below`: its lower side. `yaw`: away from the wall."""
+    fx, fy = forward(yaw)
+    slope = math.degrees(math.atan2(deep, reach - 40))
+    for side in (-1, 1):
+        q = side * (wide / 2 - 46)
+        p.turned(group, x + fx * (reach - 40) / 2 - fy * q, y + fy * (reach - 40) / 2 + fx * q, below - deep / 2 + 4, math.hypot(deep, reach - 40) + 16, 18, 18, yaw, pitch=slope, collide=False)
+        p.turned(group, x + fx * 6 - fy * q, y + fy * 6 + fx * q, below - deep + 70, 14, 44, 130, yaw, collide=False)         # its foot
+    p.turned(group, x + fx * (reach - 44), y + fy * (reach - 44), below + 2, 19, wide - 30, 19, yaw, collide=False)
+
+
 for _ in range(46):
     face, u, z = r.choice(list(SIDES)), r.uniform(-8800, 8800), r.uniform(-9000, 16000)
     kind = r.choice(('closed', 'open', 'half', 'half'))
@@ -256,6 +268,7 @@ for face, u, z, along, flights, missing in (('West', -6800, 1300, 1, 4, (2,)), (
             low, high = (ex - 200 - 130 * (wx > 0), ey - 200 - 130 * (wy > 0), top - 45), (ex + 200 + 130 * (wx < 0), ey + 200 + 130 * (wy < 0), top)
             if keep.free(low, high, 900):
                 p.block('Lost/Stairs', low[0], high[0], low[1], high[1], low[2], high[2], collide=False)
+                carried('Lost/Stairs', ex - 250 * wx, ey - 250 * wy, low[2], yaw, 450, 400)
 
 # --- Bridges that nobody can reach -------------------------------------------------------------
 
@@ -523,6 +536,7 @@ for u, z in ((RING_Y - 3560, RING_Z - 1500), (RISER_Y, RISER_DOOR), (RING_Y - 17
     p.add('Lost/Scale', 'SM_Door_Blind', HALF - 62, u, z, yaw=180, scale=(1.4, 1, 1))
     p.add('Lost/Scale', 'SM_Door_Glow', HALF - 78, u, z, yaw=180)
     p.block('Lost/Scale', HALF - 420, HALF - 10, u - 330, u + 330, z - 46, z - 1, collide=False)
+    carried('Lost/Scale', HALF, u, z - 46, 180, 420, 660)
     for y0, y1, x0, x1 in ((u - 330, u + 330, -420, -396), (u - 330, u - 306, -396, -10), (u + 306, u + 330, -396, -10)):
         for top, thick in ((110, 12), (62, 9)):
             p.block('Lost/Scale', HALF + x0, HALF + x1, y0, y1, z + top - thick, z + top, collide=False)

@@ -586,7 +586,7 @@ laid = random.Random('floors')          # an own one, or every plate here would 
 def puddle(x, y, z, long, wide, yaw=0.0, streak=False):
     """`long` and `wide`: half its size, its outline is another one every time. `streak`: long and thin and broken up, what stays along a joint"""
     name = named('Puddle')
-    a = p.single(name, 'SM_Mist_Puddle', x, y, z + 1.4 + 0.07 * (COUNTS['Puddle'] % 6), yaw, scale=((long + 34) / 100, (wide + 26) / 100, 1), data=(long + 34, wide + 26, 0.37 * COUNTS['Puddle'], float(streak)),
+    a = p.single(name, 'SM_Mist_Puddle', x, y, z + 1.4 + 0.07 * (COUNTS['Puddle'] % 6), yaw, scale=((long + 34) / 100, (wide + 26) / 100, 1), data=(long + 34, wide + 26, 0.37 * COUNTS['Puddle'], float(streak), 1.0),
                  folder='Water')
     p.attach(a, breath)
 

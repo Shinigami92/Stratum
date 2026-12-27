@@ -1180,7 +1180,7 @@ p.mood('Before', -5900, -60, -9000, 9000, -3500, 6000, priority=3, blend=8.0, am
        **{**AIR, 'fog_color': (0.062, 0.071, 0.070), 'ambient_color': (200, 214, 214)})                   # the hanging stair at the end of `stacks`: a first hint
 p.mood('Station', -60, CAR_1 + 100, *FAR_SIDE, blend=6.0, priority=1, ambient_intensity=0.25, sun_intensity=0.50, sun_pitch=30.0, sun_yaw=180.0, fog_glow=GLOW(0.75), **{**AIR, 'fog_color': (0.036, 0.039, 0.038)})
 p.mood('All', -60, EXIT_X + 60, *FAR_SIDE, blend=7.0, ambient_intensity=0.10, sun_intensity=0.60, sun_pitch=34.0, sun_yaw=180.0, fog_glow=GLOW(1.0), **AIR)
-p.mood('Tower', CX - 3400, CX + 3400, -3500, 3500, -8000, 7600, priority=2, blend=4.0, ambient_intensity=0.150, sun_intensity=0.85, sun_pitch=80.0, sun_yaw=180.0, fog_glow=GLOW(0.16), **AIR)
+p.mood('Tower', CX - 3400, CX + 3400, -3500, 3500, -8000, 7600, priority=2, blend=4.0, ambient_intensity=0.150, sun_intensity=0.42, sun_pitch=80.0, sun_yaw=180.0, fog_glow=GLOW(0.16), **AIR)
 p.mood('Dock_1', CX - 2650, CX - 2500, -900, 900, D1 - 40, D1 + 400, blend=3.0, priority=3, ambient_intensity=0.17, sun_intensity=0.60, sun_pitch=34.0, sun_yaw=180.0, fog_glow=GLOW(1.0), **AIR)     # from here one looks back
 p.mood('Dock_2', CX + 2350, CX + 3400, -900, 900, D2 - 40, D2 + 400, blend=4.0, priority=3, ambient_intensity=0.17, sun_intensity=0.90, sun_pitch=62.0, sun_yaw=0.0, fog_glow=GLOW(0.5), **AIR)
 p.mood('Second', CX + 3400, MX - 2600, *FAR_SIDE, blend=6.0, priority=1, ambient_intensity=0.10, sun_intensity=0.90, sun_pitch=62.0, sun_yaw=0.0, fog_glow=GLOW(0.7), **AIR)     # the wall it goes to is lit from between
@@ -1196,6 +1196,14 @@ p.haze('Tower_Low', CX, 0, -6900, 3300, 3300, 4800, (0.300, 0.228, 0.058))      
 p.haze('Tower_Air', CX, 0, 3700, 1750, 1750, 3100, (0.060, 0.057, 0.041), noise=0.4, size=3.0)          # between the near wall and the far one, or both are equally dark. Haze is gone for who stands in it: this one is above the bridge and 6 m away from the ledges
 p.haze('Mouth_Low', MX, 0, -4600, 3300, 3300, 3100, (0.300, 0.230, 0.060), noise=0.5, size=5.0)
 p.haze('Mouth_Fire', MX, 0, -11500, 3000, 3000, 4600, (1.900, 1.300, 0.280), noise=0.7, size=3.0)           # the source of all of it
+p.lamp('Chain_Tower_Fire', CX + 900, -900, -2300, 210, 7600, color=YELLOW, strip=0)          # the glow from below, out of the middle: what is near to it is bright, and a surface does not have one tone from end to end
+for i, reach in enumerate((-760, 620)):          # work lamps on rods below what the weights hang from, so its underside is bright in two places and dark between them
+    x, y = CX + reach * math.cos(math.radians(BRIDGE + 90)) + 90 * math.cos(math.radians(BRIDGE)), reach * math.sin(math.radians(BRIDGE + 90)) + 90 * math.sin(math.radians(BRIDGE))
+    c, q = math.cos(math.radians(BRIDGE + 90)), math.sin(math.radians(BRIDGE + 90))
+    p.lamp(f'Chain_Heart_{i}', x, y, HOUSE_Z - 210, (70, 45)[i], 2400, yaw=BRIDGE, strip=220)
+    p.housing((x, y, HOUSE_Z - 210 + 25 + 9.5), (0, 0, -1), (c, q, 0), BRIDGE, 220, 0.5, 0, 0.0, -90.0, tray=False)
+    for t in (-86, 86):
+        p.turned('Heart', x + c * t, y + q * t, HOUSE_Z + 3, 3, 3, 184, BRIDGE, collide=False)
 p.lamp('Chain_Mouth_Light', MX, 0, -7600, 3000, 19000, color=YELLOW, strip=0)            # without shadows: the inside of the mouth, and the lower part of the wall the cars go to
 
 p.sound('Chain_Wind_1', 'Wind_Open_Loop', 9000, 0, 1000, 0.25, 20000, 0.75)

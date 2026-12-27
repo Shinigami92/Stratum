@@ -791,6 +791,14 @@ for j in range(4):
 for k in range(9):                                      # joints beside the lift, flat enough for it to pass
     z = L1 + 290 * k + 60
     p.block('Pier/Joints', x1 - 4, x1 + 5, y0 + 104, y1 - 104, z, z + 22 + 6 * (k % 3), False)
+for i in range(round((y1 - y0 - 208) / 260) + 1):       # and upright ones, with the holes of the ties that held the boards
+    y = y0 + 104 + (y1 - y0 - 208) * i / round((y1 - y0 - 208) / 260)
+    if 0 < i < round((y1 - y0 - 208) / 260):
+        p.block('Pier/Joints', x1 - 4, x1 + 2, y - 2.5, y + 2.5, L1 - 60, YARD - 101, False)
+    for k in range(9):
+        for up in (95, 215):
+            if abs(y + 65 - LIFT[1]) < 1200 and y + 65 < y1 - 110:
+                p.block('Pier/Joints', x1 - 4, x1 + 1.8, y + 61, y + 69, L1 + 290 * k + up, L1 + 290 * k + up + 8, False)
 for y in (LIFT[1] - 360, LIFT[1] + 360):
     for k in range(3):
         p.add('Pier/Rack', 'SM_Works_Rail', x1 + 1, y, L1 - 60 + 880 * k, scale=(1, 1, 0.88))
@@ -798,6 +806,7 @@ deck('Yard', *PIER, YARD, 'x', lambda i, j: j in (1, 3))            # from the l
 lift = p.mover('Builders_Lift', 'SM_Builders_Block_Railed', *LIFT, L1, (0, 0, YARD - L1), PACE, sounds='lift', acceleration=SOFT, slow_parts=[(YARD - L1 - 230, YARD - L1, 95)])
 p.attach(p.single('Builders_Lift_Cage', 'SM_Builders_Cage', *LIFT, L1), lift)
 p.attach(p.single('Builders_Lift_Strip', 'SM_LightStrip_Warm', LIFT[0], LIFT[1] + 60, L1 + kit.CAGE + 50, 0, scale=(0.6, 0.35, 0.5)), lift)
+p.attach(p.lamp('Builders_Lift_Lamp', LIFT[0] - 90, LIFT[1] + 60, L1 + kit.CAGE + 20, 9, 900, strip=0), lift)          # its light goes up the pier with it, and every joint passes by
 PLATE = B[1] / 2 - 21                                   # from the middle of a block to the plate for its button
 p.attach(p.button('Button_Builders_Lift', LIFT[0], LIFT[1] + PLATE, L1 + 125, -90, [(L('Builders_Lift'), ACT.TOGGLE, 0)]), lift)
 stand(3400, LIFT[1] + 420, L1, 180)

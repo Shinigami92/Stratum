@@ -255,7 +255,11 @@ From the fresh judges and a first-time player who only had the pictures. What th
 - [x] Third blind comparison, everything of the day against the evening before: new better in 23 of 28 pairs, no difference in 4, old better in 1 (`stacks` 14, extra seams on the posts). Frame time in stereo +0.01 ms on average.
 - [x] From the same judge: edges of concrete break in places instead of along a white line (`Whole` in `build_surfaces.py`), round knocks in plates instead of scribbled ones, a drum of cable with real turns (`mist`, `power`), braces in `rim` that ended in a window, layers in `seam` that shimmered and looked like wood.
 - [x] `chain`: air between the near and the far wall of the tower. Haze is not drawn for a camera inside of it, so it hangs above the bridge and 6 m away from the ledges.
-- [ ] Small slabs on the walls of the shaft without a visible support (`ring` 18, `power` 08 and 11).
+- [x] Small slabs on the walls of the shaft stand on braces (`carried()` in `place_shaft.py`).
+- [x] Second round of the critic, 44 pictures: 5.91 before, 6.01 after. `power`, which got new shapes, went from 5.93 to 6.29. Its lesson: cleaner surfaces hardly count, shapes and light do. Every view wants one large readable thing in the middle distance, lit from one side.
+- [x] So lamps came to where a third of the picture or more was black: `blinds` 08, `builders` 09, `descent` 04, `fans` 08, `seam` 11, `stacks` 20, the underside of the machine in `chain`. The vessels of `line` have ribs, bands and a gallery with a door. Fourth blind comparison: new better in 6 of 10, all large differences among them, old better in 4 by little. Their causes are taken back or halved.
+- [x] The new housings had covered the sides of lamps on poles, from behind they looked switched off (`tray=False`, `bare=` in `place_lib.py`).
+- [x] Falling water in `spiral` lands in foam and a wet patch, first on the floor, then on the surface (`build_kit_splash.py`). Puddles in `mist` mirror the mist: captures don't know the height fog, which only gets its color while the game runs (`Mist` in `build_kit_mist.py`).
 
 The same critic on all 19 pictures of `power`: 5.9. With the player's lamp 5.1, without it 6.3. It thinks about 7.5 is possible there and 8 is not, and says that light can't be replaced by textures.
 

@@ -295,4 +295,4 @@ res = await runpy.run_path(root + 'playtest.py')['run'](call_tool, 'vr')
 res
 ```
 
-Every round: change, compile, rebuild, test only what the change can break (table in `../../CONTRIBUTING.md`, "What a change needs"), look at the pictures, benchmark in stereo if something new is in view, then headset test steps for the user, then a commit suggestion.
+Every round: change, compile, rebuild, test only what the change can break (table in `../../CONTRIBUTING.md`, "What a change needs"), look at the pictures, benchmark in stereo if something new is in view, then a commit (never a push, the user does that), then headset test steps for the user.

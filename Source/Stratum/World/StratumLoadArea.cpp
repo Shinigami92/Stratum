@@ -3,6 +3,7 @@
 #include "Components/SceneComponent.h"
 #include "Dev/StratumPlaytest.h"
 #include "Engine/Level.h"
+#include "Engine/ReflectionCapture.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
@@ -75,7 +76,9 @@ AStratumLoadArea::AStratumLoadArea()
 int32 AStratumLoadArea::FParts::Add(const AActor* Actor, FName Tag)
 {
 	const int32 Before = Components.Num();
-	if (Actor && !Tag.IsNone() && Actor->ActorHasTag(Tag))
+	// Reflection captures stay. In Forward each object looks once for the capture around it, when it is added. One that comes back a frame before its capture finds none,
+	// is never asked again and mirrors the first capture of the map (FPrimitiveSceneInfo::CacheReflectionCaptures): white streaks on black water
+	if (Actor && !Tag.IsNone() && Actor->ActorHasTag(Tag) && !Actor->IsA<AReflectionCapture>())
 	{
 		Actor->ForEachComponent<USceneComponent>(false, [this](USceneComponent* Component)
 		{

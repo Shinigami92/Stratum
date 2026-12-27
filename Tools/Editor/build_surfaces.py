@@ -347,6 +347,11 @@ LOOK = {
     'Runs': 0.7, 'RunTone': 0.5, 'RunRough': -0.12,                 # water that ran down
     'Dust': 0.55, 'DustColor': (0.115, 0.112, 0.105), 'Trod': 0.7,
     'Water': 0.0,                                   # 1: Skin.x is the height up to which water once stood
+    'Foot': 1.0,                                    # dirt at the foot of walls and in corners, up to 40 cm high
+    'Damp': 1.0,                                    # dark damp places on ceilings, 5 to 20 m wide, and a third of that on walls
+    'Long': 1.0,                                    # below 1 everything is drawn out along X of the mesh: a pipe, in which all that flows goes one way
+    'Cause': 0.0,                                   # above 0 rust needs a reason to be strong: a corner, an edge, dripping water, a floor
+    'Trace': 0.0,                                   # height in the mesh up to which water ran through a pipe for a long time
 }
 
 # RISKY, as nobody has compiled this yet: `Half`, `Skin`, `Lower` as names of inputs, float3 = half3 of TangentToWorld, Texture2DSampleGrad inside BRANCH
@@ -363,16 +368,17 @@ const float3 nx = ddx(Front), ny = ddy(Front);
 const float bend = sqrt((dot(nx, nx) + dot(ny, ny)) / max(dot(px, px) + dot(py, py), 1e-8));
 
 // How much room is above the surface, see OCCLUSION in kit_lib.py. On walls the second point lies higher, so it also tells what is overhead: water drips from there
-float room = 1.0, under = 0.0;
+float room = 1.0, under = 0.0, corner = 0.0;
 const float upright = saturate(1.3 - 2.0 * abs(Front.z));
 const float roomNear = saturate((3000.0 - dist) / 1500.0);
 BRANCH if (roomNear > 0.0)
 {
-    float small = saturate(GetDistanceToNearestSurfaceGlobal(WorldPos + Front * 30.0) / 26.0);
+    float small = saturate(GetDistanceToNearestSurfaceGlobal(WorldPos + Front * 30.0 - float3(0.0, 0.0, 16.0 * upright)) / 26.0);       // a little lower, so it finds the floor earlier
     float3 out2 = Front * lerp(110.0, 80.0, upright) + float3(0.0, 0.0, 80.0 * upright);
     float large = saturate(GetDistanceToNearestSurfaceGlobal(WorldPos + out2) / lerp(100.0, 74.0, upright));
     room = 1.0 - 0.8 * roomNear * (1.0 - (0.5 * small + 0.5 * large));
     under = upright * roomNear * (1.0 - large);
+    corner = upright * roomNear * (1.0 - small);
 }
 
 // From here on as in SURFACE, kit_lib.py. Comments only where something is different
@@ -382,6 +388,7 @@ float2 p;
 if (face.z >= max(face.x, face.y)) { p = Pos.xy; wall = 0.0; }
 else if (face.x >= face.y) p = float2(Pos.y, -Pos.z);
 else p = float2(Pos.x, -Pos.z);
+if (Long < 1.0 && face.x < max(face.y, face.z)) p.x *= Long;
 float2 dx = ddx(p), dy = ddy(p);
 
 float flatten = 0.0;
@@ -426,8 +433,10 @@ float chip = 0.0, wet = 0.0;
 float3 bc = 1.0;
 float3 m = float3(1.0, Dull, StainFar);
 Normal = N;
+const float ceiling = smoothstep(0.7, 0.9, -Front.z);          // undersides are no floors: nobody walks on them, but water comes through
 const float near = saturate((6000.0 - dist) / 2500.0);
-BRANCH if (near > 0.0)
+const float seen = saturate((13000.0 - dist) / 6000.0);
+BRANCH if (seen > 0.0)
 {
     float run = 0.0;
     if (Runs > 0.0)
@@ -506,12 +515,18 @@ BRANCH if (near > 0.0)
         fine.g -= 0.14 * trod;
         t.xy *= 1.0 - 0.5 * trod;
     }
-    wet = near * Runs * run * tall * saturate(0.22 + exp(-max(fromTop, 0.0) / 110.0) + 0.9 * under);
+    wet = seen * Runs * run * tall * saturate(0.22 + exp(-max(fromTop, 0.0) / 110.0) + 0.9 * under);
     t.xy *= 1.0 - 0.6 * dust;
+    if (Cause > 0.0)
+    {
+        // Rust begins where water stays. In the middle of an open plate only a shade of it is left: blotches everywhere look like camouflage
+        const float reason = saturate(0.10 + 1.6 * (1.0 - room) + 0.9 * (1.0 - Relief.r) + 0.8 * wet + exp(-max(fromEdge, 0.0) / 22.0) + 0.55 * top);
+        fine.b *= lerp(1.0, lerp(0.30, 1.0, reason), Cause);
+    }
 
-    bc = lerp(bc, fineColor, near);
+    bc = lerp(bc, fineColor, seen);
     fine.g = lerp(fine.g, Dull, saturate((dist - 1500.0) / 3000.0));
-    m = lerp(m, fine, near);
+    m = float3(lerp(m.rg, fine.rg, near), lerp(m.b, fine.b, seen));
 
     float3 a = cross(py, N), b = cross(N, px);
     float3 T = a * dx.x + b * dy.x, B = a * dx.y + b * dy.y;
@@ -525,19 +540,32 @@ Metal = Metallic;
 if (Rust > 0.0)
 {
     color = lerp(color, StainColor * bc, m.b * Rust);
+    color = lerp(color, 1.6 * StainColor * bc, 0.45 * Cause * wet);         // what ran down took some of it along
     Metal *= 1.0 - m.b;
 }
 else
 {
-    const float stain = m.b * lerp(StainFloor, 1.0, wall);
+    const float stain = m.b * max(lerp(StainFloor, 1.0, wall), 0.8 * ceiling);
     color *= lerp(1.0, StainTone, stain);
     Rough = lerp(Rough + StainRough * stain, Dull, Calm);
+}
+if (Foot > 0.0)
+{
+    // What was swept, splashed and kicked against the walls stays at their feet and in the corners
+    const float foot = Foot * smoothstep(0.30, 0.95, corner + 0.40 * (bc.g - 1.0) + 0.45 * (clouds.g - 0.5));
+    color = lerp(color, 0.55 * DustColor * bc, 0.60 * foot);
+    Rough = lerp(Rough, 0.93, 0.6 * foot);
+    Metal *= 1.0 - 0.6 * foot;
 }
 color = lerp(color, ChipColor * bc, chip);
 Rough = lerp(Rough, ChipRough, chip);
 Metal = lerp(Metal, ChipMetal, chip);
 color *= lerp(1.0, RunTone, wet);
 Rough += RunRough * wet;
+// What is damp for a long time gets dark, and it stays smoother than the dry part beside it. On walls only a hint of that, there the runs of water tell it
+const float moist = saturate(ceiling + 0.35 * wall) * Damp * smoothstep(0.48, 0.66, 0.5 * (clouds.g + clouds2.r) + 0.10 * (bc.g - 1.0));
+color *= 1.0 - 0.42 * moist;
+Rough -= 0.14 * moist;
 
 if (Water > 0.0)
 {
@@ -550,6 +578,20 @@ if (Water > 0.0)
     color *= lerp(1.0, float3(0.40, 0.50, 0.46), below) * (1.0 - 0.35 * damp);
     color = lerp(color, float3(0.21, 0.22, 0.19), 0.45 * saturate(crust) * lerp(0.4, 1.0, clouds2.r));
     Rough = lerp(Rough, 0.30, 0.6 * max(below, 0.6 * damp));
+    dust *= 1.0 - below;
+}
+
+if (Trace > 0.0)
+{
+    // Only inside: there the lower half looks up. The floor is less dark than the wall beside it, one has to see where to walk
+    const float inside = smoothstep(0.02, 0.10, Front.z);
+    const float above = Pos.z - Trace - 26.0 * (clouds.g - 0.5) - 6.0 * (bc.g - 1.0);
+    const float below = inside * lerp(1.0, 0.35, top) * saturate(0.5 - above / max(6.0, pixel));
+    const float crust = inside * (exp(-abs(above) / (3.5 + pixel)) + 0.55 * exp(-abs(above + 21.0) / (2.0 + pixel)));
+    color *= lerp(1.0, float3(0.42, 0.45, 0.43), below);
+    color = lerp(color, float3(0.150, 0.118, 0.080), 0.55 * saturate(crust) * lerp(0.35, 1.0, clouds2.r));
+    Rough = lerp(Rough, 0.30, 0.6 * below);
+    Metal *= 1.0 - 0.7 * saturate(below + crust);
     dust *= 1.0 - below;
 }
 
@@ -682,19 +724,22 @@ def skin_material(name, textures, detail, blocks=False, slats=False, **look):
 
 
 STEEL = {'Tint': (0.10, 0.105, 0.11), 'Dull': 0.45, 'Metallic': 0.6, 'Tile': 200.0, 'Slabs': 0.0, 'Rust': 1.0, 'StainLeast': 0.65,
-         'Grain': 0.7, 'GritTone': 0.09, 'GritRough': 0.10, 'Chips': 0.75, 'ChipColor': (0.24, 0.24, 0.245), 'ChipRough': 0.34, 'ChipMetal': 0.8, 'Runs': 0.55, 'Dust': 0.45}
+         'Grain': 0.7, 'GritTone': 0.09, 'GritRough': 0.10, 'Chips': 0.75, 'ChipColor': (0.24, 0.24, 0.245), 'ChipRough': 0.34, 'ChipMetal': 0.8, 'Runs': 0.55, 'Dust': 0.45, 'Damp': 0.5,
+         'Cause': 1.0}
 MATERIALS = {
     # The kit, only better: same textures, same colors
     'M_Concrete_Fine': dict(textures='Concrete', detail='Detail_Rough'),
     'M_Metal_Fine': dict(textures='Metal', detail='Detail_Smooth', **STEEL),
     'M_Deck_Fine': dict(textures='Metal', detail='Detail_Smooth', slats=True, **STEEL),
     'M_Door_Fine': dict(textures='Paint', detail='Detail_Smooth', **{**STEEL, 'Tint': (0.22, 0.14, 0.09), 'Dull': 0.5, 'Metallic': 0.4, 'ChipColor': (0.17, 0.165, 0.16)}),
+    # The big pipes. With the stains of M_Metal_Fine, as wide as they are long, one seemed to walk through camouflage
+    'M_Pipe': dict(textures='Metal', detail='Detail_Smooth', **{**STEEL, 'StainLeast': 0.35, 'Long': 0.38, 'Trace': 58.0, 'Cause': 0.5}),
     # Everything thinner than 20 cm in every stratum: painted steel, light enough to be seen as an edge. map_lib.py puts it there
     'M_Bar': dict(textures='Paint', detail='Detail_Smooth', **{**STEEL, 'Tint': (0.150, 0.155, 0.160), 'Dull': 0.5, 'Metallic': 0.25}),
     # 2: the works
     'M_Plate': dict(textures='Plate', detail='Detail_Smooth', **{
         **STEEL, 'Tint': (0.105, 0.098, 0.090), 'Dull': 0.58, 'Metallic': 0.45, 'Tile': 400.0, 'Slabs': 2.0, 'StainColor': (0.098, 0.043, 0.020), 'StainFar': 0.20,
-        'StainLeast': 0.55, 'Runs': 0.8, 'RunTone': 0.45, 'Dust': 0.5, 'DustColor': (0.095, 0.070, 0.050)}),
+        'StainLeast': 0.55, 'Runs': 0.8, 'RunTone': 0.45, 'Dust': 0.5, 'DustColor': (0.095, 0.070, 0.050), 'Cause': 0.7}),
     # 3: the cisterns
     'M_Plaster': dict(textures='Plaster', detail='Detail_Rough', Tint=(0.150, 0.168, 0.165), Dull=0.46, Tile=400.0, Slabs=0.0, StainTone=0.5, StainRough=-0.10, StainFar=0.04,
                       Calm=0.25, Grain=0.35, GritTone=0.06, Chips=0.6, ChipColor=(0.25, 0.26, 0.25), Runs=1.0, RunTone=0.38, RunRough=-0.16, Dust=0.15, Trod=0.4, Water=1.0),
@@ -708,7 +753,7 @@ MATERIALS = {
     # 6: the planet
     'M_Sand': dict(textures='Plaster', detail='Detail_Rough', Tint=(0.345, 0.285, 0.205), Dull=0.72, Tile=400.0, Slabs=0.0, Broad=0.12, StainTone=0.88, StainRough=0.0, StainFar=0.04,
                    Calm=0.85, Bump=0.7, Grain=0.45, GritTone=0.06, Chips=0.5, ChipColor=(0.42, 0.36, 0.27), Runs=0.25, RunTone=0.75, RunRough=0.0,
-                   Dust=0.5, DustColor=(0.34, 0.29, 0.215), Trod=0.6),
+                   Dust=0.5, DustColor=(0.34, 0.29, 0.215), Trod=0.6, Damp=0.35),
 }
 # The houses of the hanging town in `rise`: the same plaster under old coats of paint, so that one tells them apart
 for name, tint, under in (('Red', (0.250, 0.098, 0.062), (0.40, 0.33, 0.24)), ('White', (0.470, 0.455, 0.405), (0.27, 0.215, 0.150)), ('Blue', (0.120, 0.168, 0.190), (0.36, 0.31, 0.23)),

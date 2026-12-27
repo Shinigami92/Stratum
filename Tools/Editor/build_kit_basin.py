@@ -207,14 +207,16 @@ const float rim = smoothstep(0.0, 0.55, 1.0 - abs(Local.y) / 100.0 + 0.5 * (n1 -
 const float threads = smoothstep(0.30, 0.66, 0.45 * n1 + 0.55 * n2 + 0.22 * (1.0 - t));
 const float torn = lerp(1.0, 0.45 + 1.1 * smoothstep(0.35, 0.70, n3), smoothstep(0.1, 0.7, t));
 const float veil = threads * torn + 0.16 * t + 0.10;
-return float3(0.088, 0.112, 0.118) * veil * rim * flow * saturate(below / 40.0) * (1.0 + 0.9 * exp(-high / 130.0)) * exp(-dist / 16000.0) * saturate((dist - 100.0) / 300.0);
+const float dense = veil * rim * flow * saturate(below / 40.0) * saturate((dist - 100.0) / 300.0);
+Opacity = min(0.94 * dense, 0.94);             // it covers what is behind it. While it only added light, the lit openings far behind showed through as rectangles
+return float3(0.088, 0.112, 0.118) * dense * (1.0 + 0.9 * exp(-high / 130.0)) * exp(-dist / 16000.0);
 '''
 
 BEFORE = unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF         # the only pass of translucent things with MSAA
 stone = hlsl_material('M_Basin_Far', FAR)
 sky = hlsl_material('M_Basin_Sky', 'return float3(0.34, 0.47, 0.48) * lerp(0.75, 1.0, Instance);\n')
 water = hlsl_material('M_Basin_Water', SURFACE, opacity=True, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, translucency_pass=BEFORE)
-veil = hlsl_material('M_Basin_Fall', FALLING, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, translucency_pass=BEFORE, use_translucency_vertex_fog=False, two_sided=True)
+veil = hlsl_material('M_Basin_Fall', FALLING, opacity=True, blend_mode=unreal.BlendMode.BLEND_ALPHA_COMPOSITE, translucency_pass=BEFORE, use_translucency_vertex_fog=False, two_sided=True)
 warm = existing('M_Light_Warm')
 
 

@@ -113,7 +113,7 @@ for key in ('cast_shadow', 'affect_distance_field_lighting', 'affect_dynamic_ind
 town.get_editor_property('moving_mesh').set_material(0, place_lib.lib.load_asset(f'{place_lib.KIT}/{COATS["Ground"]}'))
 for name in ('House_Gate', 'House_Row', 'House_High', 'House_Low', 'House_Back', 'Deck_Iron', 'Wood'):
     rides(p.single(f'Rise_{name}', f'SM_Rise_{name}', 0, 0, -DEEP, folder='Town', only_seen=False, material=COATS.get(name)))
-for name in ('Panes', 'Ropes', 'Paint_Blue', 'Paint_Green'):
+for name in ('Panes', 'Lamps', 'Ropes', 'Paint_Blue', 'Paint_Green'):
     rides(p.single(f'Rise_{name}', f'SM_Rise_{name}', 0, 0, -DEEP, folder='Town'))
 x, y, z, yaw = kit.CHAIR
 rides(p.single('Rise_Chair', 'SM_Chair_Wood', x, y, z + 0.5 - DEEP, yaw, folder='Town', only_seen=False))              # the one that went around in the wheel

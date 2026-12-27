@@ -1373,12 +1373,42 @@ def works():
             s.span(at - 40, at + 40, y - wide - 210, y - wide + 20, base + tall * 0.6, base + tall * 0.6 + 26)
             s.brush(0.40).tube(at, y + wide * 0.4, (base + tall + high) / 2 + 300, 120, high - base - tall - 200, 10)
             if y < 4000:                                                                    # a glowing slit in every second one, and lamps on a gallery
+                top = base + tall
                 if i % 2:
-                    s.brush(*Painted.WARM_LIGHT).span(at - wide * 0.22, at + wide * 0.22, y - wide - 8, y - wide + 60, -260, -196)
-                    s.brush(0.95).span(at - wide * 0.3, at + wide * 0.3, y - wide - 60, y - wide + 40, -290, -276)
+                    slit = min(-196, top - 260)                                             # in the wall, however low that ends: over it is only the cone
+                    s.brush(*Painted.WARM_LIGHT).span(at - wide * 0.22, at + wide * 0.22, y - wide - 8, y - wide + 60, slit - 64, slit)
+                    s.brush(0.95).span(at - wide * 0.3, at + wide * 0.3, y - wide - 60, y - wide + 40, slit - 94, slit - 80)
                 else:
-                    s.brush(0.44).span(at - wide - 260, at + wide + 260, y - wide - 190, y - wide - 20, 560, 584)
+                    a, b, c, d = at - wide - 260, at + wide + 260, y - wide - 190, y - wide - 20
+                    s.brush(0.44).span(a, b, c, d, 560, 584)
+                    for u in (a + 12, at, b - 12):                                          # it hangs from the ceiling
+                        for v in (c + 8, d - 8):
+                            s.tube(u, v, (584 + high) / 2, 5, high - 584, 6)
+                    for k in range(1, round((b - a) / 200)):
+                        u = a + k * (b - a) / round((b - a) / 200)
+                        s.span(u - 2.5, u + 2.5, c + 2, c + 7, 583, 690)
+                    for z in (636, 688):
+                        s.span(a, b, c + 2, c + 7, z, z + 5)
                     s.brush(*Painted.WARM_SPOT).span(at - 26, at + 26, y - wide - 30, y - wide - 10, 800, 816)
+                    s.brush(0.40).span(at - 32, at + 32, y - wide - 32, y - wide - 8, 816, 822).tube(at, y - wide - 20, (822 + high) / 2, 2, high - 822, 6)
+                # What tells how large it is: a seam around the cone, a hatch with its bolts, and a ladder up the wall and over the cone
+                tone = 0.26 + 0.02 * (i % 4)
+                s.brush(tone).lathe(at, y, top + 430, [(wide * 0.585, 0), (wide * 0.62, 6), (wide * 0.60, 26), (wide * 0.56, 30)], 20)
+                for side in (-0.56, 0.60):
+                    x0, y0 = at + side * wide, y - wide * math.sqrt(1 - side * side)
+                    if side > 0:
+                        for u in (-24, 24):
+                            s.span(x0 + u - 3, x0 + u + 3, y0 - 34, y0 - 28, top - 2300, top + 110)
+                        for z in range(0, 2400, 40):
+                            s.span(x0 - 23, x0 + 23, y0 - 33, y0 - 29, top - 2290 + z, top - 2287 + z)
+                        for z in range(100, 2300, 550):                                     # what holds it
+                            for u in (-24, 24):
+                                s.span(x0 + u - 2, x0 + u + 2, y0 - 29, y0 + 60, top - 2280 + z, top - 2275 + z)
+                    else:
+                        z = min(-420, top - 520)
+                        s.tube(x0, y0 + 10, z, 78, 90, 16, roll=90).tube(x0, y0 - 38, z, 92, 14, 16, roll=90)
+                        for k in range(10):
+                            s.tube(x0 + 84 * math.cos(k * math.pi / 5), y0 - 46, z + 84 * math.sin(k * math.pi / 5), 5, 8, 6, roll=90)
     for y, z, radius in ((1500, 1350, 95), (1760, 1240, 60), (4900, 1700, 150), (4700, -900, 110)):     # pipes along the hall, held by the girders
         s.brush(r.uniform(0.34, 0.5)).tube(long / 2, y, z, radius, long - 40, 12, pitch=90)
         for x in range(1500, long, 3300):

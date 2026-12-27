@@ -60,15 +60,42 @@ BOARDS = """BRANCH if (near > 0.0)
     const float hole = length(aside - float2(56.0, 28.0));
     const float tied = (1.0 - smoothstep(1.6, 1.6 + 1.5 * size.y, hole)) * saturate(5.0 / size.y - 0.4), stain = 1.0 - smoothstep(2.0, 9.0, hole);
     const float3 one = SurfaceRand(floor(form), seed, 5);
-    color *= lerp(1.0, (1.0 - 0.42 * max(line2.x, line2.y)) * (1.0 - 0.75 * tied) * (1.0 - 0.10 * stain) * lerp(0.93, 1.05, one.x), near * MARKS);
+    color *= lerp(1.0, (1.0 - 0.42 * max(line2.x, line2.y)) * (1.0 - 0.75 * tied) * (1.0 - 0.10 * stain) * lerp(0.86, 1.09, one.x), near * MARKS);
     const float3 water = Texture2DSampleGrad(Clouds, CloudsSampler, p / 1300.0, ddx(p) / 1300.0, ddy(p) / 1300.0).rgb;
     const float dry = 0.6 * water.g + 0.4 * clouds.r + 0.02 * (one.y - 0.5);
     // Few of them are still damp, and each one somewhere else. In the bright light of this place spots on every block would look like dirt
     const float damp = (1.0 - smoothstep(0.430, 0.455, dry)) * smoothstep(0.45, 0.6, one.z), rim = 1.0 - smoothstep(0.455, 0.49, dry);
     color *= 1.0 + near * (0.05 * rim - 0.20 * damp);
+    if (wall > 0.0)
+    {
+        // It was poured in layers, 2.4 m each, and between two of them stays a soft line that is never quite level. Grout ran out of some of the holes
+        const float level = (at.y + 22.0 * (clouds.g - 0.5) + 7.0 * (water.g - 0.5)) / 240.0, seam = 240.0 * min(frac(level), 1.0 - frac(level));
+        const float3 pour = SurfaceRand(float2(floor(level), 3.0), seed, 6);
+        const float2 q = (frac(form) - 0.5) * float2(200.0, 100.0);
+        const float drop = q.y > 28.0 ? 72.0 - q.y : q.y > -28.0 ? 28.0 - q.y : -28.0 - q.y;
+        const float3 leak = SurfaceRand(2.0 * floor(form) + float2(q.x > 0.0 ? 1.0 : 0.0, q.y > 28.0 ? 2.0 : q.y > -28.0 ? 1.0 : 0.0), seed, 7);
+        const float wide = 1.2 + 1.6 * leak.x;
+        const float run = step(0.5, leak.y) * (1.0 - smoothstep(wide, wide + 1.5 + size.x, abs(aside.x - 56.0 + 0.9 * sin(0.13 * drop + 6.0 * leak.z)))) * saturate(1.0 - drop / (18.0 + 38.0 * leak.z))
+                        * saturate(5.0 / size.x - 0.4);
+        color *= lerp(1.0, lerp(0.88, 1.07, pour.x) * (1.0 - 0.20 * (1.0 - smoothstep(1.0, 5.0 + size.y, seam))) * (1.0 - 0.34 * run), near * MARKS);
+    }
     Rough -= 0.16 * damp * near;
 }
 """
+# The finished walls are dark, and in front of them hangs mist: whatever is dark on them is lost in it. Lime that ran down is pale, that one sees. It comes in groups, and the layers
+# in which the wall was poured have not quite the same tone
+LIMED = ('return color;', """BRANCH if (near > 0.0 && wall > 0.0)
+{
+    const float layer = floor((Pos.z + 18.0 * (clouds.g - 0.5)) / 240.0);
+    color *= lerp(1.0, lerp(0.80, 1.22, SurfaceRand(float2(layer, 5.0), seed, 6).x), near);
+    const float2 narrow = 1.0 / float2(190.0, 3600.0), thin = 1.0 / float2(47.0, 2100.0);
+    const float run = smoothstep(0.52, 0.76, Texture2DSampleGrad(Clouds, CloudsSampler, p * narrow, ddx(p) * narrow, ddy(p) * narrow).r);
+    const float lines = lerp(0.45, 1.0, Texture2DSampleGrad(Clouds, CloudsSampler, p * thin + 0.37, ddx(p) * thin, ddy(p) * thin).g);
+    const float lime = near * run * lines * smoothstep(0.42, 0.62, 0.5 * (clouds2.r + clouds.b));
+    color = lerp(color, float3(0.175, 0.174, 0.165) * bc, 0.60 * lime);
+    Rough = lerp(Rough, 0.96, lime);
+}
+return color;""")
 FORMED = ('return color;', BOARDS.replace('MARKS', '1.0') + 'return color;')
 # The top of a block whose long side lies along the way: dust, and in it the soles of who walked here before, 8 steps on every block, so they go on on the next one
 TRACK = ('return color;', BOARDS.replace('MARKS', '0.35') + """if (wall == 0.0)
@@ -686,10 +713,10 @@ def house():
 if __name__ != 'build_kit_builders':      # place_builders.py only wants the sizes
     metal, rope = existing('M_Metal'), existing('M_Cable')
     raw = own_material('M_Builders_Raw', (EVEN, CLEAN, FORMED), **RAW)
-    done = own_material('M_Builders_Done', (EVEN,), **DONE)
+    done = own_material('M_Builders_Done', (EVEN, LIMED), **DONE)
     primer = own_material('M_Builders_Primer', (EVEN, FRESH), **PRIMER)
     own_material('M_Builders_Track', (EVEN, CLEAN, TRACK), **RAW)
-    for name, changes, look in (('Raw', (EVEN, CLEAN, FORMED), RAW), ('Done', (EVEN,), DONE), ('Primer', (EVEN, FRESH), PRIMER), ('Iron', (EVEN,), IRON)):      # for SM_Block, which is scaled
+    for name, changes, look in (('Raw', (EVEN, CLEAN, FORMED), RAW), ('Done', (EVEN, LIMED), DONE), ('Primer', (EVEN, FRESH), PRIMER), ('Iron', (EVEN,), IRON)):      # for SM_Block, which is scaled
         own_material(f'M_Builders_{name}_Box', changes, **look, world=True)
     light = glowing('M_Builders_Beam', BEAM, two_sided=True, Color=(0.115, 0.125, 0.132), Glass=(9.0, 9.8, 10.4))
     arc = glowing('M_Builders_Weld', WELD, Color=(0.62, 0.80, 1.0))

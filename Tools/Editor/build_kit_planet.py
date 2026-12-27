@@ -1625,13 +1625,19 @@ if (Close > 0.0)
 {
     float Much = Data.y < -3.5 ? 14.0 : 1.0;        // a tower far away has wider stains
     float3 Spot = Pos / Much;
-    float Dirt = 0.80 + 0.42 * GiantNoise(Spot * float3(0.00050, 0.00050, 0.00028) + float3(3.0, 0.0, 0.0)) + 0.20 * GiantNoise(Spot * float3(0.0023, 0.0023, 0.0012) + float3(0.0, 0.0, 9.0));
+    const float Skim = Pixel / Much / max(abs(dot(N, Dir)), 0.12);      // along a wall one looks past, a pixel covers more of it. Stains smaller than that are only noise
+    // Soft clouds of 60 m looked like a picture out of focus, so far away every plate of 27 x 17 m has one tone. Not along the normal: a wall right between two cells would flicker
+    if (Much > 1.0) Spot = lerp((floor(Spot / float3(190.0, 190.0, 120.0)) + 0.5) * float3(190.0, 190.0, 120.0), Spot, step(0.7, abs(N)));
+    float Dirt = 0.80 + 0.42 * GiantNoise(Spot * float3(0.00050, 0.00050, 0.00028) + float3(3.0, 0.0, 0.0)) * saturate(1.6 - Skim / 700.0)
+        + 0.20 * GiantNoise(Spot * float3(0.0023, 0.0023, 0.0012) + float3(0.0, 0.0, 9.0)) * saturate(1.6 - Skim / 140.0);
     float3 Glow = 0.0;
     if (abs(N.z) < 0.5)
     {
         float Fine = GiantNoise(float3(At / Much / float2(34.0, 1300.0), 7.5)) * saturate(1.4 - Pixel / Much / 22.0);
         float Wide = GiantNoise(float3(At / Much / float2(230.0, 2100.0), 11.5)) * saturate(1.6 - Pixel / Much / 110.0);
-        Dirt *= 1.0 - 0.52 * saturate(0.35 + Fine) * saturate(0.35 + 1.5 * Wide);
+        // Far away a soft streak looks like a picture that was moved, so there what ran down has an edge
+        const float Ran = Much > 1.0 ? smoothstep(0.02, 0.14, Fine) * smoothstep(-0.10, 0.10, Wide) : saturate(0.35 + Fine) * saturate(0.35 + 1.5 * Wide);
+        Dirt *= 1.0 - (Much > 1.0 ? 0.36 : 0.52) * Ran;
         if (Data.y > -2.5 && Pixel < 48.0)
         {
             const float2 Window = float2(105.0, 390.0);             // of the way from one to the next

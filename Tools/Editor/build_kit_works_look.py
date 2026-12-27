@@ -45,7 +45,7 @@ exec(compile(source.split(END)[0], path, 'exec'), surfaces)
 
 costs, problems = {}, surfaces['problems']
 for name, look in LOOKS.items():
-    look = {'Rust': 1.0, 'Grain': 0.7, 'GritTone': 0.09, 'GritRough': 0.10, 'ChipRough': 0.34, 'ChipMetal': 0.8, 'Tile': 200.0, 'Slabs': 0.0, **look}
+    look = {'Rust': 1.0, 'Grain': 0.7, 'GritTone': 0.09, 'GritRough': 0.10, 'ChipRough': 0.34, 'ChipMetal': 0.8, 'Tile': 200.0, 'Slabs': 0.0, 'Cause': 0.8, **look}
     costs[name] = surfaces['attempt'](name, surfaces['skin_material'], name, **look)
     if name in WITH_BLOCKS:
         costs[f'{name}_Block'] = surfaces['attempt'](f'{name}_Block', surfaces['skin_material'], f'{name}_Block', blocks=True, **look)

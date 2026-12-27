@@ -230,13 +230,20 @@ From the fresh judges and a first-time player who only had the pictures. What th
 
 - [x] `drain`: a hard edge between two water surfaces. It is one now, because an object of water mirrors one picture only.
 - [x] `cistern`: water lines on the wall were ribbons with corners.
-- [ ] `cistern`: rectangles show through the falling water at 22 (`place_basin.py`).
+- [x] `cistern`: rectangles showed through the falling water at 22. It covers what is behind it now (`build_kit_basin.py`).
 - [ ] `spiral`: the falling water has mist at its foot but no rings.
 - [ ] `fans`: the large plain bulkhead looks like camouflage (`build_kit_fans.py`).
 - [ ] `wheel`: a plain block with a sloping cap in the hall (24_LookingBack), struts without foot plates (04, 05), haze cut off at a pillar (18).
 - [x] `line`: a zigzag line where the dome meets the wall. A cornice covers it.
-- [ ] `rise`: a warm glow low on the walls of the cage with no lamp in sight (02), near towers with large blurry smudges (07). The same in `blinds` (14, 19).
+- [ ] `rise` and `blinds`: the towers a kilometer away had large blurry smudges (`rise` 07, `blinds` 14 and 19). Since 2026-12-27 their dirt has edges and the noise along walls is gone, but some walls are still soft. The warm glow in 02 is the lantern outside the window, that is right.
 - [x] `stacks`: the nearest thick cable of the tree had a hard kink.
+
+**A critic that rates pictures (2026-12-27).** An agent gave 44 pictures 5.9 of 10 on average (light 6.0, materials 5.3, detail 6.0, composition 6.4, believability 5.9). What came out of it, all in shaders and without a cost in stereo:
+
+- [x] Rust looked like camouflage. It needs a reason now: a corner, an edge, dripping water, a floor (`Cause` in `build_surfaces.py`). The big pipes have a material of their own with stains along them and the trace of the water (`M_Pipe`).
+- [x] Large surfaces had one tone. Damp places on ceilings, dirt at the foot of walls (`Damp`, `Foot`), stains on walls up to 130 m away instead of 60, layers and lime on the fresh concrete of `builders`.
+- [x] Lit windows of `rise` were plain plates. Behind them are rooms now, only drawn (`window_lib.py`).
+- [x] `line`: a glowing slit and galleries of the vessels behind the window floated in the air.
 
 ## Along the way
 

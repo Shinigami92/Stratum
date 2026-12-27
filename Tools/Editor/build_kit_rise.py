@@ -13,7 +13,8 @@ mapped by the mesh and not by the world, and there are few meshes instead of man
   SM_Rise_Deck_Iron     every stair, bridge, railing, pipe and lamp post of the town
   SM_Rise_Wood          doors, shutters and furniture
   SM_Rise_Paint_Blue, SM_Rise_Paint_Green     the coat on the walls of the room with the cage and of the one below the ropes
-  SM_Rise_Panes         lit windows and the glass of the lamps
+  SM_Rise_Panes         lit windows, with rooms behind them, see window_lib.py
+  SM_Rise_Lamps         the glass of the lamps
   SM_Rise_Ropes         four bundles that go up 470 m from the corners
   SM_Rise_Drum_Rope     the rope on SM_Crane_Drum in the hall of the drums, turn beside turn, as thin as the ropes that leave it. Same origin and axis (Z)
   SM_Rise_Front, SM_Rise_Front_Panes, SM_Rise_Front_Dim    20 x 20 m of the towers along the way, their lit slits and those that are nearly dark. Origin: middle of the lower edge, on the wall. Sticks out along +X
@@ -33,6 +34,8 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import build_kit_maglev as kit
 importlib.reload(kit)
+import window_lib
+importlib.reload(window_lib)
 from build_kit_maglev import Boxes, existing, material, report, static_mesh
 from kit_lib import Shape
 
@@ -290,7 +293,7 @@ def rail(s, h, x0, y0, x1, y1, z, post=180.0):
 class Town:
     def __init__(self):
         self.r = random.Random(21)
-        self.iron, self.wood, self.pane = Boxes(), Boxes(), Boxes()
+        self.iron, self.wood, self.pane, self.glow = Boxes(), Boxes(), Boxes(), Boxes()        # `pane`: windows, `glow`: the glass of the lamps
         self.iron_hull, self.wood_hull = Boxes(), Boxes()
         self.blue, self.green = Boxes(), Boxes()        # painted walls. The other rooms are bare plaster
 
@@ -420,7 +423,7 @@ class Town:
     def lamp(self, name, hangs=None):
         """Glass in an iron cage. `hangs`: height of what it hangs from, else something holds it from the side"""
         _, x, y, z, *_ = next(q for q in LAMPS if q[0] == name)
-        self.pane.span(x - 7, x + 7, y - 7, y + 7, z - 10, z + 10, size=20)
+        self.glow.span(x - 7, x + 7, y - 7, y + 7, z - 10, z + 10, size=20)
         self.iron.span(x - 11, x + 11, y - 11, y + 11, z + 10, z + 15).span(x - 9, x + 9, y - 9, y + 9, z - 13, z - 10)
         for a in (-1, 1):
             for b in (-1, 1):
@@ -1034,7 +1037,7 @@ def plant():
 def build():
     concrete, metal, deck, wood = (existing(name) for name in ('M_Concrete', 'M_Metal', 'M_Deck', 'M_Wood'))
     glass = material('M_Rise_Pane', (0.0, 0.0, 0.0), 1.0, emissive=(1.25, 0.56, 0.17))
-    weak = material('M_Rise_Pane_Dim', (0.0, 0.0, 0.0), 1.0, emissive=(0.20, 0.085, 0.026))
+    window, weak = window_lib.window_material('M_Rise_Window', (1.25, 0.56, 0.17)), window_lib.window_material('M_Rise_Window_Dim', (0.20, 0.085, 0.026))
     leaves = material('M_Rise_Leaves', (0.050, 0.105, 0.028), 0.75)
     blue = material('M_Rise_Paint_Blue', (0.130, 0.270, 0.400), 0.55, texture='Paint', tile=160.0)
     green = material('M_Rise_Paint_Green', (0.170, 0.300, 0.235), 0.45, texture='Paint', tile=160.0)
@@ -1049,14 +1052,15 @@ def build():
     ironwork(town)
     add('SM_Rise_Deck_Iron', town.iron, deck, town.iron_hull, thin=4.0, lod_scale=1.0)
     add('SM_Rise_Wood', town.wood, wood, town.wood_hull, lod_scale=1.0)
-    add('SM_Rise_Panes', town.pane, glass, lods=False)
+    add('SM_Rise_Panes', town.pane, window, lods=False)
+    add('SM_Rise_Lamps', town.glow, glass, lods=False)
     add('SM_Rise_Paint_Blue', town.blue, blue, lods=False)
     add('SM_Rise_Paint_Green', town.green, green, lods=False)
     add('SM_Rise_Ropes', ropes(), metal, lods=False)
     add('SM_Rise_Drum_Rope', drum_rope(), existing('M_Cable'), lod_scale=1.0)
     shape, panes, dim = front()
     add('SM_Rise_Front', shape, concrete)
-    add('SM_Rise_Front_Panes', panes, glass, lods=False)
+    add('SM_Rise_Front_Panes', panes, window, lods=False)
     add('SM_Rise_Front_Dim', dim, weak, lods=False)
     iron, pane, hull = lantern()
     add('SM_Rise_Lantern', iron, deck, hull, thin=3.0, lod_scale=1.0)

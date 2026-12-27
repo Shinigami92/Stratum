@@ -1180,7 +1180,7 @@ p.mood('Before', -5900, -60, -9000, 9000, -3500, 6000, priority=3, blend=8.0, am
        **{**AIR, 'fog_color': (0.062, 0.071, 0.070), 'ambient_color': (200, 214, 214)})                   # the hanging stair at the end of `stacks`: a first hint
 p.mood('Station', -60, CAR_1 + 100, *FAR_SIDE, blend=6.0, priority=1, ambient_intensity=0.25, sun_intensity=0.50, sun_pitch=30.0, sun_yaw=180.0, fog_glow=GLOW(0.75), **{**AIR, 'fog_color': (0.036, 0.039, 0.038)})
 p.mood('All', -60, EXIT_X + 60, *FAR_SIDE, blend=7.0, ambient_intensity=0.10, sun_intensity=0.60, sun_pitch=34.0, sun_yaw=180.0, fog_glow=GLOW(1.0), **AIR)
-p.mood('Tower', CX - 3400, CX + 3400, -3500, 3500, -8000, 7600, priority=2, blend=4.0, ambient_intensity=0.175, sun_intensity=1.10, sun_pitch=80.0, sun_yaw=180.0, fog_glow=GLOW(0.16), **AIR)
+p.mood('Tower', CX - 3400, CX + 3400, -3500, 3500, -8000, 7600, priority=2, blend=4.0, ambient_intensity=0.185, sun_intensity=0.85, sun_pitch=80.0, sun_yaw=180.0, fog_glow=GLOW(0.16), **AIR)
 p.mood('Dock_1', CX - 2650, CX - 2500, -900, 900, D1 - 40, D1 + 400, blend=3.0, priority=3, ambient_intensity=0.17, sun_intensity=0.60, sun_pitch=34.0, sun_yaw=180.0, fog_glow=GLOW(1.0), **AIR)     # from here one looks back
 p.mood('Dock_2', CX + 2350, CX + 3400, -900, 900, D2 - 40, D2 + 400, blend=4.0, priority=3, ambient_intensity=0.17, sun_intensity=0.90, sun_pitch=62.0, sun_yaw=0.0, fog_glow=GLOW(0.5), **AIR)
 p.mood('Second', CX + 3400, MX - 2600, *FAR_SIDE, blend=6.0, priority=1, ambient_intensity=0.10, sun_intensity=0.90, sun_pitch=62.0, sun_yaw=0.0, fog_glow=GLOW(0.7), **AIR)     # the wall it goes to is lit from between

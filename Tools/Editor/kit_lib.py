@@ -172,7 +172,8 @@ float3 m = float3(1.0, Dull, 0.12);
 Normal = N;
 float dist = length(WorldPos);
 float near = saturate((6000.0 - dist) / 2500.0);
-BRANCH if (near > 0.0)
+float seen = saturate((13000.0 - dist) / 6000.0);        // What has a color is seen from further away than what has a relief: far relief is only noise
+BRANCH if (seen > 0.0)
 {
     float2 uv;
     float3 fineColor, fine, t;
@@ -218,9 +219,9 @@ BRANCH if (near > 0.0)
         // Rust is stronger in some places than in others
         fine.b *= lerp(0.65, 1.0, smoothstep(0.38, 0.52, 0.5 * (clouds.g + clouds2.r)));
     }
-    bc = lerp(bc, fineColor, near);
+    bc = lerp(bc, fineColor, seen);
     fine.g = lerp(fine.g, Dull, saturate((dist - 1500.0) / 3000.0));
-    m = lerp(m, fine, near);
+    m = float3(lerp(m.rg, fine.rg, near), lerp(m.b, fine.b, seen));
 
     float3 a = cross(ddy(WorldPos), N), b = cross(N, ddx(WorldPos));
     float3 T = a * dx.x + b * dy.x, B = a * dx.y + b * dy.y;

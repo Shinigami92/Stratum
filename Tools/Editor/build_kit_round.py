@@ -951,10 +951,11 @@ add('SM_Portal', portal(), metal)
 add('SM_Gate_Round', round_gate(), metal)
 
 add('SM_Tank', tank(), metal)
-add('SM_BigPipe_Straight', big_pipe(Way(length=1000.0)), metal)
+pipe = kit_lib.lib.load_asset(f'{kit_lib.FOLDER}/M_Pipe') if kit_lib.lib.does_asset_exist(f'{kit_lib.FOLDER}/M_Pipe') else metal          # made by build_surfaces.py, which comes later
+add('SM_BigPipe_Straight', big_pipe(Way(length=1000.0)), pipe)
 for angle in rp.PIPE_BENDS:
-    add(f'SM_BigPipe_Bend_{angle}', big_pipe(Way(radius=rp.PIPE_TURN, angle=angle, facet=7.5)), metal)
-add('SM_BigPipe_End', pipe_end(), metal)
+    add(f'SM_BigPipe_Bend_{angle}', big_pipe(Way(radius=rp.PIPE_TURN, angle=angle, facet=7.5)), pipe)
+add('SM_BigPipe_End', pipe_end(), pipe)
 add('SM_BigPipe_Saddle', pipe_saddle(), concrete)
 add('SM_Spiral_Stair', spiral_stair(360), concrete)
 add('SM_Spiral_Stair_Quarter', spiral_stair(90), concrete)

@@ -265,10 +265,10 @@ def slits(b, r, n, start, tall, wide=110.0, power=(0.03, 0.045, 0.07), deep=500.
         b.lamp(0, y, up, 24, wide, high, r.choice(power))
 
 
-def front(a, wide, tall, r, lit=0.6, thick=1.0, plain=0):
+def front(a, wide, tall, r, lit=0.6, thick=1.0, plain=0, awake=0.0):
     """What hangs on the plane x = 0 of a building, facing +X, from z = 0 down: floors, pillars, ducts, windows. In rows of 8 to 13 m, so the mist has vertices to change at.
-    `plain`: so many rows at the top stay without windows."""
-    z, row = 0.0, 0
+    `plain`: so many rows at the top stay without windows. `awake`: this part of the dark windows is lit too, one by one. Changes nothing else."""
+    z, row, own = 0.0, 0, random.Random(f'awake {wide:.0f} {tall:.0f}')
     while z < tall - 500:
         high = min(r.choice((820, 960, 1040, 1300)), tall - z)
         a.box(12 * thick, 0, -z - 26, 100 * thick, wide, 52, size=90)
@@ -296,6 +296,8 @@ def front(a, wide, tall, r, lit=0.6, thick=1.0, plain=0):
                 a.box(6, at, up - tall_ / 2 - 16, 56, 130, 24, size=30)
                 if first <= k < first + 3:
                     a.lamp(8, at, up, 8, 44, tall_ - 10, r.choice((0.03, 0.045, 0.07)))
+                elif own.random() < awake:
+                    a.lamp(8, at, up, 8, 44, tall_ - 10, own.choice((0.02, 0.03, 0.045)))
                 at += r.choice((150, 170, 330, 560, 940))
                 k += 1
         elif kind == 'open':        # a gallery with its railing
@@ -334,7 +336,7 @@ def roof_a():
     body(a, x, y, DEEP + BELOW)
     for turn, wide, out in ((0, 2 * y, x), (90, 2 * x, y), (180, 2 * y, x), (270, 2 * x, y)):
         b = At(s, turn=turn, lamps=l).at(out - 50, 0, -8)
-        front(b, wide - 90, DEEP - 300, r)
+        front(b, wide - 90, DEEP - 300, r, awake=0.16)
     for i, (x0, x1, y0, y1, up) in enumerate(((-x, 900, -y, y, 0), (900, x, -y, 300, -7), (900, x, 300, y, 9))):       # the deck, in plates
         a.span(x0 + 20, x1 - 14, y0 + 20, y1 - 14, -70, up, size=300)
     for y0 in (-y + 30, y - 30):                    # its edge
@@ -370,7 +372,7 @@ def roof_b():
     a = At(s, lamps=l)
     body(a, x, y, DEEP + BELOW)
     for turn in (0, 90, 180, 270):
-        front(At(s, turn=turn, lamps=l).at(x - 50, 0, -8), 2 * x - 90, DEEP - 300, r)
+        front(At(s, turn=turn, lamps=l).at(x - 50, 0, -8), 2 * x - 90, DEEP - 300, r, awake=0.12)
     a.span(-x + 20, x - 20, -y + 20, y - 20, -70, 0, size=300)
     for turn in (0, 90, 180, 270):
         b = At(s, turn=turn)

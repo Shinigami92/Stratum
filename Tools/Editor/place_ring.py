@@ -166,6 +166,7 @@ p.add('Pipe/Gates', 'SM_Ring_Gate', BX, DOOR_B, RZ, collide=True)
 p.add('Pipe/Gates', 'SM_Ring_Gate', AX, DOOR_A, RZ, yaw=180, collide=True)
 p.ledge('Pipe/Balcony', '-y', DOOR_B, BX - 360, BX + 360, RZ, 430, every=240)
 p.ledge('Pipe/Landing', '+y', DOOR_A, BX - 360, BX + 360, RZ, 430, every=240)
+p.block(CLIP, BX - 360, BX + 360, DOOR_A - 80, DOOR_A + 34, RZ, RZ + 420)          # the wall of the pipe behind it is only for the eyes
 SIDE_Y = {1: DOOR_B - 421, -1: DOOR_A + 421}        # the railings along their edges
 for s, y in SIDE_Y.items():
     wall_y = DOOR_B - 8 if s > 0 else DOOR_A + 8

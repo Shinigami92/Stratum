@@ -904,9 +904,12 @@ for i, (x, y) in enumerate(((1695, -4350), (3560, -4900), (2445, -5900), (4690, 
     p.block('Yard/Masts', x - 105, x + 105, y - 8, y + 8, high - 30, high - 18, collide=False)
     p.add('Light', 'SM_LightStrip', x, y, high - 37, yaw=90, scale=(0.9, 0.5, 0.6))
     p.haze(f'Line_Mast_{i}', x, y, high - 60, 210, 210, 170, [2.6 * v for v in HAZE], 0.0, -2.0)
+for x, y, up, size in ((2050, -8650, 600, 0.7), (4250, -8950, 640, 0.6), (3050, -9300, 520, 0.45)):         # the last ones are only small lights
+    p.block('Yard/Masts', x - 11, x + 11, y - 11, y + 11, PIT, F + up, collide=False)
+    p.add('Light', 'SM_LightStrip', x, y, F + up - 30, yaw=90, scale=(0.9, 0.5 * size, 0.6 * size))
 p.haze('Line_Pit', 2070, -350, PIT + 700, 1700, 3000, 900, HAZE, 0.0, 0.5)
 p.haze('Line_Pit_Far', 3000, -5700, PIT + 800, 3000, 2500, 1100, [2.4 * v for v in HAZE], 0.0, 0.4)
-p.haze('Line_Far', 2900, END + 900, 250, 4600, 3600, 3000, [7.5 * v for v in HAZE], 0.0)                    # the end of the hall is only light
+p.haze('Line_Far', 2900, END + 900, 250, 5800, 3600, 4500, [6.4 * v for v in HAZE], 0.0)                    # the end of the hall is only light
 p.haze('Line_Above', 2000, -500, 1950, 1200, 3200, 1330, [4.5 * v for v in HAZE], 0.0)                         # and so is its top, the lifted wagon hangs in front of it
 p.haze('Line_Air_Far', HX + 60, -900, F + 560, 260, 2500, 560, [2.0 * v for v in HAZE], 0.0)                 # in front of the last wall
 

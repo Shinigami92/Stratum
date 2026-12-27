@@ -526,7 +526,7 @@ p.block('Front/Slot', DOOR[0] - BACK + 10000 - 60, DOOR[0] - BACK + 10000, Y0 - 
 p.block('Front/Slot', DOOR[0] - BACK + 10000 - 60, X0, Y0 - 160, Y1 + 160, 640, 680)
 p.add('Front', 'SM_Portal', DOOR[0], DOOR[1], 0, collide=True)
 for y, r in ((60, 14), (110, 9), (800, 14), (852, 9), (884, 9)):       # what runs down the wall beside it
-    p.add('Front/Pipes', 'SM_Pipe', X1 + r * 1.6, y, -5, yaw=0, scale=(r / 60, r / 60, 1.0))
+    p.add('Front/Pipes', 'SM_Pipe', X1 + r * 1.6, y, -5, yaw=0, scale=(r / 60, r / 60, 1.0), collide=True)
 for z in (480, 720, 930):
     p.block('Front/Ribs', X1, X1 + 14, -15, 1015, z - 20, z + 20, collide=False)
 p.door('Door_Cell', DOOR[0] - 110, DOOR[1], 0, 0, 240, 290, opens='control')

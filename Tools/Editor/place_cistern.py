@@ -890,7 +890,7 @@ for y, z in ((1500, 2600), (3650, 2600), (2500, 3420), (4300, 3420), (1200, 4300
     p.add('Light', 'SM_LightStrip', 13040 if z == 2600 else 12740 if z == 3420 else 13240 if z == 4300 else 12890, y, z - 80, yaw=180, scale=(1, 0.6, 0.8))
 
 for x, y in ((6560, 3150), (6080, 1700), (5620, 420), (5180, -900)):            # the last meters across the floor, seen from the tower as four sparks below the water
-    p.turned('Light/Posts', x, y, FLOOR + 300, 9, 9, 300, 60, collide=False)
+    p.turned('Light/Posts', x, y, FLOOR + 300, 9, 9, 300, 60)
     p.turned('Light/Posts', x, y, FLOOR + 300, 16, 150, 8, 60, collide=False)
     p.add('Light', 'SM_LightStrip', x, y, FLOOR + 285, yaw=60, scale=(1, 0.35, 0.6))
 

@@ -218,12 +218,12 @@ for s in (-1, 1):
     for x0, x1 in ((FRONT - 26, FRONT + 1), (WALL - 1, WALL + 40)):                     # frames of the doors, and of the window
         for q in (DOOR - 146, DOOR + 120):
             a, b = mirrored(s, q, q + 26)
-            p.block('Front/Frames', x0, x1, a, b, 0, 290, False)
+            p.block('Front/Frames', x0, x1, a, b, 0, 290)
         a, b = mirrored(s, DOOR - 150, DOOR + 150)
         p.block('Front/Frames', x0 - 2, x1 + 2, a, b, 262, 294, False)
     a, b = mirrored(s, WINDOW, WINDOW + 34)
-    p.block('Front/Frames', FRONT - 30, FRONT + 1, a, b, 0, TALL + 40, False)
-    p.block('Front/Frames', WALL - 1, WALL + 62, a, b, -30, TALL + 44, False)
+    p.block('Front/Frames', FRONT - 30, FRONT + 1, a, b, 0, TALL + 40)
+    p.block('Front/Frames', WALL - 1, WALL + 62, a, b, -30, TALL + 44)
 p.block('Front', FRONT, WALL, -2000, 2000, TALL, ROOF)
 p.block('Front/Frames', FRONT - 34, FRONT + 1, -1560, 1560, TALL, TALL + 46, False)
 p.block('Front/Frames', WALL - 1, WALL + 66, -1560, 1560, TALL, TALL + 48, False)
@@ -325,7 +325,7 @@ for k in range(2):
 for x, top in ((3560, 760), (3000, 760), (2560, 760), (2120, 1160), (1740, 1160), (1300, 1560), (860, 1560)):
     p.block('Stairwell/Ribs', x - 16, x + 16, S0, S1, top - 34, top, False)
     for y0, y1 in ((S0 - 1, S0 + 16), (S1 - 16, S1 + 1)):
-        p.block('Stairwell/Ribs', x - 14, x + 14, y0, y1, top - 330 if x > 900 else L4, top - 30, False)
+        p.block('Stairwell/Ribs', x - 14, x + 14, y0, y1, top - 330 if x > 900 else L4, top - 30, False)         # solid, one gets caught on them
 
 # --- 3. Desks and railings ------------------------------------------------------------------------------------------------
 

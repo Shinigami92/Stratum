@@ -25,6 +25,7 @@ site_check() walks through all states of the site: whatever was built, one can g
 import importlib
 import math
 import os
+import random
 import sys
 
 import unreal
@@ -427,6 +428,12 @@ def fresh(side, at, z, rows, ends=''):
                 rope((x, y, up + 214), (x, y, up + 1500), 0.8, 'Hanging/Ropes')
         elif kind == 'f':
             p.add('Frames', 'SM_Builders_Frame', *place(edge_u + 300, 30), up - 200, yaw=yaw, scale=(0.27, 0.98, 0.98))       # flat enough for the shoes of the machines
+    # The next row is already prepared in some places, so the new part doesn't end like cut with a knife. Its random numbers are its own
+    next_ones, (first, n), top = random.Random(f'{side} {at} {z}'), rows[-1], z + 400 * len(rows)
+    for i in range(first - 1, first + n):
+        if next_ones.random() < 0.6:
+            for k in range(next_ones.choice((1, 1, 2))):
+                p.add('Frames', 'SM_Builders_Frame', *place(at + 600 * i + 300, 30), top + 400 * k + 2, yaw=yaw, scale=(0.27, 0.98, 0.98))
 
 
 def cable(a, b, sag, thick=0.9, group='Light/Ropes', n=7):
@@ -1103,6 +1110,15 @@ for x in (3560, 3760):
     p.block(W, x - 20, x + 20, ey - 120, ey + 120, ez + 240, ez + 264, False)
 door = p.door('Builders_Door', EXIT[0] - 30, ey, ez, 0, areas=['builders', 'dawn'], stays=True)
 door.get_editor_property('moving_mesh').set_material(0, place_lib.lib.load_asset(f'{place_lib.KIT}/M_Metal'))
+
+# Small lamps on the walls, floor by floor, where nothing moves and nobody walks. Without them the grey says nothing about how high it goes on, and how far down
+marks = random.Random('lamps on the walls')
+for side, plane, out, yaw in (('west', WEST, 1, 0), ('east', EAST, -1, 180)):
+    for z in (-9200, -6900, -4700, -2700, 10300, 11900, 13600):
+        start = marks.uniform(-5200, -4000)
+        for i in range(20):
+            if marks.random() < 0.7:
+                p.add('Light/Marks', 'SM_LightStrip', plane + out * 88, start + 1300 * i, z, yaw=yaw, scale=(1, marks.choice((0.10, 0.10, 0.18)), 0.45))
 
 # --- What is still being built, only to look at -----------------------------------------------------------------------------------------
 

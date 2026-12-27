@@ -449,7 +449,7 @@ def outside(name, x0, x1, y0, y1, z0, z1, eye, girders):
             top = eye - 400 + 95 * i + own.uniform(-170, 130)               # higher and higher towards the back, so that one sees all of them
             for k in range(int((top - z0) // 114)):         # the real stones in front, plain boxes only where the dust hides them
                 row = [x + own.uniform(-6, 6), y + own.uniform(-8, 8), z0 + 57 + 114 * k]
-                group, near = 'Rooms/Outside/Far' if own.random() < 0.3 else 'Rooms/Outside/Blocks', i < 3
+                group, near = 'Rooms/Outside/Far' if own.random() < 0.55 else 'Rooms/Outside/Blocks', i < 3
                 p.add(group, 'SM_Builders_Stone' if near else 'SM_Block', row[0], row[1], row[2] + (55 if near else 0), yaw=own.uniform(-1.5, 1.5), scale=(1, 1, 110 / STONE[2]) if near else (2, 3, 1.1), collide=False)
     for side in (-1, 1):                                # more of them on shelves along both sides
         wall = y0 if side < 0 else y1
@@ -457,13 +457,13 @@ def outside(name, x0, x1, y0, y1, z0, z1, eye, girders):
             p.block('Rooms/Outside/Iron', x0 + 40, x1 - 20, *sorted((wall, wall - side * 170)), eye + level - 16, eye + level, False)
             for k in range(int((x1 - x0 - 80) // 340)):
                 if own.random() < 0.75:
-                    p.add('Rooms/Outside/Far' if own.random() < 0.3 else 'Rooms/Outside/Blocks', 'SM_Builders_Stone', x0 + 221 + 340 * k, wall - side * 84, eye + level + 111, yaw=90 + own.uniform(-2, 2), scale=(0.75, 1, 110 / STONE[2]), collide=False)
+                    p.add('Rooms/Outside/Far' if own.random() < 0.55 else 'Rooms/Outside/Blocks', 'SM_Builders_Stone', x0 + 221 + 340 * k, wall - side * 84, eye + level + 111, yaw=90 + own.uniform(-2, 2), scale=(0.75, 1, 110 / STONE[2]), collide=False)
         for k in range(int((x1 - x0 - 60) // 340) + 1):
             p.block('Rooms/Outside/Iron', x0 + 42 + 340 * k, x0 + 60 + 340 * k, *sorted((wall - side * 172, wall - side * 190)), z0, z1, False)
     for x, z in girders:
         p.add('Rooms/Outside/Girders', 'SM_Truss', x, y0 + 5, z, yaw=90, scale=((y1 - y0 - 10) / 1000, 1, 1))
-    p.haze(f'Seam_{name}_Back', x1 - 500, (y0 + y1) / 2, eye - 150, 800, (y1 - y0) / 2 - 30, (z1 - z0) / 2, (0.150, 0.146, 0.135), top=-0.8, noise=0.5, size=6.0)
-    p.haze(f'Seam_{name}_Low', (x0 + x1) / 2 + 150, (y0 + y1) / 2, z0 + 150, (x1 - x0) / 2 - 160, (y1 - y0) / 2 - 40, eye - z0 - 400, (0.120, 0.117, 0.108), top=-0.8, noise=0.5, size=6.0)
+    p.haze(f'Seam_{name}_Back', x1 - 500, (y0 + y1) / 2, eye - 150, 800, (y1 - y0) / 2 - 30, (z1 - z0) / 2, (0.108, 0.105, 0.097), top=-0.8, noise=0.5, size=6.0)
+    p.haze(f'Seam_{name}_Low', (x0 + x1) / 2 + 150, (y0 + y1) / 2, z0 + 150, (x1 - x0) / 2 - 160, (y1 - y0) / 2 - 40, eye - z0 - 400, (0.086, 0.084, 0.078), top=-0.8, noise=0.5, size=6.0)
 
 
 def walk_along(name, back=False, skip=1):

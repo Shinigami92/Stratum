@@ -172,6 +172,16 @@ def wall():
         y, z = s.dice.gauss(-678, 900), s.dice.uniform(-300, 700)
         if abs(y + 645) > 190:
             s.lamp(WALL_X - 62, y, z, 180, 6.0, 3.0)
+    d = random.Random('floors of the wall')         # alone they are only dots: floors that are awake, and stairs from one to the next, tell how many live in there
+    for i in range(30):
+        y, z, warm = d.gauss(-678, 760), d.uniform(-330, 620), i % 5 < 3
+        if i % 4 == 3:                              # a stairwell: one above the other
+            lamps, size = [(0.0, 13.0 * k) for k in range(d.randint(6, 13))], (1.6, 4.0)
+        else:                                       # one floor, or two or three with dark windows between
+            lamps, size = [(7.5 * k, 11.0 * j) for j in range(d.choice((1, 1, 2, 3))) for k in range(d.randint(4, 10)) if d.random() < 0.72], (3.2, 1.8)
+        for u, up in lamps:
+            if abs(y + u + 645) > 190:
+                s.lamp(WALL_X - 62, y + u, z + up, 180, *size, warm)
     x, y, z, wide, high = WINDOW
     front = x + 4                                   # the hall of `rise` lies in the wall, so here it stands a little further out
     for k in range(6):

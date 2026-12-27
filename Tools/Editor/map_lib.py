@@ -233,7 +233,7 @@ class Map:
         if strip:
             self.add('Light', 'SM_LightStrip_Warm' if color == WARM else 'SM_LightStrip', x, y, z + offset, yaw=yaw, scale=(1, min(strip, 140 if post else strip) / 400, 0.6 if post else 1))
         if post:
-            self.turned('Light/Posts', x, y, z + offset + 15, 9, 9, post + offset + 15, yaw, collide=False)
+            self.turned('Light/Posts', x, y, z + offset + 15, 9, 9, post + offset + 15, yaw)
             self.turned('Light/Posts', x, y, z + offset + 15, 16, 150, 8, yaw, collide=False)
         if glow:
             self.haze(label, x, y, z, glow, glow, glow, [0.055 * (v / 255) ** 2.2 for v in color])

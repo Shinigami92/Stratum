@@ -382,7 +382,7 @@ for part in ('SM_Rim_Torn', 'SM_Rim_Torn_Copper'):
     p.single(f'Rim_{part[7:]}', part, 3379, 9420, -30, yaw=180, folder='Balcony')
 p.add('Balcony/Cable', 'SM_Cable', 3363, 9750, -26, yaw=90, scale=(0.232, 0.6, 0.6))
 p.add('Balcony/Cable', 'SM_Cable', 3363, 9978, -26, yaw=-90, pitch=90, scale=(0.16, 0.6, 0.6))
-p.block('Balcony/Cable', 3339, 3387, 9958, 10004, 128, 190, collide=False)
+p.block('Balcony/Cable', 3339, 3387, 9958, 10004, 128, 190)
 
 # Opposite of the balcony. It lights the platform beside it, and at the very end the way home from there begins with it
 p.sphere('Sphere_Balcony', 3000, W, -30, -90, view=180, touch=320, later=[(L('Lever_Hoist'), 0), (L('Lever_Ring'), 180)])

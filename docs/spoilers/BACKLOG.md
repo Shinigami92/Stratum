@@ -80,7 +80,7 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 - [x] Z-fighting on the sills of the tank and at the shutters of the loft.
 - [x] A key for marks in the recording: M, D-pad down, in VR a press on the right stick or the D-pad. Two rising notes mean that it is saved, two falling ones that it is not. `Tools/summarize_playtest.py` lists them. Every mark also saves a picture and a text with hands, surfaces, mechanisms, lamps, frames and settings (`StratumMark.h`).
 - [x] Dust came through the floor of the fast lift.
-- [ ] Pipes, boxes and hoses that one can walk through. `Tools/run_drops.sh` lists them.
+- [x] Pipes, boxes and hoses that one can walk through: `Tools/run_scripts.sh check_ghosts` lists them (2026-12-27). What is left in its list is small or a cloth.
 
 **10. Marks of the third run through the first stratum, 2026-12-26** (VR, 22 minutes, 56 marks, all answered by the user). The numbers are those of the marks, pictures and data in `Saved/Playtests/2026-12-26_13-03-46_VR_markNN.*`.
 

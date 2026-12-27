@@ -469,7 +469,8 @@ for z in (1040, 1330, 1640):
     p.block('Hoist/Head', GX0 - 52, GX1 + 52, 9578, W + 9, z - 24, z + 24, collide=False)
 for x in (GX0 + 120, (GX0 + GX1) / 2, GX1 - 120):
     p.block('Hoist/Head', x - 22, x + 22, 9586, W + 8, 990, 1700, collide=False)
-    p.turned('Hoist/Head', x, 9800, 870, 460, 22, 26, 90, pitch=-42, collide=False)
+for x in (GX0 + 45, GX1 - 45):          # its braces stand on the guides: beside them is the window, and no wall
+    p.turned('Hoist/Head', x, 9800, 870, 502, 22, 26, 90, pitch=-42, collide=False)
 p.add('Hoist/Head', 'SM_Pipe', GX0 - 120, W - 40, 1000, yaw=-90, scale=(0.45, 0.45, 0.8))
 
 # Its shell

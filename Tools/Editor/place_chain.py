@@ -1180,7 +1180,7 @@ p.mood('Before', -5900, -60, -9000, 9000, -3500, 6000, priority=3, blend=8.0, am
        **{**AIR, 'fog_color': (0.062, 0.071, 0.070), 'ambient_color': (200, 214, 214)})                   # the hanging stair at the end of `stacks`: a first hint
 p.mood('Station', -60, CAR_1 + 100, *FAR_SIDE, blend=6.0, priority=1, ambient_intensity=0.25, sun_intensity=0.50, sun_pitch=30.0, sun_yaw=180.0, fog_glow=GLOW(0.75), **{**AIR, 'fog_color': (0.036, 0.039, 0.038)})
 p.mood('All', -60, EXIT_X + 60, *FAR_SIDE, blend=7.0, ambient_intensity=0.10, sun_intensity=0.60, sun_pitch=34.0, sun_yaw=180.0, fog_glow=GLOW(1.0), **AIR)
-p.mood('Tower', CX - 3400, CX + 3400, -3500, 3500, -8000, 7600, priority=2, blend=4.0, ambient_intensity=0.185, sun_intensity=0.85, sun_pitch=80.0, sun_yaw=180.0, fog_glow=GLOW(0.16), **AIR)
+p.mood('Tower', CX - 3400, CX + 3400, -3500, 3500, -8000, 7600, priority=2, blend=4.0, ambient_intensity=0.150, sun_intensity=0.85, sun_pitch=80.0, sun_yaw=180.0, fog_glow=GLOW(0.16), **AIR)
 p.mood('Dock_1', CX - 2650, CX - 2500, -900, 900, D1 - 40, D1 + 400, blend=3.0, priority=3, ambient_intensity=0.17, sun_intensity=0.60, sun_pitch=34.0, sun_yaw=180.0, fog_glow=GLOW(1.0), **AIR)     # from here one looks back
 p.mood('Dock_2', CX + 2350, CX + 3400, -900, 900, D2 - 40, D2 + 400, blend=4.0, priority=3, ambient_intensity=0.17, sun_intensity=0.90, sun_pitch=62.0, sun_yaw=0.0, fog_glow=GLOW(0.5), **AIR)
 p.mood('Second', CX + 3400, MX - 2600, *FAR_SIDE, blend=6.0, priority=1, ambient_intensity=0.10, sun_intensity=0.90, sun_pitch=62.0, sun_yaw=0.0, fog_glow=GLOW(0.7), **AIR)     # the wall it goes to is lit from between
@@ -1193,6 +1193,7 @@ p.mood('Hall', FACE + 90, EXIT_X, -800, 600, EXIT_Z - 40, EXIT_Z + 460, priority
 p.haze('Sea', 26000, 0, -14800, 76000, 80000, 7000, (0.092, 0.075, 0.030))                # what the cars go over. Everything that stands in it fades towards its feet
 p.haze('Back', -47000, -9000, 1500, 31000, 52000, 13000, (0.062, 0.072, 0.078))                   # and behind the mountain it is still the cold morning of `dawn`
 p.haze('Tower_Low', CX, 0, -6900, 3300, 3300, 4800, (0.300, 0.228, 0.058))                # inside of the first tower: the nearer to its foot, the less one can tell wall from hole
+p.haze('Tower_Air', CX, 0, 3700, 1750, 1750, 3100, (0.060, 0.057, 0.041), noise=0.4, size=3.0)          # between the near wall and the far one, or both are equally dark. Haze is gone for who stands in it: this one is above the bridge and 6 m away from the ledges
 p.haze('Mouth_Low', MX, 0, -4600, 3300, 3300, 3100, (0.300, 0.230, 0.060), noise=0.5, size=5.0)
 p.haze('Mouth_Fire', MX, 0, -11500, 3000, 3000, 4600, (1.900, 1.300, 0.280), noise=0.7, size=3.0)           # the source of all of it
 p.lamp('Chain_Mouth_Light', MX, 0, -7600, 3000, 19000, color=YELLOW, strip=0)            # without shadows: the inside of the mouth, and the lower part of the wall the cars go to

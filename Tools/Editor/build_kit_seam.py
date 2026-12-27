@@ -147,7 +147,7 @@ for (int k = 0; k < 3; k++)
         }
         else if (k == 1) { p = float2(q.x, -q.z); dx = float2(qx.x, -qx.z); dy = float2(qy.x, -qy.z); T = AxisX; B = -Up; }
         else { p = float2(q.y, -q.z); dx = float2(qx.y, -qx.z); dy = float2(qy.y, -qy.z); T = AxisY; B = -Up; }
-        p.y += 9.0 * (clouds.g - 0.5) + 14.0 * (clouds2.g - 0.5);       // nothing this large was ever laid down perfectly level
+        p.y += (k == 2 ? 0.3 : 1.0) * (9.0 * (clouds.g - 0.5) + 14.0 * (clouds2.g - 0.5));       // nothing this large was ever laid down perfectly level. Flat parts would look like wood
         const float course = floor(p.y / 32.0);
         const float3 which = SurfaceRand(float2(course, k == 2 ? 1.0 : 0.0), 0.0, 1);
         const float2 uv = float2(p.x / Tile + which.y, (floor(8.0 * which.x) + p.y / 32.0 - course) / 8.0);
@@ -164,13 +164,14 @@ for (int k = 0; k < 3; k++)
         }
         bc += share[k] * color * lerp(1.0, lerp(0.74, 1.24, which.z), k == 2 ? 0.35 : 1.0);
         m += share[k] * fine;
-        tilt += share[k] * (T * t.x + B * t.y);
+        const float across = max(abs(dx.y), abs(dy.y));                 // a line is 4 cm wide: its relief ends before it is as narrow as a pixel, or it shimmers
+        tilt += share[k] * (1.0 - 0.85 * smoothstep(0.7, 2.2, across)) * (T * t.x + B * t.y);
     }
 }
 bc = lerp(1.0, bc, near);
 m = lerp(float3(0.85, Dull, 0.4), m, near);
 tilt -= Front * dot(tilt, Front);
-Normal = normalize(Front + tilt * near * Bump * lerp(1.0, FloorBump, top));
+Normal = normalize(Front + tilt * near * Bump * lerp(1.0, FloorBump, max(top, saturate(-3.0 * Front.z - 1.2))));       // lamps hang right below a ceiling: grazing light turns every line into a stripe
 
 const float young = smoothstep(From, To, q.x + 5000.0 * (clouds2.r - 0.5));
 float3 color = lerp(Old, New, young) * bc * lerp(0.72, 1.28, 0.5 * (clouds.r + clouds2.b)) * lerp(0.94, 1.22, m.b) * lerp(1.0, 0.62, top);     // feet darken floors

@@ -484,7 +484,7 @@ def drum():
     """What a cable comes on. Lies on its rim, axis along Y. For M_Wood"""
     s = Shape()
     for y in (-37, 37):
-        s.tube(0, y, 58, 58, 5, 24, roll=90, size=100)
+        s.tube(0, y, 58, 58, 5, 32, roll=90, size=100)
         for i in range(-2, 3):          # its boards
             s.box(0, y + math.copysign(3.2, y), 58 + 21 * i, 108 - 17 * abs(i) ** 1.6, 1.6, 17, size=12)
         s.tube(0, y + math.copysign(4.6, y), 58, 8, 1.6, 12, roll=90, size=12)
@@ -492,11 +492,27 @@ def drum():
 
 
 def drum_cable():
-    """The cable on it, and its end on the floor. For M_Cable"""
-    s = Shape()
-    for i in range(13):
-        s.tube(0, -31 + 5.2 * i, 58, 41.5 - 1.3 * (i % 2) - (5 if i > 9 else 0), 5.1, 20, roll=90, size=9)
-    return s.path([(41, 14, 60), (44, 15, 36), (52, 18, 8), (70, 24, 2.4), (104, 20, 2.4), (150, -8, 2.4), (190, -14, 2.4), (214, 10, 2.4), (206, 34, 2.4)], 2.2, 8, size=5)
+    """The cable on it turn beside turn, the upper layer used up to the middle, and its end on the floor. Also the bolts of the boards. For M_Cable"""
+    s, thick = Shape(), 2.6
+
+    def layer(reach, y0, y1, steps=24):         # ends in front at the height of the axis, on its way down
+        n = round((y1 - y0) / (2 * thick) * steps)
+        return [(reach * math.cos(math.tau * (n - i) / steps), y0 + (y1 - y0) * i / n, 58 + reach * math.sin(math.tau * (n - i) / steps)) for i in range(n + 1)]
+
+    s.tube(0, 0, 58, 36, 68, 24, roll=90, size=40)
+    s.path(layer(36.4, 9, 31.4), thick, 7, size=5)
+    # It leaves the drum the way it lay on it, and is too stiff for a corner
+    knots = [(41.4, 12, 58), (42.0, 12.6, 40), (46.5, 14, 23), (57, 16.5, 9.5), (75, 20, 3.4), (104, 20, 2.6), (142, 4, 2.6), (178, -10, 2.6), (205, -4, 2.6), (216, 16, 2.6), (206, 35, 2.6)]
+    loose = []
+    for a, b, c, d in zip([knots[0]] + knots, knots, knots[1:], knots[2:] + [knots[-1]]):
+        for t in (0.0, 0.25, 0.5, 0.75):
+            loose.append(tuple(0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t ** 2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3) for k in range(3)))
+    s.path(layer(41.4, -31.4, 12)[:-1] + loose + [knots[-1]], thick, 7, size=5)
+    for side in (-1, 1):
+        for i in range(-2, 3):
+            for x in (-1, 1):
+                s.tube(x * (46 - 8.5 * abs(i) ** 1.6), side * 41.2, 58 + 21 * i, 1.7, 1.4, 6, roll=90, size=2)
+    return s
 
 
 def tarp(seed=5):

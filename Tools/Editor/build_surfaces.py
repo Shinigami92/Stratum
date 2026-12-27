@@ -176,9 +176,9 @@ Surface Make(float2 uv)
     float ring = saturate(1.0 - abs(screw - 0.9) / 0.35);
     float grime = saturate(1.0 * Fbm(uv, int2(60, 2), 4, 829) + 0.9 * Fbm(uv, int2(14, 4), 3, 853) + 0.05) * exp(-q.y / 24.0);
     float yellow = saturate(0.35 + 0.9 * broad + 0.4 * exp(-border / 14.0) + 0.5 * (r.x - 0.5));
-    float dent = smoothstep(0.28, 0.42, Fbm(uv, 11, 3, 839));
+    float dent = smoothstep(0.0, 1.0, Holes(uv, 5, 0.40, 0.05, 0.15, 839).x);        // where something knocked against it: round, soft, 4 to 12 cm. The edge of a cloud looked scribbled
 
-    s.Height = 0.10 * broad + 0.008 * grain - 0.5 * gap - 0.10 * exp(-border / 0.9) - 0.12 * ring - 0.15 * dent;
+    s.Height = 0.10 * broad + 0.008 * grain - 0.5 * gap - 0.10 * exp(-border / 0.9) - 0.12 * ring - 0.20 * dent;
     float tone = 0.5 + 0.05 * broad + 0.03 * mottled + 0.02 * grain + 0.05 * (r.y - 0.5);
     tone *= (1.0 - 0.6 * gap) * (1.0 - 0.35 * ring) * (1.0 - 0.18 * grime);
     s.Color = tone * lerp(float3(0.99, 1.0, 1.01), float3(1.05, 0.98, 0.83), yellow);
@@ -348,7 +348,8 @@ LOOK = {
     'StainFar': 0.12, 'StainLeast': 1.0,            # their average in the distance, and how much is left where the clouds allow least
     'Calm': 0.7,                                    # how much of the differences in roughness is taken away. Smooth stains mirror the next room and look torn
     'Grain': 0.8, 'GritTone': 0.10, 'GritRough': 0.06,              # fine detail: normals, brightness, roughness
-    'Chips': 0.8, 'ChipColor': (0.27, 0.275, 0.27), 'ChipRough': 0.9, 'ChipMetal': 0.0,
+    'Whole': 0.25,                                  # 1: an edge is worn along its whole length, as paint on steel. Concrete breaks in places, a line all along looks drawn
+    'Chips': 0.8, 'ChipColor': (0.225, 0.23, 0.225), 'ChipRough': 0.9, 'ChipMetal': 0.0,
     'Runs': 0.7, 'RunTone': 0.5, 'RunRough': -0.12,                 # water that ran down
     'Dust': 0.55, 'DustColor': (0.115, 0.112, 0.105), 'Trod': 0.7,
     'Water': 0.0,                                   # 1: Skin.x is the height up to which water once stood
@@ -512,7 +513,7 @@ BRANCH if (seen > 0.0)
     const float rag = 2.2 * (fineColor.g - 1.0) + 0.7 * grit;
     if (Chips > 0.0)
     {
-        chip = max(smoothstep(0.20, 0.36, bend) * saturate(0.55 + 0.9 * rag), saturate((1.3 + 2.4 * rag - fromEdge) / max(0.5, pixel)));
+        chip = max(smoothstep(0.20, 0.36, bend) * saturate(0.55 * Whole + (2.4 - 1.5 * Whole) * rag), saturate((1.3 * Whole + 2.4 * rag - fromEdge) / max(0.5, pixel)));
         chip *= Chips * (1.0 - smoothstep(0.7, 1.6, pixel));        // gone before it would be thinner than a pixel and glitter
     }
     if (Trod > 0.0)
@@ -738,7 +739,7 @@ def skin_material(name, textures, detail, blocks=False, slats=False, **look):
 
 STEEL = {'Tint': (0.10, 0.105, 0.11), 'Dull': 0.45, 'Metallic': 0.6, 'Tile': 200.0, 'Slabs': 0.0, 'Rust': 1.0, 'StainLeast': 0.65,
          'Grain': 0.7, 'GritTone': 0.09, 'GritRough': 0.10, 'Chips': 0.75, 'ChipColor': (0.24, 0.24, 0.245), 'ChipRough': 0.34, 'ChipMetal': 0.8, 'Runs': 0.55, 'Dust': 0.45, 'Damp': 0.5,
-         'Cause': 1.0, 'StainFar': 0.05}
+         'Cause': 1.0, 'StainFar': 0.05, 'Whole': 1.0}
 MATERIALS = {
     # The kit, only better: same textures, same colors
     'M_Concrete_Fine': dict(textures='Concrete', detail='Detail_Rough'),

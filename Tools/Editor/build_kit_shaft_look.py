@@ -30,7 +30,7 @@ import shaft_look
 importlib.reload(shaft_look)
 from kit_lib import Shape, existing, material, report, static_mesh
 
-STEEL = dict(textures='Metal', detail='Detail_Smooth', Tile=200.0, Slabs=0.0, Rust=1.0, Grain=0.7, GritTone=0.09, GritRough=0.10, ChipRough=0.34, ChipMetal=0.8, Cause=0.8)
+STEEL = dict(textures='Metal', detail='Detail_Smooth', Whole=1.0, Tile=200.0, Slabs=0.0, Rust=1.0, Grain=0.7, GritTone=0.09, GritRough=0.10, ChipRough=0.34, ChipMetal=0.8, Cause=0.8)
 STONE = dict(textures='Concrete', detail='Detail_Rough')
 OLD = dict(STONE, Tint=(0.182, 0.138, 0.094), Dull=0.82, Broad=0.42, StainTone=0.32, StainRough=-0.24, StainFar=0.09, Calm=0.45, Chips=1.0, ChipColor=(0.27, 0.23, 0.18),
            Runs=1.0, RunTone=0.26, RunRough=-0.30, Dust=0.45, DustColor=(0.125, 0.100, 0.070))

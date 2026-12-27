@@ -354,7 +354,7 @@ p.wall_lamp('Rail', 3530, FACE, FLOOR + 470, 90, 7, 1200, 110)
 for x, z in ((6900, 5200), (3300, 7100), (-3300, 6000), (-6400, 3900), (6500, -900), (1900, -1500), (-3900, -1300), (900, 11200)):       # small cold ones show how large the wall is
     p.wall_lamp('', x, FACE + 200, z, 90, color=COLD, light=False, length=130, high=0.7)
 p.haze('Outside_Window', 300, 10500, 9800, 7500, 2600, 4600, COLD_AIR, noise=0.3)              # what one sees through the window from down in the hall
-p.haze('Outside_Opening', PILLAR, 3985, FLOOR + 325, 860, 280, 295, (0.026, 0.038, 0.050), noise=0.4, size=4.0)       # from the balcony one sees its end, so it is weak. It ends below the ceiling and before the walls, or they cut a hard edge into it
+p.haze('Outside_Opening', PILLAR, 3985, FLOOR + 325, 860, 280, 295, (0.013, 0.019, 0.025), noise=0.6, size=4.0)       # from the balcony one sees its end, so it is weak. It ends below the ceiling and before the walls, or they cut a hard edge into it
 p.haze('Outside_Canyon', -9500, 6100, -1500, 5200, 1500, 2600, (0.035, 0.052, 0.070), noise=0.35)      # between both walls
 
 # --- Sound ---------------------------------------------------------------------------------------------------------------------------------

@@ -220,7 +220,7 @@ From Claude, checked against the recording of the first playthrough. The user wa
 From the fresh judges and a first-time player who only had the pictures. What they found in their last round was changed on 2026-12-25, before the first playthrough (looks of `rim`, `power`, `crane`, `chain` and `builders`, own walls per stratum, the ceilings, the yard of `line`, new things in `seam`), no judge has looked at it again since.
 
 - **Three dark places in a row:** `drain`, `spiral` and `fans`. `spiral` has a color of its own, and since 2026-12-26 two landmarks that one sees from below: washing on a line right across the tank, and water that seeps out under its window. Since 2026-12-27 one rides a part of it on the rising water. It is still long without a wide view.
-- **The tube lamp with three segments** is in every stratum.
+- **The tube lamp with three segments** is in every stratum. Since 2026-12-27 each has its own housing around it.
 - **Old random plates** are gone from everything one sees for longer than a moment (2026-12-27). The shaft has walls of its own, `build_kit_walls_shaft.py`: `SM_Wall_Shaft_A` to `_C` for flat walls, and the style `shaft` in `round_place.py` for radius 12, inside and outside (tank, pillar, station). Cast ribs from top to bottom, courses, large slabs. Every view into the shaft got faster in stereo, up to 0.9 ms, `403_FirstView` went from 8.5 to 8.3 ms. The old ones are left in `cell` (`Gap/Walls`) and at the oldest parts behind other things.
 - **The own lamp is never really needed.** The first player got through without missing it anywhere, only the old paint asks for it. Since 2026-12-27 there is one dark room in `drain` that asks for it.
 - [x] **White streaks on black water after the train ride** (`drain`, `cistern`): gone since 2026-12-27. While the train passes, `AStratumLoadArea` hides all of `drain`, also its reflection captures, and brings it back a few parts per frame. In Forward an object looks once for its capture, when it is added. Water that came back before its capture found none, was never asked again and mirrored capture 0, the lamps of the cabin. Captures stay visible now. Only a test that rides the train and walks on shows it, a walk that begins at `Sphere_Line` never did.
@@ -232,8 +232,8 @@ From the fresh judges and a first-time player who only had the pictures. What th
 - [x] `cistern`: water lines on the wall were ribbons with corners.
 - [x] `cistern`: rectangles showed through the falling water at 22. It covers what is behind it now (`build_kit_basin.py`).
 - [ ] `spiral`: the falling water has mist at its foot but no rings.
-- [ ] `fans`: the large plain bulkhead looks like camouflage (`build_kit_fans.py`).
-- [ ] `wheel`: a plain block with a sloping cap in the hall (24_LookingBack), haze cut off at a pillar (18).
+- [x] `fans`: the large plain bulkhead looked like camouflage. Gone with the new textures.
+- [ ] `wheel`: a plain block with a sloping cap in the hall (24_LookingBack), the back of the window of the long lift (`View_3` in `place_descent.py`). The disc of haze at a pillar (18) is gone.
 - [x] `line`: a zigzag line where the dome meets the wall. A cornice covers it.
 - [x] `rise` and `blinds`: the towers a kilometer away had large blurry smudges (`rise` 07, `blinds` 14 and 19). Since 2026-12-27 their dirt has edges and the noise along walls is gone, but some walls are still soft. The warm glow in 02 is the lantern outside the window, that is right.
 - [x] `stacks`: the nearest thick cable of the tree had a hard kink.
@@ -253,7 +253,9 @@ From the fresh judges and a first-time player who only had the pictures. What th
 - [x] The lamp on the flat screen is held at the height of a hand, so things throw shadows one can see. The lamp in VR is as it was.
 - [x] `rise` and `fans` have the detailed far towers of the other places. Stains on walls beyond 100 m have a border instead of being out of focus (`M_Planet2_Built`).
 - [x] Third blind comparison, everything of the day against the evening before: new better in 23 of 28 pairs, no difference in 4, old better in 1 (`stacks` 14, extra seams on the posts). Frame time in stereo +0.01 ms on average.
-- [ ] From the same judge, still open: small slabs on the walls of the shaft without a visible support (`ring` 18, `power` 08 and 11), curved lines in the layers of `seam` that look like wood, a drum of cable whose end is a stiff rod (`power` 07), two beams that end in the air (`rim` 22), a dent in the plates that repeats (`weights`, `mist`).
+- [x] From the same judge: edges of concrete break in places instead of along a white line (`Whole` in `build_surfaces.py`), round knocks in plates instead of scribbled ones, a drum of cable with real turns (`mist`, `power`), braces in `rim` that ended in a window, layers in `seam` that shimmered and looked like wood.
+- [x] `chain`: air between the near and the far wall of the tower. Haze is not drawn for a camera inside of it, so it hangs above the bridge and 6 m away from the ledges.
+- [ ] Small slabs on the walls of the shaft without a visible support (`ring` 18, `power` 08 and 11).
 
 The same critic on all 19 pictures of `power`: 5.9. With the player's lamp 5.1, without it 6.3. It thinks about 7.5 is possible there and 8 is not, and says that light can't be replaced by textures.
 

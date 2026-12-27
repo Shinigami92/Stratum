@@ -74,7 +74,7 @@ def in_home(low, high):
 # --- Walls --------------------------------------------------------------------------
 
 SIDES = {'South': (lambda u: (-HALF, u), 0), 'North': (lambda u: (HALF, u), 180), 'West': (lambda u: (u, -HALF), 90), 'East': (lambda u: (u, HALF), -90)}
-PANELS = ('SM_Wall_A', 'SM_Wall_B', 'SM_Wall_C')
+PANELS = ('SM_Wall_Shaft_A', 'SM_Wall_Shaft_B', 'SM_Wall_Shaft_C')
 WORKED = [      # built by the places themselves: side, u from and to, z from and to. Panels in between are left out
     ('South', 0, 1000, 0, 1000),                    # the first door
     ('South', -2000, -1000, 0, 1000),               # Door_Short
@@ -378,6 +378,14 @@ for _ in range(34):                     # windows of something that is still awa
     for _ in range(r.randint(3, 11)):
         x, y, yaw = on_face(face, u0 + r.randrange(0, 9) * 240, 60)
         p.add('Light', 'SM_LightStrip_Warm', x, y, z0 + r.randrange(0, 5) * 380, yaw=yaw, scale=(1, r.choice((0.15, 0.3, 0.3, 0.6)), 1.8))
+awake = random.Random('awake')          # and a few smaller ones where one looks straight across. Without them nothing there tells how far away the other wall is
+for i in range(16):
+    face, u0, z0 = list(SIDES)[i % 4], awake.uniform(-9000, 7600), awake.uniform(-8200, 15000)
+    for k in range(awake.randint(2, 6)):
+        u, z = u0 + awake.randrange(0, 7) * 190, z0 + awake.randrange(0, 4) * 340
+        x, y, yaw = on_face(face, u, 58)
+        if not left_out(face, u, z) and keep.free((x - 80, y - 80, z - 80), (x + 80, y + 80, z + 80), 2500, views=False):
+            p.add('Light', 'SM_LightStrip_Warm', x, y, z, yaw=yaw, scale=(1, awake.choice((0.12, 0.2, 0.28)), 1.3))
 
 # --- What one sees when the first door opens: cold air behind the pillar, and left of it a gap in the far wall with a second space behind --------------------
 

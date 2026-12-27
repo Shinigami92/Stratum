@@ -217,8 +217,8 @@ for y0, y1 in ((1950, TY - 1206), (TY + 1206, 5050)):
     p.block('Tank/Recess', TX - 760, TX - 4, y0, y1, 1400, 2010, collide=False)
 p.block('Tank/Recess', TX - 760, TX, 1990, 5010, 2000, 2050, collide=False)
 for z in range(-1000, 2000, 1000):               # the wall beside it
-    p.add('Tank/Wall', 'SM_Wall_B', TX, 4800, z, yaw=0, scale=(1, 0.42, 1), collide=True)
-    p.add('Tank/Wall', 'SM_Wall_C', TX, 1406, z, yaw=0, scale=(1, 0.812, 1), collide=True)
+    p.add('Tank/Wall', 'SM_Wall_Shaft_B', TX, 4800, z, yaw=0, scale=(1, 0.42, 1), collide=True)
+    p.add('Tank/Wall', 'SM_Wall_Shaft_C', TX, 1406, z, yaw=0, scale=(1, 0.812, 1), collide=True)
     for x, y, s in ((46, 1099, 0.44), (30, 1160, 0.24), (34, 1319, 0.36)):         # over the ones that are part of the concrete, one passes close by
         p.add('Tank/Pipes', 'SM_Pipe', TX + x, y, z, yaw=0, scale=(s, s, 1.0))
 # It ends before the round frames of the tank and steps back there, so that they are free
@@ -694,7 +694,7 @@ for i, y in enumerate((14830, 14850, 14870)):        # and the cables from there
     p.add('Hoist/Drive', 'SM_Pipe', 2860 + 8 * i, y, BASE + 4, roll=-90, scale=(0.05, 0.05, 0.76 - 0.02 * i))
     p.add('Hoist/Drive', 'SM_Pipe', 2860 + 8 * i, y - 760 + 20 * i, BASE + 4, yaw=180, pitch=90, scale=(0.05, 0.05, (PX - 130 - 2860) / 1000))
 # The place of whoever looked after it
-for name, x, y, z, yaw in (('SM_Table_Folding', 2808, 14130, 0, 0), ('SM_Toolbox_Open', 2804, 14108, 74, 12), ('SM_Kettle', 2816, 14160, 74, 40), ('SM_Stool', 2890, 14192, 0, 20),
+for name, x, y, z, yaw in (('SM_Table_Folding', 2808, 14130, 0, 0), ('SM_Toolbox_Open', 2804, 14108, 74, 12), ('SM_Kettle', 2816, 14160, 74, 40), ('SM_Stool', 2905, 14205, 0, 20),
                            ('SM_Bucket_Tall', 2800, 14270, 0, 0), ('SM_Jerrycan', 2836, 14290, 0, 25), ('SM_Jerrycan', 2806, 14322, 0, -10), ('SM_Crate_Wood', 2830, 14420, 0, 8),
                            ('SM_Hose_Coil', 2960, 14330, 0, 0), ('SM_Bucket_Dented', 3000, 14400, 0, 70)):
     p.rows('Hoist/Service', [(*row[:7], False) for row in rp.thing(name, x, y, BASE + z, yaw)])

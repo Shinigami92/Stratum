@@ -445,7 +445,7 @@ def fcorner(group, d0, d1, u0, u1, z0, z1, collide=True):
 # The walls go on. Panels of twice the size where nobody comes near them
 FACES = {'South': (lambda u: (-W, u), 0), 'North': (lambda u: (W, u), 180), 'West': (lambda u: (u, -W), 90), 'East': (lambda u: (u, W), -90)}
 FINE = {'South': (-4000, W), 'East': (-W, -4000)}
-PANELS = ('SM_Wall_A', 'SM_Wall_B', 'SM_Wall_C')
+PANELS = ('SM_Wall_Shaft_A', 'SM_Wall_Shaft_B', 'SM_Wall_Shaft_C')
 for side, (at, yaw) in FACES.items():
     f0, f1 = FINE.get(side, (0, 0))
     for z in range(F0, F1, 2000):

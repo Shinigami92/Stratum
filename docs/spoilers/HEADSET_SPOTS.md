@@ -75,6 +75,7 @@ All from the run up to the tree, in the order of the way. Section 11 of `BACKLOG
 | Sphere_Drain | The crack without a bottom, treads at its edge | Height feels right, no stumbling |
 | Sphere_Tower | On the bridge look left and right over the water. Pull the plug, look down | The lamps in the water: do they lie at the right depth, or do they stick to the surface? Whirl, foam and falls in stereo |
 | Sphere_Drowned | Down the hole, out to the ledge below the lake, pull the chain on the stage | The water without end: does the mirror hold in stereo? |
+| Sphere_Drain | Down the stair in the silo and through the pipe, into the round room | Is it too dark without the lamp, or just right? Is it clear that the lamp helps? Does one find the way in less than two minutes, and is it no annoyance? |
 | Sphere_Spiral | Walk up all turns, look up and down from each | Does one see how far one has come? The washing on its line and the water under the window are the marks for that |
 | Sphere_Power, later Sphere_Ring | The lever of the power, then watch the large ring up there. Later the lever of the ring | The wreath burns for a moment and goes out again, lamp by lamp. Does that read as "not yet" and not as a fault? Is the second time a reward? |
 | Sphere_Wheel | The way over the broken ledge, the red clamp | Does the light lead to the door instead of to the edge? |

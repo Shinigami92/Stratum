@@ -46,6 +46,7 @@ A new kind of control or mechanism gets its place in there, together with its li
 | Mechanism beside a lever: rack, wheel and a weight that goes up | `Sphere_Dark`, `Sphere_Axle`, `Sphere_Outpost` | `power`, `fans`, `mist`, also in `L_Test`, once per stratum | 13 levers that move something large, `LINKED` in `place_lib.py` |
 | Burst of steam | `Sphere_Engine`, `Sphere_Fans` | `crane`, `fans`, also at `Lever_Works` in `L_Test` | `Lever_Brake`, `Lever_Fan_2A`, `AStratumSteamJet`. `LOOPFILE=Tools/steam_views.txt` shows it |
 | Water that mirrors its lamps, a lake that drains | `Sphere_Lake`, `Sphere_Tower` | `cistern` | `M_Cistern_Lake`, `Lever_Cisterns`. `LOOPFILE=Tools/looks_views.txt` with `Look_Lake` and `Look_Tower` shows it, `Look_Dawn` and `Look_Void` the beams of light, `Look_Garden` the plants |
+| Own lamp, paint that only it shows | `Sphere_Drain` | `drain` | The round room behind the first pipe below the silo. It has no light at all |
 | Chain | `Sphere_Loft`, `Sphere_Lake`, `Sphere_Drain` | `crane`, `cistern`, `drain` | `Chain_Loft`, `Chain_Valve_2`, `Chain_Lid` |
 | Wheel | `Sphere_Wheel`, `Sphere_Lake`, `Sphere_Center` | `wheel`, `cistern`, `blinds` | `Crank_Bridge`, `Crank_Valve_1`, the two bolts |
 | Wheel on something that moves with it | `Sphere_Hub` | `wheel` | the cradle on the outer wall |

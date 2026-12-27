@@ -23,19 +23,24 @@ from round_lib import Hull, Round
 
 KINDS = unreal.CustomMaterialOutputType
 
-# `inside`: cm from the border of the ellipse. The noise is in cm as well, so a small puddle has the same torn border as a large one
+# `inside`: cm from the border of the ellipse. The noise is in cm as well, so a small puddle has the same torn border as a large one.
+# Slow noise pushes the whole outline around, because in the light of the own lamp a plain ellipse looks like a lid
 PUDDLE = '''
 const float2 size = max(Data.xy, 1.0);
-const float2 q = Local.xy / 100.0 * size;
-const float f = length(q / size);
-const float inside = f * (1.0 - f) / max(length(q / (size * size)), 0.0001) * (f > 0.02 ? 1.0 : 0.0) + (f > 0.02 ? 0.0 : min(size.x, size.y));
+const float low = min(size.x, size.y);
 const float2 at = World.xy + 173.0 * Data.z;
+const float2 push = Texture2DSample(Clouds, CloudsSampler, at / (5.0 * low) + 0.61).rg - 0.5;
+const float2 half1 = 0.86 * size;
+const float2 q = Local.xy / 100.0 * size + 2.2 * low * push;
+const float f = max(length(q / half1), 0.02);
+const float rim = (1.0 - length(Local.xy) / 100.0) * low;
+const float inside = min(f * (1.0 - f) / max(length(q / (half1 * half1)), 0.0001), rim);
 const float n1 = Texture2DSample(Clouds, CloudsSampler, at / 420.0).r - 0.5;
 const float n2 = Texture2DSample(Clouds, CloudsSampler, at.yx / 130.0 + 0.37).g - 0.5;
 const float wide = 26.0 + 40.0 * n1 + 12.0 * n2;                        // of what is only wet
-const float shore = inside - 14.0 + 34.0 * n1 + 16.0 * n2;
+const float shore = inside - 6.0 + 20.0 * n1 + 16.0 * n2;
 const float wet = smoothstep(0.0, 9.0, min(shore, inside));
-const float pool = smoothstep(0.0, 2.5, shore - max(wide, 14.0));
+const float pool = smoothstep(0.0, 2.5, shore - max(0.7 * wide, 10.0));
 const float dist = length(Parameters.WorldPosition_CamRelative);
 const float2 wave1 = World.xy / 170.0 + float2(0.0060, 0.0035) * Time;
 const float2 wave2 = float2(0.8 * World.x - 0.6 * World.y, 0.6 * World.x + 0.8 * World.y) / 260.0 - float2(0.0030, 0.0052) * Time;

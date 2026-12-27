@@ -156,7 +156,7 @@ Together 11.8 km, 1,075 s in rides, 1,160 s for finding out: **about 123 minutes
 
 **10 `drain`** · 450 m · S `Sphere_Drain`
 - *Quiet part.* Inside a pipe, 4 m wide, with bends of 30 degrees, a thin film of water, light through gratings. Two side pipes, one leads back to a grating above the station. Through an opening something black and perfectly flat, in which a drop makes rings.
-- *Does:* `Chain_Lid` hangs from the ceiling. Pulled down, it lifts a round lid.
+- *Does:* `Chain_Lid` hangs from the ceiling. Pulled down, it lifts a round lid. Below it a round room without any light: only the paint that answers the own lamp tells which of five small pipes goes on.
 
 **11 `cistern`** · 1000 m · S `Sphere_Lake`, `Sphere_Tower`, `Sphere_Drowned`
 - *Shape:* a cylinder 120 m across with a dome. In the middle a slim tower with a vertical row of lamps, most of them below the surface.

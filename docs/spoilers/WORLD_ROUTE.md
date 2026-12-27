@@ -18,7 +18,7 @@ Units are meters in the map, +X is north, +Y is east. The middle of the shaft is
 | | `wheel` | -146 / 28 / -468 | `Crank_Wheel` starts a wheel of 50 m, its cabins carry the player up, a cradle wound by hand goes along the outer wall | `Wheel` `Hub` `Lookout` |
 | | `board` | -146 / 102 / -430 | What has power and what has not: `Lever_A`, `Lever_B`, `Lever_Supply`. The shutter in front of the endless space opens | `Board` `Supply` |
 | | `line` | -116 / 220 / -452 | Wagons are moved until they are a way, then a train over 10 km, past a lit tower and over a bridge | `Yard` `Line` |
-| **3** | `drain` | 9414 / 220 / -452 | Inside a pipe, a crack with a view, a chain to pull | `Drain` |
+| **3** | `drain` | 9414 / 220 / -452 | Inside a pipe, a room that needs the own lamp, a crack with a view, a chain to pull | `Drain` |
 | | `cistern` | 9644 / 260 / -464 | A lake is drained (`Crank_Valve_1`, `Chain_Valve_2`, `Lever_Plug`), below it is the way. A ledge under it shows where the water went: a flooded hall without end (`basin`, scenery) | `Lake` `Tower` `Drowned` |
 | | `spiral` | 9714 / 198 / -512 | A float that rises with the water, platforms past the gaps | `Spiral` |
 | | `fans` | 9714 / 142 / -476 | A blade as a bridge, `Lever_Wind` starts the wind | `Fans` `Axle` |

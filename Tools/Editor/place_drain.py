@@ -4,7 +4,8 @@ Needs build_kit_pipes.py, build_kit_drain.py (the puddles) and build_kit_deep.py
        0  x 100     round inlet behind the door of the line. High in its wall the open end of a small pipe: the way back, once `fans` has opened Flap_Drain
           x 1300    the pipe winds towards +Y. A small side pipe ends at a grate high in the wall of the well (5500, -900)
           x 9400    the silo: Sphere_Drain, Chain_Lid. The lid lies on the stairs down. Behind it the pipe breaks off, 12 m above black water
-   -1000            back below the first pipe, to a mouth 2 m above the floor of the well. Nobody gets up there again, that is what the flap is for
+   -1000            back below the first pipe, into a round room without any light where five small pipes begin. Only the paint that answers the own lamp tells which one goes on, the
+                    others end after a few meters. Then on to a mouth 2 m above the floor of the well. Nobody gets up there again, that is what the flap is for
    -1200  (5500, -900)   the well with Flap_Drain. On to the crack, where the pipe is torn apart, and into the hall with the black water that one saw from above
           x 16300   the last bends, a round room with a pool, the exit at (23000, 4000)
 
@@ -333,18 +334,64 @@ for x, long in ((10500, 350), (11350, 330)):
 
 # --- 4. The pipe below ------------------------------------------------------------------------------------------------------------
 
-# Two directions that lead from the silo to the well: 240 and 210 degrees
-gx, gy = WELL_AT[0] - SILO[0], WELL_AT[1] - SILO[1]
-(ax, ay), (bx, by) = rp.direction(240), rp.direction(210)
-det = ax * by - ay * bx
-STEEP, FLAT = (gx * by - gy * bx) / det, (ax * gy - ay * gx) / det
-LIP = 560                                   # it sticks a little out of the wall of the well
-below = Pipe('Pipe/Below', rp.way((*d(SILO, 240, END), LOW), 240, (STEEP / 2 - END, -30), (FLAT, 30), STEEP / 2 - LIP), [(1, FLAT / 2, 'SM_Drain_Skylight', False)])
+# Two parallel lines of 240 degrees, one from the silo and one into the well. Between them the dark room: one comes in from the first line and has to find the small pipe to the second one.
+# The own lamp is needed here, and nowhere else. Who has none finds the way as well, by trying: nothing in here is deep
+LIP = 560                                   # the last pipe sticks a little out of the wall of the well
+LEAD = 1100, 500                            # from the silo to a bend, and on to the dark room
+lead = Pipe('Pipe/Below', rp.way((*d(SILO, 240, END), LOW), 240, (LEAD[0], 30), LEAD[1]))
+DARK = d(lead.points[-1][:2], 270, END)
+RIGHT_ONE = 150                             # at a right angle to the second line, and behind the back of whoever comes in
+apart = -(DARK[0] - WELL_AT[0]) * rp.direction(RIGHT_ONE)[0] - (DARK[1] - WELL_AT[1]) * rp.direction(RIGHT_ONE)[1]         # from the room to that line
+JOIN = d(DARK, RIGHT_ONE, apart)
+BEHIND, TO_WELL = 700, math.dist(JOIN, WELL_AT) - LIP       # the second line also goes on in the wrong direction, and ends there
+LIGHT_AT = BEHIND + 1500                    # the first light again, one sees it from where the small pipe ends
+below = Pipe('Pipe/Below', rp.way((*d(JOIN, 60, BEHIND), LOW), 240, BEHIND + TO_WELL), [(0, BEHIND, 'SM_Drain_Side', False), (0, LIGHT_AT, 'SM_Drain_Skylight', False)])
 assert math.dist(below.points[-1][:2], d(WELL_AT, 60, LIP)) < 1
-for leg, s, long, wide, side in ((0, 500, 350, 84, 0), (0, 1250, 260, 90, 22), (1, 350, 200, 74, -18), (2, 620, 300, 90, 10), (2, 1400, 330, 100, 0)):
-    below.puddle(leg, s, long, wide, side)
+for leg, s, long, wide, side in ((0, 420, 300, 84, 0), (1, 330, 190, 74, -18)):
+    lead.puddle(leg, s, long, wide, side)
+for s, long, wide, side in ((BEHIND + 620, 260, 90, 22), (LIGHT_AT + 560, 300, 90, 10), (BEHIND + TO_WELL - 330, 330, 100, 0)):
+    below.puddle(0, s, long, wide, side)
+lead.conduit(1)
+below.conduit(-1)
+for q, out, high in ((JOIN, 60, 1.0),):     # the end of the second line: a plate, and a flap that has not moved for a long time
+    x, y = d(q, out, BEHIND - 4)
+    p.turned('Dark/End', *d((x, y), out, 30), LOW + 372, 60, 440, 440, out)
+    p.add('Dark/End', 'SM_Drain_Flap', *d((x, y), out, -10), LOW, yaw=out + 180, collide=True)
 
-below.conduit(1)
+p.rows('Dark/Walls', rp.round_room(6, 620, [big_hole(90, 0, BASE), *(small_hole(a, 0, BASE) for a in (RIGHT_ONE, 195, 240, 330, 15))], *DARK, LOW + BASE, floor=True, roof='flat', seed=12, style='water'))
+collar(DARK, 90, LOW)
+p.ring_of_blocks('Dark/Hoops', *DARK, LOW + 430, 574, 60, 40, 24)
+p.add('Dark/Column', 'SM_Drain_Column', *DARK, LOW + BASE - 1, scale=(1.25, 1.25, 0.63), collide=True)               # so that nobody sees all of them at once
+p.ring_of_blocks('Dark/Column', *DARK, LOW + 26, 118, 40, 40, 12, collide=True)
+p.ring_of_blocks('Dark/Column', *DARK, LOW + 620, 126, 60, 60, 12)
+for a, long in ((195, 620), (240, 260), (330, 380), (15, 700)):         # these end at a wall. The third one at a grate, the last one was somebody's
+    collar(DARK, a, LOW, small=True)
+    duct('Dark/Pipes', (*d(DARK, a, END), LOW), (*d(DARK, a, END + long), LOW))
+    p.turned('Dark/Pipes', *d(DARK, a, END + long + 32), LOW + 262, 60, 330, 330, a)
+collar(DARK, RIGHT_ONE, LOW, small=True)
+duct('Dark/Pipes', (*d(DARK, RIGHT_ONE, END), LOW), (*d(DARK, RIGHT_ONE, apart - kit.SIDE_OUT - 10), LOW))
+p.add('Dark/Pipes', 'SM_Drain_Grate', *d(DARK, 330, END + 318), LOW, yaw=150, collide=True)
+p.add('Dark/Pipes', 'SM_Pipe', *d(DARK, 195, END + 612), LOW + 96, yaw=195, pitch=90, scale=(0.5, 0.5, 0.03))
+water(*d(DARK, 262, 330), LOW + BASE + 1.7, 150, 210, 40)
+water(*d(DARK, 20, 380), LOW + BASE + 1.4, 90, 170, -30)
+NICHE = d(DARK, 15, END + 560)              # somebody waited here
+c, s = rp.direction(15)
+beside = lambda u, v: (NICHE[0] + c * u - s * v, NICHE[1] + s * u + c * v)
+p.rows('Things', rp.thing('SM_Blankets', *beside(60, 18), LOW + 2, 28, scale=(0.9, 0.9, 0.6)))
+p.rows('Things', rp.thing('SM_Candle', *beside(-20, 52), LOW + 0.4, 0))
+p.add('Things', 'SM_Cup', *beside(-34, 38), LOW + 0.4, yaw=130)
+
+# Old paint, only seen in the own lamp. It points to the right for whoever looks at it. Lying on the floor its top points away from who reads it
+def on_floor(sign, angle, reach, way, size=1.0):
+    x, y = d(DARK, angle, reach)
+    p.add('Dark/Marks', f'SM_Mark_{sign}', x, y, LOW + BASE + 0.4, yaw=way + 90, pitch=90, scale=(size, size, size), collide=False)
+
+
+on_floor('Arrow', 90, 440, towards(d(DARK, 90, 440), d(DARK, RIGHT_ONE, 440)))
+on_floor('Arrow', 122, 420, towards(d(DARK, 122, 420), d(DARK, RIGHT_ONE, 520)))
+on_floor('Dots', RIGHT_ONE, 470, RIGHT_ONE, 0.9)
+for a in (195, 240, 330, 15):
+    on_floor('Bands', a, 480, a, 0.8)
 
 # --- 5. The well -------------------------------------------------------------------------------------------------------------------
 
@@ -682,6 +729,10 @@ for x, y, size in ((14900, 6350, 0.30), (14100, 7350, 0.26)):
 water(14100, 6250, WATER - 1.5, 2300, 3900, puddle=False)
 p.add('Hall/Behind', 'SM_LightStrip', 13250 + 96, 6800, WELL + 420, scale=(1, 0.2, 0.9))
 p.add('Hall/Behind', 'SM_LightStrip', 14450 + 60, 6800 - 85, WELL + 300, yaw=-55, scale=(1, 0.2, 0.9))
+for x, y, z, size in ((12650, 7480, 250, 0.10), (15050, 7560, 330, 0.12), (13850, 7700, 215, 0.07), (11900, 7300, 380, 0.09), (16250, 7420, 160, 0.09)):      # smaller and smaller, so that it looks larger than it is
+    p.add('Hall/Behind', 'SM_LightStrip', x, y, WELL + z, yaw=-90, scale=(1, size, 0.55))
+for x in (11450, 12650, 13850, 15050, 16250):                              # between the others, thinner
+    p.add('Hall/Behind', 'SM_Drain_Column', x, 7560, BASIN, scale=(0.8, 0.8, 2 * SHAFT))
 
 # Newer walls over the old ones
 for mesh, x, y, z, out, size in (('B', HX0, 1950, WELL + 640, 0, 0.17), ('D', HX1, 3700, WELL + 250, 180, 0.19), ('A', 12600, HY0, WELL + 300, 90, 0.18), ('C', 15500, HY0, WELL - 200, 90, 0.17), ('B', 15720, HY1, WELL + 120, -90, 0.16)):
@@ -817,8 +868,7 @@ p.wall_lamp('', *d(SILO, 67.5, 575), 300, 247.5, light=False, length=88)
 p.wall_lamp('Break', 11250, SILO[1], 205, -90, 15, 1500, 110, color=COLD)                 # from the hall one sees by it where the pipe was torn off
 p.light_row('Row_Drain_Stairs', [(*d(SILO, a, 575), z, a + 180) for a, z in ((67.5, LOW + 760), (337.5, LOW + 560), (292.5, LOW + 330), (202.5, LOW + 270), (112.5, LOW + 330))], length=88, high=0.8, interval=0.7,
             thud=False, max_lights=2, light_intensity=20, light_radius=1500.0)
-below.skylight('Below', 1, FLAT / 2)
-below.lamp('', 2, 1250, 1, light=False)
+below.skylight('Below', 0, LIGHT_AT)
 p.wall_lamp('Well', *d(WELL_AT, 322.5, 575), WELL + 300, 142.5, 15, 1500, 88, glow=130)
 p.wall_lamp('', *d(WELL_AT, FLAP_AT, MOUTH + 130), WELL + SILL + 165, FLAP_AT + 90, light=False, length=80, color=COLD)       # one sees it through the eye of the flap. Cold: not a way yet
 p.wall_lamp('Nest', *d(NEST, 37.5, 575), NEST_Z + 300, 217.5, 13, 1300, 88, glow=130)
@@ -861,8 +911,8 @@ p.haze('Drain_Well_Air', x, y, WELL + 560, 88, 88, 780, (0.024, 0.074, 0.054), t
 p.haze('Drain_Hall_Far', 14700, 900, WELL + 420, 1500, 420, 440, (0.005, 0.018, 0.013), noise=0.3)                      # all of these end above the water, or it cuts them off
 p.haze('Drain_Hall_West', HX0 + 150, 3000, -330, 300, 1300, 740, (0.008, 0.026, 0.019), noise=0.3)
 p.haze('Drain_Hall_East', HX1 - 180, 2900, -560, 300, 1500, 560, (0.010, 0.031, 0.023), noise=0.3)
-p.haze('Drain_Hall_Behind', 14100, 7000, -230, 3500, 760, 1010, (0.036, 0.117, 0.087), top=0.3, noise=0.45, size=3.0)
-p.haze('Drain_Hall_Low', 14100, 7000, -800, 3400, 700, 440, (0.015, 0.049, 0.036), noise=0.3)
+p.haze('Drain_Hall_Behind', 14100, 7000, -230, 3500, 760, 1010, (0.025, 0.080, 0.060), top=0.3, noise=0.45, size=3.0)
+p.haze('Drain_Hall_Low', 14100, 7000, -800, 3400, 700, 440, (0.026, 0.084, 0.062), noise=0.3)
 p.haze('Drain_Hall_Above', 14700, 7000, ROOF + 700, 1500, 800, 420, (0.050, 0.155, 0.116), noise=0.3)
 p.haze('Drain_Hall_Middle', 13500, 1600, -640, 1150, 950, 500, (0.007, 0.023, 0.017), noise=0.35)          # between the columns, where nobody can walk
 
@@ -882,6 +932,7 @@ p.here(-30, HX0 - 40, -2700, 4760, -2850, -131, 'drain below')
 p.here(HX0 - 60, HX1 + 60, HY0 - 110, HY1 + 110, BASIN - 110, ROOF + 110, 'drain hall')
 p.here(HX1 + 40, 23400, 1400, 4760, WELL - 200, WELL + 1250, 'drain end')
 p.mood('Pipe', -20, 23000, -2700, 4760, -2850, 1400)
+p.mood('Dark', JOIN[0] + 60, DARK[0] + 1400, DARK[1] - 1000, DARK[1] + 1050, LOW - 60, LOW + 640, priority=1, blend=2.0, ambient_intensity=0.006, fog_density=0.0)
 p.mood('Hall', HX0 - 60, HX1, HY0, HY1, BASIN, ROOF, priority=1, blend=2.5, fog_density=0.0075, fog_z=WATER)
 p.fall_zone('Fall_Drain_Break', HX0 - 20, HX0 + 1200, SILO[1] - 700, HY1, WELL + 215, -240, (HX0 - 500, SILO[1], 0), 0)
 p.fall_zone('Fall_Drain_West', HX0, S0 - 60, HY0, HY1, BASIN, WELL - 70, (HX0 + 190, SILO[1] - 420, Z), 60)
@@ -950,7 +1001,21 @@ for q in steps[::-1]:
         p.go('walk', *q)
 for a in (75, 40, 0, -40, -80, -110):
     p.go('walk', *d(SILO, a, 440), LOW)
-go(below.walk()[:-1], LOW)
+go(lead.walk(), LOW)
+p.go('walk', *d(DARK, 90, 440), LOW)
+p.go('shot', '07_Dark', 268, -6)
+p.go('lamp', 1)
+p.go('shot', '07_OwnLamp', 268, -6)
+p.go('shot', '07_Paint', 235, -32)
+p.go('walk', *d(DARK, 120, 430), LOW)
+p.go('shot', '07_TheRightOne', 172, -14)
+p.go('walk', *d(DARK, RIGHT_ONE, 430), LOW)
+p.go('walk', *d(DARK, RIGHT_ONE, END + 200), LOW)
+p.go('walk', *JOIN, LOW)
+p.go('shot', '07_LightAgain', 240, 2)
+p.go('lamp', 0)
+for s in (BEHIND + 700, LIGHT_AT, BEHIND + TO_WELL - 300):
+    p.go('walk', *below.at(0, s), LOW)
 x, y = d(WELL_AT, 60, LIP + 60)
 p.go('walk', x, y, LOW)
 p.go('shot', '08_TheMouth', 240, -14)
@@ -1108,9 +1173,10 @@ p.reflection('Drain_Pipe_2', *top.at(2, 1100), 170, 1700)
 p.reflection('Drain_Pipe_3', *top.at(3, 1100), 170, 1900)
 p.reflection('Drain_Silo', SILO[0] + 430, SILO[1], 260, 900)
 p.reflection('Drain_Break', 10850, SILO[1], 170, 900)
-p.reflection('Drain_Below_0', *below.at(0, 900), LOW + 170, 1300)
-p.reflection('Drain_Below_1', *below.at(1, FLAT / 2 - 300), LOW + 170, 1300)
-p.reflection('Drain_Below_2', *below.at(2, 1100), LOW + 170, 1400)
+p.reflection('Drain_Below_0', *lead.at(0, 700), LOW + 170, 1300)
+p.reflection('Drain_Dark', *d(DARK, 330, 330), LOW + 230, 900)
+p.reflection('Drain_Below_1', *below.at(0, BEHIND + 400), LOW + 170, 1100)
+p.reflection('Drain_Below_2', *below.at(0, LIGHT_AT + 700), LOW + 170, 1400)
 p.reflection('Drain_Well', *WELL_AT, WELL + 260, 900)
 p.reflection('Drain_Deep_0', *deep.at(0, 700), WELL + 170, 1000)
 p.reflection('Drain_Deep_1', *deep.at(1, 900), WELL + 170, 1200)

@@ -961,7 +961,7 @@ p.here(200, 4000, 3000, 6900, LB - 80, RT + 60, 'cistern rooms', without=DRY_LAN
 p.here(3850, 7300, -6500, -1650, SUMP - 100, FLOOR + 10, 'cistern sump')
 p.here(6860, STAGE_END + 2700, SHORE_Y - 80, -2500, CATCH - 200, FLOOR - 105, 'cistern quay')
 GREY = dict(fog_color=(0.0125, 0.0145, 0.0170), fog_glow=(0.038, 0.045, 0.053), ambient_color=(178, 190, 204), sun_color=(190, 204, 220))           # the mood of the stratum is teal
-p.mood('Hall', 0, 14500, -6200, 7500, SUMP - 60, 3700, fog_z=FLOOR + 200, **GREY)
+p.mood('Hall', 0, 14500, -6200, 7500, SUMP - 60, 3700, fog_z=FLOOR + 200, exposure=2.35, **GREY)
 p.mood('Entry', 0, 900, -220, 220, -60, 400, priority=1, blend=2.0, fog_density=0.003, **GREY)
 p.mood('Quay', 6860, STAGE_END + 2700, EXIT[1] + 30, -2500, CATCH - 200, FLOOR - 105, priority=2, blend=3.0, fog_z=WATER_LOW, fog_density=0.0062, fog_color=(0.0065, 0.0205, 0.0235),
        fog_glow=(0.018, 0.057, 0.064), ambient_color=(140, 195, 205))            # colder than `spiral`

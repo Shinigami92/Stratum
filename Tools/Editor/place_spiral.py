@@ -694,7 +694,7 @@ p.here(-30, 5620, -3000, 3300, -700, 5900, 'spiral', without=('basin',))
 p.here(5621, 6000, -320, 320, Z - 100, Z + 620, 'spiral end', without=('basin',))
 p.here(-95, -31, -1950, -1450, LAKE_Z - 100, LAKE_FLOOR + 400, 'spiral lake', without=('basin',))             # from here on it is the box of the lake
 p.here(-30, 340, -230, 230, -100, 450, 'spiral door')              # through the open door one still sees the ledge over the water without end (place_basin.py)
-p.mood('Tank', -20, XE, -2950, 3250, -600, 5800, fog_z=-300, fog_color=(0.0205, 0.0190, 0.0155), fog_glow=(0.060, 0.054, 0.042), ambient_color=(208, 196, 170), sun_color=(242, 226, 190))
+p.mood('Tank', -20, XE, -2950, 3250, -600, 5800, fog_z=-300, exposure=2.35, fog_color=(0.0205, 0.0190, 0.0155), fog_glow=(0.060, 0.054, 0.042), ambient_color=(208, 196, 170), sun_color=(242, 226, 190))
 
 BREAKS = [a for kind, a, b in GAPS]
 borders = []

@@ -102,6 +102,12 @@ Surface Make(float2 uv)
 '''),
     # Smoothed by hand, a few fine cracks, some places where it came off. Also the sand-colored halls
     'Plaster': (400.0, 2048, '''
+// Above 0.34 the coat is gone
+float Coat(float2 uv)
+{
+    return Fbm(uv, 3, 4, 611) + 0.55 * Fbm(uv, 30, 4, 617) + 0.05 * Fbm(uv, 190, 3, 619);
+}
+
 Surface Make(float2 uv)
 {
     Surface s;
@@ -112,22 +118,57 @@ Surface Make(float2 uv)
     float2 bent = uv + 0.02 * float2(waves, broad);
     float trowel = Fbm(bent, int2(5, 26), 3, 631);
     float2 loose = uv + 0.006 * float2(mottled, Fbm(uv, 30, 3, 641));
-    float craze = saturate(1.0 - Borders(loose, 14, 643) / 0.02) * smoothstep(0.04, 0.22, Fbm(uv, 4, 3, 647));
+    float craze = saturate(1.0 - Borders(loose, 14, 643) / (0.003 + 0.022 * saturate(0.4 + 1.1 * Fbm(uv, 40, 2, 645)))) * smoothstep(0.04, 0.22, Fbm(uv, 4, 3, 647));
 
     float skin = broad + 0.55 * mottled + 0.05 * grain;
     float off = smoothstep(0.33, 0.35, skin);
     float rim = smoothstep(0.28, 0.33, skin) * (1.0 - off);
+    // Under it lies coarse, darker render. The upper edge of the coat throws a shadow into the hole, and dirt runs down out of it
+    float shadow = off * (1.0 - smoothstep(0.32, 0.36, Coat(uv - float2(0.0, 0.0045))));
+    float below = 0.0;
+    float2 at = uv + float2(0.0020 * Noise(uv, int2(30, 5), 675), 0.0);
+    [loop] for (int k = 1; k <= 40; k++)
+    {
+        float q = k / 40.0;
+        below = max(below, smoothstep(0.33, 0.37, Coat(at - float2(0.0, 0.14 * q))) * (1.0 - q) * (1.0 - q));
+    }
+    below *= (1.0 - off) * saturate(0.25 + 1.8 * Noise(uv, int2(110, 3), 677));
 
     float streak = saturate(1.1 * Fbm(uv, int2(44, 2), 4, 653) + 1.0 * Fbm(uv, int2(11, 3), 3, 659)) * smoothstep(-0.10, 0.25, Fbm(uv, int2(4, 2), 3, 673));
     float damp = smoothstep(-0.05, 0.25, Fbm(uv + 0.31, 5, 4, 661));
 
     s.Height = 0.25 * broad + 0.12 * waves + 0.05 * trowel + 0.012 * grain - 0.10 * craze - off * (0.30 - 0.10 * mottled - 0.06 * grain);
     float tone = 0.5 + 0.10 * broad + 0.07 * mottled + 0.05 * trowel + 0.04 * grain;
-    tone *= (1.0 - 0.35 * craze) * (1.0 - 0.20 * off);
+    tone *= 1.0 - 0.30 * craze;
     s.Color = tone * lerp(float3(1.02, 1.0, 0.96), float3(0.96, 1.0, 1.03), saturate(0.5 + 1.5 * waves));
+    float3 render = float3(0.345, 0.315, 0.280) * (1.0 + 0.45 * grain + 0.35 * mottled);
+    s.Color = lerp(s.Color, render, off) * (1.0 - 0.45 * shadow);
     s.Rough = saturate(0.52 + 0.08 * mottled + 0.05 * trowel - 0.26 * damp * (1.0 - off) + 0.30 * off);
-    s.Cavity = 1.0 - 0.4 * max(craze, rim);
-    s.Stain = streak;
+    s.Cavity = 1.0 - max(max(0.35 * craze, 0.15 * rim), 0.5 * shadow);
+    s.Stain = max(streak, 0.75 * below);
+    return s;
+}
+'''),
+    # Concrete that has just been cast, without joints: pores in groups, the faint grain of the forms, places that dried earlier. Nothing has come off yet
+    'Cast': (400.0, 2048, '''
+Surface Make(float2 uv)
+{
+    Surface s;
+    float broad = Fbm(uv, 3, 4, 911);
+    float mottled = Fbm(uv, 16, 4, 913);
+    float grain = Fbm(uv, 200, 3, 917);
+    float flow = smoothstep(0.02, 0.36, broad + 0.6 * mottled);
+    float big = saturate(Holes(uv, 28, 0.02 + 0.26 * flow, 0.03, 0.075, 919).x * 1.5);
+    float small = saturate(Holes(uv, 90, 0.05 + 0.40 * flow, 0.05, 0.15, 929).x * 1.5);
+    float wood = Fbm(uv, int2(5, 170), 3, 937);
+    float dry = smoothstep(-0.12, 0.26, Fbm(uv + 0.19, 5, 5, 941));
+
+    s.Height = 0.14 * broad + 0.07 * mottled + 0.025 * wood + 0.02 * grain - 0.15 * big - 0.07 * small;
+    float tone = 0.49 + 0.06 * broad + 0.07 * mottled + 0.035 * wood + 0.05 * grain + 0.05 * dry;
+    s.Color = tone * (1.0 - 0.22 * saturate(big + 0.6 * small)) * lerp(float3(1.02, 1.0, 0.97), float3(0.97, 1.0, 1.02), saturate(0.5 + 1.4 * broad));
+    s.Rough = saturate(0.80 + 0.08 * dry + 0.06 * grain);
+    s.Cavity = 1.0 - 0.25 * big - 0.12 * small;
+    s.Stain = saturate(1.1 * Fbm(uv, int2(40, 2), 4, 947) + 0.7 * Fbm(uv, int2(12, 3), 3, 953) - 0.05);
     return s;
 }
 '''),
@@ -469,8 +510,9 @@ BRANCH if (seen > 0.0)
         if (how.z < 0.5 && wall == 0.0) { f = f.yx; dx = dx.yx; dy = dy.yx; }
         uv = (floor(which.xy * Slabs) + f + 0.5) / Slabs;
         float2 gx = dx / Tile, gy = dy / Tile;
-        fineColor = 2.0 * Texture2DSampleGrad(BC, BCSampler, uv, gx, gy).rgb * lerp(0.9, 1.1, which.z);
+        fineColor = 2.0 * Texture2DSampleGrad(BC, BCSampler, uv, gx, gy).rgb * (Slabs > 3.0 ? lerp(0.83, 1.13, which.z) : lerp(0.9, 1.1, which.z));
         fine = Texture2DSampleGrad(M, MSampler, uv, gx, gy).rgb;
+        if (Slabs > 3.0) fine.g += lerp(-0.09, 0.06, frac(7.3 * which.z));         // no two slabs of concrete were cast on the same day
         t = UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, uv, gx, gy)).xyz;
     }
     else
@@ -553,9 +595,13 @@ if (Rust > 0.0)
 {
     color *= 1.0 - 0.38 * film;
     Rough = lerp(Rough, Dull + 0.12, 0.6 * film);
-    color = lerp(color, StainColor * bc, m.b * Rust);
+    // Bare rust covers what is below, darkest in its middle. What only ran down is a thin film: it tints the metal. Mixed like paint, half of it was a pink cloud
+    const float spot = smoothstep(0.36, 0.60, m.b) * Rust;
+    const float thin = saturate(m.b / 0.42) * Rust;
+    color *= lerp(1.0, float3(0.84, 0.66, 0.52), 0.85 * thin * (1.0 - spot));
+    color = lerp(color, StainColor * bc * lerp(1.18, 0.80, smoothstep(0.55, 0.95, m.b)), spot);
     color = lerp(color, 1.6 * StainColor * bc, 0.45 * Cause * wet);         // what ran down took some of it along
-    Metal *= 1.0 - m.b;
+    Metal *= 1.0 - max(spot, 0.5 * thin);
 }
 else
 {

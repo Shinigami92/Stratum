@@ -91,10 +91,10 @@ def hub():
     s = Shape()
     for z in (-1, 1):
         a, b = sorted((z * 205, z * 262))
-        s.lathe(0, 0, 0, [(520, a), (520, b), (330, b), (330, a), (520, a)], 32, size=200)
+        s.lathe(0, 0, 0, [(520, a), (520, b), (330, b), (330, a), (520, a)], 64, size=200)
         a, b = sorted((z * 262, z * 270))
-        s.lathe(0, 0, 0, [(480, a), (480, b), (440, b), (440, a), (480, a)], 32, size=12)
-    s.lathe(0, 0, 0, [(392, -13), (392, 13), (336, 13), (336, -13), (392, -13)], 32, size=60)
+        s.lathe(0, 0, 0, [(480, a), (480, b), (440, b), (440, a), (480, a)], 64, size=12)
+    s.lathe(0, 0, 0, [(392, -13), (392, 13), (336, 13), (336, -13), (392, -13)], 64, size=60)
     for i in range(16):                             # these pass behind the slits of the axle
         radial(s, 334, 384, 30, -207, 207, 22.5 * i + 11.25, size=60)
     for i in range(8):
@@ -170,13 +170,13 @@ def axle():
     s, hull = Shape(), Shape()
     half = AXLE / 2
     for side in (-1, 1):
-        arc(s, AXLE_IN, AXLE_OUT, *sorted((side * 198, side * half)), 0, 360, 24, 'x', size=300)
+        arc(s, AXLE_IN, AXLE_OUT, *sorted((side * 198, side * half)), 0, 360, 56, 'x', size=300)
         for x, r in ((half - 34, 344), (330, 322)):
-            arc(s, AXLE_OUT - 2, r, *sorted((side * (x - 14), side * (x + 14))), 0, 360, 24, 'x', size=40)
+            arc(s, AXLE_OUT - 2, r, *sorted((side * (x - 14), side * (x + 14))), 0, 360, 56, 'x', size=40)
         for x in (204, 420, half - 12):
-            arc(s, AXLE_IN - 11, AXLE_IN + 2, *sorted((side * (x - 7), side * (x + 7))), 0, 360, 24, 'x', size=12)
+            arc(s, AXLE_IN - 11, AXLE_IN + 2, *sorted((side * (x - 7), side * (x + 7))), 0, 360, 56, 'x', size=12)
     for i in range(12):                             # between these staves one sees the hub
-        arc(s, AXLE_IN, AXLE_OUT, -200, 200, 30 * i - 8, 30 * i + 8, 2, 'x', size=100)
+        arc(s, AXLE_IN, AXLE_OUT, -200, 200, 30 * i - 8, 30 * i + 8, 3, 'x', size=100)
     s.box(0, 0, -DOWN - 8, AXLE - 2, 400, 16, size=200)
     for x in range(-600, 601, 75):
         s.box(x, 0, -DOWN + 0.5, 5, 396, 1, size=5)

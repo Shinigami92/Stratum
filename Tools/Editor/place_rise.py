@@ -703,8 +703,8 @@ p.here(EXIT_X - 700, EXIT_X + 700, DY1, EXIT_Y + 960, F - 100, F + 400, 'rise tr
 PAST_MIST = dict(fog_density=0.004, fog_color=(0.026, 0.021, 0.029), fog_glow=(0.60, 0.36, 0.22), sun_intensity=0.05, sun_color=(255, 214, 170), sun_pitch=-6.0, sun_yaw=0.0,          # thin in the hall,
                  second_fog_density=0.06, second_fog_height_falloff=0.3, second_fog_height_offset=(LEVEL + 22 - strata.PLACES['rise']['at'][2]) * M - F)                                 # a sea 400 m below
 CLEAR = dict(fog_density=0.0)                               # as outside in `blinds`: the planet has its mist in its materials
-p.mood('Town', 701, 6000, -6000, 6000, -9500, 3501, blend=1.5, ambient_intensity=0.13, **CLEAR)
-p.mood('Ride', WALL_X, 6000, -6000, 6000, 3500, UNDER + 700, blend=1.5, ambient_intensity=0.13, **CLEAR)
+p.mood('Town', 701, 6000, -6000, 6000, -9500, 3501, blend=1.5, ambient_intensity=0.13, exposure=2.35, **CLEAR)
+p.mood('Ride', WALL_X, 6000, -6000, 6000, 3500, UNDER + 700, blend=1.5, ambient_intensity=0.13, exposure=2.35, **CLEAR)
 p.mood('Dock', HX0 - 50, HX1 + 50, -HY - 50, BACK_Y + 50, UNDER + 500, TOP, blend=3.5, priority=1, ambient_intensity=0.05, sun_intensity=0.0, **CLEAR)
 p.mood('Drums', END[0] - 100, DX1 + 50, DY0 - 50, EXIT_Y - 20, F - 60, HIGH, 'inside', blend=2.0, priority=2, fog_z=F, **PAST_MIST)
 

@@ -41,7 +41,7 @@ TREADS = ((10.0, 22.0), (170.0, 45.0), (400.0, 70.0), (640.0, 95.0), (820.0, 120
 # --- Materials ------------------------------------------------------------------------
 
 PALE, DARK = (0.205, 0.206, 0.200), (0.040, 0.042, 0.047)
-RAW = dict(color=PALE, roughness=0.95, texture='Plaster', tile=400.0, bump=0.8)
+RAW = dict(color=PALE, roughness=0.95, texture='Cast', tile=400.0, bump=0.8)          # cast a moment ago: no cracks and nothing that comes off
 # Rough, or every lamp near these walls would leave a white spot on them. The slabs are the forms of their time, 2 m wide
 DONE = dict(color=DARK, roughness=0.88, texture='Concrete', tile=800.0, slabs=4, bump=0.9)
 PRIMER = dict(color=(0.175, 0.044, 0.030), roughness=0.6, metallic=0.1, texture='Paint', tile=200.0, rust=True, bump=0.7)
@@ -60,7 +60,7 @@ BOARDS = """BRANCH if (near > 0.0)
     const float hole = length(aside - float2(56.0, 28.0));
     const float tied = (1.0 - smoothstep(1.6, 1.6 + 1.5 * size.y, hole)) * saturate(5.0 / size.y - 0.4), stain = 1.0 - smoothstep(2.0, 9.0, hole);
     const float3 one = SurfaceRand(floor(form), seed, 5);
-    color *= lerp(1.0, (1.0 - 0.42 * max(line2.x, line2.y)) * (1.0 - 0.75 * tied) * (1.0 - 0.10 * stain) * lerp(0.86, 1.09, one.x), near * MARKS);
+    color *= lerp(1.0, (1.0 - 0.42 * max(line2.x, line2.y)) * (1.0 - 0.40 * tied) * (1.0 - 0.10 * stain) * lerp(0.86, 1.09, one.x), near * MARKS);
     const float3 water = Texture2DSampleGrad(Clouds, CloudsSampler, p / 1300.0, ddx(p) / 1300.0, ddy(p) / 1300.0).rgb;
     const float dry = 0.6 * water.g + 0.4 * clouds.r + 0.02 * (one.y - 0.5);
     // Few of them are still damp, and each one somewhere else. In the bright light of this place spots on every block would look like dirt

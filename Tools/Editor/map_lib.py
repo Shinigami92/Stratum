@@ -194,6 +194,26 @@ class Map:
                 at = d1
             piece(at, a1, z0, z1)
 
+    def rail_once(self, x, y, z):
+        """True for the first railing that comes to this spot. Two that meet at a corner share their post, and equal parts in one place would flicker."""
+        spots = self.__dict__.setdefault('rail_spots', set())
+        near = [(round(x / 4) + i, round(y / 4) + j, round(z / 4)) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+        if any(spot in spots for spot in near):
+            return False
+        spots.add(near[4])
+        return True
+
+    def rail_foot(self, group, x, y, z, yaw):
+        """The plate that holds a post on the floor."""
+        if self.rail_once(x, y, z):
+            self.turned(group, x, y, z + 1.8, 16, 10, 2.6, yaw, collide=False)
+
+    def rail_ends(self, group, x0, y0, x1, y1, top, wide, thick, yaw):
+        """Closes the upper bar at its ends, and the notch that two bars leave at a corner."""
+        for x, y in ((x0, y0), (x1, y1)):
+            if self.rail_once(x, y, top):
+                self.turned(group, x, y, top + 0.5, wide + 1, wide + 1, thick + 1, yaw, collide=False)
+
     def rail(self, group, x0, y0, x1, y1, z, post=200):
         """A railing on the edge of a ledge: thin bars to see, and an invisible wall of the same height to lean on."""
         length = math.hypot(x1 - x0, y1 - y0)
@@ -203,6 +223,8 @@ class Map:
         n = max(1, round(length / post))
         for i in range(n + 1):
             self.turned(group, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z + 108, 4, 4, 108, yaw, collide=False)
+            self.rail_foot(group, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z, yaw)
+        self.rail_ends(group, x0, y0, x1, y1, z + 110, 5, 5, yaw)
         self.turned(CLIP, (x0 + x1) / 2, (y0 + y1) / 2, z + 110, length, 10, 110, yaw)
 
     def single(self, label, mesh, x=0.0, y=0.0, z=0.0, yaw=0.0, pitch=0.0, scale=None, data=(), material=None, folder='Single', only_seen=True):

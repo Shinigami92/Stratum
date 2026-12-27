@@ -1249,7 +1249,7 @@ p.here(150, 850, 1700, 4000, SECOND - 100, SECOND + 400, 'wheel way back')
 p.here(-2400, 7400, 3950, 7000, -6000, SECOND + 1500, 'wheel outside')
 p.here(-2000, -60, 3700, 4000, SECOND - 100, SECOND + 700, 'wheel window')
 p.here(4300, 5000, 2800, 3330, NICHE - 40, NICHE + 260, 'wheel niche')                 # at the end: other scripts name these by their number
-p.mood('Hall', 640, 6760, -4300, 3060, LOW - 60, 5450)
+p.mood('Hall', 640, 6760, -4300, 3060, LOW - 60, 5450, exposure=2.45, ambient_intensity=0.075)          # the wheel has to be seen from everywhere, also since the whole game is darker
 p.mood('Entry', -40, 600, -240, 700, -1250, 420, priority=1, blend=2.0, fog_density=0.004)
 for name, x0, x1, y0, y1, z0, z1 in (('Outside', -9000, 7450, OUTSIDE - 130, 9000, -6100, 14000), ('Way_Out', 5150, 5850, 3010, OUTSIDE - 131, SECOND - 60, SECOND + 360),
                                      ('Way_Back', 190, 810, 1900, OUTSIDE - 131, SECOND - 60, SECOND + 360), ('Window', -1960, -60, 3790, OUTSIDE - 131, SECOND - 60, SECOND + 700)):

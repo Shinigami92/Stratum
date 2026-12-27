@@ -47,6 +47,69 @@ def mega_block(seed):
     return s
 
 
+def mega_built(seed):
+    """The same size, but one sees that it was built: storeys with ledges, posts between them, plates that keep to both, slots with ribs, a gate with a balcony and the pipes that go into it.
+    Random plates alone looked like a cube with stickers. Nothing stands out further than 200, as in mega_block()."""
+    r = random.Random(seed)
+    s = Shape().box(900, 0, 2500, 1800, 5000, 5000)
+    posts, floors = (-2440, -1330, -180, 1010, 2440), (30, 790, 1610, 2300, 3240, 4120, 4965)
+    for i, y in enumerate(posts):
+        s.box(1800 + 62 + 2 * i, y, 2500, 124 + 4 * i, 118, 4990, size=120)
+    for i, z in enumerate(floors):
+        d = 150 + 9 * (i % 3)
+        s.box(1800 + d / 2, 0, z, d, 4994 - 2 * i, 58, size=150).box(1800 + d / 2 - 24, 0, z - 46, d - 48, 4980 - 2 * i, 36, size=90)
+    gate = (2, 2)                                   # its cell: between posts 2 and 3, on floor 2
+    for column, (y0, y1) in enumerate(zip(posts, posts[1:])):
+        for row, (z0, z1) in enumerate(zip(floors, floors[1:])):
+            y0c, y1c, z0c, z1c = y0 + 75, y1 - 75, z0 + 42, z1 - 78
+            if (column, row) == gate:
+                continue
+            kind = r.random()
+            if kind < 0.26:                         # slots: ribs beside each other, with a sill
+                n = int((y1c - y0c) / 92)
+                for k in range(n + 1):
+                    s.box(1800 + 34, y0c + (y1c - y0c) * k / n, (z0c + z1c) / 2, 68, 26, (z1c - z0c) * 0.72, size=26)
+                s.box(1800 + 44, (y0c + y1c) / 2, (z0c + z1c) / 2 - (z1c - z0c) * 0.37, 88, y1c - y0c, 24, size=24)
+            elif kind < 0.82:                       # plates, side by side and with a joint between two of them
+                y = y0c
+                while y < y1c - 90:
+                    wide = min(r.uniform(190, 520), y1c - y)
+                    z = z0c
+                    while z < z1c - 70:
+                        tall = min(r.uniform(150, 560), z1c - z)
+                        if r.random() < 0.8:
+                            d = r.uniform(18, 74)
+                            s.box(1800 + d / 2, y + wide / 2, z + tall / 2, d, wide - 14, tall - 14, size=max(d, 40))
+                        z += tall
+                    y += wide
+            else:                                   # one machine room that sticks out
+                d = r.uniform(128, 190)
+                s.box(1800 + d / 2, (y0c + y1c) / 2, (z0c + z1c) / 2 - 30, d, (y1c - y0c) * 0.74, (z1c - z0c) * 0.62, size=200)
+                s.box(1800 + d / 2 + 5, (y0c + y1c) / 2, (z0c + z1c) / 2 - 30 + (z1c - z0c) * 0.33, d + 10, (y1c - y0c) * 0.80, 30, size=60)
+    y0, y1, z0, z1 = posts[2] + 75, posts[3] - 75, floors[2] + 29, floors[3] - 78          # the gate
+    y, wide, tall = (y0 + y1) / 2 - 90, 420, (z1 - z0) * 0.80
+    for side in (-1, 1):
+        s.box(1880, y + side * (wide / 2 + 34), z0 + tall / 2, 160, 68, tall, size=100)
+    s.box(1888, y, z0 + tall + 32, 176, wide + 170, 64, size=100)
+    for k in range(4):                              # leaves of steel, each one behind the last
+        s.box(1816 + 7 * k, y - wide / 2 + wide * (k + 0.5) / 4, z0 + tall / 2, 32, wide / 4 - 6, tall - 8, size=60)
+    s.box(1900, y, z0 + 6, 196, wide + 260, 22, size=60)
+    for h in (48, 100):
+        s.box(1992, y, z0 + 17 + h, 7, wide + 256, 7, size=8)
+    for k in range(6):
+        s.box(1992, y - wide / 2 - 124 + (wide + 248) * k / 5, z0 + 67, 7, 7, 106, size=8)
+    for k, (at, radius) in enumerate(((1840, 46), (1980, 30), (2070, 30), (2160, 22))):     # pipes from top to bottom, held at every ledge
+        s.tube(1800 + 168 - 0.4 * radius, at, 2500, radius * 0.7, 4980 - 4 * k, 12, size=2 * radius)
+        for z in floors[1:-1]:
+            s.box(1800 + 90, at, z + 60, 176, 1.9 * radius, 26, size=30)
+    for i in range(44):                             # the sides, as before
+        side = r.choice([-1, 1])
+        w, h = r.uniform(100, 700), r.uniform(80, 900)
+        d = 30 + 47 * i % 60 + 0.5 * i
+        s.box(r.uniform(w / 2, 1800 - w / 2), side * (2500 + d / 2), r.uniform(h / 2, 5000 - h / 2), w, d, h)
+    return s
+
+
 def tower_segment(seed):
     """200 x 200 x 100 m, origin at the bottom center."""
     r = random.Random(seed)
@@ -162,7 +225,9 @@ kit_lib.lib.save_loaded_asset(backdrop)
 light = material('M_Light', (0.0, 0.0, 0.0), 1.0, emissive=(9.0, 11.0, 13.0))
 light_warm = material('M_Light_Warm', (0.0, 0.0, 0.0), 1.0, emissive=(13.0, 7.4, 3.2))
 haze_material('M_Haze')
-material('M_Control', (0.05, 0.05, 0.05), 0.4, highlight=(1.0, 0.45, 0.12))      # only for the beam of the menu in VR, controls have their own kit
+# Only for the beam of the menu in VR, controls have their own kit. The menu loads it with the engine, and emptying it then ends the editor: to change it, delete the file first
+if not unreal.EditorAssetLibrary.does_asset_exist('/Game/Stratum/Greybox/M_Control'):
+    material('M_Control', (0.05, 0.05, 0.05), 0.4, highlight=(1.0, 0.45, 0.12))
 
 meshes = {}
 # Reaches out to the relief, so nobody gets their eyes into it.
@@ -170,7 +235,7 @@ wall_hull = Shape().box(-27.5, 0, 500, 145, 1000, 1000)
 for i in range(3):
     meshes[f'SM_Wall_{"ABC"[i]}'] = static_mesh(f'SM_Wall_{"ABC"[i]}', wall_panel(10 + i), concrete, wall_hull)
 meshes['SM_Mega_A'] = static_mesh('SM_Mega_A', mega_block(31), concrete, Shape().box(900, 0, 2500, 1800, 5000, 5000))
-meshes['SM_Mega_B'] = static_mesh('SM_Mega_B', mega_block(32), concrete, Shape().box(900, 0, 2500, 1800, 5000, 5000))
+meshes['SM_Mega_B'] = static_mesh('SM_Mega_B', mega_built(32), concrete, Shape().box(900, 0, 2500, 1800, 5000, 5000))
 meshes['SM_Tower'] = static_mesh('SM_Tower', tower_segment(41), concrete, Shape().box(0, 0, 5000, 17000, 17000, 10000))
 for name, rails in (('SM_Walkway', True), ('SM_Walkway_Open', False)):
     shape, hull = walkway(rails)

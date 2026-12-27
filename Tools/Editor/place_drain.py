@@ -63,6 +63,7 @@ EDGE, HALF = 230, 210                       # gaps to jump over, and half a side
 IN_Y, OUT_Y = 800, 1700                     # entrance and exit of the hall
 DROPS = ((13425, 3025), (15700, 2900))      # where drops make rings on the water
 
+COLD_AIR = (176, 208, 235)                  # behind the grate of the pipe below
 GREEN = (152, 238, 196)                     # what comes through the gratings. The fans have the teal
 PALE = (178, 236, 212)                      # the large light in the hall
 
@@ -344,13 +345,13 @@ RIGHT_ONE = 150                             # at a right angle to the second lin
 apart = -(DARK[0] - WELL_AT[0]) * rp.direction(RIGHT_ONE)[0] - (DARK[1] - WELL_AT[1]) * rp.direction(RIGHT_ONE)[1]         # from the room to that line
 JOIN = d(DARK, RIGHT_ONE, apart)
 BEHIND, TO_WELL = 700, math.dist(JOIN, WELL_AT) - LIP       # the second line also goes on in the wrong direction, and ends there
-INFLOW = BEHIND + 540                       # something came in here once, behind a grate
+INFLOW = BEHIND + 950                       # something came in here once, behind a grate. Far enough ahead to be seen from where the small pipe ends
 LIGHT_AT = BEHIND + 1500                    # the first light again, one sees it from where the small pipe ends
 below = Pipe('Pipe/Below', rp.way((*d(JOIN, 60, BEHIND), LOW), 240, BEHIND + TO_WELL), [(0, BEHIND, 'SM_Drain_Side', False), (0, INFLOW, 'SM_Drain_Side', False), (0, LIGHT_AT, 'SM_Drain_Skylight', False)])
 assert math.dist(below.points[-1][:2], d(WELL_AT, 60, LIP)) < 1
 for leg, s, long, wide, side in ((0, 420, 300, 84, 0), (1, 330, 190, 74, -18)):
     lead.puddle(leg, s, long, wide, side)
-for s, long, wide, side in ((BEHIND + 620, 260, 90, 22), (LIGHT_AT + 560, 300, 90, 10), (BEHIND + TO_WELL - 330, 330, 100, 0)):
+for s, long, wide, side in ((BEHIND + 420, 260, 90, 22), (LIGHT_AT + 560, 300, 90, 10), (BEHIND + TO_WELL - 330, 330, 100, 0)):
     below.puddle(0, s, long, wide, side)
 lead.conduit(1)
 below.conduit(-1)
@@ -358,7 +359,9 @@ mouth, back = (below.at(0, INFLOW, kit.SIDE_OUT + v) for v in (10, 420))
 duct('Dark/Inflow', (*mouth, LOW), (*back, LOW))
 p.turned('Dark/Inflow', *below.at(0, INFLOW, kit.SIDE_OUT + 452), LOW + 262, 60, 330, 330, 330)
 p.add('Dark/Inflow', 'SM_Drain_Grate', *below.at(0, INFLOW, kit.SIDE_OUT + 70), LOW, yaw=150, collide=True)
-p.lamp('Drain_Inflow', *below.at(0, INFLOW, kit.SIDE_OUT + 300), LOW + 190, 7, 800, strip=0)
+p.lamp('Drain_Inflow', *below.at(0, INFLOW, kit.SIDE_OUT + 300), LOW + 190, 9, 800, strip=0, color=COLD_AIR)
+p.spot('Drain_Inflow_Across', *below.at(0, INFLOW, kit.SIDE_OUT + 330), LOW + 150, (*below.at(0, INFLOW, -120), LOW + 60), 70, 1000, 24, 5, False, COLD_AIR)        # it falls through the grate onto the other wall
+water(*below.at(0, INFLOW, 96), LOW + 1.6, 62, 150, below.heading[0] + 8)
 for q, out, high in ((JOIN, 60, 1.0),):     # the end of the second line: a plate, and a flap that has not moved for a long time
     x, y = d(q, out, BEHIND - 4)
     p.turned('Dark/End', *d((x, y), out, 30), LOW + 372, 60, 440, 440, out)
@@ -936,7 +939,7 @@ p.here(-30, HX0 - 40, -2700, 4760, -130, 1400, 'drain pipe')
 p.here(-30, HX0 - 40, -2700, 4760, -2850, -131, 'drain below')
 p.here(HX0 - 60, HX1 + 60, HY0 - 110, HY1 + 110, BASIN - 110, ROOF + 110, 'drain hall')
 p.here(HX1 + 40, 23400, 1400, 4760, WELL - 200, WELL + 1250, 'drain end')
-p.mood('Pipe', -20, 23000, -2700, 4760, -2850, 1400)
+p.mood('Pipe', -20, 23000, -2700, 4760, -2850, 1400, exposure=2.5)          # little light in here, also since the whole game is darker
 p.mood('Dark', JOIN[0] + 60, DARK[0] + 1400, DARK[1] - 1000, DARK[1] + 1050, LOW - 60, LOW + 640, priority=1, blend=2.0, ambient_intensity=0.006, fog_density=0.0)
 p.mood('Hall', HX0 - 60, HX1, HY0, HY1, BASIN, ROOF, priority=1, blend=2.5, fog_density=0.0075, fog_z=WATER)
 p.fall_zone('Fall_Drain_Break', HX0 - 20, HX0 + 1200, SILO[1] - 700, HY1, WELL + 215, -240, (HX0 - 500, SILO[1], 0), 0)

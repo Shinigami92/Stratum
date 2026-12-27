@@ -147,8 +147,14 @@ for x, z in ((X3, L3), (X2, L2), (X1, 0)):              # in front of them ribs,
             h = r.uniform(60, 170)
             low = z + r.uniform(30, 150)
             deep, own = r.uniform(12, 19), random.Random(f'niche {x} {i}')
-            if h < 84:                                      # a box
+            if h < 84:                                      # a box: a door with hinges and a lever, and a pipe for its cables that goes up behind the others
                 p.block('Hall/Steps/Boxes', x - 1, x + deep, y + 26, y + 144, low, low + h, False)
+                p.block('Hall/Steps/Boxes', x + deep - 1, x + deep + 1.8, y + 31, y + 128, low + 5, low + h - 7, False)
+                for k in (0.22, 0.72):
+                    p.block('Hall/Steps/Ribs', x + deep - 1, x + deep + 3.4, y + 28, y + 35, low + h * k, low + h * k + 9, False)
+                p.block('Hall/Steps/Pipes', x + deep - 1, x + deep + 5, y + 133, y + 138, low + h * 0.34, low + h * 0.34 + 21, False)
+                at = y + own.uniform(44, 120)
+                p.block('Hall/Steps/Pipes', x + 4, x + 10, at, at + 6, low + h, z + 345, False)
                 p.block('Hall/Steps/Ribs', x - 1, x + deep + 3, y + 23, y + 147, low + h - 1, low + h + 4, False)
                 continue
             p.block('Hall/Steps/Boxes', x - 1, x + 1.5, y + 26, y + 144, low, low + h, False)      # a niche: a deep frame, what is behind it lies in its shadow
@@ -791,7 +797,7 @@ p.here(X4 - 60, WALL, -2420, 2020, -260, ROOF + 60, 'blinds hall')
 p.here(WALL - 10, END + 700, -4000, 4000, -3400, 3500, 'blinds outside')
 CLEAR = dict(fog_density=0.0)                           # the planet and everything around it have their mist in their materials
 p.mood('Hall', -20, WALL, -2420, 2020, -260, ROOF + 60, blend=2.5, ambient_intensity=0.16, ambient_color=(165, 187, 225), sun_intensity=0.0, **CLEAR)
-p.mood('Outside', WALL + 1, END + 700, -4000, 4000, -3400, 3500, blend=1.5, ambient_intensity=0.13, **CLEAR)
+p.mood('Outside', WALL + 1, END + 700, -4000, 4000, -3400, 3500, blend=1.5, ambient_intensity=0.13, exposure=2.35, **CLEAR)          # the planet has to be bright after the dark hall, also since the whole game is darker
 p.fall_zone('Fall_Blinds_Left', WALL, 9900, -4000, -1470, -3400, 1300, (INNER, -1580, 0), -90)
 p.fall_zone('Fall_Blinds_Top', WALL, 6700, -1469, 1900, -3400, 1300, (6000, -1580, TOP), 90)
 p.fall_zone('Fall_Blinds_Right', WALL, 9900, 1901, 4000, -3400, 1300, (6250, 2110, BALCONY), 0)

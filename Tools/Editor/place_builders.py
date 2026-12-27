@@ -1319,7 +1319,7 @@ p.single('Builders_Swing', 'SM_Builders_Swing', 669, SWING_Y, HIGH + L3_STEP + 3
 
 p.here(-40, 4300, Y0, 18500, Z0, Z1)
 # White dust in white light, warmer than the blue haze of `dawn` and the opposite of the black rooms of `seam`: what stands in front of it is black, what is new is white
-PALE = dict(fog_color=(0.52, 0.505, 0.47), fog_glow=(0.10, 0.097, 0.09), fog_start_distance=1200.0, ambient_intensity=0.14, ambient_color=(255, 250, 238), sun_color=(255, 248, 235), exposure=1.6)
+PALE = dict(fog_color=(0.52, 0.505, 0.47), fog_glow=(0.10, 0.097, 0.09), fog_start_distance=1200.0, ambient_intensity=0.14, ambient_color=(255, 250, 238), sun_color=(255, 248, 235), exposure=1.95)          # the one pale place has to stay pale, also since the whole game is darker
 p.mood('Rift', 0, 4000, Y0, Y1, Z0, Z1, fog_density=0.05, **PALE)          # close to the eyes there is none, after 100 m it is a quarter of what one sees
 p.mood('Gallery', 0, 600, GEND, NY1, -100, NH, blend=2.0, priority=1, fog_density=0.03, **{**PALE, 'ambient_intensity': 0.03})          # so dark that the windows are bright
 A, B_ = (1300, -3950, 0), (2700, 600, 0)

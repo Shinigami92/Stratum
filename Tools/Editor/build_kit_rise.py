@@ -254,6 +254,17 @@ def tank(t, s, q, down):
     t.iron.path([(x, y, z0 + 2), (x, y, z0 - 9), (down[0], down[1], z0 - 14), down], 4.5, 8).tube(down[0], down[1], down[2] + 2, 9, 4, 12)
 
 
+def stand(t, s, x0, x1, y0, y1, z0, z1):
+    """What a tank stands on: two long sleepers on the roof, three beams across, and the dark ring that its water has left. On four short legs it seemed to hover"""
+    for y in (y0 + 24, y1 - 48):
+        s.span(x0 - 14, x1 + 14, y, y + 24, z0, z0 + 17)
+    for k in range(3):
+        x = x0 + 14 + (x1 - x0 - 48) * k / 2
+        t.wood.span(x, x + 20, y0 - 6, y1 + 6, z0 + 16.5, z1 + 0.5)
+    for x in (x0 + 6, x1 - 12):                             # straps hold it down
+        t.iron.span(x, x + 6, y0 + 30, y0 + 42, z0 + 10, z1 + 2, size=6).span(x, x + 6, y1 - 42, y1 - 30, z0 + 10, z1 + 2, size=6)
+
+
 def pump(t, s, q):
     """A machine under a hood: a foot of concrete, feet of iron, a hood with a door and slats. A pipe comes out of the middle of its top"""
     x0, x1, y0, y1, z0, z1 = q
@@ -584,9 +595,7 @@ def house_gate(t):
     for q in ((420, 640, -560, -340, 830, 985), (760, 850, 380, 520, 799, 872), (930, 990, -300, -220, 799, 856)):
         h.span(*q)
         tank(t, s, q, (560, -400, 799)) if q[4] > 800 else vent(t, s, q)
-    for x in (430, 612):
-        for y in (-550, -368):
-            s.span(x, x + 18, y, y + 18, 799, 831)
+    stand(t, s, 420, 640, -560, -340, 799, 831)
     t.iron.path([(700, -200, 799), (700, -200, 1190)], 5, 8).path([(700, -260, 1120), (700, -140, 1120)], 2, 6, size=6).path([(700, -240, 1160), (700, -160, 1160)], 2, 6, size=6)
     t.iron_hull.span(694, 706, -206, -194, 799, 1000)
     t.lamp('Passage', 301)
@@ -839,9 +848,7 @@ def house_back(t):
     for q in ((2560, 2780, 900, 1120, 828, 1010), (2300, 2400, 1080, 1180, 799, 868), (2640, 2700, 520, 580, 799, 930)):
         h.span(*q)
         tank(t, s, q, (2620, 1080, 799)) if q[4] > 800 else pump(t, s, q) if q[0] < 2400 else chimney(t, s, q)
-    for x in (2566, 2756):
-        for y in (906, 1096):
-            s.span(x, x + 18, y, y + 18, 799, 829)
+    stand(t, s, 2560, 2780, 900, 1120, 799, 829)
     s.box(2670, 550, 936, 78, 78, 10)
     t.iron.path([(2670, 1010, 1008), (2670, 1010, 1050), (2520, 1010, 1050), (2350, 1130, 1050), (2350, 1130, 866)], 7, 10)
     k = (t.iron, t.iron_hull)                                               # down to B

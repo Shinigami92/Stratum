@@ -140,20 +140,26 @@ Surface Make(float2 uv)
     float burr = saturate(1.0 - min(frac(across), 1.0 - frac(across)) / 0.035) * boards;
     float wood = Noise(uv, int2(24, 700), 49) * boards;
 
-    // Air holes from casting, a few big ones and many small ones
-    float big = saturate(Holes(uv, 52, 0.10 + 0.35 * plateRand.z, 0.02, 0.075, 41).x * 2.5);
-    float small = saturate(Holes(uv, 180, 0.35, 0.05, 0.16, 43).x * 2.0);
+    // Air holes from casting. Shallow and full of dust, and they gather where the concrete did not flow well: sharp black dots all over look like a print
+    float flow = smoothstep(0.00, 0.34, broad + 0.6 * mottled + 0.35 * (plateRand.z - 0.5));
+    float big = saturate(Holes(uv, 52, 0.02 + 0.28 * flow, 0.02, 0.062, 41).x * 1.5);
+    float small = saturate(Holes(uv, 180, 0.04 + 0.40 * flow, 0.05, 0.14, 43).x * 1.5);
 
     // Joints of the formwork, every 2 m, slightly uneven
     float2 toJoint = abs(frac(uv * 4.0 + 0.5) - 0.5) * 200.0 + 0.25 * Noise(uv, 120, 51);
-    float joint = saturate(1.0 - min(toJoint.x, toJoint.y) / 0.7);
-    // Four tie holes in every plate
+    float fromJoint = min(toJoint.x, toJoint.y);
+    float joint = saturate(1.0 - fromJoint / 0.7);
+    // Its edges have broken off here and there, and dirt has settled beside it
+    float broken = saturate(1.0 - (fromJoint - 2.4 * smoothstep(0.18, 0.50, Noise(uv, 64, 55) + 0.5 * mottled)) / 0.5) * (1.0 - joint);
+    float dirt = exp(-fromJoint / 6.0) * smoothstep(-0.12, 0.30, Fbm(uv, 13, 3, 57));
+    // Four tie holes in every plate, closed with mortar: a disc with a thin ring around it
     float2 tie = abs(abs(frac(uv * 4.0) - 0.5) - 0.3) * 200.0;
     float tieHole = saturate((1.9 - length(tie)) * 1.5);
+    float tieRing = saturate(1.0 - abs(length(tie) - 1.9) / 0.4) * saturate(0.8 + 1.5 * Noise(uv, 90, 58));
 
-    // Hairline cracks, only in every fourth plate or so
-    float2 bent = uv + 0.006 * float2(Fbm(uv, 18, 4, 61), Fbm(uv, 18, 4, 67));
-    float crack = saturate(1.0 - Borders(bent, 6, 71) / 0.004) * smoothstep(0.02, 0.22, Fbm(uv, 7, 3, 73) + 0.5 * (Rand(plate, 4, 59).x - 0.6));
+    // Hairline cracks, only in every fourth plate or so. Ragged, and nowhere as wide as beside it: a line of one width looks drawn with a pen
+    float2 bent = uv + 0.006 * float2(Fbm(uv, 18, 4, 61), Fbm(uv, 18, 4, 67)) + 0.0007 * float2(Noise(uv, 170, 62), Noise(uv, 170, 68));
+    float crack = saturate(1.0 - Borders(bent, 6, 71) / (0.0008 + 0.0042 * saturate(0.45 + 1.1 * Fbm(uv, 34, 2, 72)))) * smoothstep(0.02, 0.22, Fbm(uv, 7, 3, 73) + 0.5 * (Rand(plate, 4, 59).x - 0.6));
 
     // Where the surface has worn off, sand and stones show
     float worn = smoothstep(0.10, 0.30, broad + 0.5 * mottled + 0.25 * (plateRand.x - 0.5));
@@ -163,16 +169,17 @@ Surface Make(float2 uv)
     float streak = saturate(1.6 * Fbm(uv, int2(80, 2), 4, 91) + 0.9 * Fbm(uv, int2(18, 4), 3, 97) - 0.05 + 0.3 * (Rand(plate, 4, 59).y - 0.5));
     float damp = smoothstep(0.06, 0.30, Fbm(uv + 0.37, 7, 5, 101) + 0.35 * (plateRand.y - 0.6));
 
-    s.Height = 0.10 * mottled + 0.03 * grain + 0.02 * sand - 0.06 * pores + 0.05 * burr + 0.025 * wood + 0.05 * boards * boardTone - 0.35 * big - 0.15 * small - 0.30 * joint - 0.9 * tieHole - 0.25 * crack
+    s.Height = 0.10 * mottled + 0.03 * grain + 0.02 * sand - 0.06 * pores + 0.05 * burr + 0.025 * wood + 0.05 * boards * boardTone - 0.18 * big - 0.09 * small - 0.30 * joint - 0.14 * broken
+        - 0.10 * tieHole - 0.18 * tieRing - 0.20 * crack
         + worn * (0.10 * saturate(stones * 2.0) - 0.08);
     float tone = 0.5 + 0.09 * broad + 0.09 * mottled + 0.10 * grain + 0.05 * sand + 0.05 * worn * (stones - 0.3) + boards * (0.05 * boardTone + 0.015 * wood);
-    tone *= 1.0 - 0.45 * saturate(big + 0.6 * small);
+    tone *= 1.0 - 0.24 * saturate(big + 0.6 * small);
     tone *= (1.0 - 0.30 * pores) * (1.0 - 0.18 * burr);
-    tone *= 1.0 - 0.55 * max(joint, max(tieHole, crack));
+    tone *= (1.0 - 0.50 * max(joint, 0.7 * crack)) * (1.0 - 0.13 * dirt) * (1.0 - 0.14 * broken) * (1.0 - 0.07 * tieHole) * (1.0 - 0.32 * tieRing);
     tone *= 1.0 - 0.16 * damp;
     s.Color = tone * lerp(float3(1.03, 1.0, 0.95), float3(0.95, 1.0, 1.05), saturate(0.5 + broad));
     s.Rough = saturate(0.86 + 0.10 * grain + 0.08 * worn - 0.24 * damp * (1.0 - 0.6 * worn));
-    s.Cavity = 1.0 - 0.7 * max(max(big, joint), max(tieHole, crack)) - 0.3 * small;
+    s.Cavity = 1.0 - max(max(0.25 * big, 0.65 * joint), max(0.35 * tieRing, 0.45 * crack)) - 0.12 * small;
     s.Stain = streak;
     return s;
 }

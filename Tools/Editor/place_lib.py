@@ -212,6 +212,7 @@ class Place(map_lib.Map):
             n = max(1, round(length / every))
             for i in range(n + 1):
                 self.turned(group, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z + high, long, wide, high, yaw, collide=False)
+                self.rail_foot(group, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z, yaw)
             return n
 
         def line(u0, h0, u1, h1, thick, aside=0.0):
@@ -257,6 +258,9 @@ class Place(map_lib.Map):
             posts(290, 10, 2.4, 107)
         else:
             raise RuntimeError(f'no railing {form}')
+        if form != 'ropes':                         # those have a cap on every post
+            wide, thick = {'heavy': (8, 7), 'plate': (6, 5), 'broad': (13, 4)}.get(form, (5, 5))
+            self.rail_ends(group, x0, y0, x1, y1, z + 110, wide, thick, yaw)
         self.turned(map_lib.CLIP, mx, my, z + 110, length, 10, 110, yaw)
 
     def ledge(self, group, side, plane, u0, u1, z, wide=360, rails=(), thick=40, every=420, ends=True):

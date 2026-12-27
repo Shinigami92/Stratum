@@ -58,9 +58,10 @@ AStratumFlatCharacter::AStratumFlatCharacter()
 	// Turning the view is all the swing there is.
 	Interactor->ThrowScale = 2.f;
 
-	// Slightly off the eye, so the light shows shape instead of flattening it.
 	Lamp->SetupAttachment(Camera);
-	Lamp->SetRelativeLocation(FVector(0.f, 20.f, -25.f));
+	// Where a hand would hold it, as in VR. Close to the eyes it lit everything from the front: no shadow could be seen and all surfaces looked flat.
+	// It stays inside the capsule, so it never ends up in a wall, and points up a little to meet the middle of the view about 6 m away.
+	Lamp->SetRelativeLocationAndRotation(FVector(5.f, 28.f, -58.f), FRotator(5.5f, -2.7f, 0.f));
 }
 
 void AStratumFlatCharacter::BeginPlay()

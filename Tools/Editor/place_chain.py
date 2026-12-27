@@ -328,6 +328,12 @@ for n, s, shift in ((1, 1, 0.0), (2, -1, 0.5)):
     a = p.single(f'Chain_Weight_Ropes_{n}', 'SM_Chain_Weight_Ropes', x, y, WEIGHT_LOW + kit.WEIGHT_H, yaw=BRIDGE, folder='Mechanisms')
     p.attach(a, w)
     p.turned('Heart', x, y, HOUSE_Z + 2, 330, 330, 70, BRIDGE, collide=False)
+    # A work lamp on an arm at one strap rides with it and grazes two of its sides: without it the plates, gaps and straps are black in front of black
+    out = BRIDGE + 90 - 22.5 + 45 + (90 if n == 1 else 270)
+    c, q, z = math.cos(math.radians(out)), math.sin(math.radians(out)), WEIGHT_LOW + 1900
+    for mesh, reach, up, scale in (('SM_Block', kit.WEIGHT_R + 88, 0, (1.7, 0.07, 0.07)), ('SM_Block', kit.WEIGHT_R + 164, -8, (0.2, 0.9, 0.1)), ('SM_LightStrip_Warm', kit.WEIGHT_R + 164, -18, (1, 0.2, 0.42))):
+        p.attach(p.single(f'Chain_Weight_Arm_{n}_{-up}', mesh, x + c * reach, y + q * reach, z + up, yaw=out, scale=scale, folder='Mechanisms'), w)
+    p.attach(p.lamp(f'Chain_Weight_Lamp_{n}', x + c * (kit.WEIGHT_R + 164), y + q * (kit.WEIGHT_R + 164), z - 50, 15, 1500, strip=0), w)
 
 # The bridge: slender beams on ropes, a place to stand between the weights
 HUB = (270, 208)                        # half its length and width

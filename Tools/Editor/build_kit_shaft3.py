@@ -52,11 +52,19 @@ float3 q = Pos / 150.0;
 float3 a = (Texture2DSample(Clouds, CloudsSampler, q.xy).rgb + Texture2DSample(Clouds, CloudsSampler, q.yz + 0.37).rgb + Texture2DSample(Clouds, CloudsSampler, q.zx + 0.71).rgb) / 3.0;
 q *= 4.7;
 float3 b = (Texture2DSample(Clouds, CloudsSampler, q.xy).gbr + Texture2DSample(Clouds, CloudsSampler, q.yz + 0.13).gbr + Texture2DSample(Clouds, CloudsSampler, q.zx + 0.53).gbr) / 3.0;
-float rust = saturate(EATEN + 3.0 * (a.r - 0.5) + 1.5 * (b.g - 0.5));
+q *= 4.3;
+float3 c = (Texture2DSample(Clouds, CloudsSampler, q.xy).brg + Texture2DSample(Clouds, CloudsSampler, q.yz + 0.29).brg + Texture2DSample(Clouds, CloudsSampler, q.zx + 0.83).brg) / 3.0;
+// Old paint with one even tone. Where it is gone the rust has a sharp, ragged edge and a brown film around it: mixed softly, it was a pink cloud
+float field = EATEN + 2.4 * (a.r - 0.5) + 1.3 * (b.g - 0.5) + 0.9 * (c.r - 0.5);
+float soft = 0.035 + 0.7 * fwidth(field);
+float rust = smoothstep(0.52 - soft, 0.52 + soft, field);
+float film = smoothstep(0.10, 0.52, field) * (1.0 - rust);
 float bare = saturate((length(Pos.xy) - BARE + 40.0 * (b.r - 0.5)) / 9.0) * (abs(Pos.z) > HALF ? 0.35 : 1.0) * saturate(1.15 - 0.5 * rust);
-Rough = lerp(lerp(0.60, 0.92, rust), 0.36, bare);
+Rough = lerp(lerp(0.56 + 0.10 * film, 0.94, rust), 0.36, bare);
 Metal = 0.65 * bare;
-return lerp(lerp(PAINT, RUST, rust) * lerp(0.7, 1.15, a.b), float3(0.42, 0.41, 0.39), bare);
+float3 paint = PAINT * lerp(0.86, 1.10, a.b) * lerp(1.0, float3(0.80, 0.62, 0.48), 0.75 * film);
+float3 eaten = RUST * lerp(0.55, 1.20, saturate(0.5 + 1.8 * (c.g - 0.5) + 1.2 * (b.b - 0.5)));
+return lerp(lerp(paint, eaten, rust), float3(0.42, 0.41, 0.39), bare);
 '''
 
 
@@ -130,8 +138,8 @@ def mouth_material(name, color, lamp):
 
 concrete, metal, paint = existing('M_Concrete'), existing('M_Metal'), existing('M_Door')
 stone = existing('M_Stone')         # from build_kit_things.py
-hoist = wheel_material('M_Hoist_Wheel', (0.080, 0.092, 0.092), (0.125, 0.056, 0.026), 0.24, 636.0, 79.0)
-loft = wheel_material('M_Loft_Wheel', (0.085, 0.062, 0.046), (0.140, 0.062, 0.029), 0.60, 646.0, 129.0)
+hoist = wheel_material('M_Hoist_Wheel', (0.080, 0.092, 0.092), (0.110, 0.049, 0.023), 0.26, 636.0, 79.0)
+loft = wheel_material('M_Loft_Wheel', (0.085, 0.062, 0.046), (0.120, 0.053, 0.025), 0.42, 646.0, 129.0)
 
 # --- Broken concrete ----------------------------------------------------------------------------------------------
 

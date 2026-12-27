@@ -652,6 +652,7 @@ for cell, side, at in ((window_1, 'l', 330), (window_2, 'r', 330)):             
     p.turned(f'{cell.group}/Plate', x - 12 * c, y - 12 * s, cell.z + 200, 22, 110, 150, cell.out(side), collide=False)
 dim('Window_1', window_1, 'l', 330, up=236, color=place_lib.WARM, intensity=5, length=70)
 dim('Window_2', window_2, 'r', 330, up=236, color=place_lib.WARM, intensity=5, length=70)
+dim('Below_2', hall, 'r', 450, up=175, intensity=3.5, length=60, radius=1100)                    # under the second window: the floor in front of it looked like a drop
 for cell in (window_1, window_2):                                                               # half of a railing. Where it is missing one gets down
     edge = 459
     a, b = cell.at(edge - 8, -250), cell.at(edge - 8, -70)

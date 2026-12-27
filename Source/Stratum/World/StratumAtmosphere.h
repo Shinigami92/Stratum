@@ -51,6 +51,9 @@ public:
 	/** The player was put somewhere else while the picture is black: with the next frame everything looks as it does there, without a blend. */
 	static void Snap(const UObject* WorldContext);
 
+	/** How much darker (below 0) or brighter the whole game is than its places are set, in steps of the exposure: our own choice for all of them, and what the player has added. */
+	static float GetExposureShift(const UWorld* World);
+
 	/** Whether there is dust in the air around the eyes right now. */
 	bool IsDustShown() const;
 
@@ -107,6 +110,8 @@ private:
 	FStratumLook To;
 	FStratumAir Air;
 	float AmbientShare = 1.f;
+	/** What the exposure was shifted by, and the console variable for ray tracing, to see at once when one of them changes. */
+	FVector2f LastTuned = FVector2f(-1000.f);
 	/** How far all motes have drifted, in boxes. */
 	FVector Drifted = FVector::ZeroVector;
 	TArray<TWeakObjectPtr<const AStratumMaglev>> Trains;

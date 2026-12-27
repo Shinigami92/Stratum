@@ -1,9 +1,11 @@
 #include "Core/StratumGraphics.h"
 
+#include "Components/LocalLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumRayTracing.h"
 #include "Engine/Engine.h"
 #include "Engine/Level.h"
+#include "Engine/Light.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -29,6 +31,7 @@ namespace StratumGraphics
 	const FName MistMaterial(TEXT("M_Haze"));
 	constexpr int32 WispIndex = 4;
 
+	TAutoConsoleVariable<bool> CVarRayLampShadows(TEXT("stratum.RayLampShadows"), false, TEXT("Ray tracing: every lamp throws shadows. Only read until it is on."));
 	/** Measured in four halls: with it, dark and middle tones have the same brightness in nits as without HDR, for a white level of 200. At 1 they have a quarter of it. */
 	static TAutoConsoleVariable<float> CVarHDRGamma(TEXT("stratum.HDRGamma"), 1.19f, TEXT("Above 1 lifts dark tones, only in HDR"));
 
@@ -181,8 +184,33 @@ void UStratumGraphics::TickHDRTones()
 	Volume->Settings.ColorGamma = FVector4(1.0, 1.0, 1.0, StratumGraphics::CVarHDRGamma.GetValueOnGameThread());
 }
 
+void UStratumGraphics::SetLampShadows(const ULevel& Level)
+{
+	for (AActor* Actor : Level.Actors)
+	{
+		// Only lamps that stand in a place. The own lamp and the lights of mechanisms know what they want.
+		const ALight* Lamp = Cast<ALight>(Actor);
+		ULocalLightComponent* Light = Lamp ? Cast<ULocalLightComponent>(Lamp->GetLightComponent()) : nullptr;
+		if (Light && !Light->CastShadows)
+		{
+			Light->SetCastShadows(true);
+		}
+	}
+}
+
 void UStratumGraphics::TickRayTracing(float DeltaTime)
 {
+	if (!bLampShadows && StratumGraphics::CVarRayLampShadows.GetValueOnGameThread())
+	{
+		bLampShadows = true;
+		for (const ULevel* Level : GetWorldRef().GetLevels())
+		{
+			if (Level && Level->bIsVisible)
+			{
+				SetLampShadows(*Level);
+			}
+		}
+	}
 	// Long enough to say that it works on this PC.
 	constexpr float Proven = 20.f;
 	const float Before = Shown;
@@ -272,6 +300,10 @@ void UStratumGraphics::OnLevelAdded(ULevel* Level, UWorld* World)
 	if (Level && World == GetWorld() && Applied.Particles < EStratumDetail::High)
 	{
 		ApplyParticles(*Level);
+	}
+	if (Level && World == GetWorld() && bLampShadows)
+	{
+		SetLampShadows(*Level);
 	}
 }
 

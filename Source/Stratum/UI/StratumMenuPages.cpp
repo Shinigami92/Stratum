@@ -28,6 +28,14 @@ namespace StratumMenuPages
 		return FText::AsNumber(FMath::RoundToInt32(Value), &Options);
 	}
 
+	static FText SignedParts(double Value)
+	{
+		FNumberFormattingOptions Options;
+		Options.AlwaysSign = !FMath::IsNearlyZero(Value, 0.001);
+		Options.MaximumFractionalDigits = 2;
+		return FText::AsNumber(FMath::IsNearlyZero(Value, 0.001) ? 0.0 : Value, &Options);
+	}
+
 	static FText Percent(double Value) { return FText::AsPercent(FMath::RoundToDouble(Value) / 100.0); }
 	static FText Degrees(double Value) { return FText::Format(LOCTEXT("Degrees", "{0}\u00B0"), Whole(Value)); }
 	static FText OnOff(double Value) { return Value > 0.0 ? LOCTEXT("On", "On") : LOCTEXT("Off", "Off"); }
@@ -158,6 +166,7 @@ namespace StratumMenuPages
 		void Display();
 		void Graphics();
 		FStratumMenuEntry& Brightness(FStratumPicture UStratumUserSettings::* Picture);
+		void Exposure(FStratumPicture UStratumUserSettings::* Picture);
 		void HDR(FStratumPicture UStratumUserSettings::* Picture);
 		void RayTracing();
 		void Gameplay();
@@ -182,8 +191,9 @@ namespace StratumMenuPages
 		const TSharedPtr<FStratumVideoMode> Video = Model.GetFacts().Video;
 		if (Video.IsValid())
 		{
+			Heading(LOCTEXT("WindowPart", "Window"));
 			// Only chosen here. Used by the action below, or every step on the way would switch the screen.
-			FStratumMenuEntry& Window = Choice(TEXT("WindowMode"), LOCTEXT("WindowMode", "Window"), LOCTEXT("WindowModeHelp", "Full screen, a borderless window as large as the desktop, or a normal window."),
+			FStratumMenuEntry& Window = Choice(TEXT("WindowMode"), LOCTEXT("WindowMode", "Mode"), LOCTEXT("WindowModeHelp", "Full screen, a borderless window as large as the desktop, or a normal window."),
 				{ static_cast<double>(EWindowMode::Fullscreen), static_cast<double>(EWindowMode::WindowedFullscreen), static_cast<double>(EWindowMode::Windowed) },
 				[](double Value)
 				{
@@ -249,20 +259,29 @@ namespace StratumMenuPages
 		}
 
 		FStratumPicture UStratumUserSettings::* const Picture = &UStratumUserSettings::FlatPicture;
+		Heading(LOCTEXT("PicturePart", "Picture"));
 		FStratumMenuEntry& Bright = Brightness(Picture);
 		Bright.IsIdle = [] { return UStratumUserSettings::Get()->IsHDREnabled(); };
-		Bright.WhyIdle = LOCTEXT("BrightnessWhy", "Not used in HDR. There the white level sets how bright everything is.");
+		Bright.WhyIdle = LOCTEXT("GammaWhy", "Not used in HDR. There the white level sets how bright everything is.");
 		Bright.bLockedWhileIdle = true;
+		Exposure(Picture);
+		Heading(LOCTEXT("HDRPart", "HDR"));
 		HDR(Picture);
 		Defaults();
 	}
 
 	FStratumMenuEntry& FPage::Brightness(FStratumPicture UStratumUserSettings::* Picture)
 	{
-		FStratumMenuEntry& Entry = Slider(TEXT("Brightness"), LOCTEXT("Brightness", "Brightness"), LOCTEXT("BrightnessHelp", "Dark places are meant to be dark. Raise it only if you can't see the way with the lamp."),
+		FStratumMenuEntry& Entry = Slider(TEXT("Brightness"), LOCTEXT("Gamma", "Gamma"), LOCTEXT("GammaHelp", "Lifts dark tones and leaves lamps as they are. Dark places are meant to be dark: raise it only if you can't see the way with the lamp."),
 			50.0, 150.0, 5.0, 1.0, &Percent);
 		Connect(Entry, Picture, &FStratumPicture::Brightness, StratumDefaults::Brightness);
 		return Entry;
+	}
+
+	void FPage::Exposure(FStratumPicture UStratumUserSettings::* Picture)
+	{
+		Connect(Slider(TEXT("Exposure"), LOCTEXT("Exposure", "Exposure"), LOCTEXT("ExposureHelp", "How much light there is in the whole world, lamps included. 1 less is half as bright, 0 is how it was made."),
+			-1.5, 1.5, 0.25, 0.05, &SignedParts), Picture, &FStratumPicture::Exposure, StratumDefaults::Exposure);
 	}
 
 	void FPage::Graphics()
@@ -273,11 +292,15 @@ namespace StratumMenuPages
 
 		if (bHands)
 		{
+			Heading(LOCTEXT("PicturePart", "Picture"));
 			Brightness(Picture);
+			Exposure(Picture);
 		}
 		else
 		{
+			Heading(LOCTEXT("RayTracingPart", "Ray tracing"));
 			RayTracing();
+			Heading(LOCTEXT("ViewPart", "View"));
 			Connect(Slider(TEXT("FieldOfView"), LOCTEXT("FieldOfView", "Field of view"), LOCTEXT("FieldOfViewHelp", "How much fits between the left and the right edge of the screen."),
 				StratumDefaults::MinFieldOfView, StratumDefaults::MaxFieldOfView, 2.0, 1.0, &Degrees), &UStratumUserSettings::FieldOfView, StratumDefaults::FieldOfView);
 			FStratumMenuEntry& Edges = Choice(TEXT("Edges"), LOCTEXT("Edges", "Edge smoothing"), LOCTEXT("EdgesHelp", "More samples make outlines smoother and cost speed."),
@@ -287,6 +310,7 @@ namespace StratumMenuPages
 			Edges.WhyIdle = LOCTEXT("EdgesWhy", "Ray tracing smooths edges in its own way. Use the render resolution to trade sharpness for speed.");
 			Edges.bLockedWhileIdle = true;
 		}
+		Heading(LOCTEXT("DetailPart", "Detail"));
 		Connect(Choice(TEXT("Shadows"), LOCTEXT("Shadows", "Shadows"), LOCTEXT("ShadowsHelp", "Of your lamp and a few big lights. Medium is coarser and leaves out small things."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High) },
 			[](double Value) { return Value > 0.0 ? Detail(Value) : LOCTEXT("Off", "Off"); }), Picture, &FStratumPicture::Shadows, StratumDefaults::Detail);
@@ -297,12 +321,13 @@ namespace StratumMenuPages
 		Connect(Dust, Picture, &FStratumPicture::bDust, StratumDefaults::bDust);
 		Dust.IsIdle = [Picture] { return (UStratumUserSettings::Get()->*Picture).Particles == EStratumDetail::Low; };
 		Dust.WhyIdle = LOCTEXT("DustWhy", "Mist and particles are on low, that leaves out the dust as well.");
-		Connect(Choice(TEXT("Distance"), LOCTEXT("Distance", "Detail in the distance"), LOCTEXT("DistanceHelp", "How far away things keep their full shape. Changing it takes a moment."),
+		Connect(Choice(TEXT("Distance"), LOCTEXT("Distance", "Distant detail"), LOCTEXT("DistanceHelp", "How far away things keep their full shape. Changing it takes a moment."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High), Level(EStratumDetail::VeryHigh) }, &Detail),
 			Picture, &FStratumPicture::Distance, StratumDefaults::Detail);
 		if (bHands)
 		{
 			// Shown all the same, or players look for them.
+			Heading(LOCTEXT("ScreenPart", "Only on the screen"));
 			const auto Without = [this](const TCHAR* Name, const FText& Label, const FText& Why)
 			{
 				FStratumMenuEntry& Entry = Choice(Name, Label, Why, { 0.0, 1.0 }, &OnOff);
@@ -334,7 +359,7 @@ namespace StratumMenuPages
 		Use.WhyIdle = NoHDR;
 		Use.bLockedWhileIdle = true;
 
-		FStratumMenuEntry& White = Slider(TEXT("HDRWhite"), LOCTEXT("HDRWhite", "HDR white level"), LOCTEXT("HDRWhiteHelp", "How bright a white sheet of paper is, and with it the whole picture. Dark rooms need less, bright ones more."),
+		FStratumMenuEntry& White = Slider(TEXT("HDRWhite"), LOCTEXT("HDRWhite", "White level"), LOCTEXT("HDRWhiteHelp", "How bright a white sheet of paper is, and with it the whole picture. Dark rooms need less, bright ones more."),
 			80.0, 400.0, 10.0, 5.0, Nits);
 		Connect(White, Picture, &FStratumPicture::HDRWhite, StratumDefaults::HDRWhite);
 		White.IsIdle = IsOff;
@@ -343,7 +368,7 @@ namespace StratumMenuPages
 
 		// The left end stands for what the monitor says about itself.
 		constexpr double Own = 350.0;
-		FStratumMenuEntry& Peak = Slider(TEXT("HDRPeak"), LOCTEXT("HDRPeak", "HDR peak brightness"), LOCTEXT("HDRPeakHelp", "The brightest that lamps may get. Leave it to the monitor, unless they look like flat white spots."),
+		FStratumMenuEntry& Peak = Slider(TEXT("HDRPeak"), LOCTEXT("HDRPeak", "Peak brightness"), LOCTEXT("HDRPeakHelp", "The brightest that lamps may get. Leave it to the monitor, unless they look like flat white spots."),
 			Own, 2000.0, 50.0, 50.0, [Nits](double Value) { return Value <= Own ? LOCTEXT("HDRPeakOwn", "Monitor") : Nits(Value); });
 		Peak.Get = [Picture]
 		{

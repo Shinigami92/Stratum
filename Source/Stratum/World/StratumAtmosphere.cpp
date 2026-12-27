@@ -6,6 +6,7 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumGraphics.h"
+#include "Core/StratumRayTracing.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/Engine.h"
 #include "Engine/ExponentialHeightFog.h"
@@ -81,6 +82,12 @@ namespace
 
 	TAutoConsoleVariable<int32> CVarDust(TEXT("stratum.Dust"), 1, TEXT("0: no dust in the air, for comparisons. The player has a setting for it. Above 1 the motes are this many times larger, for pictures of their ways."));
 #endif
+
+	/** On top of what every place has set, in steps of the exposure: -1 is half as bright. */
+	TAutoConsoleVariable<float> CVarExposure(TEXT("stratum.Exposure"), -0.75f, TEXT("How much darker (below 0) or brighter the whole game is, in steps of the exposure. 0 is how bright it was until 2026-12-27."));
+
+	/** With ray tracing the light from everywhere only reaches what sees the sky, and there is no sky in here. This much of it reaches everything, as without ray tracing. */
+	TAutoConsoleVariable<float> CVarRayAmbient(TEXT("stratum.RayAmbient"), 0.5f, TEXT("Ray tracing: share of the ambient light that reaches every corner."));
 
 	bool IsDustOff(const UWorld* World)
 	{
@@ -257,6 +264,18 @@ void AStratumAtmosphere::Snap(const UObject* WorldContext)
 	}
 }
 
+float AStratumAtmosphere::GetExposureShift(const UWorld* World)
+{
+	// Nothing in the editor: the map would be saved with it
+	if (!World || !World->IsGameWorld())
+	{
+		return 0.f;
+	}
+	// Not there in benchmarks
+	const UStratumGraphics* Graphics = World->GetSubsystem<UStratumGraphics>();
+	return CVarExposure.GetValueOnGameThread() + (Graphics ? Graphics->GetExposure() : 0.f);
+}
+
 void AStratumAtmosphere::SetAmbientShare(float Share)
 {
 	AmbientShare = Share;
@@ -276,6 +295,12 @@ void AStratumAtmosphere::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Follow(DeltaSeconds);
+	const FVector2f Tuned(GetExposureShift(GetWorld()), CVarRayAmbient.GetValueOnGameThread());
+	if (Tuned != LastTuned)
+	{
+		LastTuned = Tuned;
+		Apply(Shown);
+	}
 }
 
 void AStratumAtmosphere::Follow(float DeltaSeconds)
@@ -545,8 +570,14 @@ void AStratumAtmosphere::Apply(const FStratumLook& Look)
 
 	if (PostProcess)
 	{
-		PostProcess->Settings.bOverride_AutoExposureBias = true;
-		PostProcess->Settings.AutoExposureBias = Look.Exposure;
+		FPostProcessSettings& Settings = PostProcess->Settings;
+		Settings.bOverride_AutoExposureBias = true;
+		Settings.AutoExposureBias = Look.Exposure + GetExposureShift(GetWorld());
+		if (StratumRayTracing::IsOn())
+		{
+			Settings.bOverride_LumenSkylightLeaking = true;
+			Settings.LumenSkylightLeaking = CVarRayAmbient.GetValueOnGameThread();
+		}
 	}
 	if (UStaticMeshComponent* Mesh = Backdrop ? Backdrop->GetStaticMeshComponent() : nullptr)
 	{

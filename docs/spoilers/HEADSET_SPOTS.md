@@ -23,6 +23,15 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 | anywhere | Menu, Comfort, "Walk towards": view, left hand, first look, one minute each. Look to the side while walking, turn with the right stick | Which one do you keep? With the left hand and the first look, looking around must not bend the way |
 | anywhere | "Stick dead zone" at 0 and at 10 degrees. Walk straight ahead with a careless thumb | At 0 every small push to the side counts, at 10 the way stays straight. No movement while the thumb only rests on the stick |
 
+## Darker, about 10 minutes
+
+The whole game got darker on 2026-12-27, chosen from pictures on a phone. A headset is something else.
+
+| Start at | Try | Look for |
+|---|---|---|
+| new game, Sphere_Rim, Sphere_Weights, Sphere_Line | Walk a little, with and without the lamp. Then Menu, Graphics, "Exposure": 0, then 0.75 (as it was before), then 0.25 | Which one do you keep? Does one still see edges and holes in time, and can one read levers and signs? |
+| anywhere | Open the menu at Exposure -1.5 and at 1.5 | The menu is always equally bright |
+
 ## After the first guest, about 15 minutes
 
 New since the evening of 2026-12-26. Section 13 of `BACKLOG.md` says why.

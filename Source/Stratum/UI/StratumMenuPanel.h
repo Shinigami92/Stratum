@@ -34,6 +34,7 @@ public:
 	void Release(bool bLeft);
 
 protected:
+	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UPROPERTY(VisibleAnywhere, Category = "Menu")
@@ -72,6 +73,9 @@ private:
 	TSharedPtr<SStratumMenu> Menu;
 	TWeakObjectPtr<const APawn> Player;
 	bool bFollow = false;
+	/** The panel is as bright as ever, however dark the world is. */
+	void KeepReadable();
+	float LastTint = 0.f;
 	bool bComing = false;
 	/** Direction of the panel from the eyes. */
 	FRotator PanelHeading = FRotator::ZeroRotator;

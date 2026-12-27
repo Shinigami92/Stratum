@@ -6,11 +6,13 @@ Plays the packaged game (Tools/package.sh) with the saves and recordings of the 
     ... play.ps1 -New                       from the beginning
     ... play.ps1 -Start Sphere_Dawn         from this light sphere, saves nothing
     ... play.ps1 -Guest Friend_1            for somebody else: own save, own recordings and the settings of a first start, all in Saved/Guests/Friend_1. The same name again goes on there
+    ... play.ps1 -Exposure -0.5             how bright the whole game is, to compare: 0 is the look until 2026-12-27, -0.75 is today's. Works in the headset too
     ... play.ps1 -Test                      the test level L_Test, see docs/spoilers/TEST_PLACES.md. It is not in the package, so the engine plays it from the project
 #>
-param([switch]$Flat, [switch]$New, [string]$Start = "", [ValidatePattern("^\w*$")][string]$Guest = "", [switch]$Test, [string[]]$More = @())
+param([switch]$Flat, [switch]$New, [string]$Start = "", [ValidatePattern("^\w*$")][string]$Guest = "", [switch]$Test, [ValidatePattern("^-?[\d.]*$")][string]$Exposure = "", [string[]]$More = @())
 
 $Root = Split-Path $PSScriptRoot
+if ($Exposure) { $More += "-dpcvars=stratum.Exposure=$Exposure" }
 if ($Test) {
 	$Engine = if ($env:UE_ROOT) { $env:UE_ROOT } else { "E:\Epic Games\UE_5.9" }
 	$Mode = if ($Flat) { "-nohmd" } else { "-vr" }

@@ -9,7 +9,7 @@ class APostProcessVolume;
 class ULevel;
 
 /**
- * Applies the picture settings of the player: brightness, HDR, shadows, mist and particles, detail in the distance.
+ * Applies the picture settings of the player: brightness, exposure, HDR, shadows, mist and particles, detail in the distance.
  * There is one set for the screen and one for the headset, and the pawn says which one counts.
  * With the default values nothing is touched, so the picture is exactly the one the maps were measured with.
  * Everything goes back when the world ends. Benchmarks (StratumBench=) run without this.
@@ -34,6 +34,9 @@ public:
 	/** Whether the player wants to see dust in the air. AStratumAtmosphere draws it. */
 	bool HasDust() const { return Applied.bDust && Applied.Particles > EStratumDetail::Low; }
 
+	/** What the player has added to the exposure. AStratumAtmosphere uses it. */
+	float GetExposure() const { return Applied.Exposure; }
+
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
@@ -54,6 +57,8 @@ private:
 	void TickHDRTones();
 	/** What only counts in the build with ray tracing. */
 	void TickRayTracing(float DeltaTime);
+	/** Without ray tracing only a few large lights throw shadows, more would cost too much. With it every lamp of a place does. */
+	static void SetLampShadows(const ULevel& Level);
 
 	FPictureField Field = nullptr;
 	/** What is set right now. */
@@ -63,6 +68,7 @@ private:
 	/** Lies over every other one. Only there while HDR is on. */
 	TWeakObjectPtr<APostProcessVolume> HDRTones;
 	float RenderScale = StratumDefaults::RenderScale;
+	bool bLampShadows = false;
 	/** How long this world has been shown. */
 	float Shown = 0.f;
 	FDelegateHandle LevelHandle;

@@ -14,6 +14,7 @@
 #include "UI/SStratumMenu.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Widgets/Layout/SScaleBox.h"
+#include "World/StratumAtmosphere.h"
 
 namespace StratumMenuPanel
 {
@@ -48,14 +49,14 @@ AStratumMenuPanel::AStratumMenuPanel()
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Glow(TEXT("/Game/Stratum/Greybox/M_Control.M_Control"));
 	BeamMaterial = Glow.Object;
 
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
 
 	Panel = CreateDefaultSubobject<UWidgetComponent>(TEXT("Panel"));
 	SetRootComponent(Panel);
 	Panel->SetWidgetSpace(EWidgetSpace::World);
 	Panel->SetDrawSize(FVector2D(SStratumMenu::Width, SStratumMenu::Height) * StratumMenuPanel::Sharpness);
 	Panel->SetBlendMode(EWidgetBlendMode::Transparent);
-	Panel->SetTintColorAndOpacity(FLinearColor(StratumMenuPanel::Brightness, StratumMenuPanel::Brightness, StratumMenuPanel::Brightness, 1.f));
 	Panel->SetTickWhenOffscreen(true);
 	Panel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Panel->SetCastShadow(false);
@@ -86,6 +87,7 @@ void AStratumMenuPanel::Show(const APlayerController& PC, const APawn& Body, con
 	Menu = InMenu;
 	Player = &Body;
 	bFollow = bInFollow;
+	KeepReadable();
 	Panel->SetSlateWidget(SNew(SScaleBox).Stretch(EStretch::ScaleToFit)[InMenu]);
 
 	for (UStaticMeshComponent* Beam : { LeftBeam.Get(), RightBeam.Get() })
@@ -129,6 +131,23 @@ void AStratumMenuPanel::Show(const APlayerController& PC, const APawn& Body, con
 	if (Floor && Floor->Mobility == EComponentMobility::Movable)
 	{
 		AttachToComponent(Floor, FAttachmentTransformRules::KeepWorldTransform);
+	}
+}
+
+void AStratumMenuPanel::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	// The player can change the exposure while reading this
+	KeepReadable();
+}
+
+void AStratumMenuPanel::KeepReadable()
+{
+	const float Tint = StratumMenuPanel::Brightness * FMath::Exp2(-AStratumAtmosphere::GetExposureShift(GetWorld()));
+	if (Tint != LastTint)
+	{
+		LastTint = Tint;
+		Panel->SetTintColorAndOpacity(FLinearColor(Tint, Tint, Tint, 1.f));
 	}
 }
 

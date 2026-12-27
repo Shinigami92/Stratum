@@ -260,6 +260,11 @@ bool FStratumMenuTest::IsInEffect(const FStratumMenuEntry& Entry) const
 	{
 		return IsSame(GEngine->DisplayGamma, UStratumGraphics::GetGamma(static_cast<float>(Value), NormalGamma));
 	}
+	if (Entry.Name == TEXT("Exposure"))
+	{
+		const UStratumGraphics* Graphics = Menu.Player->GetWorld()->GetSubsystem<UStratumGraphics>();
+		return Graphics && IsSame(Graphics->GetExposure(), Value);
+	}
 	if (Entry.Name == TEXT("HDR"))
 	{
 		return GRHIIsHDREnabled == (Value > 0.0);

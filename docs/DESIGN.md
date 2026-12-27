@@ -237,7 +237,7 @@ The first playtest on a 4K screen showed noisy walls in the distance. Texture fi
 
 **Built since 2026-12-27**
 
-- `Config/Custom/RayTracing/DefaultEngine.ini` has the settings, `Source/StratumRayTracing.Target.cs` the second build. In the project: `-game -nohmd -CustomConfig=RayTracing`.
+- `Config/Custom/RayTracing/DefaultEngine.ini` has the settings, `Tools/package_rays.sh` makes the second build: the same program, cooked again with these settings. In the project: `-game -nohmd -CustomConfig=RayTracing`.
 - "Turn ray tracing on" in the menu asks, starts the other build and leaves this one (`Source/Stratum/Core/StratumRayTracing.h`). Both use the same settings and saves. The choice is remembered only after the other build has run for 20 seconds, so one that crashes is not started again.
 
 **What a flat version with these graphics needs**
@@ -256,6 +256,12 @@ Repeat it with `Tools\run_benchmark.ps1 -Option B -View Flat -Map L_Strata -Set 
 - **UE 5.9 crashes with HDR**, even in an empty map: the shaders that lay the menu over the picture in a step of their own do not fit together (`SV_Position` in different registers). `r.HDR.UI.CompositeMode=0` leaves out that step. Try it again with every new version of the engine.
 - **The curve for HDR swallows dark rooms.** In four halls dark tones had a quarter of the brightness they have without HDR. `stratum.HDRGamma` (1.19) lifts them before the curve. Now dark and middle tones are equal within 20 %, black is a little deeper and lamps go beyond white.
 - Pictures taken in HDR hold linear light, 1.0 is 80 nits and everything above is cut off.
+
+### How bright the whole game is (2026-12-27)
+
+- Every place sets its own exposure (`Exposure` of its `AStratumMood`). On top of all of them lies one number, `stratum.Exposure`, -0.75 since 2026-12-27: the game was made darker as a whole, for the screen and the headset. 0 is how it looked before.
+- The player adds to it in the menu ("Exposure", 0 by default, one set for the screen and one for the headset). "Gamma" next to it only lifts dark tones.
+- To compare: `Tools\play.ps1 -Exposure 0`, or 0.75 more in the menu. The menu itself stays as bright as it was.
 
 ### Visual errors in stereo
 

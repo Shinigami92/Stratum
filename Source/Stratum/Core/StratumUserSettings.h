@@ -60,6 +60,7 @@ namespace StratumDefaults
 	constexpr int32 FlatEdgeSamples = 4;
 	constexpr float RenderScale = 100.f;
 	constexpr float Brightness = 100.f;
+	constexpr float Exposure = 0.f;
 	constexpr EStratumDetail Detail = EStratumDetail::High;
 	constexpr bool bDust = true;
 	constexpr bool bHDR = false;
@@ -77,9 +78,13 @@ struct FStratumPicture
 {
 	GENERATED_BODY()
 
-	/** In percent. 100 is the picture as it was made. */
+	/** "Gamma" in the menu, in percent: lifts dark tones and leaves white where it is. 100 is the picture as it was made. */
 	UPROPERTY(BlueprintReadWrite, Category = "Picture")
 	float Brightness = StratumDefaults::Brightness;
+
+	/** How much light gets into the eyes, in steps of the exposure on top of what the places have: -1 is half as bright, lamps included. 0 is the picture as it was made. */
+	UPROPERTY(BlueprintReadWrite, Category = "Picture")
+	float Exposure = StratumDefaults::Exposure;
 
 	/** Low is off. There is nothing above High. */
 	UPROPERTY(BlueprintReadWrite, Category = "Picture")
@@ -111,7 +116,7 @@ struct FStratumPicture
 
 	bool operator==(const FStratumPicture& Other) const
 	{
-		return Brightness == Other.Brightness && Shadows == Other.Shadows && Particles == Other.Particles && bDust == Other.bDust && Distance == Other.Distance
+		return Brightness == Other.Brightness && Exposure == Other.Exposure && Shadows == Other.Shadows && Particles == Other.Particles && bDust == Other.bDust && Distance == Other.Distance
 			&& bHDR == Other.bHDR && HDRPeak == Other.HDRPeak && HDRWhite == Other.HDRWhite;
 	}
 	bool operator!=(const FStratumPicture& Other) const { return !(*this == Other); }

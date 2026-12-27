@@ -5,8 +5,10 @@ The whole tank leans, with its floor and its ramp: towards +Y. What hangs or is 
 Everything that leans is written in the coordinates of the tank and goes through lean() or T(). `phi` counts along the ramp from its start, `s` is the height along the axis.
 
      phi    what
-      68    broken off. Three ladders and ledges, where the wall leans away
-     141    Sphere_Spiral, above the entrance
+      46    Sphere_Spiral
+      68    broken off. A float lies in the last of the water. Lever_Float on it lets the lake back in: the way in shuts, water falls out of the old pipe below the dome, and the float
+            goes up to where the ramp goes on. Everything below is under water from then on, so nobody gets back down there. The way back is the loop L3, and whoever loads or falls
+            comes to the ramp above the water (LaterViews), also whoever stayed behind when the water came (Spiral_Flooded)
      211    a gap to jump over
      310    a longer one, somebody laid planks over it. He sat behind it
      504    a platform on a beam goes to and fro, past the window into the lake
@@ -49,14 +51,13 @@ TILT, R = 12.0, 2500                        # degrees, and the radius of the tan
 MIDDLE_X = 2800                             # of its floor. That one passes the entrance at height 0
 HIGH = 4500                                 # of its wall. The dome is 1000 higher
 EXIT_X, EXIT_Z = 5600, 3600
-JUMP, PLANKS, CLIMB, RIDE = 5.2, 13.0, 36.0, 45.0       # degrees that are missing. 5.2 are 2.3 m in the middle of the ramp and the rest of its broken edges
+JUMP, PLANKS, FLOAT, RIDE = 5.2, 13.0, 36.0, 45.0       # degrees that are missing. 5.2 are 2.3 m in the middle of the ramp and the rest of its broken edges
 SPEED, PAUSE, RAMP = 130, 5.0, 1.5          # of the platforms
 WINDOW = 170.0, 190.0                       # directions in the tank
 WINDOW_LOW, WINDOW_UP = 30, 430             # above the ramp there
-POOL = -305                                 # what is left of the water, on the low side. It also stands a hand high on the lowest part of the ramp, along the wall
 
 # From the bottom to the top. Upwards the ramp is level only near the directions 70 and 290 of the tank, in between it is steep: no jumps there, they only reach 70 cm high. 'run' has pieces of 15 degrees, 'last' and 'first' are the broken ends before and after something, half as long
-WAY = [('run', 4), ('last',), ('climb', CLIMB), ('first',), ('run', 6), ('last',), ('gap', JUMP), ('first',), ('run', 5), ('last',), ('planks', PLANKS), ('first',), ('run', 10), ('last',),
+WAY = [('run', 4), ('last',), ('float', FLOAT), ('first',), ('run', 6), ('last',), ('gap', JUMP), ('first',), ('run', 5), ('last',), ('planks', PLANKS), ('first',), ('run', 10), ('last',),
        ('ride', RIDE), ('first',), ('run', 3), ('last',), ('gap', JUMP), ('first',), ('run', 3), ('last',), ('ride', RIDE), ('first',), ('run', 5), ('last',), ('gap', JUMP), ('first',),
        ('run', 9), ('last',), ('gap', JUMP), ('last',), ('gap', JUMP), ('first',), ('run', 6)]
 EXIT_PIECE = 0.5 + 1                        # the exit is so many pieces before the end of the last run
@@ -144,19 +145,33 @@ MAIN = len(parts)
 more, PHI_END = pieces(UP, phi)
 parts += more
 PHI_LAKE = PHI_EXIT + (LAKE_DIRECTION - START - PHI_EXIT) % 360         # the gate towards the lake
-CLIMB_AT = next(b for kind, a, b in parts if kind == 'climb')
-CLIMB_UP = TOP_S - kit.RAMP_RISE * PHI_EXIT / 15        # what the ramp doesn't do
+FLOAT_FROM, FLOAT_TO = next((a, b) for kind, a, b in parts if kind == 'float')
+FLOAT_UP = TOP_S - kit.RAMP_RISE * PHI_EXIT / 15        # what the ramp doesn't do
 MID = R - 150                               # the middle of the ramp
 
 
 def S(phi):
-    return kit.RAMP_RISE * phi / 15 + (CLIMB_UP if phi >= CLIMB_AT - 0.01 else 0.0)
+    return kit.RAMP_RISE * phi / 15 + (FLOAT_UP if phi >= FLOAT_TO - 0.01 else 0.0)
 
 
 def on_ramp(phi, reach=MID, up=0.0):
     return T(START + phi, reach, S(phi) + up)
 
 
+HALF, DOCK, AIR = kit.PLATFORM / 2, 85, 7
+
+
+def docked(a, b, side=(0.0, 0.0)):
+    """Something of the size of a platform that goes straight from one end of the ramp to the next: the two ends, where its middle is at both, and its direction.
+    `side`: so far it lies towards the middle of the tank there."""
+    A, B = on_ramp(a - 0.5), on_ramp(b + 0.5)
+    yaw = math.degrees(math.atan2(B[1] - A[1], B[0] - A[0]))
+    return A, B, (*off(A, yaw, DOCK + AIR + HALF, side[0]), A[2] + 0.5), (*off(B, yaw, -DOCK - AIR - HALF, side[1]), B[2] + 0.5), yaw
+
+
+ASHORE, ABOARD, FLOAT_0, FLOAT_1, FLOAT_YAW = docked(FLOAT_FROM, FLOAT_TO, (62.0, 45.0))       # the wall leans, so it keeps away from it
+POOL = FLOAT_0[2] - kit.FLOAT_OUT           # what is left of the water, on the low side. It also stands a hand high on the lowest part of the ramp, along the wall
+RISES = FLOAT_1[2] - FLOAT_0[2]             # so far it comes up
 GAPS = [(kind, a, b) for kind, a, b in parts if kind not in ('run', 'last', 'first')]
 own = random.Random(3)                      # for the way on past the exit, so everything below it stays as it was
 
@@ -275,7 +290,7 @@ for a, out in ((292, 6), (311, -40), (338, 0), (20, 0), (100, 10), (205, -20)): 
     p.rows('Light/Loft', lean([('SM_LightStrip', x, y, LOFT_AT - 30, a, 0.0, (0.6, 0.11, 0.5), False)]))
 
 # What broke off lies below, half in the water
-for a, reach, turn, tilt, mesh in ((118, 1890, 40, 17, 'SM_Spiral_Ramp_First'), (101, 1560, 200, -14, 'SM_Spiral_Ramp_Last'), (131, 1500, 95, 9, 'SM_Spiral_Ramp_Last')):
+for a, reach, turn, tilt, mesh in ((118, 1670, 40, 17, 'SM_Spiral_Ramp_First'), (101, 1560, 200, -14, 'SM_Spiral_Ramp_Last'), (131, 1500, 95, 9, 'SM_Spiral_Ramp_Last')):
     x, y = off((0, 0), a, reach)
     p.rows('Tank/Rubble', lean([(mesh, x, y, 38, turn, tilt, (1, 1, 1), True)]))
 for _ in range(26):
@@ -283,16 +298,53 @@ for _ in range(26):
     x, y = off((0, 0), a, reach)
     p.rows('Tank/Rubble', lean([rp.box(x, y, 0.55 * size, size * r.uniform(1.0, 2.0), size * r.uniform(0.8, 1.4), size, r.uniform(0, 180), r.uniform(-16, 16))]))
 p.add('Water/Drops', 'SM_Drops', 2950, 1745, 5250, scale=(0.3, 0.3, 1))
-p.add('Water/Rings', 'SM_Drain_Rings', 2950, 1745, POOL + 1.4, scale=(0.3, 0.3, 1))
-# The water is a mirror. In Forward it shows the reflection capture next to its middle, but the engine only looks that up again when a thing moves: so it does, by half a millimeter
-p.mover('Spiral_Pool', 'SM_Water_Disc', MIDDLE_X, 2300, POOL, (0, 0, 0.05), 10, scale=(2.7, 1.3, 1), sounds=None, cycle_pause=1.0, cycle_ramp=0.05,
-        loop_sound='None', start_sound='None', stop_sound='None')
+# The surface is as wide as the leaning wall is at every height it has on its way up, so it reaches into the wall. Everything that swims or lies on it hangs on Spiral_Water.
+# It is a mirror. In Forward it shows the reflection capture next to its middle, but the engine only looks that up again when a thing moves: so it does, by half a millimeter
+SURFACE_Y = F[1] + ST / CT * (POOL + RISES / 2 - F[2])
+SURFACE = 2520, R / CT + ST / CT * RISES / 2 + 12
+SPEED_UP, RAMP_UP = 42.0, 14.0              # of the water
+quiet = dict(sounds=None, loop_sound='None', start_sound='None', stop_sound='None')
+water = p.mover('Spiral_Water', 'SM_Water_Disc', MIDDLE_X, SURFACE_Y, POOL, (0, 0, RISES), SPEED_UP, acceleration=RAMP_UP, sounds=None, loop_sound='Water_Drain_Loop', loop_volume=0.9,
+                start_sound='Water_Gate', stop_sound='Structure_Groan_2', sound_radius=9000.0)
+water.get_editor_property('moving_mesh').set_static_mesh(None)
+pool = p.mover('Spiral_Pool', 'SM_Water_Disc', MIDDLE_X, SURFACE_Y, POOL, (0, 0, 0.05), 10, scale=(SURFACE[0] / 1000, SURFACE[1] / 1000, 1), cycle_pause=1.0, cycle_ramp=0.05, **quiet)
+leaf = pool.get_editor_property('moving_mesh')
+leaf.set_material(0, place_lib.lib.load_asset(f'{place_lib.KIT}/M_Water_Clear'))       # the lamps of the lower ramp go on burning below it
+leaf.set_editor_property('translucency_sort_priority', -5)
+p.attach(pool, water)
+p.attach(p.single('Spiral_Rings', 'SM_Drain_Rings', 2950, 1745, POOL + 1.4, scale=(0.3, 0.3, 1), folder='Water'), water)
+# Falls into it end on a disc that nobody sees. The body stands chest-deep on it while the picture goes dark
+CATCH = 110
+catch = p.single('Spiral_Catch', 'SM_Water_Catch', MIDDLE_X, SURFACE_Y, POOL - CATCH, scale=(SURFACE[0] / 5990, SURFACE[1] / 5990, 1), folder='Water')
+leaf = catch.static_mesh_component
+leaf.set_visibility(False)
+leaf.set_collision_profile_name('InvisibleWallDynamic')
+p.attach(catch, water)
+
 # The end of the pipe that filled the tank. It leans, the line that hangs out of it does not
 p.rows('Tank/Pipe', lean([('SM_BigPipe_Straight', -150, 0, HUB - 60, 0.0, -90.0, (0.7, 1, 1), False)]))
 for s in (HUB - 260, HUB - 560):
     for k in range(12):
         x, y = off((0, 0), 30 * k, 218)
         p.rows('Tank/Pipe', lean([rp.box(x, y, s + 0.7 * (k % 2), 30, 122 + k % 2, 34, 30 * k, collide=False)]))
+
+# What falls out of it once Lever_Float is down. Three pieces above each other, because one is 19 m high: each comes when the water has fallen that far. They stand on the surface and rise with it.
+# data: height of the edge it falls from, height below which nothing comes, and how much above that everything does
+FALLS_AT = tank(-150, 0, HUB - 60 - 700)
+map_z = lambda z: p.to_map(0, 0, z)[2]
+FULL = 400.0
+falling = []                                # effects of the lever, seconds after the first water
+for k in range(3):
+    foot = POOL + 1892 * k
+    a = p.single(f'Spiral_Fall_{k}', 'SM_Cistern_Stream' if k else 'SM_Cistern_Fall', *FALLS_AT[:2], foot, FLOAT_YAW + 286, scale=(1, 1.7, 1),
+                 data=(map_z(FALLS_AT[2]), map_z(foot + RISES + 10), FULL, 0.37 * k), folder='Water')
+    p.attach(a, water)
+    label = f'Spiral_Fall_{k}'
+    for name, index, before, after, time, delay in (('On', 1, foot + RISES + 10, foot - FULL, 1.0, math.sqrt(max(FALLS_AT[2] - foot - 1892, 0) / 490)), ('Off', 0, FALLS_AT[2], POOL + RISES - 5, 2.8, None)):
+        f = p.spawn(unreal.StratumFader, f'{label}_{name}', f'{p.tag}/Mechanisms', *FALLS_AT)
+        p.put(f, data_index=index, time=time, start_sound='Structure_Groan_4' if name == 'On' and k == 2 else 'None', **{'from': map_z(before), 'to': map_z(after)})
+        p.link(f, target=L(label))
+        falling.append((L(f'{label}_{name}'), ACT.POWER_ON, delay))
 
 # --- 2. In, below the ramp -----------------------------------------------------------------------------------------------------------------
 
@@ -311,11 +363,19 @@ p.block('Entry/Frame', GATE - 30, GATE + 12.6, -164, 164, 288, 319, False)
 for x in (120, 270):
     p.block('Entry/Frame', x - 12.5, x + 12.5, -131, 131, 274, 292, False)
 
-# --- 3. The climb. Three level ledges, let into the wall that leans away --------------------------------------------------------------------
+# A sluice in front of it, open so far. Its frame stands out of the water later
+SLUICE, SLUICE_UP, FRAME_TOP = GATE + 28, 374, 716
+for i, box in enumerate(((SLUICE, 5400, -2950, 3250), (300, SLUICE, -2950, -200), (300, SLUICE, 200, 3250))):          # not the entrance, it stays dry behind the sluice
+    p.link(p.zone_box(unreal.StratumWaterZone, f'Spiral_Flooded_{i}', 'Zones', *box, -700, POOL + RISES + 300), surface=L('Spiral_Water'))
+for s in (-1, 1):
+    p.block('Entry/Sluice', GATE + 6.5, SLUICE + 22, *sorted((s * 148, s * 176)), -70, FRAME_TOP - 1)
+    p.block('Entry/Sluice', GATE + 7, SLUICE - 13.5, *sorted((s * 134, s * 149)), -70, FRAME_TOP - 1.5, False)         # the leaf runs between these two
+    p.block('Entry/Sluice', SLUICE + 13.5, SLUICE + 21.5, *sorted((s * 134, s * 149)), -70, FRAME_TOP - 1.5, False)
+    p.block('Entry/Sluice', 296, GATE + 7, *sorted((s * 152, s * 172)), FRAME_TOP - 66, FRAME_TOP - 40, False)         # back to the wall
+p.block('Entry/Sluice', GATE + 4, SLUICE + 26, -196, 196, FRAME_TOP - 2, FRAME_TOP + 44, False)
+p.mover('Spiral_Sluice', 'SM_Door', SLUICE, 0, SLUICE_UP - 36, (0, 0, -SLUICE_UP), 190, sounds='weight', scale=(0.8, 0.97, 0.95), acceleration=260.0, stop_sound='Mass_Set', sound_radius=7000.0)
 
-DEEP = 28                                   # so far a ledge goes into the wall
-NEAR = 64.4, 76.4, 88.4                     # where they begin. Each one is 15 degrees long and reaches below the next one, with the foot of a ladder on it
-
+# --- 3. The float ------------------------------------------------------------------------------------------------------------------------------
 
 def wall_at(angle, z, reach=R):
     """The wall in this direction at a height of the place."""
@@ -323,63 +383,37 @@ def wall_at(angle, z, reach=R):
     return T(angle, reach, s)
 
 
-def height_on_ramp(x, y, phi):
-    """The height of the ramp below or above a point of the place, near `phi`."""
-    z = on_ramp(phi)[2]
-    for _ in range(8):
-        a, _, s = in_tank(x, y, z)
-        phi += (a - START - phi + 180) % 360 - 180
-        z += (S(phi) - s) * CT
-    return z
+def dock(at, yaw, away):
+    """A level end of the ramp. `away`: 1 if the ramp goes on along `yaw`, -1 if it comes from there."""
+    p.turned('Rides/Docks', at[0], at[1], at[2], 2 * DOCK, 320, 34, yaw)
+    for side in (-105, 0, 105):
+        x, y = off(at, yaw, away * 60, side)
+        p.turned('Rides/Docks', x, y, at[2] - 33, 2 * DOCK + 110, 30, 34, yaw, collide=False)
+    x, y = off(at, yaw, -away * (DOCK - 7))
+    p.turned('Rides/Docks', x, y, at[2] + 1.2, 13, 318, 5, yaw, collide=False)                      # a worn edge of iron
 
 
-up_to = on_ramp(CLIMB_AT + 0.3)[2] - 2
-x, y, _ = on_ramp(NEAR[0])
-LEDGES = []
-low = height_on_ramp(x, y, NEAR[0])
-for i, near in enumerate(NEAR):
-    z = low + (up_to - low) * (i + 1) / 3
-    middle = START + near + 7.5
-    at, face = wall_at(middle, z), outwards(middle)
-    c, s = rp.direction(face)
-    K = at[0] - c * (R - DEEP), at[1] - s * (R - DEEP)
-    LEDGES.append((K, face, z))
-    p.rows('Climb/Ledges', rp.ring_ledge(25, z, face - 7.5, face + 7.5, x=K[0], y=K[1], rail=i < 2))
-    if i < 2:
-        p.rows(CLIP, rp.ring_ledge_clip(25, z, face - 7.5, face + 7.5, x=K[0], y=K[1]))
-RUNG = 2272                                 # reach of the ladders on their ledges, near the free edge: the wall leans, so 3 m below that is the middle of the way
-LADDERS = []
-for i, (K, face, z) in enumerate(LEDGES):
-    c, s = rp.direction(face - 7.5)
-    x, y = K[0] + c * RUNG + s * 13, K[1] + s * RUNG - c * 13
-    turn = face - 97.5
-    if i == 0:
-        foot = height_on_ramp(x, y, NEAR[0])
-        inner = 2200 - in_tank(x, y, foot)[1]
-    else:
-        foot = LEDGES[i - 1][2]
-        inner = 2200 - math.dist(LEDGES[i - 1][0], (x, y))
-    LADDERS.append((x, y, foot, z, turn))
-    p.ladder(f'Spiral_Ladder_{i + 1}', x, y, foot, turn, z - foot)
-    # A wall below the end of the ledge carries it. Nobody can pass beside the ladder and fall off the broken end behind it
-    cuts = [inner + 2, 2197 - RUNG, -20, 45, 110, 2455 - RUNG]
-    for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
-        ends = [height_on_ramp(*off((x, y), turn, -26, v), NEAR[0]) for v in (a, b)] if i == 0 else [foot, foot]
-        top = max(ends) + 118 if k == 0 else z - 39 - 0.4 * k
-        p.turned('Climb/Walls', *off((x, y), turn, -26 - 0.6 * (k % 2), (a + b) / 2), top, 24, b - a + 0.8, top - min(ends) + 14, turn)
-        if k == 0:
-            p.turned('Climb/Walls', *off((x, y), turn, -26, (a + b) / 2 - 1), top + 9, 34, b - a + 6, 11, turn, collide=False)
-    low_side = height_on_ramp(*off((x, y), turn, -14, 100), NEAR[0]) if i == 0 else foot
-    p.turned('Climb/Walls', *off((x, y), turn, -25, -61), z - 41, 32, 30, z - 41 - foot + 12, turn, collide=False)          # a pillar at its free end, and bands beside the ladder
-    for up, high in ((26, 40), ((z - low_side) * 0.55, 16), (z - low_side - 62, 24)):
-        p.turned('Climb/Walls', *off((x, y), turn, -24, 122), low_side + up, 29, 150, high, turn, collide=False)
-    a, b = (off((x, y), turn, -21, v) for v in (48, 186))
-    p.rail('Climb/Rail', *a, *b, z)
+dock(ASHORE, FLOAT_YAW, -1)
+dock(ABOARD, FLOAT_YAW, 1)
+way = tuple(FLOAT_1[k] - FLOAT_0[k] for k in range(3))
+steep = math.hypot(*way) / RISES            # it also goes along the wall, in the same time as the water
+swims = p.mover('Spiral_Float', 'SM_Spiral_Float', *FLOAT_0, way, SPEED_UP * steep, FLOAT_YAW, acceleration=RAMP_UP * steep, sounds=None, loop_sound='Chains_Loop', loop_volume=0.35,
+                start_sound='Plate_Creak_2', stop_sound='Plate_Creak', sound_radius=2500.0)
+UNDER_WAY = 24.0                            # seconds
+COMES = 3.6                                 # the first water has to fall 50 m
 
 
-def on_ledge(i, turn, reach=MID):
-    K, face, z = LEDGES[i]
-    return (*off(K, face + turn, reach), z)
+def aboard(u, v, up=0.0, at=FLOAT_0):
+    return *off(at, FLOAT_YAW, u, v), at[2] + up
+
+
+u, v, high = kit.FLOAT_MAST
+p.attach(p.single('Spiral_Float_Glass', 'SM_Cell_Lamp_Glass', *aboard(u, v, high - 26), 0, -90, scale=(0.8, 0.8, 0.8), material='M_Light_Warm', folder='Rides'), swims)
+p.attach(p.single('Spiral_Float_Cage', 'SM_Lamp_Cage', *aboard(u, v, high - 26), 0, -90, scale=(0.8, 0.8, 0.8), folder='Rides'), swims)
+p.attach(p.lamp('Spiral_Float_Light', *aboard(u, v, high - 58), 24, 1500, strip=0), swims)
+p.attach(p.lever('Lever_Float', *aboard(0, HALF - 19.0, 115), FLOAT_YAW - 90, [
+    (L('Spiral_Sluice'), ACT.MOVE_TO_END, 0.3), *((what, act, (COMES + UNDER_WAY - 4.0) if delay is None else 0.6 + delay) for what, act, delay in falling),
+    (L('Spiral_Water'), ACT.MOVE_TO_END, COMES), (L('Spiral_Float'), ACT.MOVE_TO_END, COMES)]), swims)
 
 
 # --- 4. The gap that somebody closed with planks ---------------------------------------------------------------------------------------------------
@@ -438,22 +472,11 @@ for y in (-290, -145, 0, 290):              # one of the bars is gone
 
 # --- 6. The platforms ----------------------------------------------------------------------------------------------------------------------------------------------
 
-HALF, DOCK, AIR = kit.PLATFORM / 2, 85, 7
-
-
 def ride(number, a, b):
     """A platform on a straight beam past a gap, with a level dock at each end. Returns the docks, the two places of the platform and its direction."""
-    A, B = on_ramp(a - 0.5), on_ramp(b + 0.5)
-    yaw = math.degrees(math.atan2(B[1] - A[1], B[0] - A[0]))
-    for q, away in ((A, -1), (B, 1)):
-        p.turned('Rides/Docks', q[0], q[1], q[2], 2 * DOCK, 320, 34, yaw)
-        for side in (-105, 0, 105):
-            x, y = off(q, yaw, away * 60, side)
-            p.turned('Rides/Docks', x, y, q[2] - 33, 2 * DOCK + 110, 30, 34, yaw, collide=False)
-        x, y = off(q, yaw, -away * (DOCK - 7))
-        p.turned('Rides/Docks', x, y, q[2] + 1.2, 13, 318, 5, yaw, collide=False)                  # a worn edge of iron
-    start = (*off(A, yaw, DOCK + AIR + HALF), A[2] + 0.5)
-    end = (*off(B, yaw, -DOCK - AIR - HALF), B[2] + 0.5)
+    A, B, start, end, yaw = docked(a, b)
+    dock(A, yaw, -1)
+    dock(B, yaw, 1)
     way = math.dist(start[:2], end[:2])
     rise = (end[2] - start[2]) / way
     car = p.mover(f'Spiral_Platform_{number}', 'SM_Spiral_Platform', *start, tuple(end[k] - start[k] for k in range(3)), SPEED, yaw, 'weight',
@@ -577,15 +600,20 @@ p.add('Things', 'SM_Paper_Boat', *door_lane.at(34, LONG * 96), Z1 - 1.2, yaw=LAK
 
 # --- 8. The sphere -------------------------------------------------------------------------------------------------------------------------------------------------------
 
-SPHERE = 141.0
+SPHERE = 46.0
 sphere_at, face = START + SPHERE, outwards(START + SPHERE)
 x, y, z = on_ramp(SPHERE, R - 52)
 base = on_ramp(SPHERE)[2]
 p.turned('Sphere', *off((x, y), face, 45), base + 262, 90, 214, 330, face)                       # a level pillar in front of the wall, with a step at its foot
 p.turned('Sphere', *off((x, y), face, 12), base + 268, 170, 236, 22, face, collide=False)
 p.turned('Sphere', *off((x, y), face, 8), base - 0.4, 120, 232, 74, face)
-view = on_ramp(SPHERE + 30)
-p.sphere('Sphere_Spiral', x, y, base, face + 180, view=math.degrees(math.atan2(view[1] - y, view[0] - x)), stand=115)
+ball = p.sphere('Sphere_Spiral', x, y, base, face + 180, view=math.degrees(math.atan2(FLOAT_0[1] - y, FLOAT_0[0] - x)), stand=115)
+up_there = on_ramp(FLOAT_TO + 14)
+UP_YAW = math.degrees(math.atan2(up_there[1] - ABOARD[1], up_there[0] - ABOARD[0]))        # on the dock above the water, along the ramp
+c, s = rp.direction(face + 180)
+from_ball = ABOARD[0] - x - 45 * c, ABOARD[1] - y - 45 * s          # sphere() puts it 45 in front of the wall and 120 above the floor
+p.link(ball, later_views=[{'struct': 'StratumLaterView', 'after': L('Lever_Float'), 'yaw': float((UP_YAW - face - 180 + 180) % 360 - 180), 'use_offset': True,
+                           'offset': unreal.Vector(from_ball[0] * c + from_ball[1] * s, -from_ball[0] * s + from_ball[1] * c, ABOARD[2] - base - 120 + 1)}])
 
 # --- Light -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -599,10 +627,10 @@ def ramp_lamp(label, phi, intensity=16, radius=1200, light=True, up=288, **more)
 
 
 p.ceiling_lamp('', 200, 0, 200, 0, length=110, light=False)
-p.wall_lamp('Gate', GATE, 0, 390, 0, 17, 1400, 130, glow=140)
+p.wall_lamp('Gate', SLUICE + 26, 0, FRAME_TOP + 21, 0, 17, 1400, 130, glow=140)
 # In no even row: some are missing, some dead, some askew, and one hangs on its cable
 ON, GLOWS, DEAD = 'on', 'glows', 'dead'
-for i, (phi, state, *slope) in enumerate(((8, ON), (22, DEAD), (56, ON), (101, GLOWS), (111, DEAD, 24), (128, ON), (174, GLOWS, -9), (218, ON), (258, ON), (289, DEAD), (321, ON), (362, ON), (370, GLOWS),
+for i, (phi, state, *slope) in enumerate(((8, ON), (22, DEAD), (58, GLOWS), (111, DEAD, 24), (128, ON), (174, GLOWS, -9), (218, ON), (258, ON), (289, DEAD), (321, ON), (362, ON), (370, GLOWS),
                                           (405, ON), (457, DEAD, -31), (474, ON), (532, ON), (581, ON), (588, DEAD), (643, ON), (703, ON), (737, DEAD), (780, ON), (789, GLOWS, 13), (841, DEAD), (866, ON),
                                           (918, GLOWS), (979, DEAD, 38), (1002, GLOWS))):
     ramp_lamp(f'Ramp_{i}' if state == ON else '', phi, light=state == ON, dead=state == DEAD, slope=slope[0] if slope else 0.0)
@@ -615,17 +643,12 @@ for i, (phi, state) in enumerate(((1064, DEAD), (1092, DEAD), (1120, DEAD), (118
 p.wall_lamp('Lake_Gate', *gate_lane.at(-150), LAKE_Z + 352, gate_lane.yaw + 180, 17, 1400, 130, glow=140)
 p.ceiling_lamp('', *gate_lane.at(140), LAKE_Z + 200, gate_lane.yaw, length=110, light=False)
 p.ceiling_lamp('Lake', *gate_lane.at(far - 270), LAKE_FLOOR + 200, gate_lane.yaw, 12, 1300, 120)             # one sees the stair in its light from the ramp
-for i, turn in ((0, -1.0), (2, 1.0)):
-    K, face, z = LEDGES[i]
-    p.wall_lamp(f'Climb_{i}' if i else '', *off(K, face + turn, R - 50), z + 225, face + turn + 180, 11, 1000, 100, light=i > 0)
-K, face, z = LEDGES[1]
-p.wall_lamp('', *off(K, face + 1, R - 50), z + 225, face + 181, light=False, length=100)
 p.ceiling_lamp('Exit', 5400, 0, Z + 200, 0, 15, 1200, 120)
 p.wall_lamp('Exit_Above', 5150, 0, Z + 372, 180, 17, 1400, 130, glow=140)                # like the one over the way in: here it goes on
 hub = tank(230, 0, HUB - 40)
 p.spot('Spiral_Light_Dome', *hub, (2800, 760, 0), 9500, 8500, 27, 10, True, CHALK)          # the one that lets the ramp throw shadows
 p.lamp('Spiral_Light_Window', *tank(OUTER + 60, -60, UP_W - 70), 26, 1500, False, 0, COLD, strip=0)       # what comes in from the lake, and what the lake sees: no turquoise over there
-p.haze('Spiral_Pool', 2800, 1500, POOL + 60, 1500, 420, 160, (0.0150, 0.0138, 0.0112), noise=0.3)
+p.attach(p.haze('Spiral_Pool', 2800, 1500, POOL + 60, 1500, 420, 160, (0.0150, 0.0138, 0.0112), noise=0.3), water)
 p.haze('Spiral_Middle', 2800, 300, 1500, 900, 900, 2400, (0.0058, 0.0053, 0.0042), noise=0.3)
 p.haze('Spiral_Dome', *tank(0, 0, HUB - 500), 700, 700, 420, (0.0235, 0.0212, 0.0165))
 p.haze('Spiral_Loft', *tank(0, 0, HIGH + 430), 2600, 2600, 560, (0.0195, 0.0176, 0.0138), pitch=-TILT, yaw=90)
@@ -646,7 +669,7 @@ p.single('Spiral_Leak', 'SM_Cistern_Stream', x, y, foot, 0, scale=(1, 1.0, 1), d
 p.lamp('Spiral_Leak_Light', x + 190, y, foot + 330, 26, 1100, color=COLD, strip=0)
 p.sound('Spiral_Leak_Sound', 'Water_Drain_Loop', x, y, foot + 60, 0.3, 1500, 1.4)
 p.sound('Spiral_Tank', 'Cavern_Loop', 2800, 0, 1500, 0.6, 5500, 0.7)
-p.sound('Spiral_Pool', 'Water_Drain_Loop', 2950, 1745, POOL + 60, 0.22, 2200, 1.25)
+p.attach(p.sound('Spiral_Pool', 'Water_Drain_Loop', 2950, 1745, POOL + 60, 0.22, 2200, 1.25), water)
 p.sound('Spiral_Line', 'Chains_Loop', *tank(0, 0, HUB - 300), 0.3, 3200, 0.7)
 p.sound('Spiral_Window', 'Cistern_Loop', *tank(OUTER + 100, 0, (LOW_W + UP_W) / 2), 0.8, 2800, 0.75)
 p.link(p.sound('Spiral_Fans', 'Wind_Strong_Loop', XE + 400, 0, Z + 150, 0.7, 3000, 0.7, closed_volume=0.25), door=L('Spiral_Door'))
@@ -670,7 +693,8 @@ LAST_UP = S(PHI_END) + 200
 
 def below(border):
     """Where the zone of this quarter begins. The new gap is on the low side: who jumps far inwards there is a meter lower in the leaning tank, and would come back a whole turn below"""
-    return S(max(border, 0)) - (930 if border > PHI_EXIT else 830)
+    low = S(max(border, 0)) - (930 if border > PHI_EXIT else 830)
+    return max(low, 1015) if border == borders[5] else low            # who steps back off the float near the top must not come back a turn above it
 
 
 for i, border in enumerate(borders):
@@ -689,6 +713,8 @@ for i, border in enumerate(borders):
     q, ahead = on_ramp(back), on_ramp(back + 4)
     p.put(a, extent=unreal.Vector(1300, 1300, (high - low) / 2), return_location=unreal.Vector(*p.to_map(*q)),
           return_yaw=math.degrees(math.atan2(ahead[1] - q[1], ahead[0] - q[0])) + p.yaw)
+    if back < FLOAT_TO + 4:                 # under water later, or right at its edge
+        p.link(a, later_views=[{'struct': 'StratumLaterView', 'after': L('Lever_Float'), 'yaw': UP_YAW + p.yaw, 'use_offset': True, 'offset': unreal.Vector(*p.to_map(ABOARD[0], ABOARD[1], ABOARD[2] + 1))}])
 
 # --- Route -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -723,22 +749,21 @@ for x, y in ((700, 0), (1500, 150), (2350, 420)):
 p.go('shot', '02_PlumbLine', 38, 26)
 for x, y in ((3100, 480), (3900, 640), (4560, 830)):
     p.go('walk', x, y, floor(x, y))
-along(0.6, 45)
-p.go('shot', '03_TheClimb', ahead(45), 14)
-along(45, 60)
-for i, (x, y, foot, z, turn) in enumerate(LADDERS):
-    for front in (120, 55):                 # on the axis of the ladder
-        q = off((x, y), turn, front)
-        p.go('walk', *q, height_on_ramp(*q, NEAR[0]) if i == 0 else foot)
-    p.go('climb', x, y, foot, z, turn)
-    p.go('walk', *on_ledge(i, -5.0, RUNG))
-    if i == 1:
-        p.go('shot', '04_LeaningAway', turn + 208, 20)
-p.go('walk', *on_ledge(2, 5.0))
-along(CLIMB_AT + 1.6, SPHERE)
+along(0.6, SPHERE)
 p.go('expect', 'Sphere_Spiral')
-p.go('shot', '05_AboveTheEntrance', -20, -22)
-along(SPHERE, jumps[0][0] - 3)
+p.go('shot', '03_TheFloat', ahead(SPHERE + 6), 4)
+along(SPHERE, FLOAT_FROM - 5)
+p.go('walk', *ASHORE)
+p.go('walk', *FLOAT_0)
+p.go('shot', '04_LeaningAway', FLOAT_YAW + 20, 34)
+p.go('use', 'Lever_Float')
+p.go('ride', 'Spiral_Float', 0.08, '04_Water', FLOAT_YAW + 92, 12)
+p.go('ride', 'Spiral_Float', 0.5, '04_Rising', FLOAT_YAW + 20, 6)
+p.go('wait', 'Spiral_Float', 1)
+p.go('walk', *ABOARD)
+along(FLOAT_TO + 4, 141)
+p.go('shot', '05_AboveTheWater', -20, -22)
+along(141, jumps[0][0] - 3)
 jump(0)
 along(jumps[0][1] + 2.2, planks[0] - 6)
 p.go('shot', '06_Planks', ahead(planks[0]), -10)

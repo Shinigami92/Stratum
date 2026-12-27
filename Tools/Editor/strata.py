@@ -84,7 +84,7 @@ PLACES = {
     'drain': dict(stage=3, at=(9414, 220, -452), yaw=0, exit=(230, 40, -12, 0), water=-1260, box=(0, 232, -40, 80, -30, 20), mood=K),
     'cistern': dict(stage=3, at=(9644, 260, -464), yaw=0, exit=(70, -62, -48, -90), box=(0, 145, -62, 75, -130, 60), mood=K, keep=('basin',)),
     'basin': dict(stage=3, at=(9644, 260, -464), yaw=0, box=(71, 1650, -62, 1650, -100, -17), mood=K, scenery=True),
-    'spiral': dict(stage=3, at=(9714, 198, -512), yaw=-90, exit=(56, 0, 36, 0), water=-305, box=(0, 58, -30, 30, -20, 80), mood=K, keep=('basin',)),
+    'spiral': dict(stage=3, at=(9714, 198, -512), yaw=-90, exit=(56, 0, 36, 0), water=-306.5, box=(0, 58, -30, 30, -20, 80), mood=K, keep=('basin',)),
     'fans': dict(stage=3, at=(9714, 142, -476), yaw=-90, exit=(210, 0, 4, 0), box=(0, 212, -20, 20, -30, 30), mood=K),
     # Stratum 4
     'seam': dict(stage=4, at=(9714, -68, -472), yaw=-90, exit=(190, 60, 20, 0), box=(0, 192, -40, 100, -20, 50), mood=L),

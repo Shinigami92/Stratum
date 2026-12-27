@@ -155,7 +155,7 @@ record quiet_seam 8
 done
 # loop quiet_spiral
 # from Sphere_Spiral
-part 971350.5178 19347.5517 -50148.60521
+part 973339.0876 16688.56259 -51480.48832
 sleep 3
 record quiet_spiral 8
 done

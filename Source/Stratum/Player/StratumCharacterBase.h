@@ -95,6 +95,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Movement")
 	void PlaceBody(const FVector& Location, float ViewYaw);
 
+	/** Water closed over whoever stands here: like the end of a fall, see AStratumWaterZone. */
+	void Sink();
+
+	double GetFeetZ() const;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -133,8 +138,6 @@ protected:
 
 	/** True while in the air because of a jump, and not because the ground ended. */
 	bool IsJumping() const { return bJumping; }
-
-	double GetFeetZ() const;
 
 	/**
 	 * Shows or hides the visible body and poses it. Called at the end of the tick, when everything has moved.

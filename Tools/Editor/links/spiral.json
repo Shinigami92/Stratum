@@ -1,6 +1,183 @@
 {
  "links": [
   [
+   "Spiral_Fall_0_On",
+   "target",
+   {
+    "L": "Spiral_Fall_0"
+   }
+  ],
+  [
+   "Spiral_Fall_0_Off",
+   "target",
+   {
+    "L": "Spiral_Fall_0"
+   }
+  ],
+  [
+   "Spiral_Fall_1_On",
+   "target",
+   {
+    "L": "Spiral_Fall_1"
+   }
+  ],
+  [
+   "Spiral_Fall_1_Off",
+   "target",
+   {
+    "L": "Spiral_Fall_1"
+   }
+  ],
+  [
+   "Spiral_Fall_2_On",
+   "target",
+   {
+    "L": "Spiral_Fall_2"
+   }
+  ],
+  [
+   "Spiral_Fall_2_Off",
+   "target",
+   {
+    "L": "Spiral_Fall_2"
+   }
+  ],
+  [
+   "Spiral_Flooded_0",
+   "surface",
+   {
+    "L": "Spiral_Water"
+   }
+  ],
+  [
+   "Spiral_Flooded_1",
+   "surface",
+   {
+    "L": "Spiral_Water"
+   }
+  ],
+  [
+   "Spiral_Flooded_2",
+   "surface",
+   {
+    "L": "Spiral_Water"
+   }
+  ],
+  [
+   "Lever_Float",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Sluice"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.3
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Fall_0_On"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 3.116998238522533
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Fall_0_Off"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 23.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Fall_1_On"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 2.172913107240707
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Fall_1_Off"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 23.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Fall_2_On"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Fall_2_Off"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 23.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Water"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 3.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Float"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 3.6
+     }
+    }
+   ]
+  ],
+  [
    "Keeper_Spiral_Door",
    "door",
    {
@@ -81,11 +258,103 @@
    []
   ],
   [
+   "Sphere_Spiral",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Float"
+      },
+      "yaw": -26.1233556759762,
+      "use_offset": true,
+      "offset": {
+       "V": [
+        981.5815899250986,
+        -2014.2475897221716,
+        822.3009043966247
+       ]
+      }
+     }
+    }
+   ]
+  ],
+  [
    "Sound_Spiral_Fans",
    "door",
    {
     "L": "Spiral_Door"
    }
+  ],
+  [
+   "Fall_Spiral_0",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Float"
+      },
+      "yaw": -213.90704671114474,
+      "use_offset": true,
+      "offset": {
+       "V": [
+        972689.7741340537,
+        18810.29776421868,
+        -50538.187417959554
+       ]
+      }
+     }
+    }
+   ]
+  ],
+  [
+   "Fall_Spiral_1",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Float"
+      },
+      "yaw": -213.90704671114474,
+      "use_offset": true,
+      "offset": {
+       "V": [
+        972689.7741340537,
+        18810.29776421868,
+        -50538.187417959554
+       ]
+      }
+     }
+    }
+   ]
+  ],
+  [
+   "Fall_Spiral_2",
+   "later_views",
+   [
+    {
+     "S": {
+      "struct": "StratumLaterView",
+      "after": {
+       "L": "Lever_Float"
+      },
+      "yaw": -213.90704671114474,
+      "use_offset": true,
+      "offset": {
+       "V": [
+        972689.7741340537,
+        18810.29776421868,
+        -50538.187417959554
+       ]
+      }
+     }
+    }
+   ]
   ],
   [
    "Area_spiral",
@@ -135,38 +404,34 @@
   "walk 972040 15900 -51336.0362",
   "walk 972230 15240 -51376.42195",
   "walk 972417.1461 15122.82114 -51414.48355",
-  "walk 972646.4255 15320.54111 -51442.03549",
-  "walk 972848.9221 15546.23696 -51463.89458",
-  "walk 973021.3347 15796.14912 -51479.3591",
-  "walk 973160.8629 16066.11464 -51487.83385",
-  "walk 973265.2544 16351.63652 -51488.84004",
-  "walk 973332.8419 16647.95863 -51482.02331",
-  "shot 03_TheClimb 80.76676837 14",
-  "walk 973332.8419 16647.95863 -51482.02331",
-  "walk 973362.7112 16954.2456 -51466.90307",
-  "walk 973353.2574 17261.31544 -51443.42447",
-  "walk 973371.5247 17302.66568 -51444.60605",
-  "walk 973358.9385 17366.4355 -51437.42802",
-  "climb 973348.2888 17420.39458 -51431.34279 -51131.53199 -78.83514885",
-  "walk 973324.4604 17529.95745 -51131.53199",
-  "walk 973317.8556 17771.49761 -51131.53199",
-  "walk 973292.1049 17831.17928 -51131.53199",
-  "climb 973270.3158 17881.67915 -51131.53199 -50837.28954 -66.66136822",
-  "walk 973223.919 17983.75337 -50837.28954",
-  "shot 04_LeaningAway 141.3386318 20",
-  "walk 973166.1879 18207.03126 -50837.28954",
-  "walk 973128.5206 18260.00463 -50837.28954",
-  "climb 973096.6483 18304.82825 -50837.28954 -50543.0471 -54.58488365",
-  "walk 973029.9226 18394.93646 -50543.0471",
-  "walk 972812.5343 18742.86637 -50543.0471",
-  "walk 972656.1507 18838.73036 -50528.89174",
-  "walk 972424.3107 19007.21893 -50459.05948",
-  "walk 972173.7228 19144.22785 -50385.24223",
-  "walk 971908.3825 19247.60837 -50308.28928",
-  "walk 971632.5168 19315.73915 -50229.09909",
-  "walk 971350.5178 19347.5517 -50148.60521",
+  "walk 972619.4757 15294.52622 -51438.92432",
+  "walk 972801.5633 15488.06119 -51459.06253",
+  "walk 972961.1266 15700.94883 -51474.41305",
+  "walk 973096.1715 15930.46419 -51484.55203",
+  "walk 973205.0178 16173.66951 -51489.12232",
+  "walk 973286.3206 16427.45177 -51487.83806",
+  "walk 973339.0876 16688.56259 -51480.48832",
   "expect Sphere_Spiral",
-  "shot 05_AboveTheEntrance -110 -22",
+  "shot 03_TheFloat 87.60706504 4",
+  "walk 973339.0876 16688.56259 -51480.48832",
+  "walk 973360.9979 16913.24719 -51469.40146",
+  "walk 973361.7576 17138.73057 -51453.8189",
+  "walk 973341.3893 17362.93658 -51433.74542",
+  "walk 973309.1546 17543.98446 -51414.01224",
+  "walk 973138.3427 17752.09814 -51413.51224",
+  "shot 04_LeaningAway -223.9357712 34",
+  "use Lever_Float",
+  "ride Spiral_Float 0.08 04_Water -151.9357712 12",
+  "ride Spiral_Float 0.5 04_Rising -223.9357712 6",
+  "wait Spiral_Float 1",
+  "walk 972689.7741 18810.29776 -50539.18742",
+  "walk 972580.9769 18898.39876 -50506.04291",
+  "walk 972358.9769 19047.03794 -50439.67625",
+  "walk 972121.5568 19167.71725 -50370.03195",
+  "walk 971872.0128 19258.78835 -50297.81061",
+  "walk 971613.8064 19319.00734 -50223.74804",
+  "walk 971350.5178 19347.5517 -50148.60521",
+  "shot 05_AboveTheWater -110 -22",
   "walk 971350.5178 19347.5517 -50148.60521",
   "walk 971067.3991 19342.59053 -50067.9115",
   "walk 970787.1303 19301.02614 -49987.82356",

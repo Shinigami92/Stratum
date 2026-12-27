@@ -5,7 +5,7 @@
 
 What comes next, in the suggested order. Design and decisions are in `../DESIGN.md`, rules in `CLAUDE.md`. Remove items when they are done.
 
-**State (2026-12-26):** `L_Strata` is the world: one continuous map of 22 places in six strata, from the first door through machines, cisterns, a layer that is still growing and the mist to the planet, and back to the first door. About two hours, confirmed by the first playthrough. Version 0.1.0 is on GitHub since 2026-12-25, the new hands and controls came after it. Route and build: `WORLD_ROUTE.md`, reasons: `WORLD_PLAN.md`, ways back and far views: `WORLD_LOOPS.md`, measurements and decisions: `WORLD_PROGRESS.md`. `L_World`, `L_Demo` and the older test maps stay in the project for comparison. They are not in the download any more, and the editor opens `L_Test` (user, 2026-12-26).
+**State (2026-12-27):** `L_Strata` is the world: one continuous map of 22 places in six strata, from the first door through machines, cisterns, a layer that is still growing and the mist to the planet, and back to the first door. About two hours, confirmed by the first playthrough. Version 0.1.0 is on GitHub since 2026-12-25, the new hands and controls came after it. Route and build: `WORLD_ROUTE.md`, reasons: `WORLD_PLAN.md`, ways back and far views: `WORLD_LOOPS.md`, measurements and decisions: `WORLD_PROGRESS.md`. `L_World`, `L_Demo` and the older test maps stay in the project for comparison. They are not in the download any more, and the editor opens `L_Test` (user, 2026-12-26).
 
 ## Milestones
 
@@ -193,7 +193,7 @@ After his next run
 
 From Claude, checked against the recording of the first playthrough. The user wants them kept here (2026-12-26), none is decided yet. The world must not get longer because of them.
 
-- [ ] **`spiral` gets something to do** (first choice). From `Lever_Plug` to `Lever_Fan_1` the player used no control for 8 minutes, 3 of them in `spiral`, and the first-time visitor found the place among the weakest. The water of the drained lake could lift a large float up the tank beside the player, turn by turn. It shows how far one has come and gives the lake a consequence. It replaces a part of the climb.
+- [x] **`spiral` gets something to do.** Built on 2026-12-27: `Lever_Float` lets the drained water in through the sluice, it lifts a float with the player about 9 m up along the wall, and the ring of ramp below it is under water for good. It replaces most of one turn of the climb. Whoever stays below or falls in later comes back on the ramp above (`StratumWaterZone`). Not seen in the headset yet, see `HEADSET_SPOTS.md`.
 - [ ] **The own lamp is needed once.** A short stretch of the pipe in `drain` without any light, where only the old paint shows the way. It answers "The own lamp is never really needed" below and gives one of the three dark places a reason to be dark.
 - [ ] **Levers with weight.** The handle of a heavy lever follows the hand more slowly and pulses harder, on the flat screen the button is held longer. In the headset first: the glove must not come off the handle, and light levers stay as they are.
 - [ ] **The stretch before the planet.** From `Sphere_Hollow` to the first crank in `blinds` it took about 8 minutes in the first playthrough, maybe with a pause after loading. The puzzle in `chain` adds 1 to 2. Look at the next recording. If it drags, shorten the second cable car ride, not the puzzle.
@@ -219,7 +219,7 @@ From Claude, checked against the recording of the first playthrough. The user wa
 
 From the fresh judges and a first-time player who only had the pictures. What they found in their last round was changed on 2026-12-25, before the first playthrough (looks of `rim`, `power`, `crane`, `chain` and `builders`, own walls per stratum, the ceilings, the yard of `line`, new things in `seam`), no judge has looked at it again since.
 
-- **Three dark places in a row:** `drain`, `spiral` and `fans`. `spiral` has a color of its own, and since 2026-12-26 two landmarks that one sees from below: washing on a line right across the tank, and water that seeps out under its window. It is still long without a wide view.
+- **Three dark places in a row:** `drain`, `spiral` and `fans`. `spiral` has a color of its own, and since 2026-12-26 two landmarks that one sees from below: washing on a line right across the tank, and water that seeps out under its window. Since 2026-12-27 one rides a part of it on the rising water. It is still long without a wide view.
 - **The tube lamp with three segments** is in every stratum.
 - **Old random plates** are nearly gone: since 2026-12-27 the shaft has walls of its own (`SM_Wall_Shaft_A` to `_C`, `build_kit_walls_shaft.py`): cast ribs from top to bottom, courses, large slabs. Every view into the shaft got 0.1 to 0.6 ms faster in stereo, `403_FirstView` stayed at 8.4 ms. Left with the old ones: the pillar, the halls of the hoist and the inside of the tank in `rim`, the back of the hall in `crane`, the station in `power`, the well and the inside of the large ring in `ring`. One style for radius 12 in `round_place.py` covers most of it. The inside of the large ring needs no new kit: `SM_Wall_In_25_Iron_A`, `_B` and `_D` fit.
 - **The own lamp is never really needed.** The first player got through without missing it anywhere, only the old paint asks for it.

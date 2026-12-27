@@ -649,6 +649,20 @@ void AStratumCharacterBase::FellOutOfWorld(const UDamageType& DamageType)
 	}
 }
 
+void AStratumCharacterBase::Sink()
+{
+	if (bRecovering)
+	{
+		return;
+	}
+	if (!GetCharacterMovement()->IsFalling())
+	{
+		// The last fall is long over.
+		FallStartZ = GetActorLocation().Z;
+	}
+	StartRecovery();
+}
+
 void AStratumCharacterBase::StartRecovery()
 {
 	const float Drop = FallStartZ - GetActorLocation().Z;

@@ -51,7 +51,8 @@ A new kind of control or mechanism gets its place in there, together with its li
 | Wheel on something that moves with it | `Sphere_Hub` | `wheel` | the cradle on the outer wall |
 | Panel with several buttons | `Sphere_Site` | `builders` | the crane, `AStratumBlockCrane` |
 | Covers, what has power and what has not | `Sphere_Board` | `board` | `Lever_A`, `Lever_B`, `Lever_Supply` |
-| Ladders | `Sphere_Tank`, `Sphere_Stacks`, `Sphere_Spiral` | `rim`, `stacks`, `spiral` | short, several in a row, on a leaning wall |
+| Ladders | `Sphere_Tank`, `Sphere_Stacks` | `rim`, `stacks` | short, several in a row |
+| Water that rises and carries something | `Sphere_Spiral` | `spiral` | `Lever_Float`. Whoever stays behind sinks (`AStratumWaterZone`) and comes back above the water |
 | Jumps and coming back after a fall | `Sphere_Rim`, `Sphere_Power`, `Sphere_Weights` | `rim`, `power`, `weights` | the first gap, jumps around a pillar, platforms that move |
 | Plates that give way | `Sphere_Fans`, `Sphere_Roofs`, `Sphere_Mist` | `fans`, `dawn`, `mist` | `Fans_Plate` before the jump, `Dawn_Sheet` after it, `Mist_Plate_Loose` between two. `LOOPFILE=Tools/loose_views.txt` shows all three |
 | The lamp in the hand | `Sphere_Power`, `Sphere_Seam` | `power`, `seam` | where it is found, and where only it shows the way |

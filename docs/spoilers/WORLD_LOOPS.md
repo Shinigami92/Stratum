@@ -37,7 +37,7 @@ The hall of the drums ends at a gate of 17 x 11 m, 400 m above everything the pl
 
 ### L3. Top of the spiral to the lake
 
-The ramp goes on for one more turn behind `Spiral_Door`. `Button_Lake` opens `Door_Lake` beside the first crank. Where there was black water up to the feet, there are 41 m of empty hall. Test `L3`, from `Sphere_Spiral`.
+The ramp goes on for one more turn behind `Spiral_Door`. `Button_Lake` opens `Door_Lake` beside the first crank. Where there was black water up to the feet, there are 41 m of empty hall. Once the float was used the entrance of the tank stays shut, so this door is the only way between the two. Test `L3`, from `Sphere_Spiral`.
 
 ### L4. Foot of the shaft
 

@@ -78,6 +78,7 @@ All from the run up to the tree, in the order of the way. Section 11 of `BACKLOG
 | Sphere_Spiral | Walk up all turns, look up and down from each | Does one see how far one has come? The washing on its line and the water under the window are the marks for that |
 | Sphere_Power, later Sphere_Ring | The lever of the power, then watch the large ring up there. Later the lever of the ring | The wreath burns for a moment and goes out again, lamp by lamp. Does that read as "not yet" and not as a fault? Is the second time a reward? |
 | Sphere_Wheel | The way over the broken ledge, the red clamp | Does the light lead to the door instead of to the edge? |
+| Sphere_Spiral | Pull the lever on the float, ride up with it, look at the wall and over the open side. Then once stay on the ramp instead | Comfort: the wall passes by at 2 m, that side of the float is closed. Is it clear before the ride that one should be on board? Does the water look like water from close by, in stereo? |
 | Sphere_Spiral | Leaning walls, platforms | Does the leaning room make one dizzy |
 | Sphere_Fans | Fan 3, the axle | Turning blades close to the head |
 | Sphere_Rift | Rides on blocks through narrow gaps | Comfort, fear of hitting the head |

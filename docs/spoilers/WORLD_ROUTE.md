@@ -20,7 +20,7 @@ Units are meters in the map, +X is north, +Y is east. The middle of the shaft is
 | | `line` | -116 / 220 / -452 | Wagons are moved until they are a way, then a train over 10 km, past a lit tower and over a bridge | `Yard` `Line` |
 | **3** | `drain` | 9414 / 220 / -452 | Inside a pipe, a crack with a view, a chain to pull | `Drain` |
 | | `cistern` | 9644 / 260 / -464 | A lake is drained (`Crank_Valve_1`, `Chain_Valve_2`, `Lever_Plug`), below it is the way. A ledge under it shows where the water went: a flooded hall without end (`basin`, scenery) | `Lake` `Tower` `Drowned` |
-| | `spiral` | 9714 / 198 / -512 | Climbing a leaning wall, platforms past the gaps | `Spiral` |
+| | `spiral` | 9714 / 198 / -512 | A float that rises with the water, platforms past the gaps | `Spiral` |
 | | `fans` | 9714 / 142 / -476 | A blade as a bridge, `Lever_Wind` starts the wind | `Fans` `Axle` |
 | **4** | `seam` | 9714 / -68 / -472 | Tight and grown together, paint that answers only the own lamp | `Seam` `Hum` `Plug` |
 | | `builders` | 9774 / -258 / -452 | A crack that is being closed. One rides on the blocks, sets the last stones of a way with the crane, and a whole house is put beside it | `Rift` `Yard_2` `Site` |
@@ -106,6 +106,7 @@ Git Bash, project root, editor closed.
 | `Tools/build_some.sh <label> <kit+kit or -> <place+place>` | Builds meshes, then places, then walks these places with both pawns. Results in `Saved/<label>.txt`, contact sheets in `Saved/Sheets/` |
 | `Tools/run_strata.sh <label> <place+place>` | Only walks. `whole`: all of it in one go. `loops L1+L3`: the ways back. `ending`: the end |
 | `Tools/run_scripts.sh check_overlap` | Which parts of one place lie inside the box of another, although streaming never shows both |
+| `LOOPFILE=Tools/strata_water.txt Tools/run_strata.sh <label> loops all` | Rising water in `spiral`: who stays behind, and who falls in later, comes back above it and looks along the way. |
 | `Tools/run_scripts.sh check_things [-Place=mist+dawn]` | Small things that hover, stand on an edge or stand inside each other. The list is in `Saved/Build_check_things.txt`. What hangs on a string or lies tipped over on purpose is listed too, look at the picture first |
 | `Tools/compare_pictures.sh <before> <after> <sheet.png> [places] [least %]` | Which pictures of two rounds differ most, as pairs on one sheet |
 | `Tools/run_scripts.sh set_air` | Gives all moods of the map the dust from `AIR` in `strata.py` after a change there, without building the places again |

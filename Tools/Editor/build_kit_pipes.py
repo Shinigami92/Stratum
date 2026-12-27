@@ -18,6 +18,7 @@
     SM_Spiral_Ramp_Rail     its railing, bars and posts, no collision
     SM_Spiral_Ramp_Last, SM_Spiral_Ramp_First      7.5 degrees with a broken end: where the ramp stops, and where it goes on. Origin in the middle of these 7.5 degrees
     SM_Spiral_Platform      a platform of 340 x 340 that hangs level from a trolley, 430 above its floor. Railings at +-Y, open towards +-X
+    SM_Spiral_Float         the same size on three drums, for the water. Closed towards the wall (-Y), a board for a lever and a mast with a lamp at +Y. Origin on its deck
 """
 import importlib
 import math
@@ -592,6 +593,62 @@ def platform():
     return s, c
 
 
+FLOAT_OUT = 93.0                                        # how far its deck lies above the water
+FLOAT_MAST = -132.0, 146.0, 318.0                       # where its lamp hangs, and how high
+
+
+def float_():
+    """Something large that swims: three drums below a deck of the size of the platforms, open at both ends like those. On the +Y side a board for a lever, and a mast with an arm."""
+    half, drum = PLATFORM / 2, 47.0
+    s = Round().span(-half, half, -half, half, -7, 0, bevel=1.0, size=ALWAYS)
+    for q in (-half + 7, half - 7):
+        s.span(q - 7, q + 7, -half - 2, half + 2, -24, -7.4, bevel=1.5, size=18)
+        s.span(q - 6, q + 6, -half + 10, half - 10, -0.4, 1.2, bevel=0.5, skip=('-z',), size=3)
+    for q in (-62, 62):
+        s.span(q - 6, q + 6, -half + 2, half - 2, -24, -6.6, bevel=1.2, size=16)
+    for i in range(12):
+        x = -half + PLATFORM * (i + 0.5) / 12
+        s.span(x - 1, x + 1, -half + 14, half - 14, -0.4, 0.9, skip=('-z',), size=1.5)
+    for y in (-114, 0, 114):
+        z = -24 - drum
+        s.tube(0, y, z, drum, PLATFORM - 34, 22, pitch=90, size=60, bevel=5.0)
+        for x in (-112, -38, 38, 112):                  # hoops, and two straps that hold it to the beams
+            s.tube(x, y, z, drum + 2.2, 7, 22, pitch=90, size=5)
+        for x in (-half + 7, half - 7):
+            s.tube(x - math.copysign(9, x), y, z, 9, 14, 10, pitch=90, size=6)                                          # its bung
+        for x in (-62, 62):
+            for side in (-1, 1):
+                s.span(x - 3, x + 3, y + side * (drum + 3) - 1.2, y + side * (drum + 3) + 1.2, z - 6, -22, size=3)
+    post = half - 10
+    for y in (-post, post):
+        for z in (110, 76, 44):
+            s.span(-half + 6, half - 6, y - 2.5, y + 2.5, z - 5, z, bevel=0.7, size=5)
+        out = math.copysign(1, y)
+        s.span(-half + 2, half - 2, *sorted((y - 3 * out, y + 7 * out)), -0.4, 14, bevel=1.0, skip=('-z',), size=8)
+        for x in (-half + 10, 0, half - 10):
+            s.span(x - 3, x + 3, y - 3.4, y + 3.4, -8, 111, bevel=0.8, size=6)
+        for x in (-half + 30, half - 30):               # old tyres would be too round for this world: blocks of wood that keep it off the wall
+            s.span(x - 16, x + 16, *sorted((out * (half + 1), out * (half + 13))), -34, 6, bevel=2.5, size=12)
+    # The wall of the tank passes close by on the other side: closed there, moving things right in front of one make sick
+    for i in range(6):
+        x = -half + 10 + (PLATFORM - 20) * i / 6
+        s.span(x + 1, x + (PLATFORM - 20) / 6 - 1, -post - 1.2, -post + 1.0, 14.5, 104, bevel=0.5, size=20)
+    # The board for the lever, on two posts of its own
+    s.span(-37, 37, post - 9, post - 4, 56, 178, bevel=1.0, size=30)
+    for x in (-30, 30):
+        s.span(x - 3, x + 3, post - 4.2, post + 2, -6, 172, bevel=0.8, size=6)
+    x, y, high = FLOAT_MAST
+    s.path([(x, post, -6), (x, post, high - 24), (x, post - 6, high + 4), (x, y - 14, high + 16)], 3.6, 10, size=7)
+    s.path([(x, post, high - 86), (x, y - 2, high + 12)], 1.6, 6, size=3)
+    s.tube(x, y, high + 8, 1.0, 16, 6, size=2)
+    s.path([(x, post - 3, 12), (x + 8, post - 4, 60), (x + 60, post - 6, 96), (-37, post - 6, 118)], 1.3, 6, size=2)                            # from the lamp to the lever
+    c = Hull().span(-half, half, -half, half, -28, 0)
+    for y in (-post, post):
+        c.span(-half + 4, half - 4, y - 5, y + 5, 0, 112)
+    c.span(-37, 37, post - 9, post + 2, 110, 178)
+    return s, c
+
+
 # --- Build ---------------------------------------------------------------------------------------------------------------------
 
 meshes = {}
@@ -624,4 +681,5 @@ if __name__ != 'build_kit_pipes':                       # the places import it f
     add('SM_Spiral_Ramp_Last', ramp_end(True, 11), concrete)
     add('SM_Spiral_Ramp_First', ramp_end(False, 12), concrete)
     add('SM_Spiral_Platform', platform(), thin=4.0, lod_scale=1.0)
+    add('SM_Spiral_Float', float_(), thin=4.0, lod_scale=1.0)
     RESULT = report(meshes)

@@ -73,7 +73,7 @@ Together 11.8 km, 1,075 s in rides, 1,160 s for finding out: **about 123 minutes
 | 39 | moving wagons until they are a way, train | line |
 | 49 | walking inside a pipe, pulling a chain | drain |
 | 52 | draining a lake, what was below it is the way | cistern |
-| 61 | climbing a leaning wall, platforms past the gaps | spiral |
+| 61 | a tank that is filled, a float that rises with the water, platforms past the gaps | spiral |
 | 66 | a fan blade as a bridge, wind that starts | fans |
 | 70 | paint that only answers the own lamp, listening for the way | seam |
 | 76 | riding on blocks that are being built in | builders |
@@ -168,7 +168,7 @@ Together 11.8 km, 1,075 s in rides, 1,160 s for finding out: **about 123 minutes
 
 **12 `spiral`** · 500 m, rides 60 s · S `Sphere_Spiral`
 - *Shape:* a second tank, 50 m across, empty, leaning by 12 degrees. A ramp winds up its wall, 24 m per two turns, with parts broken out.
-- *Does:* the lower gap is crossed by climbing: short ladders and ledges in the wall that leans over or away, depending on the side. At the upper two, platforms on straight tracks go to and fro past the gap and wait at both ends.
+- *Does:* at the lower gap a float lies on the last of the water. Its lever shuts the entrance and lets the water of the lake come out of the pipe under the roof: it rises by 9 m and carries the player to where the ramp goes on (until 2026-12-27 there were ladders). At the upper two, platforms on straight tracks go to and fro past the gap and wait at both ends.
 - *Seen:* a window looks down into the drained lake.
 
 **13 `fans`** · 450 m · S `Sphere_Fans`, `Sphere_Axle`

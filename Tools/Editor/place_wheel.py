@@ -413,6 +413,11 @@ p.block('Clamp/Far', 3888, 3950, -240, 240, BASE + 350, BASE + 570)             
 for y in (-190, 190):
     p.block('Clamp/Far', 3900, 3960, y - 28, y + 28, BASE, BASE + 352)
     p.turned('Clamp/Far', 3990, y, BASE + 330, 34, 30, 370, 0, pitch=22, collide=False)
+    for x, half in ((3930, 52), (4122, 40)):                                            # the plates they stand on, with their bolts
+        p.block('Clamp/Far', x - half, x + half, y - 46, y + 46, BASE - 0.5, BASE + 3.5, collide=False)
+        for a in (-1, 1):
+            for b in (-1, 1):
+                p.block('Clamp/Far', x + a * (half - 9) - 3, x + a * (half - 9) + 3, y + b * 38 - 3, y + b * 38 + 3, BASE + 3, BASE + 7, collide=False)
 
 # The rope: from the hall of the counterweights through the slot, around a pulley, to the clamp
 ROPE_Y, ROPE_Z = 450, BASE + 447

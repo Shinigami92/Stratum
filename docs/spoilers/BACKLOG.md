@@ -233,7 +233,7 @@ From the fresh judges and a first-time player who only had the pictures. What th
 - [x] `cistern`: rectangles showed through the falling water at 22. It covers what is behind it now (`build_kit_basin.py`).
 - [ ] `spiral`: the falling water has mist at its foot but no rings.
 - [ ] `fans`: the large plain bulkhead looks like camouflage (`build_kit_fans.py`).
-- [ ] `wheel`: a plain block with a sloping cap in the hall (24_LookingBack), struts without foot plates (04, 05), haze cut off at a pillar (18).
+- [ ] `wheel`: a plain block with a sloping cap in the hall (24_LookingBack), haze cut off at a pillar (18).
 - [x] `line`: a zigzag line where the dome meets the wall. A cornice covers it.
 - [ ] `rise` and `blinds`: the towers a kilometer away had large blurry smudges (`rise` 07, `blinds` 14 and 19). Since 2026-12-27 their dirt has edges and the noise along walls is gone, but some walls are still soft. The warm glow in 02 is the lantern outside the window, that is right.
 - [x] `stacks`: the nearest thick cable of the tree had a hard kink.
@@ -244,6 +244,10 @@ From the fresh judges and a first-time player who only had the pictures. What th
 - [x] Large surfaces had one tone. Damp places on ceilings, dirt at the foot of walls (`Damp`, `Foot`), stains on walls up to 130 m away instead of 60, layers and lime on the fresh concrete of `builders`.
 - [x] Lit windows of `rise` were plain plates. Behind them are rooms now, only drawn (`window_lib.py`).
 - [x] `line`: a glowing slit and galleries of the vessels behind the window floated in the air.
+- [x] Every stratum has its own housing for its lamps now: straps, a wire guard, a drip hood, blades, a slim frame, an enamel shade (`LAMPS` in `place_lib.py`, `build_kit_lamps.py`).
+- [x] A second agent compared old and new pictures without knowing which is which: new better in 15 of 25 pairs, no difference in 6, old better in 4. What lost is fixed: streaks across flat ceilings, half transparent rust like dried mud, stretched pits in the pipes, opposite walls that mirrored each other. The wide fall in `cistern` has strands and an uneven upper edge.
+
+The same critic on all 19 pictures of `power`: 5.9. With the player's lamp 5.1, without it 6.3. It thinks about 7.5 is possible there and 8 is not, and says that light can't be replaced by textures.
 
 ## Along the way
 

@@ -207,9 +207,11 @@ const float rim = smoothstep(0.0, 0.55, 1.0 - abs(Local.y) / 100.0 + 0.5 * (n1 -
 const float threads = smoothstep(0.30, 0.66, 0.45 * n1 + 0.55 * n2 + 0.22 * (1.0 - t));
 const float torn = lerp(1.0, 0.45 + 1.1 * smoothstep(0.35, 0.70, n3), smoothstep(0.1, 0.7, t));
 const float veil = threads * torn + 0.16 * t + 0.10;
-const float dense = veil * rim * flow * saturate(below / 40.0) * saturate((dist - 100.0) / 300.0);
+const float dense = veil * rim * flow * saturate((below - 45.0 * n2) / 40.0) * saturate((dist - 100.0) / 300.0);        // it does not leave the edge everywhere at once
+// Where it leaves the edge it is still whole and dark, on the way down it breaks up and gets white. Between the white strands darker ones, or it is a sheet of paper
+const float white = lerp(0.34, 1.0, smoothstep(0.03, 0.42, t)) * lerp(0.40, 1.12, smoothstep(0.36, 0.64, 0.55 * n2 + 0.45 * n1));
 Opacity = min(0.94 * dense, 0.94);             // it covers what is behind it. While it only added light, the lit openings far behind showed through as rectangles
-return float3(0.088, 0.112, 0.118) * dense * (1.0 + 0.9 * exp(-high / 130.0)) * exp(-dist / 16000.0);
+return float3(0.088, 0.112, 0.118) * white * dense * (1.0 + 0.9 * exp(-high / 130.0)) * exp(-dist / 16000.0);
 '''
 
 BEFORE = unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF         # the only pass of translucent things with MSAA

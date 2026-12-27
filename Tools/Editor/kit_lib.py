@@ -139,12 +139,15 @@ SURFACE = '''
 const float3 WorldPos = Parameters.WorldPosition_CamRelative;
 float3 N = normalize(Parameters.TangentToWorld[2]);
 // Beveled edges are turned by exactly 45 degrees. Without the factors, every pixel there would choose at random and flicker.
-float3 face = abs(cross(ddx(Pos), ddy(Pos))) * float3(1.06, 1.0, 1.12);
+float3 facing = cross(ddx(Pos), ddy(Pos));
+float3 face = abs(facing) * float3(1.06, 1.0, 1.12);
 float wall = 1.0;
 float2 p;
 if (face.z >= max(face.x, face.y)) { p = Pos.xy; wall = 0.0; }
 else if (face.x >= face.y) p = float2(Pos.y, -Pos.z);
 else p = float2(Pos.x, -Pos.z);
+// Two walls across from each other would be mirror images
+if ((face.z >= max(face.x, face.y) ? facing.z : face.x >= face.y ? facing.x : facing.y) > 0.0) p += wall > 0.0 ? float2(437.0, 0.0) : float2(437.0, 291.0);
 float2 dx = ddx(p), dy = ddy(p);
 
 // Relief of wall panels (blue is how far the part sticks out, in 2 m). In the distance the sides of its parts are only a few pixels wide,

@@ -340,6 +340,7 @@ LOOK = {
     'FloorBump': 1.0,                               # share of the normals on floors. Light that grazes a strong relief looks like melted plastic
     'Rust': 0.0, 'StainColor': (0.058, 0.033, 0.021),   # above 0 the stains are rust of this color, otherwise they change what is there:
     'StainTone': 0.4, 'StainRough': -0.18, 'StainFloor': 0.0,       # brightness, roughness, and how much of that on floors
+    'StainUnder': 0.0,                              # the same on ceilings. Only for textures whose stains don't run down
     'StainFar': 0.12, 'StainLeast': 1.0,            # their average in the distance, and how much is left where the clouds allow least
     'Calm': 0.7,                                    # how much of the differences in roughness is taken away. Smooth stains mirror the next room and look torn
     'Grain': 0.8, 'GritTone': 0.10, 'GritRough': 0.06,              # fine detail: normals, brightness, roughness
@@ -382,12 +383,15 @@ BRANCH if (roomNear > 0.0)
 }
 
 // From here on as in SURFACE, kit_lib.py. Comments only where something is different
-float3 face = abs(cross(ddx(Pos), ddy(Pos))) * float3(1.06, 1.0, 1.12);
+const float3 facing = cross(ddx(Pos), ddy(Pos));
+float3 face = abs(facing) * float3(1.06, 1.0, 1.12);
 float wall = 1.0;
 float2 p;
 if (face.z >= max(face.x, face.y)) { p = Pos.xy; wall = 0.0; }
 else if (face.x >= face.y) p = float2(Pos.y, -Pos.z);
 else p = float2(Pos.x, -Pos.z);
+// Two walls across from each other would be mirror images, in a pipe one saw that at once
+if ((face.z >= max(face.x, face.y) ? facing.z : face.x >= face.y ? facing.x : facing.y) > 0.0) p += wall > 0.0 ? float2(437.0, 0.0) : float2(437.0, 291.0);
 if (Long < 1.0 && face.x < max(face.y, face.z)) p.x *= Long;
 float2 dx = ddx(p), dy = ddy(p);
 
@@ -428,7 +432,7 @@ const float broad = lerp(1.0 - Broad, 1.0 + Broad, 0.5 * (clouds.r + clouds2.g))
 // Dust lies in clouds, and most of it in corners
 const float top = saturate(4.0 * Front.z - 3.0);
 float dust = Dust * top * smoothstep(0.30, 0.72, 0.5 * (clouds.g + clouds2.b) + 0.45 * (1.0 - room));
-float chip = 0.0, wet = 0.0;
+float chip = 0.0, wet = 0.0, film = 0.0;
 
 float3 bc = 1.0;
 float3 m = float3(1.0, Dull, StainFar);
@@ -521,7 +525,9 @@ BRANCH if (seen > 0.0)
     {
         // Rust begins where water stays. In the middle of an open plate only a shade of it is left: blotches everywhere look like camouflage
         const float reason = saturate(0.10 + 1.6 * (1.0 - room) + 0.9 * (1.0 - Relief.r) + 0.8 * wet + exp(-max(fromEdge, 0.0) / 22.0) + 0.55 * top);
-        fine.b *= lerp(1.0, lerp(0.30, 1.0, reason), Cause);
+        const float left = lerp(1.0, lerp(0.10, 1.0, reason), Cause);
+        film = fine.b * (1.0 - left) * near;            // where little is left there is a thin dark film instead of it. Half transparent rust looked like dried mud
+        fine.b *= left;
     }
 
     bc = lerp(bc, fineColor, seen);
@@ -539,13 +545,15 @@ Rough = m.g;
 Metal = Metallic;
 if (Rust > 0.0)
 {
+    color *= 1.0 - 0.38 * film;
+    Rough = lerp(Rough, Dull + 0.12, 0.6 * film);
     color = lerp(color, StainColor * bc, m.b * Rust);
     color = lerp(color, 1.6 * StainColor * bc, 0.45 * Cause * wet);         // what ran down took some of it along
     Metal *= 1.0 - m.b;
 }
 else
 {
-    const float stain = m.b * max(lerp(StainFloor, 1.0, wall), 0.8 * ceiling);
+    const float stain = m.b * max(lerp(StainFloor, 1.0, wall), StainUnder * ceiling);
     color *= lerp(1.0, StainTone, stain);
     Rough = lerp(Rough + StainRough * stain, Dull, Calm);
 }
@@ -733,7 +741,7 @@ MATERIALS = {
     'M_Deck_Fine': dict(textures='Metal', detail='Detail_Smooth', slats=True, **STEEL),
     'M_Door_Fine': dict(textures='Paint', detail='Detail_Smooth', **{**STEEL, 'Tint': (0.22, 0.14, 0.09), 'Dull': 0.5, 'Metallic': 0.4, 'ChipColor': (0.17, 0.165, 0.16)}),
     # The big pipes. With the stains of M_Metal_Fine, as wide as they are long, one seemed to walk through camouflage
-    'M_Pipe': dict(textures='Metal', detail='Detail_Smooth', **{**STEEL, 'StainLeast': 0.35, 'Long': 0.38, 'Trace': 58.0, 'Cause': 0.5}),
+    'M_Pipe': dict(textures='Metal', detail='Detail_Smooth', **{**STEEL, 'StainLeast': 0.35, 'Long': 0.62, 'Trace': 58.0, 'Cause': 0.5}),
     # Everything thinner than 20 cm in every stratum: painted steel, light enough to be seen as an edge. map_lib.py puts it there
     'M_Bar': dict(textures='Paint', detail='Detail_Smooth', **{**STEEL, 'Tint': (0.150, 0.155, 0.160), 'Dull': 0.5, 'Metallic': 0.25}),
     # 2: the works
@@ -741,7 +749,7 @@ MATERIALS = {
         **STEEL, 'Tint': (0.105, 0.098, 0.090), 'Dull': 0.58, 'Metallic': 0.45, 'Tile': 400.0, 'Slabs': 2.0, 'StainColor': (0.098, 0.043, 0.020), 'StainFar': 0.20,
         'StainLeast': 0.55, 'Runs': 0.8, 'RunTone': 0.45, 'Dust': 0.5, 'DustColor': (0.095, 0.070, 0.050), 'Cause': 0.7}),
     # 3: the cisterns
-    'M_Plaster': dict(textures='Plaster', detail='Detail_Rough', Tint=(0.150, 0.168, 0.165), Dull=0.46, Tile=400.0, Slabs=0.0, StainTone=0.5, StainRough=-0.10, StainFar=0.04,
+    'M_Plaster': dict(textures='Plaster', detail='Detail_Rough', Tint=(0.150, 0.168, 0.165), Dull=0.46, Tile=400.0, Slabs=0.0, StainTone=0.5, StainRough=-0.10, StainUnder=0.8, StainFar=0.04,
                       Calm=0.25, Grain=0.35, GritTone=0.06, Chips=0.6, ChipColor=(0.25, 0.26, 0.25), Runs=1.0, RunTone=0.38, RunRough=-0.16, Dust=0.15, Trod=0.4, Water=1.0),
     # 4: the layer
     'M_Fused': dict(textures='Fused', detail='Detail_Rough', Tint=(0.036, 0.035, 0.037), Dull=0.80, Tile=400.0, Slabs=0.0, StainTone=0.85, StainRough=0.0, StainFloor=0.4, StainFar=0.1,
@@ -751,7 +759,7 @@ MATERIALS = {
                     Calm=0.4, Grain=0.4, GritTone=0.05, Chips=0.7, ChipColor=(0.20, 0.19, 0.175), ChipRough=0.8, Runs=0.55, RunTone=0.60, RunRough=-0.05,
                     Dust=0.4, DustColor=(0.33, 0.32, 0.29)),
     # 6: the planet
-    'M_Sand': dict(textures='Plaster', detail='Detail_Rough', Tint=(0.345, 0.285, 0.205), Dull=0.72, Tile=400.0, Slabs=0.0, Broad=0.12, StainTone=0.88, StainRough=0.0, StainFar=0.04,
+    'M_Sand': dict(textures='Plaster', detail='Detail_Rough', Tint=(0.345, 0.285, 0.205), Dull=0.72, Tile=400.0, Slabs=0.0, Broad=0.12, StainTone=0.88, StainRough=0.0, StainUnder=0.8, StainFar=0.04,
                    Calm=0.85, Bump=0.7, Grain=0.45, GritTone=0.06, Chips=0.5, ChipColor=(0.42, 0.36, 0.27), Runs=0.25, RunTone=0.75, RunRough=0.0,
                    Dust=0.5, DustColor=(0.34, 0.29, 0.215), Trod=0.6, Damp=0.35),
 }

@@ -137,6 +137,16 @@ def layer(name, problems):
     return asset, made
 
 
+# How the lamps of a stratum hold their glass, parts of build_kit_lamps.py: the caps, what runs along the whole lamp, what lies across it, about every so many cm, and how deep that is
+LAMPS = {
+    'shaft': ('End', (), 'Clip', 55, 1.08),
+    'works': ('End', ('Guard',), 'Hoop', 34, 1.0),
+    'cisterns': ('Cap', ('Hood',), 'Band', 90, 1.08),
+    'layer': ('End', (), 'Blade', 16, 1.0),
+    'mist': ('Plate', ('Frame',), None, 55, 1.0),
+    'planet': ('Cheek', ('Shade',), None, 55, 1.0),
+}
+
 # The form of the railings, by place. Without an entry: three bars, as in the shaft
 RAILS = {'weights': 'heavy', 'wheel': 'heavy', 'outside': 'heavy', 'board': 'plate', 'line': 'light', 'drain': 'ropes', 'cistern': 'ropes', 'spiral': 'ropes', 'fans': 'ropes',
          'seam': 'plate', 'builders': 'light', 'dawn': 'cross', 'mist': 'cross', 'stacks': 'cross', 'chain': 'ropes', 'blinds': 'broad', 'rise': 'broad'}
@@ -557,17 +567,23 @@ class Place(map_lib.Map):
         return q
 
     def housing(self, at, o, along, out, length, high, gap, slope=0.0, pitch=0.0, tray=True):
-        """What a strip of light sits in: a trough, two caps and straps over the glass, about every 55 cm, so that it is a lamp and not a glowing box. See build_kit_lamps.py."""
+        """What a strip of light sits in: a trough, two caps and something over the glass, so that it is a lamp and not a glowing box. Every stratum has its own, see LAMPS and
+        build_kit_lamps.py."""
+        import surface_lib
+        ends, long, over, every, deep = LAMPS.get(surface_lib.stratum_of(self.place), LAMPS['shaft'])
         def part(name, t, wide=1.0, deep=1.0):
             self.add('Light/Holders', f'SM_Lamp_{name}', *(at[k] + along[k] * t + o[k] * gap for k in range(3)), yaw=out, pitch=pitch, roll=slope, scale=(deep, wide, high + 0.05))
 
         if tray:
             part('Tray', 0, (length + 5) / 100)
         for side in (-1, 1):
-            part('End', side * (length / 2 + 4.7))
-        panes = max(2, round(length / 55))
-        for i in range(1, panes):
-            part('Clip', length * (i / panes - 0.5), 1.0, 1.08)
+            part(ends, side * (length / 2 + 4.7))
+        for name in long:
+            if name != 'Hood' or tray and pitch > -45:      # under a ceiling nothing drips on it
+                part(name, 0, length / 100, 1.08)
+        panes = max(2, round(length / every))
+        for i in range(1, panes) if over else ():
+            part(over, length * (i / panes - 0.5), 1.0, deep)
 
     def place_row(self, d):
         r, (x0, y0, z0) = d['actor'], d['lamps'][0][:3]

@@ -86,6 +86,8 @@ namespace StratumRayTracing
 		if (FPlatformProperties::RequiresCookedData())
 		{
 			Program = FindOther();
+			// It lies in a folder of its own and would keep its own saves and settings
+			Arguments += FString::Printf(TEXT(" -userdir=\"%s\""), *FPaths::ConvertRelativePathToFull(FPaths::ProjectUserDir()));
 		}
 		else
 		{
@@ -120,6 +122,16 @@ namespace StratumRayTracing
 			Remember(true);
 		}
 	}
+
+	/** What the line in the menu does after its question. Tests switch with it: -ExecCmds="stratum.SwitchRayTracing". */
+	static FAutoConsoleCommand SwitchCommand(TEXT("stratum.SwitchRayTracing"), TEXT("Starts the other build, with or without ray tracing, and ends this one."),
+		FConsoleCommandDelegate::CreateLambda([]
+		{
+			if (StartOther())
+			{
+				FPlatformMisc::RequestExit(false, TEXT("stratum.SwitchRayTracing"));
+			}
+		}), ECVF_Cheat);
 }
 
 #undef LOCTEXT_NAMESPACE

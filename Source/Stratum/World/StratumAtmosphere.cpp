@@ -87,7 +87,7 @@ namespace
 	TAutoConsoleVariable<float> CVarExposure(TEXT("stratum.Exposure"), -0.75f, TEXT("How much darker (below 0) or brighter the whole game is, in steps of the exposure. 0 is how bright it was until 2026-12-27."));
 
 	/** With ray tracing the light from everywhere only reaches what sees the sky, and there is no sky in here. This much of it reaches everything, as without ray tracing. */
-	TAutoConsoleVariable<float> CVarRayAmbient(TEXT("stratum.RayAmbient"), 0.5f, TEXT("Ray tracing: share of the ambient light that reaches every corner."));
+	TAutoConsoleVariable<float> CVarRayAmbient(TEXT("stratum.RayAmbient"), 1.0f, TEXT("Ray tracing: share of the ambient light that reaches every corner."));
 
 	bool IsDustOff(const UWorld* World)
 	{

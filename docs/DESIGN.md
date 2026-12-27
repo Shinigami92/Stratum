@@ -239,6 +239,10 @@ The first playtest on a 4K screen showed noisy walls in the distance. Texture fi
 
 - `Config/Custom/RayTracing/DefaultEngine.ini` has the settings, `Tools/package_rays.sh` makes the second build: the same program, cooked again with these settings. In the project: `-game -nohmd -CustomConfig=RayTracing`.
 - "Turn ray tracing on" in the menu asks, starts the other build and leaves this one (`Source/Stratum/Core/StratumRayTracing.h`). Both use the same settings and saves. The choice is remembered only after the other build has run for 20 seconds, so one that crashes is not started again.
+- The package needs shaders for Direct3D 12 only, so those for 11 are switched off there. Cooking takes about 9 minutes, the folder `RayTracing` has 1.6 GB.
+- The walls of the seam have their ribs again (in a ray tracing shader `ddx()` is a plain 0, so `ddx(x).z` did not compile and the material was replaced by the default one). The water mirrors what is around it, also what is not in the picture (`r.Lumen.TranslucencyReflections.FrontLayer.EnableForProject`).
+- Ambient light: `stratum.RayAmbient` 1.0. With 0.5 the floor in front of the lake was black.
+- `stratum.SwitchRayTracing` does the same as the line in the menu, for tests.
 
 **What a flat version with these graphics needs**
 

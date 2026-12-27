@@ -1,9 +1,9 @@
 #!/bin/bash
 # Plays a route in the packaged game (Git Bash), after Tools/package.sh. Like run_route.sh, but in real time unless FIXED=1, so stutter can be seen.
 #   Tools/run_packaged.sh <label> [route file] [extra arguments]
-# MAP (L_Strata, the only map in the package), PAWNS, PARTS (1, the first place) and FIXED can be set. Reports, pictures and logs: Saved/StagedBuilds/Windows/Stratum/Saved, a copy of the report in Saved/RouteTests.
+# MAP (L_Strata, the only map in the package), PAWNS, PARTS (1, the first place) and FIXED can be set. STAGE=Saved/StagedBuilds/Windows/RayTracing takes the second build. Reports, pictures and logs: Saved/StagedBuilds/Windows/Stratum/Saved, a copy of the report in Saved/RouteTests.
 cd "$(dirname "$0")/.."
-stage="Saved/StagedBuilds/Windows"
+stage="${STAGE:-Saved/StagedBuilds/Windows}"
 label="${1:-Packaged}"; file="${2:-Tools/strata_route.txt}"; shift 2
 mkdir -p "$stage/Stratum/Tools" && cp Tools/*.txt "$stage/Stratum/Tools/"
 [ -n "$FIXED" ] && set -- -UseFixedTimeStep -FPS=60 "$@"

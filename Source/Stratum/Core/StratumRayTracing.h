@@ -4,7 +4,7 @@
 
 /**
  * The flat version with ray tracing. The engine picks its renderer once at the start, and every shader is compiled for it.
- * So this is a second build of the same game (Config/Custom/RayTracing, StratumRayTracing.Target.cs), and to switch means to start the other one.
+ * So this is a second build of the same game (Config/Custom/RayTracing, Tools/package_rays.sh), and to switch means to start the other one.
  * Both use the same settings and saves. In the project itself the second build is the same program with other settings.
  */
 namespace StratumRayTracing

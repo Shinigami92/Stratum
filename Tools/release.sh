@@ -18,6 +18,14 @@ code=$?
 grep -aE "(Error|ERROR): |BUILD (SUCCESSFUL|FAILED)" Saved/Logs/release.log | sort | uniq -c | sort -rn | head -20
 if [ $code != 0 ] || [ ! -f "$stage/Stratum.exe" ]; then echo "packaging failed, exit code $code"; exit 1; fi
 
+# The second build, if Tools/package_rays.sh has cooked it. Stratum.exe starts it from the menu, both use the same settings and saves
+if [ -d Saved/RaysProject/Saved/Cooked/Windows ]; then
+	VERSION="$version" Tools/package_rays.sh Shipping "$stage" || exit 1
+	python Tools/check_redist.py "$stage/RayTracing/Manifest_UFSFiles_Win64.txt" || exit 1
+else
+	echo "without ray tracing, see Tools/package_rays.sh"
+fi
+
 # Plugins that Epic does not allow to give away. They belong into Stratum.uproject with "TargetAllowList": ["Editor"]
 python Tools/check_redist.py "$stage/Manifest_UFSFiles_Win64.txt" || exit 1
 

@@ -72,9 +72,10 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 
 - [ ] **A flat version with ray tracing** (idea of the user, 2026-12-25. On 2026-12-27, after the first pictures: "The ray tracing looks much better!"). Optional, VR keeps its 90 fps and its renderer. Places must stay readable and look like the same world in both. The renderer can't be switched in a running game, so it is a second build with its own settings, and the menu restarts into it. How it works and what it costs: `../DESIGN.md`.
   - [x] Settings, second build, line in the menu that asks before it restarts, render resolution.
-  - [ ] Look through all places and repair what breaks: the wall of the seam room loses its ribs, warm light leaks onto the pillar of the shaft, some lamps are missing in the lake. The planet was never looked at without Nanite.
+  - [x] The wall of the seam room lost its ribs, some lamps were missing in the lake.
+  - [ ] Look through all places in the package and repair what breaks: warm light leaked onto the pillar of the shaft. The planet was never looked at without Nanite.
   - [x] The collected indirect light is off there, or it would count twice.
-  - [ ] Package both, switch between them in the package, both with the same save.
+  - [x] Package both, switch between them in the package, both with the same save.
   - [ ] Frame times of all places, other graphics cards.
 - [x] **The whole game darker** (`stratum.Exposure` -0.75, chosen from pictures on 2026-12-27), "Exposure" and "Gamma" in the menu, categories on both picture pages.
   - [ ] The user judges it in a playtest, on the screen and in the headset: "Darker" in `HEADSET_SPOTS.md`. "A bit darker" (0.25 in the menu) was fine too.

@@ -344,8 +344,9 @@ RIGHT_ONE = 150                             # at a right angle to the second lin
 apart = -(DARK[0] - WELL_AT[0]) * rp.direction(RIGHT_ONE)[0] - (DARK[1] - WELL_AT[1]) * rp.direction(RIGHT_ONE)[1]         # from the room to that line
 JOIN = d(DARK, RIGHT_ONE, apart)
 BEHIND, TO_WELL = 700, math.dist(JOIN, WELL_AT) - LIP       # the second line also goes on in the wrong direction, and ends there
+INFLOW = BEHIND + 540                       # something came in here once, behind a grate
 LIGHT_AT = BEHIND + 1500                    # the first light again, one sees it from where the small pipe ends
-below = Pipe('Pipe/Below', rp.way((*d(JOIN, 60, BEHIND), LOW), 240, BEHIND + TO_WELL), [(0, BEHIND, 'SM_Drain_Side', False), (0, LIGHT_AT, 'SM_Drain_Skylight', False)])
+below = Pipe('Pipe/Below', rp.way((*d(JOIN, 60, BEHIND), LOW), 240, BEHIND + TO_WELL), [(0, BEHIND, 'SM_Drain_Side', False), (0, INFLOW, 'SM_Drain_Side', False), (0, LIGHT_AT, 'SM_Drain_Skylight', False)])
 assert math.dist(below.points[-1][:2], d(WELL_AT, 60, LIP)) < 1
 for leg, s, long, wide, side in ((0, 420, 300, 84, 0), (1, 330, 190, 74, -18)):
     lead.puddle(leg, s, long, wide, side)
@@ -353,6 +354,11 @@ for s, long, wide, side in ((BEHIND + 620, 260, 90, 22), (LIGHT_AT + 560, 300, 9
     below.puddle(0, s, long, wide, side)
 lead.conduit(1)
 below.conduit(-1)
+mouth, back = (below.at(0, INFLOW, kit.SIDE_OUT + v) for v in (10, 420))
+duct('Dark/Inflow', (*mouth, LOW), (*back, LOW))
+p.turned('Dark/Inflow', *below.at(0, INFLOW, kit.SIDE_OUT + 452), LOW + 262, 60, 330, 330, 330)
+p.add('Dark/Inflow', 'SM_Drain_Grate', *below.at(0, INFLOW, kit.SIDE_OUT + 70), LOW, yaw=150, collide=True)
+p.lamp('Drain_Inflow', *below.at(0, INFLOW, kit.SIDE_OUT + 300), LOW + 190, 7, 800, strip=0)
 for q, out, high in ((JOIN, 60, 1.0),):     # the end of the second line: a plate, and a flap that has not moved for a long time
     x, y = d(q, out, BEHIND - 4)
     p.turned('Dark/End', *d((x, y), out, 30), LOW + 372, 60, 440, 440, out)

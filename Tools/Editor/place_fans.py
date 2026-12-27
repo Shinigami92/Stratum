@@ -1057,7 +1057,7 @@ p.post_lamp('Junction', 9266, -205, 0, 0, 13, 1500, 230)
 p.wall_lamp('Lever_2A', 9570, W - 5, 300, -90, 22, 2000, 180, glow=170)
 p.post_lamp('Hub_2', F2 + 596, 200, 0, 0, 18, 1700, 235, glow=130)
 p.wall_lamp('Pier_2', 9960, -W + 5, 290, 90, 14, 1700, 160)
-p.wall_lamp('Blades_2', 9800, -W + 5, 500, 90, 30, 2300, 190, color=COLD)                       # along the second fan: without it its blades were black in front of black
+p.wall_lamp('Blades_2', 9300, -W + 5, 560, 90, 38, 2700, 190, color=COLD)                       # along the second fan: without it its blades were black in front of black
 p.wall_lamp('Left_C', 11130, -W + 5, 290, 90, 13, 1600, 160)
 p.wall_lamp('High_Left', 12420, -W + 5, 640, 90, 12, 1600, 160)
 p.wall_lamp('High_Right', 13420, W - 5, 640, -90, 14, 1700, 160)

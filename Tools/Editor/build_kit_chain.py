@@ -398,11 +398,13 @@ def weight():
     layers = [(300, 330, 90), (330, WEIGHT_R - 20, 170)]
     while sum(q[2] for q in layers) < WEIGHT_H - 260:
         layers.append((WEIGHT_R - r.choice((0, 0, 8, 26)),) * 2 + (r.choice((130, 170, 170, 210)),))
-        layers.append((WEIGHT_R - 60,) * 2 + (12,))
+        layers.append((WEIGHT_R - 74,) * 2 + (17,))             # a gap one could put a hand in
     layers.append((WEIGHT_R - 40, 330, WEIGHT_H - sum(q[2] for q in layers)))
+    joints = []
     for i, (r0, r1, high) in enumerate(layers):
         s.part(1000, i)
-        shade = 0.35 if high < 20 else r.uniform(0.75, 1.0)
+        shade = 0.22 if high < 20 else r.uniform(0.72, 1.0)
+        joints.append((z, high, r0, r1))
         last = layers[i - 1][1] if i else 0
         after = layers[i + 1][0] if i + 1 < len(layers) else 0
         for q in range(n):
@@ -421,6 +423,24 @@ def weight():
     for q in range(4):
         s.turn = 45 + 90 * q
         s.beam((WEIGHT_R + 8, 0, 300), (WEIGHT_R + 8, 0, WEIGHT_H - 200), 60, 18, 0.35, True)
+    s.part(500, 51)                     # shoes under the straps at every gap, with a bolt on both sides, and lugs on the other four sides, by which every plate was lifted
+    for i, (z, high, r0, r1) in enumerate(joints):
+        if 300 < z < WEIGHT_H - 220 and high < 20:
+            for q in range(4):
+                s.turn = 45 + 90 * q
+                s.beam((WEIGHT_R + 9, 0, z + high / 2 - 26), (WEIGHT_R + 9, 0, z + high / 2 + 26), 118, 12, 0.42, True)
+                for y in (-44, 44):
+                    s.beam((WEIGHT_R + 14, y, z + high / 2), (WEIGHT_R + 22, y, z + high / 2), 15, 15, 0.55, True)
+        elif 120 < high and z > 200 and r0 == r1:
+            for q in range(4):
+                s.turn = 90 * q
+                for y in (-118, 118):
+                    s.beam((r0 + 1.5, y, z + high - 84), (r0 + 1.5, y, z + high - 20), 58, 5, 0.42, True)           # a plate, two ears on it and the pin between them
+                    for e in (-11, 11):
+                        s.beam((r0 + 13, y + e, z + high - 74), (r0 + 13, y + e, z + high - 32), 6, 24, 0.5, True)
+                    s.beam((r0 + 17, y - 19, z + high - 52), (r0 + 17, y + 19, z + high - 52), 8, 8, 0.62, True)
+                    for e, f in ((-23, -78), (23, -78), (-23, -26), (23, -26)):
+                        s.beam((r0 + 3, y + e, z + high + f), (r0 + 7, y + e, z + high + f), 7, 7, 0.55, True)
     hull = Shape()
     for a in (0, 45):
         hull.box(0, 0, WEIGHT_H / 2, 2 * WEIGHT_R, 2 * WEIGHT_R * t, WEIGHT_H, yaw=a)

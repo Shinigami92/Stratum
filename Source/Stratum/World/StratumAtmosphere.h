@@ -13,6 +13,7 @@ class UExponentialHeightFogComponent;
 class USkyLightComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
+class UStratumBounceVolume;
 
 /**
  * The mist, the light from everywhere, the weak light from above, the dust in the air and the exposure of a whole map. One per map, and no other fog, sky light or
@@ -39,6 +40,13 @@ public:
 	/** SM_Air of Tools/Editor/build_effects.py. Without it there is no dust. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Atmosphere")
 	TObjectPtr<UStaticMesh> DustMesh;
+
+	/** Halls with light that bounces, see UStratumBounce. Put in by Tools/Editor/strata_finish.py. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Atmosphere")
+	TArray<TObjectPtr<UStratumBounceVolume>> Bounces;
+
+	/** How much of the light from everywhere is left, 0 to 1. Where light bounces there is less of it. */
+	void SetAmbientShare(float Share);
 
 	/** The player was put somewhere else while the picture is black: with the next frame everything looks as it does there, without a blend. */
 	static void Snap(const UObject* WorldContext);
@@ -98,6 +106,7 @@ private:
 	FStratumLook From;
 	FStratumLook To;
 	FStratumAir Air;
+	float AmbientShare = 1.f;
 	/** How far all motes have drifted, in boxes. */
 	FVector Drifted = FVector::ZeroVector;
 	TArray<TWeakObjectPtr<const AStratumMaglev>> Trains;

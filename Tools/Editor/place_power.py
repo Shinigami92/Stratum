@@ -221,6 +221,9 @@ for i, a in enumerate((62, 75, 90, 133, 148, 228, 240, 255, 270, 285, 298)):
 n = 3
 for i in range(n):                              # wound cables, the pieces fit on top of each other
     p.add('Station/Bundle', 'SM_Power_Bundle', 0, 0, DEEP + (F + 1440 - DEEP) * i / n, scale=(1, 1, (F + 1440 - DEEP) / n / 1000), collide=True)
+# And a channel with a grating on the bright side, a lamp down in it
+for mesh in ('SM_Mist_Trench', 'SM_Mist_Trench_Pit', 'SM_Mist_Trench_Glow'):
+    p.add('Station/Ducts', mesh, *d(4, 818), F + 0.6, yaw=4)
 # Covered ducts in the floor lead from the boards and racks to the bundle. Of one the cover is gone
 for i, (a, wide) in enumerate(((26, 60), (75, 64), (135, 72), (247.5, 64), (285, 64), (334, 60))):
     if i == 2:

@@ -994,7 +994,9 @@ def drain():
 
 def trench(lids=False):
     """A channel in the floor along X, 500 x 64, with a grating over it or, where somebody lost patience with it, plates of steel. It lies on the deck and is 1.7 cm high, so nobody trips"""
-    s = Shape().box(0, 0, 0.2, 499.6, 58, 0.4, size=100)
+    s = Shape()
+    if lids:
+        s.box(0, 0, 0.2, 499.6, 58, 0.4, size=100)
     for y in (-30.5, 30.5):
         s.box(0, y, 0.75, 499.6, 5, 1.5, size=60, bevel=0.3)
     r = random.Random(17)
@@ -1014,6 +1016,11 @@ def trench(lids=False):
                 s.box(-247.5 + 123.75 * k + 10.3 * i, 0, 1.0, 2.2, 56, 1.0, size=24)
         s.box(-185.6 + 123.75 * k, 0, 1.55, 119, 2.0, 0.3, size=30)
     return s
+
+
+def trench_pit():
+    """What one sees between the bars: nothing"""
+    return Shape().box(0, 0, 0.2, 499.6, 58, 0.4, size=100)
 
 
 def trench_glow():
@@ -1084,8 +1091,8 @@ Rough = lerp(0.52 + 0.3 * n2, 0.06, pool);
 const float along = pow(1.0 - saturate(Parameters.CameraVector.z), 3.0);         // who looks along the water sees a mirror, who looks down sees the floor
 Opacity = lerp(wet * (0.50 + 0.25 * n2), lerp(0.55, 0.97, along), pool);
 // Height fog is only there while the game runs, so the captures that water mirrors do not know it, and under a pale sky puddles were black. This is its color
-const float facing = saturate(dot(normalize(float3(5.0 * slope, 1.0)), Parameters.CameraVector));
-Sky = saturate(Mist) * float3(0.064, 0.077, 0.091) * lerp(0.2, 1.0, smoothstep(-2.0, 20.0, shore - wide)) * (0.02 + 0.98 * pow(1.0 - facing, 5.0));
+const float facing = saturate(dot(normalize(float3(1.6 * slope, 1.0)), Parameters.CameraVector));
+Sky = saturate(Mist) * float3(0.038, 0.047, 0.057) * lerp(0.2, 1.0, smoothstep(-2.0, 20.0, shore - wide)) * (0.02 + 0.98 * pow(1.0 - facing, 5.0));
 return lerp(float3(0.0110, 0.0105, 0.0095), float3(0.0045, 0.0060, 0.0052), pool);
 '''
 
@@ -1223,6 +1230,7 @@ if __name__ != 'build_kit_mist':          # place_mist.py only wants the sizes
     pale, blue, small = (moves(kit_lib.material(f'M_Mist_Cloth_{n}', c, 0.95), HANGS) for n, c in (('Pale', (0.400, 0.390, 0.350)), ('Blue', (0.085, 0.120, 0.165)), ('Red', (0.270, 0.066, 0.040))))
     flies = moves(kit_lib.material('M_Mist_Flag', (0.290, 0.062, 0.034), 0.95), FLIES)
     swings = moves(kit_lib.material('M_Mist_Swing', (0.055, 0.075, 0.070), 0.45), SWINGS)
+    pit = kit_lib.material('M_Mist_Trench_Pit', (0.004, 0.004, 0.005), 0.95)
     below = kit_lib.material('M_Mist_Trench_Glow', (0.0, 0.0, 0.0), 1.0, emissive=(3.2, 1.9, 0.85))             # a lamp down in a channel, seen between the bars
     bulb = moves(kit_lib.material('M_Mist_Swing_Glow', (0.0, 0.0, 0.0), 1.0, emissive=(17.0, 9.6, 4.2)), SWINGS)
 
@@ -1239,7 +1247,7 @@ if __name__ != 'build_kit_mist':          # place_mist.py only wants the sizes
             ('Shirt', shirt(), blue, {}), ('Shirt_Small', shirt(0.55), small, {}), ('Trousers', trousers(), blue, {}), ('Hanging', hanging(150, 128), pale, {}),
             ('Flag', flag(), flies, {}), ('Flag_Pole', flag_pole(), metal, dict(thin=4.0)), ('Cabinet', cabinet(), paint, {}), ('Cabinet_Glow', cabinet_glow(), existing('M_Light_Warm'), {}),
             ('Louver', louver(), metal, {}), ('Skylight', skylight(), metal, {}), ('Drain', drain(), metal, {}), ('Steps', steps(), wood, {}),
-            ('Trench', trench(), metal, {}), ('Trench_Lids', trench(True), metal, {}), ('Trench_Glow', trench_glow(), below, {}), ('Covers', covers(), metal, {})):
+            ('Trench', trench(), metal, {}), ('Trench_Pit', trench_pit(), pit, {}), ('Trench_Lids', trench(True), metal, {}), ('Trench_Glow', trench_glow(), below, {}), ('Covers', covers(), metal, {})):
         add(f'SM_Mist_{name}', shape, look, lod_scale=1.0, **more)
     add('SM_Mist_Puddle', Shape().lathe(0, 0, 0, [(100, 0), (66, 0), (33, 0), (0.1, 0)], 28, size=2000), puddle_material('M_Mist_Puddle'), lods=False)
     sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)

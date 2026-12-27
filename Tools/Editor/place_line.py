@@ -779,6 +779,8 @@ part('A', 'Stool', 'SM_Stool', 352, -668, 0, 20, solid=True)
 for i in range(kit.PIECES_A):
     part('A', f'Tunnel_{i}', 'SM_Maglev_Tunnel', kit.TUNNEL_A + i * train_kit.PIECE)
 part('A', 'Works', 'SM_Line_Works', kit.MOUTH_A - kit.WORKS)
+for i in (1, 4, 6):                                          # a little cold light behind some of the rear vessels: without it all of them had the same color. More of it looks like blue smoke
+    moves('A', p.haze(f'Line_Works_Cold_{i}', TX + kit.MOUTH_A - kit.WORKS + 4350 + 3300 * i, TY + 8050, F + 300, 3300, 560, 3000, (0.010, 0.017, 0.022), 0.0, 0.0))
 
 # Station B: bridge, one piece of tunnel, vault
 part('B', 'Chasm', 'SM_Line_Chasm', kit.CHASM_B)

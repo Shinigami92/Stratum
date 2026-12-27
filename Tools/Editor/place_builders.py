@@ -110,7 +110,7 @@ RAW, DONE, PRIMER, IRON, GROWN = *(f'M_Builders_{n}_Box' for n in ('Raw', 'Done'
 PAINT = (('Stock/Floor', 'M_Builders_Stock_Floor', 'SM_Block'), ('Stock/Blocks', 'M_Builders_Stock', 'SM_Block'), ('Stock/Dim', 'M_Builders_Stock_Dim', 'SM_Block'),
          ('Track', 'M_Builders_Track', 'SM_Builders_Block'),                                                   # what the plain boxes are made of, see paint() in the kit
          *((group, material, mesh) for group, material in (
-             ('Way/Rail', PRIMER), ('Yard/Rail', PRIMER), ('Way/Edge', PRIMER), ('Way/Guide', PRIMER), ('Way/Seats', PRIMER), ('Crossing/Frames', PRIMER), ('Light', PRIMER), ('Fixed/Light', PRIMER),
+             ('Pier/Marks', PRIMER), ('Way/Rail', PRIMER), ('Yard/Rail', PRIMER), ('Way/Edge', PRIMER), ('Way/Guide', PRIMER), ('Way/Seats', PRIMER), ('Crossing/Frames', PRIMER), ('Light', PRIMER), ('Fixed/Light', PRIMER),
              ('Walls/Exit/Frame', PRIMER), ('Way/Stands', RAW), ('Way/Station_A', RAW), ('Way/Ramp', RAW), ('Yard/Sphere', RAW), ('Walls/Exit', RAW), ('Walls/Kerb', RAW),
              ('Old/Rail', IRON), ('Old/Floor', DONE), ('Old/Side', DONE), ('Old/Ribs', DONE), ('Old/Relief', DONE), ('Old', GROWN), ('Way', IRON), ('Stacks', IRON), ('Yard', IRON), ('Stock', IRON), ('Rails', IRON), ('Girder', IRON), ('Far', IRON),
              ('Walls', DONE), ('Pier', DONE)) for mesh in ('SM_Block', 'SM_Bar')))               # map_lib.py makes thin boxes out of SM_Bar
@@ -791,6 +791,15 @@ for j in range(4):
 for k in range(9):                                      # joints beside the lift, flat enough for it to pass
     z = L1 + 290 * k + 60
     p.block('Pier/Joints', x1 - 4, x1 + 5, y0 + 104, y1 - 104, z, z + 22 + 6 * (k % 3), False)
+for a, b in ((y0 + 104, LIFT[1] - 400), (LIFT[1] + 400, y1 - 104)):       # beside the lift there is room for real beams: what is left of the scaffold, and it throws a shadow down the wall
+    for k in range(1, 9, 2):
+        z = L1 + 290 * k + 60
+        p.block('Pier/Beams', x1 - 4, x1 + 24, a, b, z - 6, z + 32, False)
+        for i in range(1, max(2, round((b - a) / 230))):
+            y = a + (b - a) * i / max(2, round((b - a) / 230))
+            p.block('Pier/Beams', x1 - 4, x1 + 20, y - 5, y + 5, z - 44, z - 5, False)
+        for up in (39, 46):
+            p.block('Pier/Beams', x1 + 4, x1 + 9, a + 12, b - 12, z + up, z + up + 4, False)
 for i in range(round((y1 - y0 - 208) / 260) + 1):       # and upright ones, with the holes of the ties that held the boards
     y = y0 + 104 + (y1 - y0 - 208) * i / round((y1 - y0 - 208) / 260)
     if 0 < i < round((y1 - y0 - 208) / 260):
@@ -799,6 +808,11 @@ for i in range(round((y1 - y0 - 208) / 260) + 1):       # and upright ones, with
         for up in (95, 215):
             if abs(y + 65 - LIFT[1]) < 1200 and y + 65 < y1 - 110:
                 p.block('Pier/Joints', x1 - 4, x1 + 1.8, y + 61, y + 69, L1 + 290 * k + up, L1 + 290 * k + up + 8, False)
+for k in range(1, 25):                                  # how high one is: a painted line every meter, a long one with its number in squares every five
+    y, z = LIFT[1] - 150, L1 + 100 * k
+    p.block('Pier/Marks', x1 - 4, x1 + 1.5, y - (75 if k % 5 == 0 else 26), y + 26, z - (4 if k % 5 == 0 else 2), z + (4 if k % 5 == 0 else 2), False)
+    for q in range(k // 5 if k % 5 == 0 else 0):
+        p.block('Pier/Marks', x1 - 4, x1 + 1.5, y - 75 + 21 * q, y - 62 + 21 * q, z + 12, z + 25, False)
 for y in (LIFT[1] - 360, LIFT[1] + 360):
     for k in range(3):
         p.add('Pier/Rack', 'SM_Works_Rail', x1 + 1, y, L1 - 60 + 880 * k, scale=(1, 1, 0.88))

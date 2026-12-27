@@ -30,6 +30,8 @@ import unreal
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.append(HERE)
+import joint_lib
+importlib.reload(joint_lib)
 import map_lib
 importlib.reload(map_lib)
 import strata
@@ -168,6 +170,7 @@ class Place(map_lib.Map):
         self.asset, self.layer = layer(name, self.problems)
         self.scenery, self.hung = [], []
         self.floor = 0.0                        # where the automatic player stands, for go()
+        self.walked = []                        # its way, for joint_lib.py. None: a part that it does not walk
 
     # --- Coordinates ---
 
@@ -929,6 +932,7 @@ class Place(map_lib.Map):
         turn = self.yaw
         if command in ('walk', 'sprint', 'part', 'place', 'at', 'climb', 'fall', 'blocked') and len(v) > 1 and not isinstance(v[0], str):
             z = v[2] if len(v) > 2 and not isinstance(v[2], str) else None
+            self.walked.append((v[0], v[1], self.floor if z is None else z) if command in ('walk', 'sprint') else None)
             x, y, h = self.to_map(v[0], v[1], z or 0)
             v[:2] = [x, y]
             if z is not None:
@@ -938,6 +942,7 @@ class Place(map_lib.Map):
                 v[3] += self.offset[2]
                 v[4] += turn
         elif command == 'jump':
+            self.walked.append(None)
             # A jump always starts with 450 cm/s and rises 70 cm. Down to a lower floor it carries far, so the automatic player walks over the edge there
             down = self.floor - v[4]
             carry = 450 * (math.sqrt(2 * 70 / 980) + math.sqrt(2 * max(70 + down, 0) / 980))
@@ -972,11 +977,12 @@ class Place(map_lib.Map):
     def finish(self):
         moved, rest = self.prevent_flicker()
         self.flush()
-        lamps, self.batches = self.lamps, {}
+        lamps, self.batches, joints = self.lamps, {}, 0
         if lamps or self.controls:
             self.solid(True)
             self.place_lamps()
             self.fit_controls()
+            joints = joint_lib.lay(self)
             self.solid(False)
             held, left = self.prevent_flicker()
             self.flush_more()
@@ -1000,7 +1006,7 @@ class Place(map_lib.Map):
         lib.save_directory('/Game/Stratum/Maps', only_if_is_dirty=True)
         triangles = sum(self.mesh(name).get_num_triangles(0) * k for name, k in self.counts.items() if self.mesh(name))
         return {'problems': self.problems, 'coplanar_faces_moved': moved, 'coplanar_faces_left': rest[:20], 'stale': len(stale), 'stale names': names[:12], 'actors': len(self.used),
-                'elsewhere': sorted(missing), 'route_lines': len(self.route), 'triangles_lod0': triangles, 'instances': self.counts}
+                'elsewhere': sorted(missing), 'route_lines': len(self.route), 'triangles_lod0': triangles, 'joints': joints, 'instances': self.counts}
 
     def flush(self):
         super().flush()

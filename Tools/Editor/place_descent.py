@@ -311,10 +311,10 @@ for i in range(STEPS):
             across('View_3/Lamps', d0 + 400, d0 + 520, s * half - 8, s * half + 8, (z0 + z1) / 2 - 120, (z0 + z1) / 2 + 120, collide=False)
             p.add('View_3/Lamps', 'SM_LightStrip_Warm', CX + WAY[0] * (d0 + 460) - WAY[1] * s * (half - 11), WAY[1] * (d0 + 460) + WAY[0] * s * (half - 11), (z0 + z1) / 2,
                   yaw=AIM - 90 * s, scale=(1, 0.12, 3))
-for i, at in ((0, 1.5), (1, 4.45)):             # on its left side, or that half of the picture is black. The light grazes the steps, so one sees that it gets wider
+for i, at in ((0, 1.5), (1, 4.45), (3, 0.35)):             # on its left side, or that half of the picture is black. The light grazes the steps, so one sees that it gets wider
     d, (half, z0, z1) = FROM + (UNTIL - FROM) * at / STEPS, step(int(at))
-    p.wall_lamp(f'View_3_{i}', CX + WAY[0] * d + WAY[1] * (half - 60), WAY[1] * d - WAY[0] * (half - 60), (low + high) / 2 + 250, AIM + 90, 9 + 8 * i, 1500 + 600 * i, 200, slope=90, color=COLD)
-p.wall_lamp('View_3_2', CX - HALF + 60, -520, (low + high) / 2 + 60, 0, 2.0, 1000, 150, slope=90, color=COLD)          # and on the collar, which is a third of the picture
+    p.wall_lamp(f'View_3_{i}', CX + WAY[0] * d + WAY[1] * (half - 60), WAY[1] * d - WAY[0] * (half - 60), (low + high) / 2 + 250, AIM + 90, *{0: (9, 1500), 1: (17, 2100), 3: (7, 1200)}[i], 200, slope=90, color=COLD)
+p.wall_lamp('View_3_2', CX - HALF + 60, -520, (low + high) / 2 + 60, 0, 0.9, 1000, 150, slope=90, color=COLD)          # and on the collar, which is a third of the picture
 p.lamp('Descent_View_3', CX + WAY[0] * 3200, WAY[1] * 3200, high - 160, 4, 1700, strip=0)
 
 # Nobody can step out of the moving lift

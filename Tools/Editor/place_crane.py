@@ -742,6 +742,7 @@ p.wall_lamp('Loft', -5260, -10500, Z + 330, 180, 16, 1800, 120, light=False)    
 p.light_area(p.lamp('Crane_Loft', -5260, -10500, Z + 330, 16, 1800, shadows=True, strip=0), ['Here_crane_2', 'Here_crane_4', 'Here_crane_7'])
 p.wall_lamp('Loft_Low', GX - 640, RY1 - 5, LOWER + 330, -90, 30, 1300, 150)         # low and from the side, so that every tooth of the wheel has a bright edge
 p.light_area(p.lamp('Crane_Loft_Pale', -6250, RY0 + 170, Z - 40, 85, 1500, color=COLD, strip=0), ['Here_crane_2', 'Here_crane_4', 'Here_crane_7'])       # what falls in through the openings
+p.ceiling_lamp('Loft_Under', -5480, -10470, LOWER + 100, 0, 9, 1100, 110)            # below the gallery behind the wheel, where one saw a black hole
 p.wall_lamp('Loft_Chain', -7330, RY0 + 60, Z + 330, 90, 16, 1400, 120)
 p.wall_lamp('Hall_Door', EAST - 420, Y1 - 5, Z + 300, -90, 12, 1700, 140, light=False)
 p.light_area(p.lamp('Crane_Hall_Door', EAST - 420, Y1 - 35, Z + 300, 26, 1900, shadows=True, strip=0), ['Here_crane_3', 'Here_crane_6'])

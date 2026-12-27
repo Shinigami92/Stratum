@@ -15,6 +15,7 @@ Area_blinds hides them while no place next to this one is needed. Behind the clo
 import importlib
 import math
 import os
+import random
 import sys
 
 import unreal
@@ -145,7 +146,18 @@ for x, z in ((X3, L3), (X2, L2), (X1, 0)):              # in front of them ribs,
         if r.random() < 0.4:
             h = r.uniform(60, 170)
             low = z + r.uniform(30, 150)
-            p.block('Hall/Steps/Boxes', x - 1, x + r.uniform(12, 19), y + 26, y + 144, low, low + h, False)
+            deep, own = r.uniform(12, 19), random.Random(f'niche {x} {i}')
+            if h < 84:                                      # a box
+                p.block('Hall/Steps/Boxes', x - 1, x + deep, y + 26, y + 144, low, low + h, False)
+                p.block('Hall/Steps/Ribs', x - 1, x + deep + 3, y + 23, y + 147, low + h - 1, low + h + 4, False)
+                continue
+            p.block('Hall/Steps/Boxes', x - 1, x + 1.5, y + 26, y + 144, low, low + h, False)      # a niche: a deep frame, what is behind it lies in its shadow
+            for a, b, c, d in ((y + 22, y + 148, low - 7, low + 1), (y + 22, y + 148, low + h - 1, low + h + 7), (y + 22, y + 30, low, low + h), (y + 140, y + 148, low, low + h)):
+                p.block('Hall/Steps/Ribs', x - 1, x + 29 + 1.5 * (d - c < 9), a, b, c, d, False)
+            for k in range(own.choice((2, 3))):
+                at, thick = y + 46 + 30 * k + own.uniform(-6, 6), own.choice((5, 7, 11))
+                p.block('Hall/Steps/Pipes', x + 7, x + 7 + thick, at, at + thick, low, low + h, False)
+                p.block('Hall/Steps/Ribs', x, x + 9 + thick, at - 3, at + thick + 3, low + h * own.uniform(0.2, 0.8), low + h * 0.8 + 6, False) if k == 0 else None
     p.block('Hall/Steps/Ribs', x - 1, x + 30, -1400, 1400, z + 344, z + 351, False)
     for k, h in enumerate((286, 306, 322)):
         if x != X1 or k:
@@ -750,7 +762,7 @@ p.wall_lamp('Stairs_1', 3440, S0, 240, 90, 11, 1100, 150)
 p.wall_lamp('Stairs_2', 2360, S0, 700, 90, 11, 1200, 150)
 p.wall_lamp('Stairs_3', 1520, S0, 1100, 90, 11, 1200, 150)
 for i, y in enumerate((-255, 765)):         # on the steps between the levels, between two ribs and below the pipes: from below one saw nothing but a dark slope
-    p.wall_lamp(f'Step_2_{i}', X2 + 60, y, L2 + 236, 0, 7, 950, 104)
+    p.wall_lamp(f'Step_2_{i}', X2 + 60, y, L2 + (236, 148)[i], 0, (7, 3.2)[i], 950, (104, 56)[i])          # two of a kind at the same height looked like a pair of eyes
     p.wall_lamp(f'Step_3_{i}', X3 + 60, y - 170, L3 + 236, 0, 5, 900, 104)
 p.post_lamp('Level_4', 860, 1480, L4, 0, 17, 1900, 240)
 p.post_lamp('Level_3', 2130, -1560, L3, 0, 16, 1800, 240)

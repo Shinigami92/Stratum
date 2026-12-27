@@ -31,7 +31,7 @@ for name in sys.argv[1].split('+'):
         print(f'{name}: NOT BUILT')
         continue
     r = ast.literal_eval(path.read_text(encoding='utf-8'))
-    print(f"{name}: {len(r.get('problems', []))} problems, " + ', '.join(f'{k} {v}' for k, v in r.items() if k in ('actors', 'stale', 'route_lines', 'triangles_lod0', 'meters', 'labels not there yet')))
+    print(f"{name}: {len(r.get('problems', []))} problems, " + ', '.join(f'{k} {v}' for k, v in r.items() if k in ('actors', 'stale', 'route_lines', 'triangles_lod0', 'joints', 'meters', 'labels not there yet')))
     for text in r.get('problems', [])[:30] + [str(v) for v in r.get('coplanar_faces_left', [])[:8]]:
         print('   ', text[:300])
 P

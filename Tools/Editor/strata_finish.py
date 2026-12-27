@@ -77,6 +77,11 @@ if not any(ends.values()):
 skins = surface_lib.skin_map(problems, water={n: v['water'] for n, v in strata.PLACES.items() if 'water' in v})
 if not unreal.StratumEditorTools.build_reflections():
     problems.append('reflections could not be built')
+# The halls with light that bounces, collected by Tools/bake_bounce.sh
+found = unreal.EditorAssetLibrary.list_assets('/Game/Stratum/Bounce') if unreal.EditorAssetLibrary.does_directory_exist('/Game/Stratum/Bounce') else []
+halls = [unreal.EditorAssetLibrary.load_asset(path) for path in sorted(found)] if strata.MAP == 'L_Strata' else []
+actors['Atmosphere'].set_editor_property('bounces', [hall for hall in halls if isinstance(hall, unreal.StratumBounceVolume)])
+
 levels.save_current_level()
 unreal.EditorAssetLibrary.save_directory('/Game/Stratum/Maps', only_if_is_dirty=True)
 RESULT = {'problems': problems, 'places': done, 'labels not there yet': missing, 'spheres': [k for k, a in actors.items() if isinstance(a, unreal.StratumLightSphere)],

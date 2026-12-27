@@ -68,6 +68,8 @@ New since the critic and the blind comparisons, see "A critic that rates picture
 | Sphere_Power | From the platform with the lever at the far wall, both eyes | Does the tower of pipes stand clearly in front of the mist? Anything that glitters on its stairs and railings? |
 | Sphere_Power | The broken wall at the bottom of the well, up close | Depth in the break, no thin or see-through edges |
 | any steel door or plate | Go close until it fills the view, with the lamp | Rust as flakes with an edge. Does the pattern repeat too early? |
+| any room with concrete walls | Look along the foot of a wall, then stand next to it and move the head | Dirt that belongs to wall and floor. It must not float, shimmer or end in a straight cut |
+| Sphere_Deep, then into the hall of the weights | The dark walls right and left. Console: `stratum.Bounce 0`, then `1` | Dark places get a little shape. The hall must stay dark, and nothing may flicker or jump when one comes in or goes out |
 | any concrete wall | The same from 30 cm | Pores and sand. Sharp enough, no shimmer when the head moves |
 
 ## Everything else

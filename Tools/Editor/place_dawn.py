@@ -388,7 +388,7 @@ for i, (a, c, long, wide, yaw, *streak) in enumerate(((9070, -790, 170, 80, 78),
 laid = random.Random('floors')
 for x, y, n, lids, lit in ((11420, -2720, 7, (2, 5), (1, 4)),):
     for i in range(n):
-        for mesh in ('SM_Mist_Trench_Lids' if i in lids else 'SM_Mist_Trench', *(('SM_Mist_Trench_Glow',) if i in lit else ())):
+        for mesh in (*(('SM_Mist_Trench_Lids',) if i in lids else ('SM_Mist_Trench', 'SM_Mist_Trench_Pit')), *(('SM_Mist_Trench_Glow',) if i in lit else ())):
             p.add('Things/Floor', mesh, x, y + 500 * i + 250, TOP, yaw=90)
 p.duct('Things/Floor', 8840, -2440, 8840, -900, TOP)
 for x, y, yaw in ((8420, -1500, 90), (11720, -1960, 0), (11690, 1130, 90)):

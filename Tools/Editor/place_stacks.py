@@ -1233,8 +1233,8 @@ for n, (x, z, x1, z1, thick) in enumerate(((4010, 560, 3700, -700, 3.4), (4060, 
         rope('Things/Cables', one, two, thick)
 for k in range(7, 12):                                      # how deep the chimney is
     p.wall_lamp('', cx(41) + (-5 if k == 7 else 70 if k % 2 else -80), cy(-18) - M / 2 + T + 40, k * M + 236, 90, length=136, high=0.8, color=COLD)
-for i, k in ((48, 13), (45, 12)):                           # beside the fallen wall one looks into cells that nobody lives in: a cold lamp at their back, or they are black holes
-    p.wall_lamp(f'Empty_{i}', cx(i) + 40, cy(-16) - M / 2 + T + 40, k * M + 214, 90, 17, 760, length=70, high=0.6, color=COLD)
+for i, k, bright in ((48, 13, 17), (45, 12, 17), (49, 13, 8)):                           # beside the fallen wall one looks into cells that nobody lives in: a cold lamp at their back, or they are black holes
+    p.wall_lamp(f'Empty_{i}', cx(i) + 40, cy(-16) - M / 2 + T + 40, k * M + 214, 90, bright, 760, length=70, high=0.6, color=COLD)
 p.lamp('Stacks_Chimney_Lamp', cx(41), cy(-18) - 60, 7 * M + 150, 9, 900, strip=0, color=COLD)
 upright((41, -18, 7), 5, 1.4)
 p.rows('Things', rp.thing('SM_Armchair', cx(14) - 30, cy(-1) + 62, 1500, -78))                 # somebody sat here and looked at the other side

@@ -597,6 +597,8 @@ def trench(group, x, y, z, yaw, n, lids=(), lit=()):
     for i in range(n):
         a, b = x + (500 * i + 250) * math.cos(t), y + (500 * i + 250) * math.sin(t)
         put(group, 'Trench_Lids' if i in lids else 'Trench', a, b, z, yaw)
+        if i not in lids:
+            put(group, 'Trench_Pit', a, b, z, yaw)
         if i in lit:
             put(group, 'Trench_Glow', a, b, z, yaw)
 

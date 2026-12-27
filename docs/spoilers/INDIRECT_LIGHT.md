@@ -1,32 +1,32 @@
-# Indirect light: the trial
+# Light that bounces
 
-Built on 2026-12-26 to look at, **off in the game** (`stratum.Bounce 0`), not in Shipping builds. The user decides whether one of the ways goes in. `r.AllowStaticLighting` stays off.
+Light that falls on a floor or a wall also reaches what is around it. The renderer of the game (Forward, no Lumen) does not do that by itself, so it is collected ahead, hall by hall. Decided by the user on 2026-12-27, after comparing pictures: it goes in, at half of the strength of the first trial ("slightly better"), because the stronger one made the halls too bright.
 
-| `stratum.Bounce` | How | Cost in stereo (first room, `weights`) | Good | Bad |
-|---|---|---|---|---|
-| 1, weak lights | For every lamp nearby, 32 rays find where its light falls. A weak light without shadow stands there | +0.4 / +0.2 ms | Follows lamps that go on and off, nothing to bake | Goes through walls, only the 24 closest lamps, hardly visible in large halls |
-| 2, picture of the place | The light from everywhere takes colors and directions from a picture taken where the closest reflection capture is | 0 | Free, no work per place | One picture for the whole place: floors under a bright ceiling glow evenly, also where it is dark. Jumps from one place to the next |
-| 3, volume | A script takes a small picture at thousands of points and keeps how much light comes from where. The materials read it | +0.2 / +0.2 ms | The only one that gives depth to dark corners and large halls | Fixed: a lamp that goes on or off needs a second volume. Every material needs the extra code |
+## How it works
 
-Without the trial: 6.28 ms (first room), 7.50 (`weights`). `seam`, without a volume, changes by 0.1 ms or less.
+1. `Tools/bake_bounce.sh <hall>` starts the game in the hall and takes a small picture in all directions at thousands of points (`Source/Stratum/Dev/StratumBounceBake.h`). About a minute per hall.
+2. `Tools/Editor/build_bounce.py` puts the result into `Content/Stratum/Bounce/DA_Bounce_<hall>` and lets every solid, lit material read it. `Tools/run_scripts.sh` runs it after every kit, because a kit writes its materials from scratch.
+3. `UStratumBounce` (`Source/Stratum/World/StratumBounce.h`) fills one small texture with the hall the eyes are in and fades it in within 1.5 seconds. Outside of these halls the materials skip all of it.
 
-**What one learns from it**
-- True to scale the bounce can't be seen. The surfaces are dark, and the light from everywhere (`ambient_intensity` of the moods) is about five times as strong. That light is also what makes shadows flat.
-- So the trial turns that light down to 35 % (`stratum.BounceAmbient`) and makes the bounce stronger (`stratum.BounceScale`, 1 or 3 in the pictures).
-- Suggestion: way 3 with `stratum.BounceScale 3`, only in the large halls, where the difference is largest. In small rooms today's light is good enough.
+The light from everywhere (`ambient_intensity` of the moods) makes shadows flat. Where light bounces, only 35 % of it are left (`Ambient` of the hall). `Strength` 2.5 is the strength the user has chosen. True to scale (1) nothing can be seen, because the surfaces are so dark.
 
-**Size:** 100 KB for the first room (2128 points, 1.5 m apart), 245 KB for `weights` (5236 points, 5 m apart). Baking takes about a minute per place.
+**Halls so far:** the hall of the weights (`Weights`, 5236 points, 245 KB).
 
-## Look at it again
+**Costs** in stereo, 2 x 3040x3040, 2026-12-27: +0.2 ms in the hall (`418_Weights` 8.08 to 8.32 ms), up to +0.05 ms everywhere else. The build with ray tracing leaves it out, there light bounces by itself.
 
-Git Bash, from the project folder. Pictures are in `Saved/RouteTests/<label>_Flat_Bounce_*`: 0 is today, 1 to 3 the ways, `strong` is three times as strong.
+## A new hall
 
-```bash
-export LOOPFILE=Tools/bounce_views.txt PAWNS=Flat
-Tools/run_strata.sh L loops List_Cell+List_Weights; MAP=L_Test Tools/run_strata.sh L loops List_Test   # writes down the materials
-Tools/run_scripts.sh build_bounce_trial                                                                  # copies them to Content/Stratum/Trial, not in git
-Tools/run_strata.sh L loops Bake_Cell+Bake_Weights; MAP=L_Test Tools/run_strata.sh L loops Bake_Test     # Saved/Bounce/*.bin
-Tools/run_strata.sh Bounce loops Bounce_Cell+Bounce_Weights; MAP=L_Test Tools/run_strata.sh Bounce loops Bounce_Test
-```
+- Add a loop to `Tools/bounce_bakes.txt`: a sphere close to it, a spot in the hall, the box and the distance of the points, in cm of the map. At most 64 x 64 x 32 points, 5 m apart is enough for a large hall.
+- `Tools/bake_bounce.sh <hall>`, then `Tools/strata.sh finish`.
+- Add two spots to `Tools/bounce_views.txt` and compare: `LOOPFILE=Tools/bounce_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops <hall>`. In a running game, also in the headset: console, `stratum.Bounce 0` and `1`.
+- Collect it again after the hall has got other lamps, large walls or floors, or another place in the map.
 
-In a running game, also in the headset: console, `stratum.Bounce 3`, `stratum.BounceScale 3`. Code: `Source/Stratum/Dev/StratumBounceTrial.h`.
+**It does not know about lamps that go on or off later.** Halls where the room answers with light (`wheel`, `board`, `cistern`, `blinds`, `crane`) need one volume for before and one for after, and that is not built yet.
+
+## What else was tried
+
+| Way | Costs in stereo | Why not |
+|---|---|---|
+| Weak lights where the light of lamps falls, found by rays | +0.2 to +0.4 ms | Goes through walls, only the 24 closest lamps, hardly visible in large halls |
+| The light from everywhere takes its colors from a picture of the place | 0 | Floors under a bright ceiling glow evenly, also where it is dark. Jumps from one place to the next |
+| Lumen | two to three times the frame time | See `docs/DESIGN.md` |

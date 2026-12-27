@@ -24,6 +24,7 @@
 #include "Stratum.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/StratumAmbience.h"
+#include "World/StratumBounce.h"
 
 namespace
 {
@@ -254,6 +255,12 @@ void AStratumAtmosphere::Snap(const UObject* WorldContext)
 			It->bSnap = true;
 		}
 	}
+}
+
+void AStratumAtmosphere::SetAmbientShare(float Share)
+{
+	AmbientShare = Share;
+	Ambient->SetIntensity(Shown.AmbientIntensity * AmbientShare);
 }
 
 void AStratumAtmosphere::ShowMood(AStratumMood* Mood)
@@ -529,7 +536,7 @@ void AStratumAtmosphere::Apply(const FStratumLook& Look)
 		Fog->SetWorldLocation(FogPlace);
 	}
 
-	Ambient->SetIntensity(Look.AmbientIntensity);
+	Ambient->SetIntensity(Look.AmbientIntensity * AmbientShare);
 	Ambient->SetLightColor(Look.AmbientColor);
 
 	Sun->SetIntensity(FMath::Max(Look.SunIntensity, DarkestSun));

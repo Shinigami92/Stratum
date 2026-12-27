@@ -270,6 +270,38 @@ for face, u, z, along, flights, missing in (('West', -6800, 1300, 1, 4, (2,)), (
                 p.block('Lost/Stairs', low[0], high[0], low[1], high[1], low[2], high[2], collide=False)
                 carried('Lost/Stairs', ex - 250 * wx, ey - 250 * wy, low[2], yaw, 450, 400)
 
+# A door that somebody left half open, on the wall that one looks down along from the bridge of `ring`. Below X = 2900 one of the old masses hides everything there, and at X = 5300 goes
+# the lift of the ring
+x, z = 3300, 10100
+if keep.free((x - 400, HALF - 520, z - 260), (x + 400, HALF, z + 560), 900, views=False):
+    p.block('Lost/Doors', x - 240, x + 240, HALF - 460, HALF + 80, z - 34, z, collide=False)
+    carried('Lost/Doors', x, HALF, z - 34, -90, 450, 440)
+    p.rail('Lost/Doors', x - 236, HALF - 454, x + 236, HALF - 454, z)
+    for side in (-1, 1):
+        p.rail('Lost/Doors', x + 236 * side, HALF - 450, x + 236 * side, HALF - 20, z)
+    p.add('Lost/Doors', 'SM_Door_Blind', x, HALF - 62, z, yaw=-90)
+    p.add('Lost/Doors', 'SM_Door_Glow', x, HALF - 50, z, yaw=-90)
+    p.add('Lost/Doors', 'SM_Door', x, HALF - 76, z + 205, yaw=-90, scale=(1, 0.985, 0.4))
+    p.lamp('Shaft_Door', x, HALF - 190, z + 452, 60, 1700, yaw=-90, strip=150, glow=300)
+    p.block('Lost/Doors', x - 80, x + 80, HALF - 200, HALF, z + 456, z + 468, collide=False)
+else:
+    left.append(f'door at {x} {z}')
+    print('NO DOOR', keep.distance((x - 400, HALF - 520, z - 260), (x + 400, HALF, z + 560)))
+
+# And a platform around the pillar, halfway down in the last view of `ring`
+RING_AT = 5200
+if keep.free((-1600, -1600, RING_AT - 300), (1600, 1600, RING_AT + 400), 900, views=False):       # so thin a ring hides nothing
+    p.rows('Pillar/Platform', round_place.ring_ledge(PILLAR_R, RING_AT, 0, 360, side='Out'))
+    p.ring_of_blocks('Pillar/Platform', 0, 0, RING_AT + 520, 1262, 90, 46, 24)
+    for i, a in enumerate((12, 62, 108, 205, 290)):
+        c, s = round_place.direction(a)
+        rows, (x, y, z) = round_place.bracket_lamp(1222 * c, 1222 * s, RING_AT + 300, a)
+        p.rows('Pillar/Platform', rows)
+        p.lamp(f'Shaft_Platform_{i}', x, y, z, 34, 1300, strip=0, glow=280)
+else:
+    left.append('platform around the pillar: route')
+    print('NO PLATFORM', keep.distance((-1600, -1600, RING_AT - 300), (1600, 1600, RING_AT + 400)))
+
 # --- Bridges that nobody can reach -------------------------------------------------------------
 
 for z, offset, along_x, gone in ((14200, -6200, True, (9, 10, 11)), (19800, 3300, False, ()), (24600, -7400, True, ()), (31000, 5200, True, (4,)), (-9200, 6900, True, (12, 13)),

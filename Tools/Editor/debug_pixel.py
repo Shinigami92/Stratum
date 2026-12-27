@@ -30,34 +30,56 @@ if place:
 turn, wide = unreal.Rotator(yaw=yaw, pitch=pitch), math.tan(math.radians(float(given('Fov', '90')) / 2))
 f, r, u = turn.get_forward_vector(), turn.get_right_vector(), turn.get_up_vector()
 
-things = []                             # (label, mesh, box, transform)
+pixels = [tuple(float(v) for v in q.split(',')) for q in given('Pixels', '480,270').split('+')]
+ways = []
+for px, py in pixels:
+    a, b = (px - 480) / 480 * wide, (270 - py) / 480 * wide
+    ways.append((f.x + a * r.x + b * u.x, f.y + a * r.y + b * u.y, f.z + a * r.z + b * u.z))
+# All pixels lie in one cone around their middle. What is outside of it is sorted out once, that is most of the world
+mid = [sum(w[k] / math.hypot(*w) for w in ways) for k in range(3)]
+mid = [v / math.hypot(*mid) for v in mid]
+cone = max(math.acos(max(-1.0, min(1.0, sum(m * v for m, v in zip(mid, w)) / math.hypot(*w)))) for w in ways)
+
+things = []                             # (text, ((start, way along the axis, low, high) for three axes)), plain numbers: asking Unreal for each pixel again takes minutes
 for a in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():
     for c in a.get_components_by_class(unreal.StaticMeshComponent):
         mesh = c.static_mesh
         if not mesh:
             continue
         look = c.get_material(0).get_name() if c.get_material(0) else '-'
+        box = mesh.get_bounding_box()
+        low, high = box.min.to_tuple(), box.max.to_tuple()
+        reach = math.hypot(*(max(abs(v), abs(w)) for v, w in zip(low, high)))
         where = [c.get_instance_transform(i, True) for i in range(c.get_instance_count())] if isinstance(c, unreal.InstancedStaticMeshComponent) else [c.get_world_transform()]
-        things += [(a.get_actor_label(), mesh.get_name(), look, mesh.get_bounding_box(), t) for t in where]
+        for t in where:
+            size, at = t.scale3d.to_tuple(), t.translation.to_tuple()
+            d = (at[0] - ex, at[1] - ey, at[2] - ez)
+            far, radius = math.hypot(*d), reach * max(abs(v) for v in size)
+            if far > radius and math.acos(max(-1.0, min(1.0, sum(m * v for m, v in zip(mid, d)) / far))) > cone + math.asin(radius / far) + 0.001:
+                continue
+            axes = [q.to_tuple() for q in (t.rotation.get_axis_x(), t.rotation.get_axis_y(), t.rotation.get_axis_z())]
+            things.append((f'{a.get_actor_label()}: {mesh.get_name()}, {look}, scale {[round(v, 2) for v in size]}',
+                           [(-sum(v * w for v, w in zip(d, axis)), axis, *sorted((l * q, h * q))) for axis, q, l, h in zip(axes, size, low, high)]))
 
 RESULT = {}
-for pixel in given('Pixels', '480,270').split('+'):
-    px, py = (float(v) for v in pixel.split(','))
-    a, b = (px - 480) / 480 * wide, (270 - py) / 480 * wide
-    way = unreal.Vector(f.x + a * r.x + b * u.x, f.y + a * r.y + b * u.y, f.z + a * r.z + b * u.z)
+for (px, py), way in zip(pixels, ways):
+    long = math.hypot(*way)
     hits = []
-    for label, mesh, look, box, t in things:
+    for text, sides in things:
         start, end = 0.0, 1e9
-        for axis, s, low, high in zip((t.rotation.get_axis_x(), t.rotation.get_axis_y(), t.rotation.get_axis_z()), t.scale3d.to_tuple(), box.min.to_tuple(), box.max.to_tuple()):
-            o = (ex - t.translation.x) * axis.x + (ey - t.translation.y) * axis.y + (ez - t.translation.z) * axis.z
-            d = way.x * axis.x + way.y * axis.y + way.z * axis.z
-            low, high = sorted((low * s, high * s))
+        for o, axis, low, high in sides:
+            d = way[0] * axis[0] + way[1] * axis[1] + way[2] * axis[2]
             if abs(d) < 1e-6:
                 if not low <= o <= high:
                     end = -1.0
+                    break
                 continue
-            q0, q1 = sorted(((low - o) / d, (high - o) / d))
+            q0, q1 = (low - o) / d, (high - o) / d
+            if q0 > q1:
+                q0, q1 = q1, q0
             start, end = max(start, q0), min(end, q1)
+            if end <= start:
+                break
         if end > start and start > 0.0:
-            hits.append((start * way.length(), f'{label}: {mesh}, {look}, scale {[round(v, 2) for v in t.scale3d.to_tuple()]}'))
-    RESULT[pixel] = [f'{far / 100:.0f} m {what}' for far, what in sorted(hits)[:int(given('Most', '6'))]]
+            hits.append((start * long, text))
+    RESULT[f'{px:g},{py:g}'] = [f'{far / 100:.0f} m {what}' for far, what in sorted(hits)[:int(given('Most', '6'))]]

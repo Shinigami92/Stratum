@@ -48,6 +48,7 @@ private:
 	void PlanKeys();
 	/** Asks for a new key on this line, as if the player had pressed Enter there. */
 	void PlanAsk(FName Keyboard, bool bGamepad);
+	void PlanHDR();
 	void PlanVideo();
 	void PlanClose();
 	void PlanCard();

@@ -3,6 +3,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumGraphics.h"
+#include "Core/StratumRayTracing.h"
 #include "Core/StratumSettings.h"
 #include "Core/StratumUserSettings.h"
 #include "Engine/Engine.h"
@@ -23,6 +24,7 @@
 #include "Misc/Paths.h"
 #include "Player/StratumCharacterBase.h"
 #include "Player/StratumInputSet.h"
+#include "RHIGlobals.h"
 #include "Stratum.h"
 #include "UI/SStratumMenu.h"
 #include "UI/StratumKeyBindings.h"
@@ -258,12 +260,29 @@ bool FStratumMenuTest::IsInEffect(const FStratumMenuEntry& Entry) const
 	{
 		return IsSame(GEngine->DisplayGamma, UStratumGraphics::GetGamma(static_cast<float>(Value), NormalGamma));
 	}
+	if (Entry.Name == TEXT("HDR"))
+	{
+		return GRHIIsHDREnabled == (Value > 0.0);
+	}
+	if (Entry.Name == TEXT("HDRWhite"))
+	{
+		return !GRHIIsHDREnabled || IsSame(ReadVariable(TEXT("r.HDR.PaperWhite")), Value);
+	}
+	if (Entry.Name == TEXT("HDRPeak"))
+	{
+		const bool bOwn = Value <= Entry.Min;
+		return !GRHIIsHDREnabled || (ReadVariable(TEXT("r.HDR.Display.OverrideOSMaxLuminance")) > 0.0 && IsSame(ReadVariable(TEXT("r.HDR.Display.MaxLuminance")), Value)) != bOwn;
+	}
 	if (Entry.Name == TEXT("FieldOfView"))
 	{
 		const UCameraComponent* Camera = Menu.Player->FindComponentByClass<UCameraComponent>();
 		return Camera && IsSame(Camera->FieldOfView, Value);
 	}
-	if (Entry.Name == TEXT("Edges"))
+	if (Entry.Name == TEXT("RenderScale") && StratumRayTracing::IsOn())
+	{
+		return IsSame(ReadVariable(TEXT("r.ScreenPercentage")), Value);
+	}
+	if (Entry.Name == TEXT("Edges") && !StratumRayTracing::IsOn())
 	{
 		return IsSame(ReadVariable(TEXT("r.MSAACount")), Value);
 	}
@@ -400,8 +419,9 @@ void FStratumMenuTest::PlanPage(EStratumMenuPage Page, int32 Way)
 		{
 			PlanKeys();
 		}
-		if (Page == EStratumMenuPage::Graphics && !Menu.Surface->HasHands())
+		if (Page == EStratumMenuPage::Display)
 		{
+			PlanHDR();
 			PlanVideo();
 		}
 		PlanDefaults();
@@ -441,6 +461,33 @@ void FStratumMenuTest::PlanLines()
 	{
 		UE_LOG(LogStratum, Display, TEXT("MenuTest: the tabs come after the last line, %s"), Check(Menu.Model->IsOnTabs()));
 	});
+}
+
+void FStratumMenuTest::PlanHDR()
+{
+	const int32 Switch = FindLine(TEXT("HDR"));
+	if (Line(Switch).IsStuck())
+	{
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: no HDR on this PC, its options stay locked: %s"), *Line(Switch).GetHelp().ToString());
+		return;
+	}
+	// PlanLines went through its options while it was off. Now while it is on.
+	Then([this, Switch] { Line(Switch).Set(1.0); }, 0.5);
+	for (const TCHAR* Name : { TEXT("HDRWhite"), TEXT("HDRPeak") })
+	{
+		const int32 Index = FindLine(Name);
+		Then([this, Index]
+		{
+			Menu.Model->Select(Index);
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' can be used in HDR, %s"), *Line(Index).Label.ToString(), Check(!Line(Index).IsStuck()));
+		});
+		PlanOption(Index);
+	}
+	Then([this, Switch]
+	{
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: brightness is locked in HDR, %s"), Check(Line(FindLine(TEXT("Brightness"))).IsStuck()));
+		Line(Switch).Set(0.0);
+	}, 0.5);
 }
 
 void FStratumMenuTest::PlanOption(int32 Index)
@@ -491,7 +538,9 @@ void FStratumMenuTest::PlanOption(int32 Index)
 		Then([this, Index, Memo, With, Name]
 		{
 			Memo->New = Line(Index).Get();
-			const bool bOk = !IsSame(Memo->New, Memo->Old) && IsInEffect(Line(Index));
+			const FStratumMenuEntry& Entry = Line(Index);
+			// What this PC can't do must not change either, and has to say why.
+			const bool bOk = Entry.IsStuck() ? IsSame(Memo->New, Memo->Old) && !Entry.WhyIdle.IsEmpty() : !IsSame(Memo->New, Memo->Old) && IsInEffect(Entry);
 			Memo->bOk &= bOk;
 			Memo->Text += FString::Printf(TEXT(", %s %s%s"), Name, *Line(Index).GetValueText().ToString(), bOk ? TEXT("") : TEXT(" (wrong)"));
 			Use(With, Index, -Memo->Direction, Memo->OldPart);
@@ -503,7 +552,7 @@ void FStratumMenuTest::PlanOption(int32 Index)
 			const FStratumMenuEntry& Entry = Line(Index);
 			const double Off = FMath::Abs(Entry.Get() - Memo->Old);
 			const bool bBack = Entry.Kind == EStratumMenuKind::Slider ? Off <= Entry.KeyStep + 0.01 : IsSame(Off, 0.0);
-			if (!bBack || IsSame(Entry.Get(), Memo->New))
+			if (!bBack || (!Entry.IsStuck() && IsSame(Entry.Get(), Memo->New)))
 			{
 				Memo->bOk = false;
 				Memo->Text += FString::Printf(TEXT(" (%s does not go back)"), Name);

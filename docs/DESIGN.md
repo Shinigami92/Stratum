@@ -235,6 +235,11 @@ The first playtest on a 4K screen showed noisy walls in the distance. Texture fi
 - **What works:** mist, haze, beams of light and all glowing parts, without Nanite also the dust. The views of the last stratum took 9 to 13 ms in B (with Nanite), against 3 to 5 today.
 - Not looked into: ghosting of TSR in motion, one window view that was covered in B, other graphics cards.
 
+**Built since 2026-12-27**
+
+- `Config/Custom/RayTracing/DefaultEngine.ini` has the settings, `Source/StratumRayTracing.Target.cs` the second build. In the project: `-game -nohmd -CustomConfig=RayTracing`.
+- "Turn ray tracing on" in the menu asks, starts the other build and leaves this one (`Source/Stratum/Core/StratumRayTracing.h`). Both use the same settings and saves. The choice is remembered only after the other build has run for 20 seconds, so one that crashes is not started again.
+
 **What a flat version with these graphics needs**
 
 - **A build of its own.** `r.ForwardShading` and `r.MSAACount` can't be switched in a running game, and every shader depends on the first one. One project can make both builds: the same maps, code and saves, other `RendererSettings` for the second one. A second package of about the same size, and twice the shaders to compile.
@@ -243,6 +248,14 @@ The first playtest on a 4K screen showed noisy walls in the distance. Texture fi
 - Every later change of a material or lamp has to be looked at in both.
 
 Repeat it with `Tools\run_benchmark.ps1 -Option B -View Flat -Map L_Strata -Set "r.Nanite.ForceEnableMeshes=0"`. Pictures: `Saved/Benchmarks/Fl_*`.
+
+### HDR on the flat screen (2026-12-27)
+
+- Off by default. In the menu under "Display": HDR, white level (200 nits), peak brightness (the monitor's own). `UStratumGraphics` applies them, never for a headset and never in the editor. It switches without a restart.
+- `r.AllowHDR=1` only allows it and costs nothing while HDR is off.
+- **UE 5.9 crashes with HDR**, even in an empty map: the shaders that lay the menu over the picture in a step of their own do not fit together (`SV_Position` in different registers). `r.HDR.UI.CompositeMode=0` leaves out that step. Try it again with every new version of the engine.
+- **The curve for HDR swallows dark rooms.** In four halls dark tones had a quarter of the brightness they have without HDR. `stratum.HDRGamma` (1.19) lifts them before the curve. Now dark and middle tones are equal within 20 %, black is a little deeper and lamps go beyond white.
+- Pictures taken in HDR hold linear light, 1.0 is 80 nits and everything above is cut off.
 
 ### Visual errors in stereo
 
@@ -255,7 +268,7 @@ Repeat it with `Tools\run_benchmark.ps1 -Option B -View Flat -Map L_Strata -Set 
 ### Consequences for content
 
 - No Nanite and no Lumen (`RenderUtils.cpp:1622` and `:2810`). Repeated geometry goes through `AStratumInstancedMesh`, with LODs on every detailed mesh.
-- Indirect light has to be baked or faked. How is still open: three ways are built as a trial and off in the game (`stratum.Bounce`), costs and suggestion in `spoilers/INDIRECT_LIGHT.md`.
+- Indirect light is collected ahead, hall by hall, and read by the materials (`Source/Stratum/World/StratumBounce.h`). How it works, what it costs and how to add a hall: `spoilers/INDIRECT_LIGHT.md`.
 - **Open:** the slowest 1% of frames stay under 11.1 ms only while the PC is quiet. The rest of the cost is mostly geometry in views across the whole shaft (04 and 08). Next: HLOD for distant walls.
 
 ### Two surfaces in one plane (z-fighting)

@@ -23,7 +23,12 @@ FStratumMenuModel::FStratumMenuModel(FStratumMenuActions InActions, EStratumMenu
 {
 	if (InPage != EStratumMenuPage::Ending)
 	{
-		Tabs = { EStratumMenuPage::General, EStratumMenuPage::Graphics, EStratumMenuPage::Gameplay, EStratumMenuPage::Controls, EStratumMenuPage::Sound };
+		Tabs = { EStratumMenuPage::General };
+		if (!Facts.bHands)
+		{
+			Tabs.Add(EStratumMenuPage::Display);
+		}
+		Tabs.Append({ EStratumMenuPage::Graphics, EStratumMenuPage::Gameplay, EStratumMenuPage::Controls, EStratumMenuPage::Sound });
 		if (Facts.bHands)
 		{
 			Tabs.Add(EStratumMenuPage::Comfort);
@@ -64,6 +69,7 @@ FText FStratumMenuModel::GetPageName(EStratumMenuPage Which)
 {
 	switch (Which)
 	{
+	case EStratumMenuPage::Display:		return LOCTEXT("Display", "Display");
 	case EStratumMenuPage::Graphics:	return LOCTEXT("Graphics", "Graphics");
 	case EStratumMenuPage::Gameplay:	return LOCTEXT("Gameplay", "Gameplay");
 	case EStratumMenuPage::Controls:	return LOCTEXT("Controls", "Controls");
@@ -98,7 +104,7 @@ FText FStratumMenuModel::GetHelp() const
 			: LOCTEXT("TabsHelp", "Left and right open the other pages. Page Up and Page Down, or LB and RB, do that from anywhere.");
 	}
 	const FStratumMenuEntry* Entry = GetSelectedEntry();
-	return Entry ? Entry->Help : FText::GetEmpty();
+	return Entry ? Entry->GetHelp() : FText::GetEmpty();
 }
 
 // --- Lines -------------------------------------------------------------------
@@ -269,6 +275,10 @@ void FStratumMenuModel::Step(int32 Direction, bool bWrap)
 {
 	EndDrag();
 	const FStratumMenuEntry& Entry = Entries[Selected];
+	if (Entry.IsStuck())
+	{
+		return;
+	}
 	const double Old = Entry.Get();
 	double New = Old;
 	if (Entry.Kind == EStratumMenuKind::Slider)
@@ -299,7 +309,7 @@ void FStratumMenuModel::Step(int32 Direction, bool bWrap)
 
 void FStratumMenuModel::Drag(int32 Index, double Part)
 {
-	if (bLocked || Question.IsSet() || !Entries.IsValidIndex(Index) || Entries[Index].Kind != EStratumMenuKind::Slider)
+	if (bLocked || Question.IsSet() || !Entries.IsValidIndex(Index) || Entries[Index].Kind != EStratumMenuKind::Slider || Entries[Index].IsStuck())
 	{
 		return;
 	}
@@ -393,6 +403,22 @@ void FStratumMenuModel::Answer(int32 Index)
 	{
 		OnQuestion();
 	}
+}
+
+void FStratumMenuModel::AskRayTracing(bool bOn)
+{
+	FStratumMenuQuestion Restart;
+	Restart.Title = LOCTEXT("RestartTitle", "Restart now?");
+	Restart.Text = bOn ? LOCTEXT("RestartOnText", "Ray tracing needs a restart. The first start takes longer. You go on from the last light you reached.")
+		: LOCTEXT("RestartOffText", "This needs a restart. You go on from the last light you reached.");
+	Restart.Answers.Add({ LOCTEXT("NotNow", "Not now"), [] {} });
+	Restart.Answers.Add({ LOCTEXT("Restart", "Restart"), [this]
+	{
+		// This may close the menu and with it this model.
+		const TFunction<void()> Run = Actions.SwitchRayTracing;
+		Run();
+	} });
+	Ask(MoveTemp(Restart));
 }
 
 void FStratumMenuModel::TryVideoMode()

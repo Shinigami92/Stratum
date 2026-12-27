@@ -1,5 +1,7 @@
 #include "UI/StratumMenuPages.h"
 
+#include "Core/StratumGraphics.h"
+#include "Core/StratumRayTracing.h"
 #include "Core/StratumUserSettings.h"
 #include "Dev/StratumPlaytest.h"
 #include "UI/StratumKeyBindings.h"
@@ -153,7 +155,11 @@ namespace StratumMenuPages
 		}
 
 		void General();
+		void Display();
 		void Graphics();
+		FStratumMenuEntry& Brightness(FStratumPicture UStratumUserSettings::* Picture);
+		void HDR(FStratumPicture UStratumUserSettings::* Picture);
+		void RayTracing();
 		void Gameplay();
 		void Controls();
 		void Sound();
@@ -171,7 +177,7 @@ namespace StratumMenuPages
 		Fact(LOCTEXT("Falls", "Falls"), FText::AsNumber(Model.GetFacts().Falls));
 	}
 
-	void FPage::Graphics()
+	void FPage::Display()
 	{
 		const TSharedPtr<FStratumVideoMode> Video = Model.GetFacts().Video;
 		if (Video.IsValid())
@@ -190,7 +196,9 @@ namespace StratumMenuPages
 				});
 			Window.Get = [Video] { return static_cast<double>(Video->GetMode()); };
 			Window.Set = [Video](double Value) { Video->SetMode(static_cast<EWindowMode::Type>(FMath::RoundToInt32(Value))); };
+			const FText NotInEditor = LOCTEXT("NotInEditor", "Not in the editor, only in the game itself.");
 			Window.IsIdle = [] { return !FStratumVideoMode::CanChange(); };
+			Window.WhyIdle = NotInEditor;
 			Window.bWraps = true;
 
 			TArray<double> Indices;
@@ -208,11 +216,13 @@ namespace StratumMenuPages
 			Size.Get = [Video] { return static_cast<double>(Video->GetSize()); };
 			Size.Set = [Video](double Value) { Video->SetSize(FMath::RoundToInt32(Value)); };
 			Size.IsIdle = [Video] { return !Video->HasSize() || !FStratumVideoMode::CanChange(); };
+			Size.WhyIdle = FStratumVideoMode::CanChange() ? LOCTEXT("ResolutionWhy", "A borderless window always has the size of the desktop. Choose another window first.") : NotInEditor;
 			Size.bWraps = false;
 
-			Action(TEXT("UseVideo"), LOCTEXT("UseVideo", "Use this window and resolution"), LOCTEXT("UseVideoHelp", "Goes back by itself after 15 seconds if you don't keep it."),
-				[Owner = &Model] { Owner->TryVideoMode(); })
-				.IsIdle = [Video] { return !Video->IsChanged() || !FStratumVideoMode::CanChange(); };
+			FStratumMenuEntry& Use = Action(TEXT("UseVideo"), LOCTEXT("UseVideo", "Use this window and resolution"), LOCTEXT("UseVideoHelp", "Goes back by itself after 15 seconds if you don't keep it."),
+				[Owner = &Model] { Owner->TryVideoMode(); });
+			Use.IsIdle = [Video] { return !Video->IsChanged() || !FStratumVideoMode::CanChange(); };
+			Use.WhyIdle = FStratumVideoMode::CanChange() ? LOCTEXT("UseVideoWhy", "This is what you see already. Choose another window or resolution first.") : NotInEditor;
 
 			FStratumMenuEntry& VSync = Choice(TEXT("VSync"), LOCTEXT("VSync", "V-Sync"), LOCTEXT("VSyncHelp", "Stops the picture from tearing. The view reacts a little later."), { 0.0, 1.0 }, &OnOff);
 			VSync.Get = [] { return UStratumUserSettings::Get()->IsVSyncEnabled() ? 1.0 : 0.0; };
@@ -238,19 +248,44 @@ namespace StratumMenuPages
 			Limit.Default = StratumDefaults::FrameRateLimit > 0.f ? StratumDefaults::FrameRateLimit : NoLimit;
 		}
 
+		FStratumPicture UStratumUserSettings::* const Picture = &UStratumUserSettings::FlatPicture;
+		FStratumMenuEntry& Bright = Brightness(Picture);
+		Bright.IsIdle = [] { return UStratumUserSettings::Get()->IsHDREnabled(); };
+		Bright.WhyIdle = LOCTEXT("BrightnessWhy", "Not used in HDR. There the white level sets how bright everything is.");
+		Bright.bLockedWhileIdle = true;
+		HDR(Picture);
+		Defaults();
+	}
+
+	FStratumMenuEntry& FPage::Brightness(FStratumPicture UStratumUserSettings::* Picture)
+	{
+		FStratumMenuEntry& Entry = Slider(TEXT("Brightness"), LOCTEXT("Brightness", "Brightness"), LOCTEXT("BrightnessHelp", "Dark places are meant to be dark. Raise it only if you can't see the way with the lamp."),
+			50.0, 150.0, 5.0, 1.0, &Percent);
+		Connect(Entry, Picture, &FStratumPicture::Brightness, StratumDefaults::Brightness);
+		return Entry;
+	}
+
+	void FPage::Graphics()
+	{
 		const bool bHands = Model.GetFacts().bHands;
 		FStratumPicture UStratumUserSettings::* const Picture = bHands ? &UStratumUserSettings::VRPicture : &UStratumUserSettings::FlatPicture;
 		const auto Level = [](EStratumDetail Value) { return static_cast<double>(Value); };
 
-		Connect(Slider(TEXT("Brightness"), LOCTEXT("Brightness", "Brightness"), LOCTEXT("BrightnessHelp", "Dark places are meant to be dark. Raise it only if you can't see the way with the lamp."),
-			50.0, 150.0, 5.0, 1.0, &Percent), Picture, &FStratumPicture::Brightness, StratumDefaults::Brightness);
-		if (!bHands)
+		if (bHands)
 		{
+			Brightness(Picture);
+		}
+		else
+		{
+			RayTracing();
 			Connect(Slider(TEXT("FieldOfView"), LOCTEXT("FieldOfView", "Field of view"), LOCTEXT("FieldOfViewHelp", "How much fits between the left and the right edge of the screen."),
 				StratumDefaults::MinFieldOfView, StratumDefaults::MaxFieldOfView, 2.0, 1.0, &Degrees), &UStratumUserSettings::FieldOfView, StratumDefaults::FieldOfView);
-			Connect(Choice(TEXT("Edges"), LOCTEXT("Edges", "Edge smoothing"), LOCTEXT("EdgesHelp", "More samples make outlines smoother and cost speed."),
-				{ 2.0, 4.0, 8.0 }, [](double Value) { return FText::Format(LOCTEXT("Samples", "{0}x"), Whole(Value)); }),
-				&UStratumUserSettings::FlatEdgeSamples, StratumDefaults::FlatEdgeSamples);
+			FStratumMenuEntry& Edges = Choice(TEXT("Edges"), LOCTEXT("Edges", "Edge smoothing"), LOCTEXT("EdgesHelp", "More samples make outlines smoother and cost speed."),
+				{ 2.0, 4.0, 8.0 }, [](double Value) { return FText::Format(LOCTEXT("Samples", "{0}x"), Whole(Value)); });
+			Connect(Edges, &UStratumUserSettings::FlatEdgeSamples, StratumDefaults::FlatEdgeSamples);
+			Edges.IsIdle = [] { return StratumRayTracing::IsOn(); };
+			Edges.WhyIdle = LOCTEXT("EdgesWhy", "Ray tracing smooths edges in its own way. Use the render resolution to trade sharpness for speed.");
+			Edges.bLockedWhileIdle = true;
 		}
 		Connect(Choice(TEXT("Shadows"), LOCTEXT("Shadows", "Shadows"), LOCTEXT("ShadowsHelp", "Of your lamp and a few big lights. Medium is coarser and leaves out small things."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High) },
@@ -261,14 +296,84 @@ namespace StratumMenuPages
 		FStratumMenuEntry& Dust = Choice(TEXT("Dust"), LOCTEXT("Dust", "Dust in the air"), LOCTEXT("DustHelp", "Fine dust around you, different in every part of the world. Also off while mist and particles are on low."), { 0.0, 1.0 }, &OnOff);
 		Connect(Dust, Picture, &FStratumPicture::bDust, StratumDefaults::bDust);
 		Dust.IsIdle = [Picture] { return (UStratumUserSettings::Get()->*Picture).Particles == EStratumDetail::Low; };
+		Dust.WhyIdle = LOCTEXT("DustWhy", "Mist and particles are on low, that leaves out the dust as well.");
 		Connect(Choice(TEXT("Distance"), LOCTEXT("Distance", "Detail in the distance"), LOCTEXT("DistanceHelp", "How far away things keep their full shape. Changing it takes a moment."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High), Level(EStratumDetail::VeryHigh) }, &Detail),
 			Picture, &FStratumPicture::Distance, StratumDefaults::Detail);
 		if (bHands)
 		{
+			// Shown all the same, or players look for them.
+			const auto Without = [this](const TCHAR* Name, const FText& Label, const FText& Why)
+			{
+				FStratumMenuEntry& Entry = Choice(Name, Label, Why, { 0.0, 1.0 }, &OnOff);
+				Entry.Get = [] { return 0.0; };
+				Entry.Set = [](double) {};
+				Entry.IsIdle = [] { return true; };
+				Entry.WhyIdle = Why;
+				Entry.bLockedWhileIdle = true;
+			};
+			Without(TEXT("HDR"), LOCTEXT("HDR", "HDR"), LOCTEXT("HDROnScreen", "Only on the screen."));
+			Without(TEXT("RayTracing"), LOCTEXT("RayTracing", "Ray tracing"), LOCTEXT("RayTracingOnScreen", "Only on the screen. In a headset every picture has to be ready in 11 milliseconds, that leaves no time for it."));
 			Note(LOCTEXT("HeadsetResolution", "Resolution and refresh rate of the headset are set in SteamVR."));
 		}
 		Defaults();
+	}
+
+	void FPage::HDR(FStratumPicture UStratumUserSettings::* Picture)
+	{
+		const auto Nits = [](double Value) { return FText::Format(LOCTEXT("Nits", "{0} nits"), Whole(Value)); };
+		const bool bCan = UStratumGraphics::CanUseHDR();
+		const FText NoHDR = GIsEditor ? LOCTEXT("HDRNotInEditor", "Not in the editor, only in the game itself.")
+			: LOCTEXT("HDRWhy", "Windows reports no monitor that shows HDR. If yours can, turn HDR on in the display settings of Windows first.");
+		const FText Off = bCan ? LOCTEXT("HDROff", "Only used in HDR. Turn HDR on first.") : NoHDR;
+		const auto IsOff = [] { return !UStratumUserSettings::Get()->IsHDREnabled(); };
+
+		FStratumMenuEntry& Use = Choice(TEXT("HDR"), LOCTEXT("HDR", "HDR"), LOCTEXT("HDRHelp", "Lamps shine brighter than white, and dark places keep more shades. For monitors that can show it."), { 0.0, 1.0 }, &OnOff);
+		Connect(Use, Picture, &FStratumPicture::bHDR, StratumDefaults::bHDR);
+		Use.IsIdle = [] { return !UStratumGraphics::CanUseHDR(); };
+		Use.WhyIdle = NoHDR;
+		Use.bLockedWhileIdle = true;
+
+		FStratumMenuEntry& White = Slider(TEXT("HDRWhite"), LOCTEXT("HDRWhite", "HDR white level"), LOCTEXT("HDRWhiteHelp", "How bright a white sheet of paper is, and with it the whole picture. Dark rooms need less, bright ones more."),
+			80.0, 400.0, 10.0, 5.0, Nits);
+		Connect(White, Picture, &FStratumPicture::HDRWhite, StratumDefaults::HDRWhite);
+		White.IsIdle = IsOff;
+		White.WhyIdle = Off;
+		White.bLockedWhileIdle = true;
+
+		// The left end stands for what the monitor says about itself.
+		constexpr double Own = 350.0;
+		FStratumMenuEntry& Peak = Slider(TEXT("HDRPeak"), LOCTEXT("HDRPeak", "HDR peak brightness"), LOCTEXT("HDRPeakHelp", "The brightest that lamps may get. Leave it to the monitor, unless they look like flat white spots."),
+			Own, 2000.0, 50.0, 50.0, [Nits](double Value) { return Value <= Own ? LOCTEXT("HDRPeakOwn", "Monitor") : Nits(Value); });
+		Peak.Get = [Picture]
+		{
+			const double Value = (UStratumUserSettings::Get()->*Picture).HDRPeak;
+			return Value <= 0.0 ? Own : Value;
+		};
+		Peak.Set = [Picture](double Value) { (UStratumUserSettings::Get()->*Picture).HDRPeak = Value <= Own ? 0.f : static_cast<float>(Value); };
+		Peak.Default = StratumDefaults::HDRPeak > 0.f ? StratumDefaults::HDRPeak : Own;
+		Peak.IsIdle = IsOff;
+		Peak.WhyIdle = Off;
+		Peak.bLockedWhileIdle = true;
+	}
+
+	void FPage::RayTracing()
+	{
+		const bool bOn = StratumRayTracing::IsOn();
+		const FText Reason = StratumRayTracing::WhyNot();
+		FStratumMenuEntry& Switch = Action(TEXT("RayTracing"), bOn ? LOCTEXT("RayTracingOff", "Turn ray tracing off") : LOCTEXT("RayTracingOn", "Turn ray tracing on"),
+			bOn ? LOCTEXT("RayTracingOffHelp", "Back to the faster picture. The game restarts.")
+				: LOCTEXT("RayTracingOnHelp", "Shadows from everything, and light that comes back from walls. For strong graphics cards. The game restarts."),
+			[Owner = &Model, bOn] { Owner->AskRayTracing(!bOn); });
+		Switch.IsIdle = [bStuck = !Reason.IsEmpty()] { return bStuck; };
+		Switch.WhyIdle = Reason;
+
+		FStratumMenuEntry& Scale = Slider(TEXT("RenderScale"), LOCTEXT("RenderScale", "Render resolution"), LOCTEXT("RenderScaleHelp", "Less is much faster and a little softer. The missing pixels are made up from earlier pictures."),
+			50.0, 100.0, 5.0, 1.0, &Percent);
+		Connect(Scale, &UStratumUserSettings::RenderScale, StratumDefaults::RenderScale);
+		Scale.IsIdle = [] { return !StratumRayTracing::IsOn(); };
+		Scale.WhyIdle = LOCTEXT("RenderScaleWhy", "Only used with ray tracing.");
+		Scale.bLockedWhileIdle = true;
 	}
 
 	void FPage::Gameplay()
@@ -383,11 +488,13 @@ namespace StratumMenuPages
 		Connect(Direction, &UStratumUserSettings::WalkDirection, StratumDefaults::WalkDirection);
 		Direction.bWraps = true;
 		Direction.IsIdle = [] { return UStratumUserSettings::Get()->bTeleportMovement; };
+		Direction.WhyIdle = LOCTEXT("OnlyWalking", "Only used for walking. You move by teleport at the moment.");
 
 		FStratumMenuEntry& Straight = Slider(TEXT("DeadZone"), LOCTEXT("DeadZone", "Stick dead zone"), LOCTEXT("DeadZoneHelp", "This many degrees beside straight ahead still walk straight ahead. At 0 you walk exactly where you push."),
 			0.0, StratumDefaults::MaxStraightAngle, 1.0, 1.0, &Degrees);
 		Connect(Straight, &UStratumUserSettings::StraightAngle, StratumDefaults::StraightAngle);
 		Straight.IsIdle = [] { return UStratumUserSettings::Get()->bTeleportMovement; };
+		Straight.WhyIdle = LOCTEXT("OnlyWalking", "Only used for walking. You move by teleport at the moment.");
 		Connect(Choice(TEXT("Turning"), LOCTEXT("Turning", "Turning"), LOCTEXT("TurningHelp", "In steps is easier on the stomach. You can always turn yourself."),
 			{ 1.0, 0.0 }, [](double Value) { return Value > 0.0 ? LOCTEXT("Steps", "In steps") : LOCTEXT("Smooth", "Smooth"); }),
 			&UStratumUserSettings::bSnapTurn, StratumDefaults::bSnapTurn);
@@ -396,11 +503,13 @@ namespace StratumMenuPages
 			{ 15.0, 30.0, 45.0, 60.0, 90.0 }, &Degrees);
 		Connect(Angle, &UStratumUserSettings::SnapTurnDegrees, StratumDefaults::SnapTurnDegrees);
 		Angle.IsIdle = [] { return !UStratumUserSettings::Get()->bSnapTurn; };
+		Angle.WhyIdle = LOCTEXT("SnapAngleWhy", "Only used for turning in steps. You turn smoothly at the moment.");
 
 		FStratumMenuEntry& Speed = Slider(TEXT("TurnSpeed"), LOCTEXT("TurnSpeed", "Turning speed"), LOCTEXT("TurnSpeedHelp", "Degrees per second. Only for smooth turning."),
 			40.0, 240.0, 10.0, 1.0, [](double Value) { return FText::Format(LOCTEXT("DegreesPerSecond", "{0}\u00B0/s"), Whole(Value)); });
 		Connect(Speed, &UStratumUserSettings::SmoothTurnDegreesPerSecond, StratumDefaults::SmoothTurnDegreesPerSecond);
 		Speed.IsIdle = [] { return UStratumUserSettings::Get()->bSnapTurn; };
+		Speed.WhyIdle = LOCTEXT("TurnSpeedWhy", "Only used for smooth turning. You turn in steps at the moment.");
 
 		FStratumMenuEntry& Vignette = Choice(TEXT("Vignette"), LOCTEXT("Vignette", "Dark edges"), LOCTEXT("VignetteHelp", "Darkens the edge of the view. Helps against dizziness while moving."),
 			{ static_cast<double>(EStratumVignette::Off), static_cast<double>(EStratumVignette::WhileMoving), static_cast<double>(EStratumVignette::Always) },
@@ -459,6 +568,7 @@ namespace StratumMenuPages
 		FPage Content(Model);
 		switch (Page)
 		{
+		case EStratumMenuPage::Display:		Content.Display(); break;
 		case EStratumMenuPage::Graphics:	Content.Graphics(); break;
 		case EStratumMenuPage::Gameplay:	Content.Gameplay(); break;
 		case EStratumMenuPage::Controls:	Content.Controls(); break;

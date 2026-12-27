@@ -5,10 +5,11 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "StratumGraphics.generated.h"
 
+class APostProcessVolume;
 class ULevel;
 
 /**
- * Applies the picture settings of the player: brightness, shadows, mist and particles, detail in the distance.
+ * Applies the picture settings of the player: brightness, HDR, shadows, mist and particles, detail in the distance.
  * There is one set for the screen and one for the headset, and the pawn says which one counts.
  * With the default values nothing is touched, so the picture is exactly the one the maps were measured with.
  * Everything goes back when the world ends. Benchmarks (StratumBench=) run without this.
@@ -27,6 +28,9 @@ public:
 	/** DisplayGamma of the engine for a brightness in percent, if it is Normal at 100. */
 	static float GetGamma(float Brightness, float Normal);
 
+	/** Whether HDR can be shown right now. Windows has to have it on for the monitor, and the editor never shows it. */
+	static bool CanUseHDR();
+
 	/** Whether the player wants to see dust in the air. AStratumAtmosphere draws it. */
 	bool HasDust() const { return Applied.bDust && Applied.Particles > EStratumDetail::Low; }
 
@@ -40,14 +44,26 @@ public:
 
 private:
 	void Apply(const FStratumPicture& Wanted);
+	static void ApplyHDR(const FStratumPicture& Wanted);
+	/** The settings file of the engine turns HDR on by itself at the start, also for a headset. */
+	static bool IsHDRWrong(const FStratumPicture& Wanted);
 	/** Shows or hides the particles of a level and turns the wisps in its mist on or off. */
 	void ApplyParticles(const ULevel& Level) const;
 	void OnLevelAdded(ULevel* Level, UWorld* World);
+	/** The curve for HDR swallows dark rooms. This lifts them, until HDR shows as much of them as the normal picture does. */
+	void TickHDRTones();
+	/** What only counts in the build with ray tracing. */
+	void TickRayTracing(float DeltaTime);
 
 	FPictureField Field = nullptr;
 	/** What is set right now. */
 	FStratumPicture Applied;
 	/** The engine's own value, from before the first change. */
 	TOptional<float> NormalGamma;
+	/** Lies over every other one. Only there while HDR is on. */
+	TWeakObjectPtr<APostProcessVolume> HDRTones;
+	float RenderScale = StratumDefaults::RenderScale;
+	/** How long this world has been shown. */
+	float Shown = 0.f;
 	FDelegateHandle LevelHandle;
 };

@@ -10,6 +10,8 @@ class FStratumVideoMode;
 enum class EStratumMenuPage : uint8
 {
 	General,
+	/** Window, brightness and HDR. Only without hands. */
+	Display,
 	Graphics,
 	Gameplay,
 	Controls,
@@ -56,6 +58,10 @@ struct FStratumMenuEntry
 	TOptional<double> Default;
 	/** The line has no effect at the moment and is shown dimmed. Can be empty. */
 	TFunction<bool()> IsIdle;
+	/** Says why while it is dimmed, instead of the help. */
+	FText WhyIdle;
+	/** Can't be changed while it is dimmed. For what this PC or this monitor can't do: the line stays, so everybody knows that it exists. */
+	bool bLockedWhileIdle = false;
 
 	/** Choices: the values in this order. */
 	TArray<double> Values;
@@ -84,6 +90,8 @@ struct FStratumMenuEntry
 	bool IsAction() const { return Kind == EStratumMenuKind::Action; }
 	bool IsSelectable() const { return IsOption() || IsAction() || Kind == EStratumMenuKind::Keys; }
 	bool IsDimmed() const { return IsIdle && IsIdle(); }
+	bool IsStuck() const { return bLockedWhileIdle && IsDimmed(); }
+	const FText& GetHelp() const { return IsDimmed() && !WhyIdle.IsEmpty() ? WhyIdle : Help; }
 	FText GetValueText() const { return IsOption() ? Format(Get()) : FText::GetEmpty(); }
 	/** Sliders: 0 at the left end, 1 at the right one. */
 	double GetPart() const { return FMath::Clamp((Get() - Min) / (Max - Min), 0.0, 1.0); }
@@ -124,6 +132,8 @@ struct FStratumMenuActions
 	TFunction<void()> KeysChanged;
 	/** A new resolution or window mode is kept. */
 	TFunction<void()> VideoKept;
+	/** Leave this game and go on in the one with or without ray tracing. */
+	TFunction<void()> SwitchRayTracing;
 };
 
 /** What the menu shows but does not know itself. */
@@ -217,6 +227,8 @@ public:
 	void Answer(int32 Index);
 	/** Shows the chosen resolution and window mode, and goes back if nobody says that it is fine. */
 	void TryVideoMode();
+	/** Asks before it restarts the game with or without ray tracing. */
+	void AskRayTracing(bool bOn);
 	/** Waits for the new key of this mapping. */
 	void AskForKey(FName Mapping);
 	/** True if a key has to go to TakeKey now and must not do anything else. Also for the rest of the frame after that. */

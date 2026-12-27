@@ -66,7 +66,7 @@ private:
 		Open
 	};
 
-	enum class EAfter : uint8 { Nothing, StartOver, Quit };
+	enum class EAfter : uint8 { Nothing, StartOver, Quit, SwitchRayTracing };
 
 	void FindPlayer();
 	bool Open(EStratumMenuPage Page);

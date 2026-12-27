@@ -58,9 +58,14 @@ namespace StratumDefaults
 	constexpr float MinFieldOfView = 70.f;
 	constexpr float MaxFieldOfView = 110.f;
 	constexpr int32 FlatEdgeSamples = 4;
+	constexpr float RenderScale = 100.f;
 	constexpr float Brightness = 100.f;
 	constexpr EStratumDetail Detail = EStratumDetail::High;
 	constexpr bool bDust = true;
+	constexpr bool bHDR = false;
+	/** In nits. The monitor says itself how bright it can get. */
+	constexpr float HDRPeak = 0.f;
+	constexpr float HDRWhite = 200.f;
 	constexpr bool bVSync = false;
 	/** 0 is no limit. */
 	constexpr float FrameRateLimit = 0.f;
@@ -92,9 +97,22 @@ struct FStratumPicture
 	UPROPERTY(BlueprintReadWrite, Category = "Picture")
 	EStratumDetail Distance = StratumDefaults::Detail;
 
+	/** Only for a screen, and only used while the screen can show it, see UStratumGraphics::CanUseHDR. */
+	UPROPERTY(BlueprintReadWrite, Category = "Picture")
+	bool bHDR = StratumDefaults::bHDR;
+
+	/** The brightest that HDR may get, in nits. 0 leaves it to the monitor. */
+	UPROPERTY(BlueprintReadWrite, Category = "Picture")
+	float HDRPeak = StratumDefaults::HDRPeak;
+
+	/** How bright a white sheet of paper is in HDR, in nits. Everything else moves with it. */
+	UPROPERTY(BlueprintReadWrite, Category = "Picture")
+	float HDRWhite = StratumDefaults::HDRWhite;
+
 	bool operator==(const FStratumPicture& Other) const
 	{
-		return Brightness == Other.Brightness && Shadows == Other.Shadows && Particles == Other.Particles && bDust == Other.bDust && Distance == Other.Distance;
+		return Brightness == Other.Brightness && Shadows == Other.Shadows && Particles == Other.Particles && bDust == Other.bDust && Distance == Other.Distance
+			&& bHDR == Other.bHDR && HDRPeak == Other.HDRPeak && HDRWhite == Other.HDRWhite;
 	}
 	bool operator!=(const FStratumPicture& Other) const { return !(*this == Other); }
 };
@@ -180,6 +198,14 @@ public:
 	/** Flat: samples per pixel at the edges of things, 2, 4 or 8. More is smoother and slower. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
 	int32 FlatEdgeSamples = StratumDefaults::FlatEdgeSamples;
+
+	/** Flat: the game with ray tracing was used last and has worked, see StratumRayTracing. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
+	bool bRayTracing = false;
+
+	/** Flat with ray tracing: pixels that are really drawn along each side, in percent of the screen. The rest is made up from earlier pictures. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
+	float RenderScale = StratumDefaults::RenderScale;
 
 	/** Flat: looking up and down reversed. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")

@@ -1,6 +1,7 @@
 #include "UI/StratumMenu.h"
 
 #include "Core/StratumProgress.h"
+#include "Core/StratumRayTracing.h"
 #include "Core/StratumSettings.h"
 #include "Core/StratumUserSettings.h"
 #include "Dev/StratumPlaytest.h"
@@ -120,7 +121,7 @@ void UStratumMenu::Tick(float DeltaTime)
 				Progress->StartOver();
 			}
 		}
-		else
+		else if (What == EAfter::Quit || StratumRayTracing::StartOther())
 		{
 			UKismetSystemLibrary::QuitGame(this, Controller.Get(), EQuitPreference::Quit, false);
 		}
@@ -225,6 +226,7 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 		Stratum::Track(this, TEXT("Setting"), TEXT("keys"));
 	};
 	Actions.VideoKept = [this] { bChanged = true; };
+	Actions.SwitchRayTracing = [this] { CloseThen(EAfter::SwitchRayTracing); };
 	FStratumMenuFacts Facts;
 	Facts.bHands = NewSurface->HasHands();
 	if (!Facts.bHands)

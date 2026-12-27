@@ -54,7 +54,8 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 - [x] Dust in the air everywhere, different in every stratum, with an option in the menu. How it looks in the headset is still open, see `HEADSET_SPOTS.md`.
 - [x] Dust stays in the world while the player rides, so that it flies past. In closed cabins only outside.
 - [x] Dust floats around corners and along walls: the distance map of the engine pushes it aside, in the vertex shader. Not built: swirls behind a lift or a train, streams through openings.
-- [ ] Indirect light: three ways are built as a trial, off in the game. Look at the pictures and decide whether one of them goes in, see `INDIRECT_LIGHT.md`. Suggestion: the baked volume, only in large halls.
+- [x] Indirect light: collected ahead for large halls, at half of the strength of the trial (decided by the user on 2026-12-27). `weights` is the first one, see `INDIRECT_LIGHT.md`.
+- [ ] Light that bounces in halls whose lamps go on during play (`wheel`, `board`, `cistern`, `blinds`, `crane`): needs a volume for before and one for after.
 - [x] Water and draining in `cistern`: the lake mirrors the lamps of its hall, and foam is drawn into the whirl from the whole lake once the plug is open.
 - [x] Trees and plants in `line`: real leaves on twigs instead of diamonds.
 - [x] Far views of `dawn` and of the ride in `line`: light falls through the openings of the ceiling in wide beams with slow streaks. Quiet on purpose, `BEAM_CODE` in `build_kit_dawn.py` and the power in `Horizon_Beam_*` make it stronger.
@@ -69,7 +70,15 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 
 **7. Soon: the flat screen**
 
-- [ ] **Better graphics on the flat screen** (idea of the user, 2026-12-25). The flat version may look better than VR one day. Targets there: low quality with a soft 120 fps, high quality with 60 fps, for example with ray tracing. VR keeps its 90 fps and its renderer. Places must stay readable and look like the same world in both. **Measured in `L_Strata` on 2026-12-26:** Lumen and virtual shadow maps without Nanite take 11.9 ms on average at 3840x2160, the slowest view 14.3, so 60 fps are possible. It needs a build of its own, because the renderer can't be switched in a running game. Numbers, what breaks and what such a build needs: `../DESIGN.md`. With Nanite the planet tears open into shards, without Nanite it was not looked at yet: do that first. **Waits for a decision of the user**, pictures in `Saved/Benchmarks/Fl_A`, `Fl_B` and `Fl_BNoNan`.
+- [ ] **A flat version with ray tracing** (idea of the user, 2026-12-25. On 2026-12-27, after the first pictures: "The ray tracing looks much better!"). Optional, VR keeps its 90 fps and its renderer. Places must stay readable and look like the same world in both. The renderer can't be switched in a running game, so it is a second build with its own settings, and the menu restarts into it. How it works and what it costs: `../DESIGN.md`.
+  - [x] Settings, second target, line in the menu that asks before it restarts, render resolution.
+  - [ ] Look through all places and repair what breaks: the wall of the seam room loses its ribs, warm light leaks onto the pillar of the shaft, some lamps are missing in the lake. The planet was never looked at without Nanite.
+  - [ ] Turn off the collected indirect light there, or it counts twice.
+  - [ ] Package both, switch between them in the package, both with the same save.
+  - [ ] Frame times of all places, other graphics cards.
+- [x] **HDR on the flat screen**, optional in the menu, off by default. Never in the headset.
+  - [ ] Look at it on a real HDR monitor: pictures of it can only be measured, not seen.
+- [x] Options that this PC can't use stay in the menu, dimmed, with the reason (wish of the user).
 
 **9. First stratum again, 2026-12-26** (VR, 19 minutes, up to `Sphere_Deep`)
 
@@ -260,6 +269,8 @@ From the fresh judges and a first-time player who only had the pictures. What th
 - [x] So lamps came to where a third of the picture or more was black: `blinds` 08, `builders` 09, `descent` 04, `fans` 08, `seam` 11, `stacks` 20, the underside of the machine in `chain`. The vessels of `line` have ribs, bands and a gallery with a door. Fourth blind comparison: new better in 6 of 10, all large differences among them, old better in 4 by little. Their causes are taken back or halved.
 - [x] The new housings had covered the sides of lamps on poles, from behind they looked switched off (`tray=False`, `bare=` in `place_lib.py`).
 - [x] Falling water in `spiral` lands in foam and a wet patch, first on the floor, then on the surface (`build_kit_splash.py`). Puddles in `mist` mirror the mist: captures don't know the height fog, which only gets its color while the game runs (`Mist` in `build_kit_mist.py`).
+- [x] Third round of the critic: 6.12, the 13 changed views from 5.32 to 5.69 and none worse. What all views shared: surfaces met without a trace. Walls have a strip of dirt at their foot now, 11 km of it, found by rays along the way of the automatic player (`joint_lib.py`, called by `finish()` in `place_lib.py`). Not at open edges, doors and skirtings.
+- [x] Its list of single views: a weight of separate plates with straps and lugs (`chain`), niches with pipes (`blinds`), a side pipe behind a grate (`drain`), a cable channel (`power`), a lit door and a platform around the pillar in the shaft, seen from `ring`, a lamp inside the wheel shaft (`descent`), cold light behind the vessels of `line`, a calmer puddle in `mist`. Deep windows and bare bricks on the houses of `rise` were tried and taken back: the user likes the old facades better.
 
 The same critic on all 19 pictures of `power`: 5.9. With the player's lamp 5.1, without it 6.3. It thinks about 7.5 is possible there and 8 is not, and says that light can't be replaced by textures.
 
@@ -301,8 +312,6 @@ Things that decide whether 5 hours are possible.
 
 ## Needs a decision from the user
 
-- Indirect light: does the baked volume go in, only in large halls? Point 3 and `INDIRECT_LIGHT.md`.
-- Better graphics on the flat screen: now or later? Point 7. Suggestion: later.
 
 ## Working on the project
 

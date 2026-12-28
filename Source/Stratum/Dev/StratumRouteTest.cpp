@@ -1090,7 +1090,8 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	if (FilmEvery > 0.0 && Time >= NextFilm && Command != TEXT("shot") && Command != TEXT("act") && Command != TEXT("card"))
 	{
 		NextFilm = Time + FilmEvery;
-		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label / FString::Printf(TEXT("film_%05d.png"), FMath::RoundToInt32(Time)), false, false);
+		// Named by the time in hundredths, so a film can have many pictures per second.
+		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label / FString::Printf(TEXT("film_%06d.png"), FMath::RoundToInt32(Time * 100.0)), false, false);
 	}
 	auto PutAt = [this, Player](const FVector2D& Point, double Floor)
 	{

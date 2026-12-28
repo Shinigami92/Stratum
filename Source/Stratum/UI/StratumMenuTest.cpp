@@ -13,6 +13,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "EnhancedInputSubsystems.h"
+#include "Framework/Application/IInputProcessor.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
@@ -54,13 +56,75 @@ namespace StratumMenuTest
 	{
 		return FIntPoint(GSystemResolution.ResX, GSystemResolution.ResY);
 	}
+
+	/** Keeps the real mouse, keyboard and gamepad out. The test hands its own input to the menu directly, so whatever comes through here is somebody else. */
+	class FKeepOut : public IInputProcessor
+	{
+	public:
+		int32 Moves = 0;
+		int32 Clicks = 0;
+		int32 Sticks = 0;
+		/** Real keys and buttons by name, and how often they came. */
+		TMap<FName, int32> Keys;
+
+		virtual void Tick(const float DeltaTime, FSlateApplication& SlateApp, TSharedRef<ICursor> Cursor) override {}
+		virtual bool HandleKeyDownEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override
+		{
+			++Keys.FindOrAdd(InKeyEvent.GetKey().GetFName());
+			return true;
+		}
+		virtual bool HandleKeyUpEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override { return true; }
+		virtual bool HandleAnalogInputEvent(FSlateApplication& SlateApp, const FAnalogInputEvent& InAnalogInputEvent) override
+		{
+			Sticks += FMath::Abs(InAnalogInputEvent.GetAnalogValue()) > 0.1f ? 1 : 0;
+			return true;
+		}
+		virtual bool HandleMouseMoveEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override
+		{
+			Moves += MouseEvent.GetCursorDelta().IsNearlyZero() ? 0 : 1;
+			return true;
+		}
+		virtual bool HandleMouseButtonDownEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override
+		{
+			++Clicks;
+			return true;
+		}
+		virtual bool HandleMouseButtonUpEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return true; }
+		virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return true; }
+		virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication& SlateApp, const FPointerEvent& InWheelEvent, const FPointerEvent* InGestureEvent) override { return true; }
+
+		FString Describe() const
+		{
+			FString Text = FString::Printf(TEXT("the mouse moved %d times and clicked %d times, sticks moved %d times, keys:"), Moves, Clicks, Sticks);
+			for (const TPair<FName, int32>& Key : Keys)
+			{
+				Text += FString::Printf(TEXT(" %s %d times"), *Key.Key.ToString(), Key.Value);
+			}
+			return Keys.IsEmpty() ? Text + TEXT(" none") : Text;
+		}
+	};
 }
 
 FStratumMenuTest::FStratumMenuTest(UStratumMenu& InMenu)
 	: Menu(InMenu)
 	, NextAt(StratumMenuTest::StartTime)
+	, KeepOut(MakeShared<StratumMenuTest::FKeepOut>())
 {
+	FSlateApplication::Get().RegisterInputPreProcessor(KeepOut);
 	PlanOpen();
+}
+
+FStratumMenuTest::~FStratumMenuTest()
+{
+	if (Menu.Widget.IsValid())
+	{
+		Menu.Widget->bIgnorePointer = false;
+	}
+	if (FSlateApplication::IsInitialized())
+	{
+		FSlateApplication::Get().UnregisterInputPreProcessor(KeepOut);
+	}
+	UE_LOG(LogStratum, Display, TEXT("MenuTest: left out what did not come from the test: %d moves made up by the engine, %s"), MadeUpMoves, *KeepOut->Describe());
 }
 
 // --- Steps -------------------------------------------------------------------
@@ -103,6 +167,11 @@ void FStratumMenuTest::Fail(const TCHAR* What)
 bool FStratumMenuTest::Tick(float DeltaTime)
 {
 	Time += DeltaTime;
+	if (Menu.Widget.IsValid())
+	{
+		Menu.Widget->bIgnorePointer = true;
+		MadeUpMoves = Menu.Widget->IgnoredMoves;
+	}
 	if (!Push.IsZero())
 	{
 		const UStratumInputSet* Set = UStratumSettings::GetInputSet();
@@ -129,7 +198,8 @@ bool FStratumMenuTest::Tick(float DeltaTime)
 	{
 		Steps.Reset();
 	}
-	else if (Time < NextAt)
+	// A key takes a few frames until it has arrived. While shaders load, one frame can be longer than the whole wait.
+	else if (++Frames < 5 || Time < NextAt)
 	{
 		return true;
 	}
@@ -139,6 +209,7 @@ bool FStratumMenuTest::Tick(float DeltaTime)
 		const FStep Step = MoveTemp(Steps[0]);
 		Steps.RemoveAt(0);
 		NextAt = Time + Step.Wait;
+		Frames = 0;
 		bRunning = true;
 		Step.Run();
 		bRunning = false;
@@ -252,6 +323,7 @@ void FStratumMenuTest::PointerMove(const FVector2D& Position) const
 		return;
 	}
 	const FVector2f To = GetPlace(Position);
+	const TGuardValue<bool> Mine(Menu.Widget->bIgnorePointer, false);
 	Menu.Widget->OnMouseMove(Menu.Widget->GetTickSpaceGeometry(), FPointerEvent(0u, To, To - FVector2f(3.f, 0.f), TSet<FKey>(), EKeys::Invalid, 0.f, FModifierKeysState()));
 }
 
@@ -396,6 +468,14 @@ bool FStratumMenuTest::IsInEffect(const FStratumMenuEntry& Entry) const
 	if (Entry.Name == TEXT("RenderScale") && StratumRayTracing::IsOn())
 	{
 		return IsSame(ReadVariable(TEXT("r.ScreenPercentage")), Value);
+	}
+	if (Entry.Name == TEXT("RayDetail") && StratumRayTracing::IsOn())
+	{
+		return IsSame(ReadVariable(TEXT("r.Lumen.Reflections.DownsampleFactor")), Value >= 2.0 ? 1.0 : 2.0) && IsSame(ReadVariable(TEXT("r.Lumen.FinalGatherMethod")), Value > 0.0 ? 1.0 : 0.0);
+	}
+	if (Entry.Name == TEXT("SoftShadows") && StratumRayTracing::IsOn())
+	{
+		return IsSame(ReadVariable(TEXT("r.MegaLights.Allowed")), Value);
 	}
 	if (Entry.Name == TEXT("Edges") && !StratumRayTracing::IsOn())
 	{
@@ -580,6 +660,11 @@ void FStratumMenuTest::PlanLines()
 		Then([this, Index]
 		{
 			const bool bThere = Menu.Model->GetSelected() == Index && !Menu.Model->IsOnTabs();
+			if (!bThere)
+			{
+				UE_LOG(LogStratum, Display, TEXT("MenuTest: line %d instead of %d, on tabs %d, locked %d, list %d, question %d"), Menu.Model->GetSelected(), Index,
+					Menu.Model->IsOnTabs(), Menu.Model->IsLocked(), Menu.Model->IsListOpen(), Menu.Model->GetQuestion() != nullptr);
+			}
 			if (!Line(Index).IsOption())
 			{
 				UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' can be selected, %s"), *Line(Index).Label.ToString(), Check(bThere && !Line(Index).Help.IsEmpty()));

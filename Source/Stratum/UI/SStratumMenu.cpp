@@ -934,6 +934,11 @@ TOptional<FVector2D> SStratumMenu::FindListArrow(bool bUp) const
 
 FReply SStratumMenu::OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
+	if (bIgnorePointer)
+	{
+		IgnoredMoves += FVector2f(MouseEvent.GetCursorDelta()).IsNearlyZero() ? 0 : 1;
+		return FReply::Handled();
+	}
 	// Slate also sends moves without a move when a page changes. They must not take the selection away from the keys.
 	if (IsDragging() || !FVector2f(MouseEvent.GetCursorDelta()).IsNearlyZero())
 	{

@@ -4,6 +4,7 @@
 #include "InputCoreTypes.h"
 
 class UStratumMenu;
+namespace StratumMenuTest { class FKeepOut; }
 enum class EStratumMenuPage : uint8;
 struct FStratumMenuEntry;
 
@@ -18,6 +19,7 @@ class FStratumMenuTest
 {
 public:
 	explicit FStratumMenuTest(UStratumMenu& InMenu);
+	~FStratumMenuTest();
 
 	/** Returns false when it is done. */
 	bool Tick(float DeltaTime);
@@ -106,6 +108,11 @@ private:
 	int32 Fails = 0;
 	double Time = 0.0;
 	double NextAt = 0.0;
+	/** Since the last step. */
+	int32 Frames = 0;
+	int32 MadeUpMoves = 0;
+	/** Real mouse, keys and gamepad would disturb the test. */
+	TSharedRef<StratumMenuTest::FKeepOut> KeepOut;
 
 	/** Held on the stick. */
 	FVector2D Push = FVector2D::ZeroVector;

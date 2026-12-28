@@ -47,6 +47,10 @@ public:
 	/** What scrolls the open list. Not set if all of it can be seen. */
 	TOptional<FVector2D> FindListArrow(bool bUp) const;
 
+	/** For the menu test: only its own pointer counts. The engine also makes up moves from where the real mouse is, past everything that could stop them. */
+	bool bIgnorePointer = false;
+	int32 IgnoredMoves = 0;
+
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;

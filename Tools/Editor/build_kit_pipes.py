@@ -3,6 +3,8 @@
     Drain, a pipe of 4 m and what branches off it. The big pipe itself is SM_BigPipe_* (floor at z 0, axis at z 150, inner radius 200)
     SM_Drain_Skylight       400 of the big pipe along +X, with a shaft and a grate in its crown. Under the lid of the shaft (z 700) is room for a lamp
     SM_Drain_Side           400 of the big pipe along +X, with a mouth for the small pipe on +Y. That one begins at (200, 262), going along +Y
+    SM_Drain_Skylight_Lining, SM_Drain_Side_Lining     what is not the pipe itself: shaft and grate, niche and plate. Of dark iron, because it faces whoever comes with a lamp and
+                            the metal of the pipe is nearly white from there. The same origin
     SM_Drain_Duct           500 of the small pipe along +X. Floor at z 0, axis at z 95, inner radius 130, so 220 high and 177 wide at the floor. Scale it in X
     SM_Drain_Collar         a square plate with a round hole, for a big pipe in a wall. +X out of the wall, front at x 10, back at x -120, floor of the pipe at z 0
     SM_Drain_Collar_Small   the same for the small pipe
@@ -36,7 +38,7 @@ import round_place as rp
 importlib.reload(rp)
 import round_lib
 importlib.reload(round_lib)
-from kit_lib import append_buffers, custom, existing, lib, mel, new_material, report, static_mesh
+from kit_lib import append_buffers, custom, existing, lib, material, mel, new_material, report, static_mesh
 from round_lib import ABOVE, BELOW, LEFT, RIGHT, Hull, Line, Round, loft_faces, ngon, rect, upright, wall
 
 # --- Numbers the scripts of the places use as well -----------------------------------------------------------------
@@ -142,6 +144,9 @@ def skylight():
     big_floor(s, long)
     y = BIG * math.sin(math.radians(half))
     low = BIG_AXIS + BIG * math.cos(math.radians(half))
+    c = Hull().span(0, long, -142, 142, -40, 0)
+    shell_hull(c, 0, long, BIG, BIG_OUT, BIG_AXIS, -45, 22.5, 12)
+    pipe, s = s, Round()
     # The shaft
     for side in (-1, 1):
         s.span(x0 - 16, x1 + 16, side * y, side * (y + 16), low - 16, SHAFT_LID, size=ALWAYS)
@@ -159,9 +164,7 @@ def skylight():
         s.span(q - 1.6, q + 1.6, -y - 1, y + 1, 520, 530, size=6)
     for q in (-y / 2.6, y / 2.6):
         s.span(x0 - 1, x1 + 1, q - 2.4, q + 2.4, 515, 525, size=6)
-    c = Hull().span(0, long, -142, 142, -40, 0)
-    shell_hull(c, 0, long, BIG, BIG_OUT, BIG_AXIS, -45, 22.5, 12)
-    return s, c
+    return pipe, c, s
 
 
 def side_mouth():
@@ -178,6 +181,7 @@ def side_mouth():
     for x, back in ((0.0, 1), (long, -1)):
         flange(s, x, back, BIG, BIG_OUT, BIG_AXIS, 18, 16)
     big_floor(s, long)
+    pipe, s = s, Round()
     y, high = SIDE_OUT, BIG_AXIS + BIG * math.sin(math.radians(top)) + 9
     s.span(x0 - 8, x1 + 8, 118, y + 13, -16, -0.8, size=ALWAYS)
     s.span(x0 - 8, x1 + 8, 152, y + 13, high, high + 14, size=ALWAYS)
@@ -205,7 +209,7 @@ def side_mouth():
     for i in range(9):
         a, b = 210 - 30 * i, 180 - 30 * i
         c.loft(Line((0, y, 0), (0, y + 13, 0), (1.0, 0.0, 0.0)).stations(), [polar(r, q, SIDE_AT, SMALL_AXIS) for r, q in ((SMALL, a), (SMALL + 62, a), (SMALL + 62, b), (SMALL, b))])
-    return s, c
+    return pipe, c, s
 
 
 def duct():
@@ -661,8 +665,11 @@ def add(name, shape, material=None, **more):
 
 if __name__ != 'build_kit_pipes':                       # the places import it for its numbers
     concrete = existing('M_Concrete')
-    add('SM_Drain_Skylight', skylight())
-    add('SM_Drain_Side', side_mouth())
+    # Nearly black and without any shine: the own lamp hits it straight on, and the pipe around it only at a slant
+    dark = material('M_Drain_Iron', (0.007, 0.0075, 0.0085), 0.95, texture='Paint', tile=200.0, bump=0.6, world=True)
+    for name, (pipe, body, lining) in (('SM_Drain_Skylight', skylight()), ('SM_Drain_Side', side_mouth())):
+        add(name, (pipe, body))
+        add(f'{name}_Lining', lining, dark)
     add('SM_Drain_Duct', duct())
     add('SM_Drain_Collar', collar(BIG_OUT + 0.6, BIG_AXIS, 255.0))
     add('SM_Drain_Collar_Small', collar(SMALL_OUT + 0.6, SMALL_AXIS, 175.0))

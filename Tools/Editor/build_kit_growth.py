@@ -19,54 +19,113 @@ from kit_lib import Shape, custom, existing, lib, material, mel, new_material, r
 
 # --- Layers over older walls --------------------------------------------------
 
-def layer(seed, cells=11, cell=400, holes=2):
-    """About 44 x 44 m of newer wall, faces +X, origin at the bottom center of its back. The outline is ragged and there are holes,
-    so the older wall behind it stays visible. Large parts only: small relief far away glitters."""
+def parted(r, cells):
+    """Bays of two or three cells."""
+    cuts = [0]
+    while cells - cuts[-1] > 4:
+        cuts.append(cuts[-1] + r.choice((2, 3)))
+    return cuts + ([cuts[-1] + 2] if cells - cuts[-1] == 4 else []) + [cells]
+
+
+def runs(numbers):
+    """Neighbors in a list of numbers, as (first, last)."""
+    found = []
+    for n in sorted(numbers):
+        if found and n == found[-1][1] + 1:
+            found[-1][1] = n
+        else:
+            found.append([n, n])
+    return found
+
+
+def layer(name, cell=400):
+    """About 44 x 44 m of newer wall, faces +X, origin at the bottom center of its back. The outline is ragged and there are holes, so the older wall behind it stays visible.
+    It was built and never finished: piers carry it from top to bottom, a course runs along every floor, and between them stand large slabs or flutes. Where it ends, the courses and piers
+    just go on for some meters. Large parts only: small relief far away glitters."""
+    seed, cells, holes = growth_shapes.LAYERS[name]
+    x0, x1, *_ = reach = growth_shapes.REACH[name]
     r = random.Random(seed)
     there = growth_shapes.covered(r, cells, holes)
     s = Shape(relief=True)
-    free, order = set(there), sorted(there)
-    r.shuffle(order)
-    depths = {}
-    for i, j in order:
-        if (i, j) not in free:
-            continue
-        w = h = 1
-        want_w, want_h = r.choice([1, 2, 2, 3, 4]), r.choice([1, 1, 2, 3, 5])
-        while w < want_w and all((i + w, j + k) in free for k in range(h)):
-            w += 1
-        while h < want_h and all((i + k, j + h) in free for k in range(w)):
-            h += 1
-        for a in range(w):
-            for b in range(h):
-                free.discard((i + a, j + b))
-                depths[(i + a, j + b)] = 0
-        near_edge = any((i + a + da, j + b + db) not in there for a in range(w) for b in range(h) for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        d = r.uniform(140, 420) if near_edge else r.uniform(300, 760)
-        y0, y1 = (i - cells / 2) * cell - r.uniform(5, 70), (i + w - cells / 2) * cell + r.uniform(5, 70)
-        z0, z1 = j * cell - r.uniform(5, 90), (j + h) * cell + r.uniform(5, 70)
-        back = r.uniform(2, 70)                         # different for each, or their backs would share one plane
-        s.box((d - back) / 2, (y0 + y1) / 2, (z0 + z1) / 2, d + back, y1 - y0, z1 - z0, size=d)
-        for _ in range(r.choice([0, 0, 1, 2])):         # a few plates on it
-            pw, ph, pd = r.uniform(0.25, 0.7) * (y1 - y0), r.uniform(0.2, 0.6) * (z1 - z0), r.uniform(25, 90)
-            s.box(d + pd / 2 - 4, r.uniform(y0 + pw / 2, y1 - pw / 2), r.uniform(z0 + ph / 2, z1 - ph / 2), pd + 8, pw, ph, size=pd)
-    # The ragged edge: tongues, bars and torn plates that reach over it
-    for i, j in sorted(there):
-        for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            if (i + du, j + dv) in there or r.random() < 0.35:
+    columns, floors = parted(r, cells), parted(r, cells)
+    n = len(columns) - 1
+    proud = r.randrange(n)                              # one or two bays stand out as far as it goes, the others stay behind them
+    front = [x1 - 86 if c in (proud, proud + 1) else 0.58 * (x1 - 86) + 14 * c for c in range(n)]
+    foot = [r.choice(floors[1:3]) if c in (proud, proud + 1) else 0 for c in range(n)]          # and only from this floor on
+    fluted = {r.choice([c for c in range(n) if c != proud])}
+
+    def at(k):
+        return (k - cells / 2) * cell
+
+    def deep(c, j):
+        return front[c] if j >= foot[c] else 0.58 * (x1 - 86) + 14 * c
+
+    def part(d0, d1, y0, y1, z0, z1, size=None):
+        s.box((d0 + d1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, d1 - d0, y1 - y0, z1 - z0, size=size)
+    whole = {}
+    for c, (i0, i1) in enumerate(zip(columns, columns[1:])):
+        for j0, j1 in zip(floors, floors[1:]):
+            d, filled = deep(c, j0), {(i, j) for i in range(i0, i1) for j in range(j0, j1)} & there
+            if len(filled) == (i1 - i0) * (j1 - j0):
+                part(-r.uniform(2, 60), d, at(i0), at(i1), at(j0) + 0.5 * cells * cell, at(j1) + 0.5 * cells * cell, 300)
+                whole[c, j0] = j1
                 continue
-            y, z = (i + 0.5 - cells / 2) * cell, (j + 0.5) * cell
-            for _ in range(r.choice([1, 1, 2, 3])):
-                reach, wide, d = r.choice([80, 160, 260, 420, 700]) * r.uniform(0.7, 1.2), r.uniform(50, 190), r.uniform(60, 240)
-                if dv < 0:
-                    reach *= 1.5            # longer where it hangs down
-                x = r.uniform(d / 2, 200)
-                at = r.uniform(-cell / 2 + wide / 2, cell / 2 - wide / 2)
-                if du:
-                    s.box(x, y + du * (cell / 2 + reach / 2 - 40), z + at, d, reach + 80, wide, size=min(d, wide))
-                else:
-                    s.box(x, y + at, z + dv * (cell / 2 + reach / 2 - 40), d, wide, reach + 80, size=min(d, wide))
+            for i in range(i0, i1):                     # what is broken shows its core, further back
+                for a, b in runs([j for q, j in filled if q == i]):
+                    part(-r.uniform(2, 60), d - 96 - 9 * (i % 3), at(i), at(i + 1), a * cell, (b + 1) * cell, 200)
+    for (c, j0), j1 in whole.items():                   # slabs, with a joint between two of them
+        y0, y1, z0, z1, d = at(columns[c]) + 84, at(columns[c + 1]) - 84, j0 * cell + 58, j1 * cell - 58, deep(c, j0)
+        if c in fluted:
+            continue
+        count = 2 if y1 - y0 > 900 else 1
+        lift = z0 + (z1 - z0) * (0.36 if j1 - j0 == 3 else 0.5)
+        for k in range(count):
+            a, b = y0 + (y1 - y0) * k / count + 11 * k, y0 + (y1 - y0) * (k + 1) / count - 11 * (count - 1 - k)
+            for low, high in ((z0, lift - 9), (lift + 9, z1)) if j1 - j0 == 3 else ((z0, z1),):
+                part(d - 5, d + 34, a, b, low, high, 34)
+    for c in fluted:                                    # they run through as far as the wall behind them does, some are longer
+        for a, b in runs([j for (q, j0), j1 in whole.items() if q == c for j in range(j0, j1)]):
+            y0, y1 = at(columns[c]) + 70, at(columns[c + 1]) - 70
+            count = round((y1 - y0) / 165)
+            step = (y1 - y0) / count
+            for k in range(count):
+                y = y0 + step * (k + 0.5)
+                part(deep(c, b) - 60, deep(c, b) + 40, y - 0.27 * step, y + 0.27 * step, a * cell - r.choice((0, 0, 90, 240)), (b + 1) * cell + r.choice((0, 0, 60)), 40)
+    for k, j in enumerate(floors):                      # courses. They end somewhere in the air, or at the next pier
+        for i0, i1 in runs([i for i in range(cells) if (i, j) in there or (i, j - 1) in there]):
+            for c in range(n):
+                a, b = max(i0, columns[c]), min(i1 + 1, columns[c + 1])
+                if a < b:
+                    far = i1 > i0                       # a single block has no beams
+                    y0 = at(a) - (r.choice((60, 110, 190, 340)) if a == i0 and far else 4)
+                    y1 = at(b) + (r.choice((60, 110, 190, 340)) if b == i1 + 1 and far else 4)
+                    near = [deep(c, q) for q in (j - 1, j) if any((i, q) in there for i in range(a, b))]
+                    part(min(near) - 130 + 3 * k, max(near) + 56 + 3 * (c % 2), y0, y1, j * cell - 52, j * cell + 44, 150)
+    for k, i in enumerate(columns):                     # piers
+        for a, b in runs([j for j in range(cells) if (i, j) in there or (i - 1, j) in there]):
+            near = [deep(c, j) for c, q in ((k - 1, i - 1), (k, i)) for j in range(a, b + 1) if (q, j) in there]
+            wide = 84 + 7 * (k % 2)
+            if b - a > 1:                               # not for a single block. The longer ones hang down, that is what was built last
+                part(min(near) - 130 - 4 * k, max(near) + 82 - 5 * (k % 2), at(i) - wide, at(i) + wide, a * cell - r.choice((90, 180, 330, 560)), (b + 1) * cell + r.choice((60, 120, 260)), 160)
+    c = min(max(proud - 1, 0), n - 1)                   # pipes beside one pier, through all courses and out below
+    for a, b in runs([j for (q, j0), j1 in whole.items() if q == c for j in range(j0, j1)])[-1:]:
+        for k, radius in enumerate((36, 22, 22)):
+            low, high = a * cell - 420 + 130 * k, (b + 1) * cell + 200 - 60 * k
+            s.tube(deep(c, b) + 52 + 0.4 * radius, at(columns[c]) + 112 + 76 * k, (low + high) / 2, radius, high - low, 8)
+    fit(s, reach)
     return s
+
+
+def fit(s, reach):
+    """Cuts all boxes off at `reach` (x, y, z, from and to), and what comes closest gets as long as that."""
+    for axis in range(3):
+        for sign, end in ((-1, reach[2 * axis]), (1, reach[2 * axis + 1])):
+            ends = [sign * place[axis] + sides[axis] / 2 for place, sides in s.boxes]
+            for (place, sides), there in zip(s.boxes, ends):
+                more = sign * end - there
+                if more < 0 or there == max(ends) and more > 0:
+                    sides[axis] += more
+                    place[axis] += sign * more / 2
 
 
 def hanging(seed, wide=2600, deep=1800, longest=5600, columns=30):
@@ -335,8 +394,8 @@ def add(name, shape, mat, **options):
     meshes[name] = static_mesh(name, shape, mat, options.pop('collision', None), **options)
 
 
-for name, (seed, cells, holes) in growth_shapes.LAYERS.items():
-    add(name, layer(seed, cells, holes=holes), concrete)
+for name in growth_shapes.LAYERS:
+    add(name, layer(name), concrete)
 for n, seed in enumerate((601, 604)):
     add(f'SM_Hanging_{"AB"[n]}', hanging(seed), concrete)
 add('SM_Hanging_C', hanging(609, 1500, 1200, 3600, 28), concrete)

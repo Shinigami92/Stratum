@@ -116,7 +116,8 @@ class Pipe:
             half = 200 if mesh else EDGE / 2
             gone[leg].append((s - half, s + half))
             if mesh:
-                p.add(group, mesh, *self.at(leg, s + (200 if left else -200)), self.z, yaw=self.heading[leg] + (180 if left else 0), collide=True)
+                for part in (mesh, f'{mesh}_Lining'):
+                    p.add(group, part, *self.at(leg, s + (200 if left else -200)), self.z, yaw=self.heading[leg] + (180 if left else 0), collide=part == mesh)
         for i, (_, a, b, heading) in enumerate(legs):
             low, high = (math.dist(points[i][:2], q[:2]) for q in (a, b))
             assert all(s0 >= low - 1 and s1 <= high + 1 for s0, s1 in gone[i]), (group, i, low, high)
@@ -361,6 +362,7 @@ p.turned('Dark/Inflow', *below.at(0, INFLOW, kit.SIDE_OUT + 452), LOW + 262, 60,
 p.add('Dark/Inflow', 'SM_Drain_Grate', *below.at(0, INFLOW, kit.SIDE_OUT + 70), LOW, yaw=150, collide=True)
 p.lamp('Drain_Inflow', *below.at(0, INFLOW, kit.SIDE_OUT + 300), LOW + 190, 9, 800, strip=0, color=COLD_AIR)
 p.spot('Drain_Inflow_Across', *below.at(0, INFLOW, kit.SIDE_OUT + 330), LOW + 150, (*below.at(0, INFLOW, -120), LOW + 60), 70, 1000, 24, 5, False, COLD_AIR)        # it falls through the grate onto the other wall
+p.haze('Drain_Inflow', *below.at(0, INFLOW, kit.SIDE_OUT + 40), LOW + 105, 130, 130, 105, (0.010, 0.016, 0.022), noise=-0.8)      # pale air in its mouth: from the side one sees that it goes on
 water(*below.at(0, INFLOW, 96), LOW + 1.6, 62, 150, below.heading[0] + 8)
 for q, out, high in ((JOIN, 60, 1.0),):     # the end of the second line: a plate, and a flap that has not moved for a long time
     x, y = d(q, out, BEHIND - 4)

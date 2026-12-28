@@ -5,6 +5,10 @@ import random
 CELL = 400
 LAYERS = {'SM_Layer_A': (501, 11, 2), 'SM_Layer_B': (502, 11, 3), 'SM_Layer_C': (507, 11, 2), 'SM_Layer_D': (511, 11, 3)}      # name: (seed, cells, holes)
 
+# How far each of them reaches: x, y, z. place_shaft.py decides by these boxes what fits where, so they stay, however the shape changes
+REACH = {'SM_Layer_A': (-69.5, 768.5, -2562.7, 2525.0, -1081.8, 4347.4), 'SM_Layer_B': (-69.8, 481.9, -3015.8, 2924.6, -1029.3, 4414.6),
+         'SM_Layer_C': (-65.2, 743.2, -2379.6, 2608.3, -1122.0, 5226.0), 'SM_Layer_D': (-68.2, 479.9, -3017.3, 2606.0, -74.8, 5115.7)}
+
 
 def covered(r, cells=11, holes=2):
     """The cells of a layer that are filled. `r` goes on being used by the mesh."""

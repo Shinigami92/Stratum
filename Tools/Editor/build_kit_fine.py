@@ -184,9 +184,16 @@ class Fine(Round):
             unreal.GeometryScript_VertexColors.set_mesh_per_vertex_colors(m, unreal.GeometryScript_List.convert_array_to_color_list(colors))
         return m
 
-    def ring(self, profile, sides, size, smooth=False):
-        """Turned around the Z axis. `profile`: (radius, z), once around, up on the outside."""
-        return self.lathe(0, 0, 0, profile + profile[:1], sides, size=size, smooth=smooth)
+    def ring(self, profile, sides, size, smooth=False, far=None):
+        """Turned around the Z axis. `profile`: (radius, z), once around, up on the outside. `far`: how many sides are enough in all other LODs."""
+        self.lathe(0, 0, 0, profile + profile[:1], sides, size=size, smooth=smooth)
+        if far:
+            _, near = self.parts.pop()
+            self.grains.pop()
+            self.lathe(0, 0, 0, profile + profile[:1], far, size=size, smooth=smooth)
+            wide, rough = self.parts.pop()
+            self.parts.append((wide, lambda out, error: (rough if error else near)(out, error)))
+        return self
 
     def nut(self, x, y, z, radius, high, sides=6, turn=0.0, size=10):
         """Stands on z, or hangs below it if `high` is negative. Its hidden end is left out."""
@@ -321,7 +328,7 @@ def shaft_gear():
 
 def hoist_wheel():
     s = Fine()
-    s.ring([(546, -36), (562, -36), (567, -14), (600, -14), (606, -76), (610, -82), (629, -82), (629, 82), (610, 82), (606, 76), (600, 14), (567, 14), (562, 36), (546, 36)], 48, ALWAYS)
+    s.ring([(546, -36), (562, -36), (567, -14), (600, -14), (606, -76), (610, -82), (629, -82), (629, 82), (610, 82), (606, 76), (600, 14), (567, 14), (562, 36), (546, 36)], 96, ALWAYS, far=48)
     for i in range(40):
         a = 9 * i
         if i == 17:                                     # one broke off

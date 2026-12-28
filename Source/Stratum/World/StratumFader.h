@@ -6,11 +6,11 @@
 #include "Mechanisms/StratumSwitchable.h"
 #include "StratumFader.generated.h"
 
-class AStaticMeshActor;
+class UStaticMeshComponent;
 
 /**
  * Lets one number that a material reads grow slowly after a control gave power, such as how far the lights have spread over the planet.
- * The number is custom primitive data of the target.
+ * The number is custom primitive data of the first mesh of the target, which can also be a mover.
  */
 UCLASS()
 class STRATUM_API AStratumFader : public AActor, public IStratumSwitchable, public IStratumSaveable
@@ -21,7 +21,7 @@ public:
 	AStratumFader();
 
 	UPROPERTY(EditInstanceOnly, BlueprintReadWrite, Category = "Fader")
-	TObjectPtr<AStaticMeshActor> Target;
+	TObjectPtr<AActor> Target;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fader", meta = (ClampMin = "0"))
 	int32 DataIndex = 0;
@@ -51,6 +51,7 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
+	UStaticMeshComponent* FindMesh() const;
 	void Show() const;
 
 	bool bOn = false;

@@ -398,6 +398,8 @@ LOOK = {
     'Damp': 1.0,                                    # dark damp places on ceilings, 5 to 20 m wide, and a third of that on walls
     'Long': 1.0,                                    # below 1 everything is drawn out along X of the mesh: a pipe, in which all that flows goes one way
     'Cause': 0.0,                                   # above 0 rust needs a reason to be strong: a corner, an edge, dripping water, a floor
+    'Even': 0.0,                                    # how much of the texture is gone in large areas between, 2 to 7 m wide: damage comes in groups, spread evenly it looks like leopard skin
+    'FloorEven': 0.0,                               # the same on all floors, where feet have worn everything flat
     'Trace': 0.0,                                   # height in the mesh up to which water ran through a pipe for a long time
 }
 
@@ -538,6 +540,15 @@ BRANCH if (seen > 0.0)
     }
     if (Cause > 0.0 && wall == 0.0) fine.b = saturate(2.0 * fine.b - 1.0);         // rust of a floor or a ceiling is only the spots, runs hang on walls (Runs in build_textures.py)
     fine.b *= lerp(StainLeast, 1.0, smoothstep(0.38, 0.52, 0.5 * (clouds.g + clouds2.r)));
+
+    if (Even + FloorEven > 0.0)
+    {
+        const float even = saturate(max(FloorEven * top, Even * smoothstep(0.545, 0.455, 0.5 * (clouds.r + clouds2.b) + 0.05 * (fine.b - 0.5))));
+        fineColor = lerp(fineColor, 1.0, even);
+        fine.g = lerp(fine.g, Dull, even);
+        fine.b *= 1.0 - even;
+        t.xy *= 1.0 - even;
+    }
 
     // Up close. The mip maps of this texture average out to nothing, and after 9 m it is not even read
     float grit = 0.0;
@@ -802,17 +813,17 @@ MATERIALS = {
         'StainLeast': 0.55, 'Runs': 0.8, 'RunTone': 0.45, 'Dust': 0.5, 'DustColor': (0.095, 0.070, 0.050), 'Cause': 0.7}),
     # 3: the cisterns
     'M_Plaster': dict(textures='Plaster', detail='Detail_Rough', Tint=(0.150, 0.168, 0.165), Dull=0.46, Tile=400.0, Slabs=0.0, StainTone=0.5, StainRough=-0.10, StainUnder=0.8, StainFar=0.04,
-                      Calm=0.25, Grain=0.35, GritTone=0.06, Chips=0.6, ChipColor=(0.25, 0.26, 0.25), Runs=1.0, RunTone=0.38, RunRough=-0.16, Dust=0.15, Trod=0.4, Water=1.0),
+                      Calm=0.25, Even=0.85, Grain=0.35, GritTone=0.06, Chips=0.6, ChipColor=(0.25, 0.26, 0.25), Runs=1.0, RunTone=0.38, RunRough=-0.16, Dust=0.15, Trod=0.4, Water=1.0),
     # 4: the layer
     'M_Fused': dict(textures='Fused', detail='Detail_Rough', Tint=(0.036, 0.035, 0.037), Dull=0.80, Tile=400.0, Slabs=0.0, StainTone=0.85, StainRough=0.0, StainFloor=0.4, StainFar=0.1,
-                    Calm=0.8, Bump=0.65, FloorBump=0.35, Grain=0.6, Chips=0.2, ChipColor=(0.085, 0.080, 0.078), ChipRough=0.6, Runs=0.3, Dust=0.35, DustColor=(0.050, 0.048, 0.046), Trod=0.5),
+                    Calm=0.8, Bump=0.65, FloorBump=0.35, FloorEven=0.8, Grain=0.6, Chips=0.2, ChipColor=(0.085, 0.080, 0.078), ChipRough=0.6, Runs=0.3, Dust=0.35, DustColor=(0.050, 0.048, 0.046), Trod=0.5),
     # 5: the mist
     'M_Panel': dict(textures='Panel', detail='Detail_Smooth', Tint=(0.50, 0.50, 0.475), Dull=0.46, Tile=400.0, Slabs=2.0, Broad=0.16, StainTone=0.62, StainRough=0.10, StainFar=0.03,
                     Calm=0.4, Grain=0.4, GritTone=0.05, Chips=0.7, ChipColor=(0.20, 0.19, 0.175), ChipRough=0.8, Runs=0.55, RunTone=0.60, RunRough=-0.05,
                     Dust=0.4, DustColor=(0.33, 0.32, 0.29)),
     # 6: the planet
     'M_Sand': dict(textures='Plaster', detail='Detail_Rough', Tint=(0.345, 0.285, 0.205), Dull=0.72, Tile=400.0, Slabs=0.0, Broad=0.12, StainTone=0.88, StainRough=0.0, StainUnder=0.8, StainFar=0.04,
-                   Calm=0.85, Bump=0.7, Grain=0.45, GritTone=0.06, Chips=0.5, ChipColor=(0.42, 0.36, 0.27), Runs=0.25, RunTone=0.75, RunRough=0.0,
+                   Calm=0.85, Even=0.9, Bump=0.7, Grain=0.45, GritTone=0.06, Chips=0.5, ChipColor=(0.42, 0.36, 0.27), Runs=0.25, RunTone=0.75, RunRough=0.0,
                    Dust=0.5, DustColor=(0.34, 0.29, 0.215), Trod=0.6, Damp=0.35),
 }
 # The houses of the hanging town in `rise`: the same plaster under old coats of paint, so that one tells them apart
@@ -916,8 +927,29 @@ const float2 b = float2(0.8 * World.x - 0.6 * World.y, 0.6 * World.x + 0.8 * Wor
 float2 slope = Texture2DSampleGrad(Ripples, RipplesSampler, a, dx / 410.0, dy / 410.0).rg
              + Texture2DSampleGrad(Ripples, RipplesSampler, b, dx / 690.0, dy / 690.0).rg - 1.0;
 slope *= Swell * saturate(1.15 - dist / 5000.0);
+#ifdef STIR
+Rough = 0.0;
+const float stir = saturate(On * Left);
+if (stir > 0.0)
+{
+    // Choppy everywhere, and waves that run away from where the water falls in. Each kind ends before it is as narrow as a few pixels, or it sparkles
+    const float wide = max(length(dx), length(dy));
+    const float2 c = World.xy / 260.0 + float2(0.093, -0.061) * Time;
+    const float2 d = float2(0.6 * World.x + 0.8 * World.y, 0.6 * World.y - 0.8 * World.x) / 350.0 + float2(-0.071, 0.052) * Time;
+    const float2 chop = Texture2DSampleGrad(Ripples, RipplesSampler, c, dx / 260.0, dy / 260.0).rg + Texture2DSampleGrad(Ripples, RipplesSampler, d, dx / 350.0, dy / 350.0).rg - 1.0;
+    const float2 away = World.xy - float2(FromX, FromY);
+    const float reach = max(length(away), 1.0);
+    const float bent = 5.0 * (chop.x + slope.y);                 // no wave is a perfect circle
+    const float ring = cos(6.2832 * (reach / 170.0 - 0.85 * Time) + bent) * saturate(1.6 - wide / 28.0) + 0.6 * cos(6.2832 * (reach / 97.0 - 1.13 * Time) - 1.4 * bent) * saturate(1.6 - wide / 16.0);
+    slope += stir * (0.16 * chop * saturate(1.3 - dist / 5000.0) + 0.13 * ring * saturate(reach / 150.0) / (1.0 + reach / 700.0) * away / reach);
+    Rough = 0.05 * stir;
+}
+const float choppy = Rough;
+#else
+const float choppy = 0.0;
+#endif
 Normal = normalize(float3(slope, 1.0));
-Rough = lerp(0.07, 0.16, saturate(dist / 6000.0));
+Rough = lerp(0.07, 0.16, saturate(dist / 6000.0)) + choppy;
 if (Clear > 0.0)
 {
     const float thick = max(SceneZ - PixZ, 0.0) * dist / max(PixZ, 1.0);         // cm of water behind this pixel
@@ -928,8 +960,9 @@ return Tint;
 '''
 
 
-def water_material(name, clear=0.0, tint=(0.0035, 0.0085, 0.0090), swell=0.05):
-    """`clear`: how much of what lies just below the surface can be seen from above. 0 is opaque and cheaper."""
+def water_material(name, clear=0.0, tint=(0.0035, 0.0085, 0.0090), swell=0.05, stir=False):
+    """`clear`: how much of what lies just below the surface can be seen from above. 0 is opaque and cheaper.
+    `stir`: waves that a StratumFader turns on and off. Custom primitive data of the mesh: 0 on, 1 and 3 where on the map water falls in, 2 what is left."""
     more = dict(blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING,
                 translucency_pass=unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF) if clear else {}
     mat, node = new_material(name, tangent_space_normal=False, used_with_instanced_static_meshes=True, **more)
@@ -937,10 +970,12 @@ def water_material(name, clear=0.0, tint=(0.0035, 0.0085, 0.0090), swell=0.05):
         depths = {'SceneZ': (node(unreal.MaterialExpressionSceneDepth, -1000, 300), ''), 'PixZ': (node(unreal.MaterialExpressionPixelDepth, -1000, 380), '')}
     else:
         depths = {k: (node(unreal.MaterialExpressionConstant, -1000, y, r=0.0), '') for k, y in (('SceneZ', 300), ('PixZ', 380))}
-    look = custom(node, constants({'Tint': tint, 'Swell': swell, 'Clear': clear}) + WATER, KINDS.CMOT_FLOAT3,
+    data = {key: (node(unreal.MaterialExpressionScalarParameter, -1000, 900 + 100 * i, parameter_name=key, default_value=float(key == 'Left'), use_custom_primitive_data=True, primitive_data_index=i), '')
+            for i, key in enumerate(('On', 'FromX', 'Left', 'FromY'))} if stir else {}
+    look = custom(node, ('#define STIR\n' if stir else '') + constants({'Tint': tint, 'Swell': swell, 'Clear': clear}) + WATER, KINDS.CMOT_FLOAT3,
                   outputs(Normal=KINDS.CMOT_FLOAT3, Rough=KINDS.CMOT_FLOAT1, Opacity=KINDS.CMOT_FLOAT1),
                   World=world_position(node, 0), Time=(node(unreal.MaterialExpressionTime, -1000, 200), ''),
-                  Ripples=texture(node, 'Ripples', SAMPLERS.SAMPLERTYPE_LINEAR_COLOR, 500), **depths)
+                  Ripples=texture(node, 'Ripples', SAMPLERS.SAMPLERTYPE_LINEAR_COLOR, 500), **depths, **data)
     plug(look, '', 'BASE_COLOR')
     plug(look, 'Normal', 'NORMAL')
     plug(look, 'Rough', 'ROUGHNESS')
@@ -992,6 +1027,7 @@ if not ONLY:
     costs['M_Mark_Lamp'] = attempt('M_Mark_Lamp', mark_material, 'M_Mark_Lamp')
     costs['M_Water_Still'] = attempt('M_Water_Still', water_material, 'M_Water_Still')
     costs['M_Water_Clear'] = attempt('M_Water_Clear', water_material, 'M_Water_Clear', clear=0.75)
+    costs['M_Water_Stirred'] = attempt('M_Water_Stirred', water_material, 'M_Water_Stirred', clear=0.75, stir=True)         # rises in `spiral`
 
     triangles = {f'SM_Mark_{sign}': attempt(sign, flat_mesh, f'SM_Mark_{sign}', mark(i), 'M_Mark_Lamp') for i, sign in enumerate(SIGNS)}
     triangles['SM_Water_Disc'] = attempt('SM_Water_Disc', flat_mesh, 'SM_Water_Disc', water_disc(), 'M_Water_Still')

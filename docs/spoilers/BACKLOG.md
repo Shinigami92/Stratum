@@ -90,7 +90,7 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 - [x] The glove held levers at a wrong angle. All levers now end in a bar across, held like a rung.
 - [x] Two holes in the world, both behind the hoist in `rim`. `Tools/check_holes.sh` finds holes along a recording.
 - [x] Z-fighting on the sills of the tank and at the shutters of the loft.
-- [x] A key for marks in the recording: M, D-pad down, in VR a press on the right stick or the D-pad. Two rising notes mean that it is saved, two falling ones that it is not. `Tools/summarize_playtest.py` lists them. Every mark also saves a picture and a text with hands, surfaces, mechanisms, lamps, frames and settings (`StratumMark.h`).
+- [x] A key for marks in the recording: X, D-pad down, in VR a press on the right stick or the D-pad. Two rising notes mean that it is saved, two falling ones that it is not. `Tools/summarize_playtest.py` lists them. Every mark also saves a picture and a text with hands, surfaces, mechanisms, lamps, frames and settings (`StratumMark.h`).
 - [x] Dust came through the floor of the fast lift.
 - [x] Pipes, boxes and hoses that one can walk through: `Tools/run_scripts.sh check_ghosts` lists them (2026-12-27). What is left in its list is small or a cloth.
 
@@ -205,41 +205,43 @@ After his next run
 
 Menu:
 
-- [ ] **With HDR some things in the menu are red**, such as titles, also with ray tracing. Probably the orange of `Accent` in `SStratumMenu.cpp`: `r.HDR.UI.CompositeMode=0` leaves out the step that converts the colors of the menu (a guess, not checked).
-- [ ] Nits in steps of 1. The user wanted 810 as peak brightness and got 800 or 850 (`HDRPeak` has steps of 50, `HDRWhite` 10 with keys and 5 with the mouse).
-- [ ] Field of view in steps of 1 with A and D (now 2, with the mouse 1).
-- [ ] A select box instead of the chooser with left and right, where there is a fixed number of options. Has to work with mouse, keyboard, gamepad and VR controllers.
-- [ ] Yes/no settings as a toggle or checkbox.
-- [ ] Settings kept apart for VR and flat. The picture already is (`FlatPicture`, `VRPicture`: gamma, exposure, shadows, particles, dust, distance, HDR). Shared are the four volumes. Go through all settings and decide for each.
-- [ ] The key for marks on X instead of M (`Tools/Editor/create_input.py`, X is free on the keyboard).
+- [x] **With HDR some things in the menu are red**, such as titles, also with ray tracing. Repaired, but only proven by numbers: look at it in the packaged game with HDR.
+- [x] Nits in steps of 1. The user wanted 810 as peak brightness and got 800 or 850 (`HDRPeak` has steps of 50, `HDRWhite` 10 with keys and 5 with the mouse).
+- [x] Field of view in steps of 1 with A and D.
+- [x] A select box instead of the chooser with left and right, where there is a fixed number of options. Has to work with mouse, keyboard, gamepad and VR controllers.
+- [x] Yes/no settings as a toggle or checkbox.
+- [x] Settings kept apart for VR and flat: picture and volumes are two sets, everything else exists only for one of them. Only the saves are shared.
+- [x] The key for marks on X instead of M.
+- [x] HDR follows the monitor that the window is on. On one without HDR the picture was washed out.
 
 Light:
 
-- [ ] **`wheel` is too bright, probably because of too many lamps**, not because of the light that bounces. It should be so dark that the own lamp is really needed. In the night before, the exposure of `Hall` and `Entry` was raised to 2.45 because the pictures looked too dark: take that back too. The way on still has to be found, this is where a player was lost before.
+- [x] **`wheel` is too bright, probably because of too many lamps**, not because of the light that bounces. It should be so dark that the own lamp is really needed. In the night before, the exposure of `Hall` and `Entry` was raised to 2.45 because the pictures looked too dark: take that back too. The way on still has to be found, this is where a player was lost before. Done on the same day: exposure as everywhere else, about half of the lamps gone or weaker, the ones that are left show the way or a control. The user still has to judge it.
 - [ ] Exposure -1.0 in the menu is what the user likes, in `wheel`, `weights`, `cistern` and `fans`, always with HDR. They are not sure whether that is only their taste. Before it becomes the default: look at it without HDR and in the headset, and ask the guest player.
 - [ ] Look for other halls with so many lamps that the own lamp has no use.
 
 Ray tracing:
 
-- [ ] Steps of quality for ray tracing in the menu.
-- [ ] Some reflections in the water of `cistern` vanish when the camera tilts up or down. Lumen looks for them in the picture first and only then with rays, so what the rays don't know is only mirrored while it is in view. Find out what is missing for the rays (lamps that glow, small or far parts?), compare with `r.Lumen.Reflections.ScreenTraces 0`.
-- [ ] The user has not answered yet whether every lamp should throw real shadows (`rt_shadows.gif`). The cost has to be measured first.
+- [x] Steps of quality for ray tracing in the menu. High is the default. The user has not seen Low and Medium in motion yet.
+- [x] Some reflections in the water of `cistern` vanished when the camera tilted up or down. The cause is in `../DESIGN.md`.
+- [ ] Every lamp throws a shadow with ray tracing. Decided by the user on 2026-12-28 from pictures: "looks far better and more realistic". Lamps may move for it, so that each view is composed well. To do: soft edges, a look at every place, the cost again.
 - [x] Reflections in the water of `cistern` are there. `fans` is fine with ray tracing.
 
 World:
 
-- [ ] The water that rises after the player starts it (played from `Sphere_Spiral`) should make waves while it rises.
+- [x] The water that rises after the player starts it (played from `Sphere_Spiral`) should make waves while it rises. They run away from where the water falls in and calm down after it has stopped (`M_Water_Stirred`, `Spiral_Waves_*`). Not seen in the headset yet.
 
 - [ ] The user saw more spots to fix but had no time to mark them. They mark them in a later run, so ask for it before the next big round. Recordings of this test: `Saved/Playtests/2026-12-28_01-44-38` to `02-19-34_Flat.csv`.
 
 Left over from the night before, it had to stop for the playtest:
 
 - [ ] The look: average 6.33 of 10 from the critic, the goal is 8. How a round works, all scores and what is open: [`LOOK_REVIEW.md`](LOOK_REVIEW.md).
-- [ ] Calmer plaster (damage in groups) and floors worn flat: `build_surfaces.py` and `build_kit_seam.py` are changed but not built and not committed. Build the materials, compare pictures of `blinds`, `rise`, `seam`, `dawn`, `cistern`, commit, package both versions.
+- [x] Calmer plaster (damage in groups) and floors worn flat, compared in `blinds`, `rise`, `seam`, `dawn`, `cistern`.
 - [ ] Walks with ray tracing to the end in `mist` and `chain`, only their pictures were looked at.
-- [ ] Drop test of `line-Sphere_Yard`, flicker check of `chain` and `rim`, build the editor target once.
+- [x] Drop test of `line-Sphere_Yard`: no dead ends. 29 ways to jump down from the walkways into the yard, up to 7 m deep, leave out up to 180 m of the way. Whether that is wanted is for the user to decide.
+- [ ] Flicker check of `chain` and `rim`, build the editor target once.
 - [ ] `ring`, view `RingOriel`: slowest 1 % of the frames 15.3 ms in the benchmark for the headset (9.5 before), the graphics card needs 7.0. Measure again.
-- [ ] Switching ray tracing in the menu forgets the place of `-Start`. Until then: `play.ps1 -Rays -Start <sphere>`.
+- [x] Switching ray tracing in the menu forgot the place of `-Start`, now it is handed on (`StartOther` in `StratumRayTracing.cpp`).
 
 **8. Ideas after the night of 2026-12-26**
 

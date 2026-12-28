@@ -956,8 +956,10 @@ for i, (t, side) in enumerate(((0.55, -186), (0.8, 186))):
         p.post_lamp('Bridge_1', x, y, BRIDGE_Z, q[3], 22, 2200, 260)
         soft('Bridge_1', x, y, BRIDGE_Z + 262, q[3], 240, 0)
     else:                                       # 5 m away from the other one, it is dead
-        p.turned('Bridge/Things', x, y, BRIDGE_Z + 262, 14, 140, 20, q[3], collide=False)
-        p.block('Bridge/Things', x - 5, x + 5, y - 5, y + 5, BRIDGE_Z, BRIDGE_Z + 246, collide=False)
+        top, (ax, ay) = BRIDGE_Z + 260 + 25, d(q[3] + 90)
+        p.add('Light', 'SM_LightStrip_Dead', x, y, top, yaw=q[3], scale=(1, 140 / 400, 0.6))          # hung as in post_lamp(), without its light
+        p.housing((x, y, top + 9.5), (0, 0, -1), (ax, ay, 0), q[3], 140, 0.5, 0, 0.0, -90.0)          # with its trough: a plain bar of rust looked like a plank
+        p.turned('Bridge/Things', x, y, top + 9, 9, 9, top + 9 - BRIDGE_Z, q[3])
 x, y = along(TO - 260, 0)
 p.lamp('Rim_Tray', *along(TO - 160, -60), TRAY + 250, 7, 1100, strip=0)
 p.wall_lamp('East_1', -4600, W - 60, Z + 330, -90, 22, 2200, 180)

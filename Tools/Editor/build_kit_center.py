@@ -61,22 +61,23 @@ def line(count):
     return out
 
 
-LINE = line(48)
+LINE = line(96)
 
 
-def band(s, first, last, x0, x1, deep0, deep1, size):
-    """A part of the rib that follows its line from point `first` to `last`, from `deep0` to `deep1` inside of it. It has the shape of the rib, so there are no gaps between boxes."""
+def band(s, first, last, x0, x1, deep0, deep1, size, flat=False, core=False):
+    """A part of the rib that follows its line from point `first` to `last`, from `deep0` to `deep1` inside of it. It has the shape of the rib, so there are no gaps between boxes.
+    `flat`: a straight piece on top, for plates and joints. `core`: the flanges cover its inner and outer side, so these are left out."""
     def build(m, error):
-        step = 1 if error < 8 else 2 if error < 40 else 4
+        step = (2 if flat else 1) if error < 8 else 4 if error < 40 else 8
         use = LINE[first:last + 1:step]
         if use[-1] is not LINE[last]:
             use.append(LINE[last])
         vertices, normals, triangles = [], [], []
 
-        def quad(corners, n):
+        def quad(corners, n, soft=None):
             k = len(vertices)
             vertices.extend(corners)
-            normals.extend([n] * 4)
+            normals.extend(soft or [n] * 4)
             triangles.extend([(k, k + 1, k + 2), (k, k + 2, k + 3)])
 
         def at(p, deep, x):
@@ -84,8 +85,9 @@ def band(s, first, last, x0, x1, deep0, deep1, size):
             return x, y + ny * deep, z + nz * deep
         for a, b in zip(use, use[1:]):
             _, ny, nz = unit((0.0, a[1][0] + b[1][0], a[1][1] + b[1][1]))
-            quad([at(a, deep1, x0), at(b, deep1, x0), at(b, deep1, x1), at(a, deep1, x1)], (0.0, ny, nz))
-            quad([at(a, deep0, x0), at(b, deep0, x0), at(b, deep0, x1), at(a, deep0, x1)], (0.0, -ny, -nz))
+            for deep, way in () if core else ((deep1, 1), (deep0, -1)):
+                p, q = ((0.0, way * n[0], way * n[1]) for n in (a[1], b[1]))
+                quad([at(a, deep, x0), at(b, deep, x0), at(b, deep, x1), at(a, deep, x1)], (0.0, way * ny, way * nz), None if flat else [p, q, q, p])
             for x, way in ((x0, -1.0), (x1, 1.0)):
                 quad([at(a, deep0, x), at(b, deep0, x), at(b, deep1, x), at(a, deep1, x)], (way, 0.0, 0.0))
         for end, other in ((use[0], use[1]), (use[-1], use[-2])):
@@ -100,17 +102,17 @@ def band(s, first, last, x0, x1, deep0, deep1, size):
 def rib():
     s, r = Shape(), random.Random(11)
     last = len(LINE) - 1
-    band(s, 0, last, -44, 44, 0, 116, 200)
+    band(s, 0, last, -44, 44, 0, 116, 200, core=True)
     band(s, 0, last, -72, 72, -12, 16, 90)
     band(s, 0, last, -62, 62, 100, 126, 80)
     for x, deep in ((-54, 40), (54, 34), (54, 62)):                                     # pipes along it
-        s.path([(x, y + ny * deep, z + nz * deep) for (y, z), (ny, nz) in LINE], 7.0, 8)
-    for i in range(3, last - 1, 6):                                                     # where its parts were put together
-        band(s, i, i + 1, -84, 84, -14, 136, 60)
-        band(s, i, i + 1, -90, 90, 34, 78, 30)
-    for i in range(5, last - 3, 3):                                                     # plates between the flanges, some are gone
+        s.path([(x, y + ny * deep, z + nz * deep) for (y, z), (ny, nz) in LINE[::2]], 7.0, 8)
+    for i in range(6, last - 2, 12):                                                    # where its parts were put together
+        band(s, i, i + 2, -84, 84, -14, 136, 60, flat=True)
+        band(s, i, i + 2, -90, 90, 34, 78, 30, flat=True)
+    for i in range(10, last - 6, 6):                                                    # plates between the flanges, some are gone
         if r.random() < 0.7:
-            band(s, i, i + 1, -56, 56, 22, 94, 24)
+            band(s, i, i + 2, -56, 56, 22, 94, 24, flat=True)
     for side in (-1, 1):
         s.box(0, side * 1874, 26, 190, 190, 52, bevel=4).box(0, side * 1874, 74, 170, 168, 46, bevel=4)
     hull = Shape()

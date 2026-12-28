@@ -309,7 +309,7 @@ water = p.mover('Spiral_Water', 'SM_Water_Disc', MIDDLE_X, SURFACE_Y, POOL, (0, 
 water.get_editor_property('moving_mesh').set_static_mesh(None)
 pool = p.mover('Spiral_Pool', 'SM_Water_Disc', MIDDLE_X, SURFACE_Y, POOL, (0, 0, 0.05), 10, scale=(SURFACE[0] / 1000, SURFACE[1] / 1000, 1), cycle_pause=1.0, cycle_ramp=0.05, **quiet)
 leaf = pool.get_editor_property('moving_mesh')
-leaf.set_material(0, place_lib.lib.load_asset(f'{place_lib.KIT}/M_Water_Clear'))       # the lamps of the lower ramp go on burning below it
+leaf.set_material(0, place_lib.lib.load_asset(f'{place_lib.KIT}/M_Water_Stirred'))     # the lamps of the lower ramp go on burning below it
 leaf.set_editor_property('translucency_sort_priority', -5)
 p.attach(pool, water)
 p.attach(p.single('Spiral_Rings', 'SM_Drain_Rings', 2950, 1745, POOL + 1.4, scale=(0.3, 0.3, 1), folder='Water'), water)
@@ -360,6 +360,14 @@ for label, name, before, after, time, delay in (('Spiral_Splash_Floor', 'On', 0.
     p.put(f, data_index=0 if name == 'On' else 2, time=time, start_sound='None', **{'from': before, 'to': after})
     p.link(f, target=L(label))
     falling.append((L(f'{label}_{name}'), ACT.POWER_ON, delay))
+# Waves on the surface while it rises: they grow once the first water has come down to it and need a while to calm down after the last
+for i, value in enumerate((0.0, p.to_map(*FALLS_AT)[0], 1.0, p.to_map(*FALLS_AT)[1])):
+    pool.get_editor_property('moving_mesh').set_default_custom_primitive_data_float(i, value)
+for name, before, after, time, delay in (('On', 0.0, 1.0, 5.0, lands + 0.5), ('Off', 1.0, 0.0, 14.0, None)):
+    f = p.spawn(unreal.StratumFader, f'Spiral_Waves_{name}', f'{p.tag}/Mechanisms', *FALLS_AT)
+    p.put(f, data_index=0 if name == 'On' else 2, time=time, start_sound='None', **{'from': before, 'to': after})
+    p.link(f, target=L('Spiral_Pool'))
+    falling.append((L(f'Spiral_Waves_{name}'), ACT.POWER_ON, delay))
 
 # --- 2. In, below the ramp -----------------------------------------------------------------------------------------------------------------
 

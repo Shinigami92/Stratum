@@ -385,8 +385,8 @@ for i in range(8):
     part(f'Spoke_{i}', 'SM_Wheel_Spoke', (MX, 0, AXIS), unreal.Rotator(roll=-90, pitch=45 * i - 90, yaw=90), wheel, shadow=True)
 for i in range(16):
     part(f'Rim_{i}', 'SM_Wheel_Rim', (MX, 0, AXIS), unreal.Rotator(roll=-90, pitch=22.5 * i - 90, yaw=90), wheel, shadow=True)
-for i in range(8):                          # its own cold lamps, half of them on each side. Without them one hardly sees in the dark that it turns
-    a = 45 * i + 11.25
+for i in range(4):                          # its own cold lamps, two on each side. Without them one hardly sees in the dark that it turns
+    a = 90 * i + 11.25
     s = 1 if i % 2 else -1
     part(f'Lamp_{i}', 'SM_LightStrip', on_wheel(a, 2196, s * 171), unreal.Rotator(roll=-s * a, pitch=0, yaw=0 if s > 0 else 180), wheel, (1, 0.62, 1.2))
 a = 157.5                                   # a weight between two spokes, so that no turn looks like the last one
@@ -702,10 +702,10 @@ for i, (a, reach, z) in enumerate(((78, 1700, -900), (62, 2150, -1500), (95, 115
     for k in range(2):
         p.attach(p.single(f'Wheel_Dust_{i}_{k}', 'SM_Steam', x + 130 * (k - 0.5), y + 90 * (0.5 - k), 5450 + 260 * k, scale=(2.2, 2.2, 2.6)), m)
     dust.append((L(f'Wheel_Dust_{i}'), ACT.MOVE_TO_END, 0.4 + 0.35 * i))
-p.light_row('Row_Wheel_Shaft', [(*pat(150, 0), z, 120, 12) for z in range(180, 4200, 475)], fix=None, length=96, high=1.4, interval=0.55, thud=True, max_lights=1, light_intensity=34, light_radius=2600.0)
-p.light_row('Row_Wheel_Top', [(*d(a, 2940), HIGH + 330, a + 180) for a in (-38, -31.5, -25, -18, -11.5)], length=170, high=0.9, interval=0.4, thud=True, max_lights=1, light_intensity=26, light_radius=2100.0)
-p.light_row('Row_Wheel_Second', [(*d(a, 2940), SECOND + 290, a + 180) for a in (-28, -14, 11, 25, 41, 108, 127, 236, 254)], length=170, high=0.9, interval=0.6, thud=True,
-            max_lights=2, light_intensity=32, light_radius=2600.0)       # none between 60 and 100 degrees: there the ledge is gone, and lamps would lead over its edge
+p.light_row('Row_Wheel_Shaft', [(*pat(150, 0), z, 120, 12) for z in range(180, 4200, 950)], fix=None, length=96, high=1.4, interval=0.55, thud=True, max_lights=1, light_intensity=34, light_radius=2600.0)
+p.light_row('Row_Wheel_Top', [(*d(a, 2940), HIGH + 330, a + 180) for a in (-38, -25, -11.5)], length=170, high=0.9, interval=0.4, thud=True, max_lights=1, light_intensity=20, light_radius=1900.0)
+p.light_row('Row_Wheel_Second', [(*d(a, 2940), SECOND + 290, a + 180) for a in (-28, 11, 41, 108, 254)], length=170, high=0.9, interval=0.6, thud=True,
+            max_lights=2, light_intensity=22, light_radius=2200.0)       # none between 60 and 100 degrees: there the ledge is gone, and lamps would lead over its edge
 p.crank('Crank_Wheel', CX, CY + 70, 110, 90, driven=L('Wheel_Chain'), turns=3, rows=[
     *dust,
     (L('Wheel_Main'), ACT.POWER_ON, 2.4), (L('Wheel_Pinion'), ACT.POWER_ON, 2.4),       # together, or the teeth don't fit
@@ -1175,37 +1175,35 @@ for name, mesh, z, scale in (('', 'SM_Wheel_Trolley', 0, None), ('_Lamp', 'SM_Li
     p.drifter(f'Wheel_Trolley{name}', mesh, x, y, RAIL_Z + z, yaw=LENS, travel=(4500, 0, 0), speed=150.0, phase=0.32, scale=scale)
 
 # --- Light ----------------------------------------------------------------------------------------------------------------
+# Few on purpose: the hall is dark enough to need the own lamp (user, 2026-12-28). A lamp stands where the way goes on or where a control is, the glow behind the wheel shows its shape
 
 p.ceiling_lamp('Entrance', 190, 0, 200, 0, 7, 1000, 130)
-p.wall_lamp('Near', *d(201.5, 2940), 290, 201.5 - 180, 18, 2100, 170, glow=240)
-p.wall_lamp('Near_Up', *d(149, 2940), 290, 149 - 180, 13, 1700, 150)
-p.post_lamp('Pier', 1380, 158, 0, 0, 13, 1600, 240)
+p.wall_lamp('Near', *d(201.5, 2940), 290, 201.5 - 180, 13, 1900, 170, glow=240)
 for name, side, k in (('Down_1', 1, 1), ('Down_2', 1, 3), ('Up_1', -1, 3), ('Up_2', -1, 1)):
     a = FIRST + (k + 1) * (FLIGHT + REST) - REST / 2
     x, y = d(a, 2940)
     down_here = name.startswith('Down')                         # these stairs come first, from the entrance one has to see where they go
-    p.wall_lamp(name, x, side * y, -500 * (k + 1) + 280, side * a + 180, 34 if down_here else 12, 2300 if down_here else 1500, 230 if down_here else 150)
-for side, k in ((1, 0), (1, 2), (-1, 2), (-1, 0)):
+    p.wall_lamp(name, x, side * y, -500 * (k + 1) + 280, side * a + 180, 22 if down_here else 9, 2100 if down_here else 1300, 230 if down_here else 150)
+for side, k in ((1, 0), (1, 2)):
     a = FIRST + (k + 1) * (FLIGHT + REST) - REST / 2
     x, y = d(a, 2940)
     p.wall_lamp('', x, side * y, -500 * (k + 1) + 280, side * a + 180, light=False, length=110, high=0.7)
 for x, y, z in down[1::3][:4]:                              # a line of light at the end of each flight
     a = math.degrees(math.atan2(y, x - MX))
     p.add('Light', 'SM_LightStrip_Warm', *d(a, 2636), z - 12, yaw=a + 180, scale=(0.5, 0.62, 0.25))
-p.post_lamp('Base', 5480, -330, BASE, 90, 20, 2050, 250)
-p.post_lamp('Clamp', 2990, -330, BASE, 90, 22, 2200, 260)
+p.post_lamp('Base', 5480, -330, BASE, 90, 11, 1700, 250)
+p.post_lamp('Clamp', 2990, -330, BASE, 90, 16, 1900, 260)
 clamp.get_editor_property('moving_mesh').set_material(0, unreal.EditorAssetLibrary.load_asset(f'{place_lib.KIT}/M_Crane_Red'))        # what can be let go is red, as the drum in `crane`
-p.lamp('Wheel_Clamp_Behind', 3760, 620, BASE + 330, 18, 1500, color=COLD, strip=0)       # it stands out against this from the crank and from the stairs
-p.attach(p.lamp('Bridge_Wheel_Light', BRIDGE0 + 800, 0, -RISE + 170, 16, 1300, color=COLD, strip=0), bridge)        # from above one sees that a bridge lies down there
-p.post_lamp('Crank_Bridge', 2010, -430, BASE, 0, 16, 1700, 240)
-p.post_lamp('Far', 4960, -262, 0, 0, 15, 1700, 240)
+p.lamp('Wheel_Clamp_Behind', 3760, 620, BASE + 330, 12, 1500, color=COLD, strip=0)       # it stands out against this from the crank and from the stairs
+p.attach(p.lamp('Bridge_Wheel_Light', BRIDGE0 + 800, 0, -RISE + 170, 9, 1300, color=COLD, strip=0), bridge)        # from above one sees that a bridge lies down there
+p.post_lamp('Crank_Bridge', 2010, -430, BASE, 0, 13, 1500, 240)
+p.post_lamp('Far', 4960, -262, 0, 0, 10, 1400, 240)
 p.wall_lamp('Goods', *niche(3345, 39), HOLE[3] + 70, 71.875, 11, 620, 90, color=COLD)          # above the hole, inside: the crates pass in front of a bright wall
-p.wall_lamp('Crank_Wheel', *d(71, 2940), 300, 71 - 180, 18, 2100, 170, glow=240)
-p.wall_lamp('Far_Side', *d(-26, 2940), 300, 154, 13, 1700, 150)
-p.ceiling_lamp('Landing_First', *pat(720, 250), 200, YAW, 10, 1200, 150)
-p.ceiling_lamp('Landing_Second', *pat(720, 250), SECOND + 200, YAW, 9, 1200, 150)
-p.ceiling_lamp('Landing_Top', *pat(720, 250), HIGH + 200, YAW, 10, 1200, 150)
-p.post_lamp('Lever', *d(201.5, 2690), SECOND, 201.5, 24, 2600, 240, glow=120)             # seen from everywhere across the hall
+p.wall_lamp('Crank_Wheel', *d(71, 2940), 300, 71 - 180, 14, 1800, 170, glow=240)
+p.ceiling_lamp('Landing_First', *pat(720, 250), 200, YAW, 7, 1100, 150)
+p.ceiling_lamp('Landing_Second', *pat(720, 250), SECOND + 200, YAW, 6, 1100, 150)
+p.ceiling_lamp('Landing_Top', *pat(720, 250), HIGH + 200, YAW, 7, 1100, 150)
+p.post_lamp('Lever', *d(201.5, 2690), SECOND, 201.5, 18, 2200, 240, glow=120)             # seen from everywhere across the hall
 c, s = rp.direction(LENS)                   # but along the ledge one sees it from its narrow end, and the lever in front of it is dark. So the post of the lever has an upright lamp on both sides
 for k in (-1, 1):
     p.wall_lamp('', LX - 13 * c - 31 * k * s, LY - 13 * s + 31 * k * c, SECOND + 118, LENS + 90 * k, light=False, length=90, high=0.5, slope=90)
@@ -1249,8 +1247,8 @@ p.here(150, 850, 1700, 4000, SECOND - 100, SECOND + 400, 'wheel way back')
 p.here(-2400, 7400, 3950, 7000, -6000, SECOND + 1500, 'wheel outside')
 p.here(-2000, -60, 3700, 4000, SECOND - 100, SECOND + 700, 'wheel window')
 p.here(4300, 5000, 2800, 3330, NICHE - 40, NICHE + 260, 'wheel niche')                 # at the end: other scripts name these by their number
-p.mood('Hall', 640, 6760, -4300, 3060, LOW - 60, 5450, exposure=2.45, ambient_intensity=0.075)          # the wheel has to be seen from everywhere, also since the whole game is darker
-p.mood('Entry', -40, 600, -240, 700, -1250, 420, priority=1, blend=2.0, fog_density=0.004, exposure=2.45)          # the first look at the wheel is from here
+p.mood('Hall', 640, 6760, -4300, 3060, LOW - 60, 5450, ambient_intensity=0.05)
+p.mood('Entry', -40, 600, -240, 700, -1250, 420, priority=1, blend=2.0, fog_density=0.004)          # the first look at the wheel is from here
 for name, x0, x1, y0, y1, z0, z1 in (('Outside', -9000, 7450, OUTSIDE - 130, 9000, -6100, 14000), ('Way_Out', 5150, 5850, 3010, OUTSIDE - 131, SECOND - 60, SECOND + 360),
                                      ('Way_Back', 190, 810, 1900, OUTSIDE - 131, SECOND - 60, SECOND + 360), ('Window', -1960, -60, 3790, OUTSIDE - 131, SECOND - 60, SECOND + 700)):
     p.mood(name, x0, x1, y0, y1, z0, z1, like='deep', priority=2, blend=3.5, fog_z=3800)

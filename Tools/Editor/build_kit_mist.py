@@ -284,20 +284,29 @@ def train():
 def reel():
     """The drum on the last wagon, as high as a house. Origin in its middle, its axis is Y."""
     s = Far()
-    n = 22
+    n = 48                                                          # one sees it large and against pale mist
+
+    def rim(m, error, y0, y1, r0, r1):
+        vertices, normals, triangles = [], [], []
+        for r, y, r_, y_, out, side in ((r1, y0, r1, y1, 1, 0), (r0, y1, r0, y0, -1, 0), (r0, y0, r1, y0, 0, -1), (r1, y1, r0, y1, 0, 1)):
+            first = len(vertices)
+            for i in range(n):
+                c, q = math.cos(math.tau * i / n), math.sin(math.tau * i / n)
+                vertices += [(r * c, y, r * q), (r_ * c, y_, r_ * q)]
+                normals += [(out * c, side, out * q)] * 2
+                a, b = first + 2 * i, first + 2 * ((i + 1) % n)
+                triangles += [(a, a + 1, b + 1), (a, b + 1, b)]
+        kit_lib.append_buffers(m, vertices, normals, triangles)
     for side in (-1, 1):
-        for i in range(n):                                          # the rim, straight pieces
-            a = 360 / n * i
-            c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
-            s.box((REEL_R - 55) * c, side * 245, (REEL_R - 55) * q, 2 * math.pi * REEL_R / n + 8, 40, 110, pitch=a + 90, size=300)
+        s.parts.append((300, lambda m, error, side=side: rim(m, error, side * 245 - 20, side * 245 + 20, REEL_R - 110, REEL_R)))
         for i in range(8):
             a = 45 * i + 12
             c, q = math.cos(math.radians(a)), math.sin(math.radians(a))
             s.box(REEL_R * 0.5 * c, side * 245, REEL_R * 0.5 * q, REEL_R - 90, 30, 84, pitch=a, size=300)
-        s.tube(0, side * 262, 0, 210, 60, 14, roll=90, size=300)
-    s.tube(0, 0, 0, WOUND - 34, 450, 26, roll=90, size=900)
+        s.tube(0, side * 262, 0, 210, 60, 20, roll=90, size=300)
+    s.tube(0, 0, 0, WOUND - 34, 450, 40, roll=90, size=900)
     for i in range(4):                                              # what is left of the line on it
-        s.tube(0, -168 + 112 * i, 0, WOUND, 98, 26, roll=90, size=900)
+        s.tube(0, -168 + 112 * i, 0, WOUND, 98, 40, roll=90, size=900)
     return s
 
 

@@ -71,6 +71,20 @@
    }
   ],
   [
+   "Spiral_Waves_On",
+   "target",
+   {
+    "L": "Spiral_Pool"
+   }
+  ],
+  [
+   "Spiral_Waves_Off",
+   "target",
+   {
+    "L": "Spiral_Pool"
+   }
+  ],
+  [
    "Spiral_Flooded_0",
    "surface",
    {
@@ -220,6 +234,30 @@
       "struct": "StratumControlEffect",
       "target": {
        "L": "Spiral_Splash_Off"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 23.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Waves_On"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 4.23598882084492
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Spiral_Waves_Off"
       },
       "action": {
        "A": "POWER_ON"

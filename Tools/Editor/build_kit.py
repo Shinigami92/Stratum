@@ -32,18 +32,56 @@ def wall_panel(seed):
     return s
 
 
+def mega_sides(s, floors):
+    """The other two sides of both blocks: the courses go around, three piers, one bay of slabs from floor to floor and one of flutes."""
+    for side in (-1, 1):
+        def part(d, x0, x1, z0, z1, size=None):
+            s.box((x0 + x1) / 2, side * (2500 + d / 2), (z0 + z1) / 2, x1 - x0, d, z1 - z0, size=size)
+        for i, x in enumerate((74, 1010, 1722)):
+            part(78 + 3 * i, x - 66, x + 66, 6 + i, 4994 - i, 100)
+        for i, z in enumerate(floors):
+            part(98 + 4 * (i % 3), 5, 1792, max(z - 32, 0), min(z + 30, 5000), 110)
+        slabs, flutes = ((150, 934), (1086, 1646)) if side < 0 else ((1086, 1646), (150, 934))
+        for low, high in zip(floors, floors[1:]):
+            part(34, *slabs, low + 46, high - 48, 34)
+        count = round((flutes[1] - flutes[0]) / 140)
+        step = (flutes[1] - flutes[0]) / count
+        for k in range(count):
+            part(40, flutes[0] + step * (k + 0.24), flutes[0] + step * (k + 0.76), 10, 4990, 40)
+
+
 def mega_block(seed):
-    """50 x 50 m, 20 m deep, faces +X, origin at the bottom center of the back."""
+    """50 x 50 m, 20 m deep, faces +X, origin at the bottom center of the back. Cast, not put together from parts: four piers, a course on every floor, slabs as large as a house, and one bay of
+    flutes from top to bottom with the pipes beside it. One field was never closed."""
     r = random.Random(seed)
     s = Shape().box(900, 0, 2500, 1800, 5000, 5000)
-    for _ in range(160):
-        w, h, d = r.uniform(150, 1200), r.uniform(80, 900), r.uniform(20, 200)
-        s.box(1800 + d / 2, r.uniform(-2500 + w / 2, 2500 - w / 2), r.uniform(h / 2, 5000 - h / 2), d, w, h, size=d)
-    for i in range(60):
-        side = r.choice([-1, 1])
-        w, h = r.uniform(100, 700), r.uniform(80, 900)
-        d = 30 + 47 * i % 60 + 0.5 * i      # all different
-        s.box(r.uniform(w / 2, 1800 - w / 2), side * (2500 + d / 2), r.uniform(h / 2, 5000 - h / 2), w, d, h)
+    piers, floors = (-2415, -880, 560, 2415), (34, 1240, 2470, 3700, 4966)
+    for i, y in enumerate(piers):
+        s.box(1800 + 74 + 2 * i, y, 2500, 148 + 4 * i, 170, 4990 - 2 * i, size=140)
+    for i, z in enumerate(floors):
+        d = 172 + 8 * (i % 3)
+        s.box(1800 + d / 2, 0, z, d, 4992 - 2 * i, 66, size=160).box(1800 + d / 2 - 28, 0, z + (54 if i == 0 else -54), d - 56, 4976 - 2 * i, 44, size=100)
+    y0, y1 = piers[1] + 85, piers[2] - 85               # flutes, and in the free strip beside them the pipes
+    step = (y1 - 300 - y0) / 6
+    for k in range(6):
+        s.box(1800 + 34, y0 + step * (k + 0.5), 2500, 68, 0.52 * step, 4980, size=60)
+    for k, radius in enumerate((44, 30, 30)):
+        s.tube(1800 + 110 - 0.4 * radius, y1 - 232 + 92 * k, 2500, radius, 4984 - 4 * k, 12, size=2 * radius)
+    for bay, (a, b) in enumerate(((piers[0] + 85, piers[1] - 85), (piers[2] + 85, piers[3] - 85))):
+        for row, (z0, z1) in enumerate(zip(floors, floors[1:])):
+            low, high = z0 + (76 if row == 0 else 33), z1 - 76
+            if (bay, row) == (1, 1):                    # never closed: the ribs one would have poured the slab against
+                for k in range(1, 5):
+                    s.box(1800 + 22, a + (b - a) * k / 5, (low + high) / 2, 44, 34, high - low, size=40)
+                for k in (0.3, 0.7):
+                    s.box(1800 + 34, (a + b) / 2, low + (high - low) * k, 68, b - a, 30, size=40)
+                continue
+            half = (a + b) / 2 + r.choice((-150, 0, 150))
+            lift = low + (high - low) * 0.38
+            for u0, u1 in ((a + 20, half - 12), (half + 12, b - 20)):
+                for q, (v0, v1) in enumerate(((low + 18, lift - 9), (lift + 9, high - 18))):
+                    s.box(1800 + 25 + 2 * q, (u0 + u1) / 2, (v0 + v1) / 2, 50 + 4 * q, u1 - u0, v1 - v0, size=50)
+    mega_sides(s, floors)
     return s
 
 
@@ -102,11 +140,7 @@ def mega_built(seed):
         s.tube(1800 + 168 - 0.4 * radius, at, 2500, radius * 0.7, 4980 - 4 * k, 12, size=2 * radius)
         for z in floors[1:-1]:
             s.box(1800 + 90, at, z + 60, 176, 1.9 * radius, 26, size=30)
-    for i in range(44):                             # the sides, as before
-        side = r.choice([-1, 1])
-        w, h = r.uniform(100, 700), r.uniform(80, 900)
-        d = 30 + 47 * i % 60 + 0.5 * i
-        s.box(r.uniform(w / 2, 1800 - w / 2), side * (2500 + d / 2), r.uniform(h / 2, 5000 - h / 2), w, d, h)
+    mega_sides(s, floors)
     return s
 
 
@@ -155,7 +189,9 @@ def stair():
     for y in (-150, 150):
         s.box(400, y, 235, length, 10, 40, pitch=angle, bevel=1.5)
         for h in (55, 110):
-            s.tube(400, y, 250 + h, 2.6, length, 10, pitch=angle + 90)
+            s.tube(400, y, 250 + h, 2.6, length - 3, 10, pitch=angle + 90)
+        for x, z in ((0, 0), (800, 500)):           # both bars end in one upright piece, or one looks at their cut ends
+            s.tube(x, y, z + 82.5, 3.1, 61, 10)
         for x in range(50, 800, 100):
             s.box(x, y, x * 0.625 + 55, 5, 5, 110)
         c.box(400, y, 300, length, 10, 110, pitch=angle)

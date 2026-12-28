@@ -653,7 +653,9 @@ def stair(rise, steps):
     for y in (-135, 135):
         s.box(400, y, rise / 2 - 15, long, 10, 40, pitch=pitch, bevel=1.5)
         for h in (55, 110):
-            s.tube(400, y, rise / 2 + h, 2.6, long, 10, pitch=pitch + 90)
+            s.tube(400, y, rise / 2 + h, 2.6, long - 3, 10, pitch=pitch + 90)
+        for x, z in ((0, 0), (800, rise)):          # both bars end in one upright piece, or one looks at their cut ends
+            s.tube(x, y, z + 82.5, 3.1, 61, 10)
         for x in range(50, 800, 100):
             s.box(x, y, x * rise / 800 + 55, 5, 5, 110)
     way = Line((0, 0, 0), (800, 0, rise))

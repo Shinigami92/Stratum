@@ -3,7 +3,6 @@
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumProgress.h"
 #include "Dev/StratumPlaytest.h"
-#include "Engine/StaticMeshActor.h"
 #include "Stratum.h"
 #include "World/StratumSound.h"
 
@@ -21,9 +20,9 @@ AStratumFader::AStratumFader()
 void AStratumFader::BeginPlay()
 {
 	Super::BeginPlay();
-	if (!Target)
+	if (!FindMesh())
 	{
-		UE_LOG(LogStratum, Warning, TEXT("%s has no target"), *GetName());
+		UE_LOG(LogStratum, Warning, TEXT("%s has no target with a mesh"), *GetName());
 	}
 	Show();
 }
@@ -61,11 +60,16 @@ void AStratumFader::Tick(float DeltaSeconds)
 	}
 }
 
+UStaticMeshComponent* AStratumFader::FindMesh() const
+{
+	return Target ? Target->FindComponentByClass<UStaticMeshComponent>() : nullptr;
+}
+
 void AStratumFader::Show() const
 {
-	if (Target)
+	if (UStaticMeshComponent* Mesh = FindMesh())
 	{
-		Target->GetStaticMeshComponent()->SetCustomPrimitiveDataFloat(DataIndex, FMath::Lerp(From, To, Part));
+		Mesh->SetCustomPrimitiveDataFloat(DataIndex, FMath::Lerp(From, To, Part));
 	}
 }
 

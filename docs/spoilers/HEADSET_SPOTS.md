@@ -23,6 +23,16 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 | anywhere | Menu, Comfort, "Walk towards": view, left hand, first look, one minute each. Look to the side while walking, turn with the right stick | Which one do you keep? With the left hand and the first look, looking around must not bend the way |
 | anywhere | "Stick dead zone" at 0 and at 10 degrees. Walk straight ahead with a careless thumb | At 0 every small push to the side counts, at 10 the way stays straight. No movement while the thumb only rests on the stick |
 
+## New on 2026-12-28, about 10 minutes
+
+| Start at | Try | Look for |
+|---|---|---|
+| anywhere | Menu: open a list with the pointer and with the stick, choose something, leave it without choosing. Flip a switch. Pull a slider | Can everything be read from where the menu hangs? Does the pointer hit the lines of a list? Does the stick skip lines? |
+| anywhere | Menu, Sound: change a volume, end the game, start it on the screen | The headset and the screen have volumes of their own now. Neither may change the other |
+| Sphere_Spiral | Ride with the float, look at the water around it and at the far wall | Small waves while the water rises, calm afterwards. Do they look like water in stereo, or like a moving picture? Do they make the float feel as if it moved? |
+| Sphere_Wheel | Walk through the hall, once with the lamp and once without | It is much darker than before. Is the lamp needed, and is the way still found without searching? |
+| Sphere_Line | Look at the domes outside | Smooth outlines, no jitter at their edges |
+
 ## Darker, about 10 minutes
 
 The whole game got darker on 2026-12-27, chosen from pictures on a phone. A headset is something else.

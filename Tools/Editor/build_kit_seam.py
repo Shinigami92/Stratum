@@ -163,11 +163,11 @@ for (int k = 0; k < 3; k++)
             color *= 1.0 + 0.12 * close * d.z;
             fine.g += 0.06 * close * d.z;
         }
-        if (k == 2) color = lerp(1.0, color, lerp(0.40, 0.12, smoothstep(0.42, 0.56, 0.5 * (clouds.r + clouds2.b))));          // walked on for ages: the lines are nearly gone. As strong as on a wall they looked like cloth
+        if (k == 2) color = lerp(1.0, color, lerp(0.24, 0.04, smoothstep(0.42, 0.56, 0.5 * (clouds.r + clouds2.b))));          // walked on for ages: the lines are nearly gone. As strong as on a wall they looked like cloth
         bc += share[k] * color * lerp(1.0, lerp(0.74, 1.24, which.z), k == 2 ? 0.35 : 1.0);
         m += share[k] * fine;
         const float across = max(abs(dx.y), abs(dy.y));                 // a line is 4 cm wide: its relief ends before it is as narrow as a pixel, or it shimmers
-        tilt += (k == 2 ? 0.45 : 1.0) * share[k] * (1.0 - 0.85 * smoothstep(0.7, 2.2, across)) * (T * t.x + B * t.y);
+        tilt += (k == 2 ? 0.25 : 1.0) * share[k] * (1.0 - 0.85 * smoothstep(0.7, 2.2, across)) * (T * t.x + B * t.y);
     }
 }
 bc = lerp(1.0, bc, near);

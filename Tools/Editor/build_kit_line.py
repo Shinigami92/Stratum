@@ -1366,10 +1366,12 @@ def works():
                 continue
             wide, tall = 900 * size * r.uniform(0.82, 1.1), r.uniform(2300, 4300) * size
             s.brush(r.uniform(0.40, 0.60))
-            s.lathe(at, y, base, [(wide * 0.72, 0), (wide * 0.72, 500), (wide, 900), (wide, tall), (wide * 0.8, tall + 260), (wide * 0.34, tall + 620), (wide * 0.34, tall + 1100)], 20)
+            round_, thin = (60, 40) if y < 4000 else (32, 32)                               # one sees the front row close, against pale mist
+            cone = ((1.0, 0), (0.915, 130), (0.80, 260), (0.605, 430), (0.34, 620)) if y < 4000 else ((1.0, 0), (0.80, 260), (0.34, 620))        # close up it is a dome
+            s.lathe(at, y, base, [(wide * 0.72, 0), (wide * 0.72, 500), (wide, 900), *((wide * q, tall + z) for q, z in cone), (wide * 0.34, tall + 1100)], round_)
             s.brush(r.uniform(0.32, 0.5))
             for z in (1000, 1000 + (tall - 1000) * 0.5, tall - 80):
-                s.lathe(at, y, base + z, [(wide + 6, 0), (wide + 46, 14), (wide + 46, 76), (wide + 6, 90)], 20)
+                s.lathe(at, y, base + z, [(wide + 6, 0), (wide + 46, 14), (wide + 46, 76), (wide + 6, 90)], round_ if z > 1000 else thin)
             s.span(at - 40, at + 40, y - wide - 210, y - wide + 20, base + tall * 0.6, base + tall * 0.6 + 26)
             s.brush(0.40).tube(at, y + wide * 0.4, (base + tall + high) / 2 + 300, 120, high - base - tall - 200, 10)
             if y < 4000:                                                                    # a glowing slit in every second one, and lamps on a gallery
@@ -1397,23 +1399,23 @@ def works():
                 s.brush(tone)
                 for k in range(10):
                     u, v = math.cos((k + 0.5) * math.pi / 5), math.sin((k + 0.5) * math.pi / 5)
-                    s.path([(at + q * u, y + q * v, base + z) for q, z in ((wide + 1, 1100), (wide + 1, tall), (wide * 0.80 + 2, tall + 262), (wide * 0.34 + 4, tall + 618))], 9, 4, size=60)
+                    s.path([(at + q * u, y + q * v, base + z) for q, z in ((wide + 1, 1100), (wide + 1, tall), *((wide * a + 2, tall + b + 2) for a, b in cone[1:]))], 9, 4, size=60)
                 for z in range(1500, int(tall) - 200, 420):
-                    s.lathe(at, y, base + z, [(wide + 1, 0), (wide + 9, 3), (wide + 9, 15), (wide + 1, 18)], 20)
+                    s.lathe(at, y, base + z, [(wide + 1, 0), (wide + 9, 9), (wide + 1, 18)], thin)
                 own = random.Random(f'drips {i}')
                 for _ in range(9):
                     a = -math.pi / 2 + own.uniform(-1.1, 1.1)
                     s.brush(own.uniform(0.15, 0.22)).box(at + (wide + 1.5) * math.cos(a), y + (wide + 1.5) * math.sin(a), top - 90 - 0.5 * (deep := own.uniform(260, 900)), 3, own.uniform(14, 46), deep, yaw=math.degrees(a))
                 # A gallery around the neck, as wide as a person needs it
-                s.brush(0.24).lathe(at, y, top + 640, [(wide * 0.34, 0), (wide * 0.34 + 150, 0), (wide * 0.34 + 150, 14), (wide * 0.34, 14)], 20)
+                s.brush(0.24).lathe(at, y, top + 640, [(wide * 0.34, 0), (wide * 0.34 + 150, 0), (wide * 0.34 + 150, 14), (wide * 0.34, 14)], thin)
                 for k in range(20):
                     u, v = math.cos((k + 0.5) * math.pi / 10), math.sin((k + 0.5) * math.pi / 10)
                     s.tube(at + (wide * 0.34 + 143) * u, y + (wide * 0.34 + 143) * v, top + 706, 3, 106, 6)
                 for z in (704, 756):
-                    s.path([(at + (wide * 0.34 + 143) * math.cos(k * math.pi / 10), y + (wide * 0.34 + 143) * math.sin(k * math.pi / 10), top + z) for k in range(21)], 2.6, 4, size=30)
+                    s.path([(at + (wide * 0.34 + 143) * math.cos(k * math.pi / 20), y + (wide * 0.34 + 143) * math.sin(k * math.pi / 20), top + z) for k in range(41)], 2.6, 4, size=30)
                 s.brush(*Painted.WARM_SPOT).span(at - 34, at + 34, y - wide * 0.34 - 12, y - wide * 0.34 + 20, top + 850, top + 866)          # a lamp over its door
                 s.brush(0.15).span(at - 45, at + 45, y - wide * 0.34 - 5, y - wide * 0.34 + 20, top + 654, top + 838)
-                s.brush(tone).lathe(at, y, top + 430, [(wide * 0.585, 0), (wide * 0.62, 6), (wide * 0.60, 26), (wide * 0.56, 30)], 20)
+                s.brush(tone).lathe(at, y, top + 430, [(wide * 0.605, 0), (wide * 0.64, 6), (wide * 0.62, 26), (wide * 0.578, 30)], round_)
                 for side in (-0.56, 0.60):
                     x0, y0 = at + side * wide, y - wide * math.sqrt(1 - side * side)
                     if side > 0:

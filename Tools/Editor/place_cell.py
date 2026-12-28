@@ -283,7 +283,7 @@ for a0, a1 in ((0, 36), (DEEP - 36, DEEP)):
     for b0, b1, z0, z1 in ((-134, -112, 0, 278), (112, 134, 0, 278), (-134, 134, 254, 280)):        # frames of iron
         deep('Model/Frames', a0 - 5, a1 + 5, b0, b1, z0, z1, collide=False)
 for side in (-1, 1):                    # the long walls
-    for i, name in enumerate(('SM_Wall_A', 'SM_Wall_C') if side < 0 else ('SM_Wall_B', 'SM_Wall_A')):
+    for i, name in enumerate(('SM_Wall_Shaft_A', 'SM_Wall_Shaft_C') if side < 0 else ('SM_Wall_Shaft_B', 'SM_Wall_Shaft_A')):
         p.add('Model/Walls', name, *model(300 + 600 * i, side * (HALF + 26)), PIT - 10, yaw=H2 - 90 * side, scale=(0.45, 0.604, 0.66))
     p.turned(CLIP, *model(DEEP / 2, side * (HALF + 22)), CEILING, DEEP, 44, CEILING - PIT, H2)
 for a in (G0 + 20, 470, 730, G1 - 20):
@@ -303,9 +303,11 @@ def steps(first, way, b):
     inner = b - math.copysign(80, b)
     for h in (38, 74, 110):             # the railing beside them
         p.turned('Model/Rail', *model(first + way * long / 2, inner), PIT / 2 + h, math.hypot(long, high), 5, 5, H2, pitch=-way * slope, collide=False)
+        p.turned('Model/Rail', *model(first - way * 5.75, inner), h + 0.8, 13.5, 6.4, 7.2, H2, collide=False)     # a sleeve around its end and the corner of the railing above
     for i in range(4):
-        a = first + way * (8 + (long - 16) * i / 3)
-        p.turned('Model/Rail', *model(a, inner), 108 - high * abs(a - first) / long, 4, 4, 118, H2, collide=False)
+        a = first + way * (8 + (long - 8) * i / 3)
+        last = i == 3                   # the lowest one closes the ends of all three bars
+        p.turned('Model/Rail', *model(a, inner), (111 if last else 108) - high * abs(a - first) / long, *((6, 6) if last else (4, 4)), 121 if last else 118, H2, collide=False)
     p.turned(CLIP, *model(first + way * long / 2, inner), PIT / 2 + 110, math.hypot(long, high), 10, 110, H2, pitch=-way * slope)
 
 

@@ -234,6 +234,7 @@ World:
 
 Left over from the night before, it had to stop for the playtest:
 
+- [ ] The look: average 6.33 of 10 from the critic, the goal is 8. How a round works, all scores and what is open: [`LOOK_REVIEW.md`](LOOK_REVIEW.md).
 - [ ] Calmer plaster (damage in groups) and floors worn flat: `build_surfaces.py` and `build_kit_seam.py` are changed but not built and not committed. Build the materials, compare pictures of `blinds`, `rise`, `seam`, `dawn`, `cistern`, commit, package both versions.
 - [ ] Walks with ray tracing to the end in `mist` and `chain`, only their pictures were looked at.
 - [ ] Drop test of `line-Sphere_Yard`, flicker check of `chain` and `rim`, build the editor target once.

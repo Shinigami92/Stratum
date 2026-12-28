@@ -1222,7 +1222,7 @@ p.haze('Wheel_Way_Out', BACK, 3860, SECOND + 130, 105, 330, 120, (0.050, 0.075, 
 p.ceiling_lamp('', *pat(640, 0), WINDOW + 200, YAW, light=False, length=140)
 below = p.spot('Wheel_Below', 5350, -2350, LOW + 70, (3300, 700, 1900), 4200, 9500, 40, 12, True, AMBER)            # big shadows of the spokes on wall and dome
 p.light_area(below, ['Here_wheel_0', 'Here_wheel_1', 'Here_wheel_2', 'Here_wheel_3', 'Here_wheel_4', 'Here_wheel_5', 'Here_weights_0', 'Here_descent_0'])    # the long lift looks into this hall, too
-p.spot('Wheel_Below_Near', 2050, 1850, LOW + 70, (3900, -900, 1500), 1700, 7600, 38, 8, False, AMBER)          # weaker than the lamps on the stairs to the clamp
+p.spot('Wheel_Below_Near', 2450, 1450, LOW + 870, (4300, -1300, 2300), 1700, 7600, 38, 8, False, AMBER)          # weaker than the lamps on the stairs to the clamp
 p.haze('Wheel_Air_Low', MX, 0, LOW + 330, 2700, 2700, 900, (0.095, 0.046, 0.016), noise=-0.8)
 # The glow behind the wheel. From the far side one stands in it, then it isn't drawn at all: big hazes in front of the whole picture are what this place pays for
 p.haze('Wheel_Air_Behind', 5600, 200, 1700, 1300, 2100, 2200, (0.098, 0.058, 0.026), noise=-0.7)

@@ -1,6 +1,8 @@
 """Which lamps are blocked where they stand, and which views get dark once every lamp throws a shadow (the version with ray tracing). Changes nothing. The editor has to be closed.
 
     Tools/run_scripts.sh check_lamps -Place=weights+wheel        without -Place: every place     -> Saved/Lamps/<place>.txt, coordinates of the world
+    Tools/run_scripts.sh check_lamps -Search=Wheel_Below_Near:400+Dawn_Hall:100     better places for these lamps, up to two steps of this many cm away     -> Saved/Lamps/search.txt
+                                                                 With `:05_ScreensWake,04_Hall` behind it only these views count
 
 1. Lamps: rays all around each lamp. How much of its light gets farther than 1 m and 3 m, and what stops the rest.
 2. Views of the route: rays through the picture, and from each point to every lamp in reach. How bright the view is without and with shadows, which lamps lose the most and what is in
@@ -21,7 +23,8 @@ if HERE not in sys.path:
 import strata
 importlib.reload(strata)
 
-THROUGH = ('Steam', 'Dust', 'Sparks', 'Drops', 'Far_', 'Haze', 'Backdrop', 'Sphere', 'Splash', 'Wind', 'Mark_', 'Water_', 'SM_Lamp', 'LightStrip', 'Glow', 'Glass')     # meshes that throw no shadow
+THROUGH = ('Steam', 'Dust', 'Sparks', 'Drops', 'Far_', 'Haze', 'Backdrop', 'Sphere', 'Splash', 'Wind', 'Mark_', 'Water_', 'SM_Lamp', 'Lamp_Case', 'LightStrip', 'Glow', 'Glass')     # meshes that throw no shadow
+ELSEWHERE = ('Clip_', 'Past_', 'Horizon_', 'Ahead_', 'Far_', 'Line_B_Land_')         # not solid, or only shown while one looks out of a certain window. In the editor it is always there
 EYE = 165.0
 ACROSS, DOWN = 22, 12           # rays through a picture
 WIDE = math.tan(math.radians(45))
@@ -59,10 +62,12 @@ meshes = set()
 for a in actors:
     label = a.get_actor_label()
     if isinstance(a, unreal.StratumLightRow):
-        n, most = len(a.get_editor_property('lamps')), a.get_editor_property('max_lights')
+        n = len(a.get_editor_property('lamps'))
+        share = a.get_editor_property('every_lamp_with_rays')
+        most = n if share else a.get_editor_property('max_lights')
         for k in range(min(n, most)):                   # spread evenly, as in StratumLightRow.cpp
             t = a.get_editor_property('lamps')[int((k + 0.5) * n / min(n, most))]
-            add_lamp(a, xyz(a.get_actor_transform().transform_location(t.translation)), None, a.get_editor_property('light_intensity'), a.get_editor_property('light_radius'), False)
+            add_lamp(a, xyz(a.get_actor_transform().transform_location(t.translation)), None, a.get_editor_property('light_intensity') * (share or 1), a.get_editor_property('light_radius'), False)
     elif isinstance(a, unreal.Light):
         for c in a.get_components_by_class(unreal.LocalLightComponent):
             if not c.get_editor_property('visible'):
@@ -79,7 +84,7 @@ for a in actors:
         mesh = c.static_mesh
         if not mesh:
             continue
-        if label.startswith('Clip_') or 'Haze' in label or any(n in mesh.get_name() for n in THROUGH) or not c.get_editor_property('cast_shadow') or not c.get_editor_property('visible'):
+        if label.startswith(ELSEWHERE) or 'Haze' in label or any(n in mesh.get_name() for n in THROUGH) or not c.get_editor_property('cast_shadow') or not c.get_editor_property('visible'):
             c.set_collision_profile_name('NoCollision')
             continue
         meshes.add(mesh)
@@ -164,13 +169,12 @@ def light(l, at, normal):
     return l['candela'] * cos * (1 - (far / l['reach']) ** 4) ** 2 / max(far / 100, 0.3) ** 2
 
 
-def look(eye, yaw, pitch):
+def points(eye, yaw, pitch):
+    """What is in a picture: places a little in front of the surfaces, and where these look."""
     a, b = math.radians(yaw), math.radians(pitch)
     f = math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b)
     r = -math.sin(a), math.cos(a), 0
     u = -math.cos(a) * math.sin(b), -math.sin(a) * math.sin(b), math.cos(b)
-    before = after = 0
-    lost = {}
     for i in range(ACROSS):
         for j in range(DOWN):
             x, y = WIDE * (2 * (i + 0.5) / ACROSS - 1), WIDE * 9 / 16 * (1 - 2 * (j + 0.5) / DOWN)
@@ -178,28 +182,66 @@ def look(eye, yaw, pitch):
             if not hit or hit[3] < 5:
                 continue
             at, n = xyz(hit[4]), xyz(hit[7])
-            at = [at[k] + n[k] * 2 for k in range(3)]
-            for k, l in enumerate(lamps):
-                e = light(l, at, n)
-                if e < 0.002:
-                    continue
-                e = min(e, 6.0)                       # a spot right beside a lamp must not count for the whole picture
-                block = trace(l['at'], at)
-                if block:
-                    if not l['shadows']:
-                        before += e
-                        gone = lost.setdefault(k, [0, 0, {}])
-                        gone[0] += e
-                        gone[1] += e * block[3]
-                        gone[2][name(block)] = gone[2].get(name(block), 0) + e
-                else:
+            yield [at[k] + n[k] * 2 for k in range(3)], n
+
+
+def look(eye, yaw, pitch):
+    before = after = 0
+    lost = {}
+    for at, n in points(eye, yaw, pitch):
+        for k, l in enumerate(lamps):
+            e = light(l, at, n)
+            if e < 0.002:
+                continue
+            e = min(e, 6.0)                       # a spot right beside a lamp must not count for the whole picture
+            block = trace(l['at'], at)
+            if block:
+                if not l['shadows']:
                     before += e
-                    after += e
+                    gone = lost.setdefault(k, [0, 0, {}])
+                    gone[0] += e
+                    gone[1] += e * block[3]
+                    gone[2][name(block)] = gone[2].get(name(block), 0) + e
+            else:
+                before += e
+                after += e
     return before, after, lost
+
+
+def search(l, step, only):
+    """Light in every view of its place from places around it. The direction of a spot stays."""
+    seen = {}
+    for place, title, eye, yaw, pitch in views():
+        if place == l['place'] and (not only or title in only):
+            lit = [q for q in points(eye, yaw, pitch) if light(l, *q) > 0.002]
+            if lit:
+                seen[title] = lit
+    found = []
+    for dx, dy, dz in ((x * step, y * step, z * step) for x in range(-2, 3) for y in range(-2, 3) for z in range(-2, 3)):
+        there = {**l, 'at': [l['at'][0] + dx, l['at'][1] + dy, l['at'][2] + dz]}
+        if (dx or dy or dz) and trace(l['at'], there['at']):
+            continue                                # behind something
+        sums = {t: sum(e for at, n in lit for e in [min(light(there, at, n), 6.0)] if e > 0.002 and not trace(there['at'], at)) for t, lit in seen.items()}
+        # Three views with twice the light are worth more than one with six times as much
+        found.append((sum(math.sqrt(v) for v in sums.values()), (dx, dy, dz), sums))
+    now = next(f for f in found if f[1] == (0, 0, 0))
+    text = [f"# {l['label']} at {l['at'][0]:.0f} {l['at'][1]:.0f} {l['at'][2]:.0f}, offsets in the world, light per view"]
+    for score, off, sums in [now] + sorted(found, key=lambda f: -f[0])[:6]:
+        text.append(f"{score:6.1f}  {off[0]:+} {off[1]:+} {off[2]:+}   " + ', '.join(f'{t[:16]} {v:.0f}' for t, v in sorted(sums.items(), key=lambda t: -t[1])[:9]))
+    return text
 
 
 start = time.time()
 result = {}
+tries = re.search(r'-Search=(\S+)', line)
+if tries:
+    wanted, text = [], []
+    for one in tries.group(1).split('+'):
+        label, step, only = (one + '::').split(':')[:3]
+        for l in [l for l in lamps if l['label'] == label][:1]:
+            text += search(l, float(step or 100), [v for v in only.split(',') if v])
+    with open(os.path.join(out, 'search.txt'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(text) + '\n')
 for p in wanted:
     text = [f'# {p}: lamps (light that gets farther than 1 m, 3 m)']
     rows = []

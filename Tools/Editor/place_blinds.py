@@ -755,7 +755,7 @@ p.spot('Blinds_Sun', 11500, -4500, 4200, (4900, 0, 0), 18000, 14000, 22, 13, Tru
 if LOW_SUN:     # straight below the other one, so that both draw the same lines. Its cone covers only the window
     p.spot('Blinds_Sun_Low', 11500, -4500, 1740, (WALL, 0, 430), 16000, 16000, 10.8, 8.6, True, SUNLIGHT)
 # Down through the slit in the roof onto the globe, the ribs and the first desks
-p.spot('Hall_Slit', 3080, 192, ROOF + 330, (3230, -60, 0), 420, 3700, 47, 16, False, (190, 215, 255))
+p.spot('Hall_Slit', 3080, 192, ROOF + 28, (3230, -60, -302), 420, 3700, 47, 16, False, (190, 215, 255))
 p.ceiling_lamp('Cellar_In', 330, 0, L4 - 60, 0, 0, 100, 160, light=False, dead=True)
 p.wall_lamp('Cellar_1', 520, CY, 236, -90, 17, 1300, 150)
 p.wall_lamp('Cellar_Aisle', 1040, CY, 236, -90, 22, 1300, 150)           # behind the free end of the first row: from the entrance the light shows the way

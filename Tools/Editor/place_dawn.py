@@ -1282,7 +1282,7 @@ p.link(area, zones=[L(f'Zone_Horizon{n}') for n in ('', '_2', '_West', '_Roofs')
 
 # --- Light ------------------------------------------------------------------------------------------------
 
-p.wall_lamp('First', 330, 150, 215, -90, 15, 1100, 110)
+p.wall_lamp('First', 720, 150, 290, -90, 15, 1100, 110)          # beside the first steps, low enough to shine back into the passage. In there it only lit the passage
 p.wall_lamp('', 1540, 150, 735, -90, length=120, dead=True)
 p.wall_lamp('Landing', 2240, -150, 1060, 90, 5, 900, 110)
 p.spot('Dawn_Well', 1560, 60, 1540, (1552, 34, 500), 700, 1500, 14, 3, False, PALE)
@@ -1292,11 +1292,11 @@ p.spot('Dawn_Blade', (SLIT[0] + SLIT[1]) / 2, (SLIT[2] + SLIT[3]) / 2, DRIP[4] +
 p.haze('Blade', (SLIT[0] + SLIT[1]) / 2, (SLIT[2] + SLIT[3]) / 2, 1500, 560, 150, 760, [0.020, 0.022, 0.024], top=0.4, noise=-1.5)
 p.lamp('Dawn_Pool_Light', 3550, 185, A + 60, 3.0, 1100, color=PALE, strip=0)                  # what the wet stone throws back
 p.haze('Blade_Mirror', 3550, -10, A - 9, 470, 46, 7, [0.050, 0.056, 0.062], noise=-0.6)      # the blade once more, upside down in the black water
-p.wall_lamp('Way_2', 4480, UP_2 + 290, A + 215, 180, 8, 900, 90)
+p.wall_lamp('Way_2', 4720, UP_2 + 150, A + 290, -90, 8, 900, 90)          # behind the door, on the steps
 for i in range(1, 5):
     a, wide, z = SLITS[i]
     p.lamp(p.name_of(f'Slit_{i}'), a, UP_2 - 150, z + 175, 1.5 + 1.6 * i, 700, color=PALE, strip=0)
-p.spot('Dawn_Open_Sky', 8150, 600, TOP - 40, (8050, 380, B), 300, 2600, 70, 20, False, PALE)
+p.spot('Dawn_Open_Sky', 8350, 400, TOP - 40, (8250, 180, B), 300, 2600, 70, 20, False, PALE)
 p.haze('Open', 8150, 600, 2720, 780, 600, 760, [0.018, 0.020, 0.022], top=0.5)
 p.post_lamp('Hall', 6640, 930, B, -45, 11, 1300, 240)
 cos = HOUSE[0] + 70, HOUSE[1] + 330              # below the lamp of the house

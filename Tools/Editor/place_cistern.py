@@ -894,7 +894,7 @@ for x, y in ((6560, 3150), (6080, 1700), (5620, 420), (5180, -900)):            
     p.turned('Light/Posts', x, y, FLOOR + 300, 16, 150, 8, 60, collide=False)
     p.add('Light', 'SM_LightStrip', x, y, FLOOR + 285, yaw=60, scale=(1, 0.35, 0.6))
 
-p.ceiling_lamp('Valve_Room', *valve.at(6565, VALVE_V), L1 + 420, VALVES - 90, 20, 1700, 170, color=COLD)            # right in front of the large valve
+p.ceiling_lamp('Valve_Room', *valve.at(6565, VALVE_V), L1 + 420, VALVES - 90, 20, 1700, 170, gap=200, color=COLD)            # right in front of the large valve
 for s in (-1, 1):
     p.wall_lamp('', *valve.at(6600, s * (VS - 60)), L1 + 300, VALVES - s * 90, length=150, color=COLD, light=False)
 p.wall_lamp('Rooms_High', *rooms.at(6900, RV - 60), LA + 290, ROOMS - 90, 34, 2500, 160, color=COLD)

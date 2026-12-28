@@ -1078,7 +1078,7 @@ def trail(name, lamps, light=0, box=None, interval=0.5, delay=0.1, loud=False, a
     x0, y0, z0 = lamps[0][:3]
     row = p.spawn(unreal.StratumLightRow, f'Stacks_Row_{name}', f'{p.tag}/Light', x0, y0, z0)
     p.put(row, lamp_mesh=p.mesh('SM_Stacks_Lamp'), interval=float(interval), thud=loud, power_sound='None' if loud else 'Crank_Click', max_lights=light,
-          light_intensity=TRAIL_LIGHT, light_radius=float(TRAIL_RADIUS), light_color=unreal.Color(r=TRAIL[0], g=TRAIL[1], b=TRAIL[2], a=255))
+          light_intensity=TRAIL_LIGHT, light_radius=float(TRAIL_RADIUS), light_color=unreal.Color(r=TRAIL[0], g=TRAIL[1], b=TRAIL[2], a=255), every_lamp_with_rays=0.5)
     placed = []
     for x, y, z, yaw in lamps:
         placed.append(unreal.Transform(location=[x - x0, y - y0, z - z0], rotation=unreal.Rotator(yaw=yaw)))

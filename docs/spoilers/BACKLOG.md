@@ -224,7 +224,7 @@ Ray tracing:
 
 - [x] Steps of quality for ray tracing in the menu. High is the default. The user has not seen Low and Medium in motion yet.
 - [x] Some reflections in the water of `cistern` vanished when the camera tilted up or down. The cause is in `../DESIGN.md`.
-- [ ] Every lamp throws a shadow with ray tracing. Decided by the user on 2026-12-28 from pictures: "looks far better and more realistic". Lamps may move for it, so that each view is composed well. To do: soft edges, a look at every place, the cost again.
+- [x] Every lamp throws a shadow with ray tracing, with soft edges, and light comes back from every surface. Decided by the user on 2026-12-28 from pictures: "looks far better and more realistic", no added ambient light. 477 views of all places compared: 2 to 22 % darker, about ten were nearly black because their light had come through walls. Lamps moved in `dawn`, `cistern`, `wheel` and `blinds`, and in `stacks` every lamp is a real light with ray tracing. The hall of `blinds` stays darker, the ribs are in the way of the light from the roof: the user has to say if that is right.
 - [x] Reflections in the water of `cistern` are there. `fans` is fine with ray tracing.
 
 World:

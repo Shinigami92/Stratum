@@ -258,7 +258,8 @@ The first playtest on a 4K screen showed noisy walls in the distance. Texture fi
 - **Every lamp throws a shadow** (`stratum.RayLampShadows`), decided by the user on 2026-12-28 from pictures. MegaLights traces them with rays, so an edge gets softer the farther the shadow falls (`stratum.RayLampSize`, 12 cm). "Soft shadows" in the menu switches that off, as a matter of taste: then they come from shadow maps, with hard edges.
 - What lamp shadows cost at 2560x1440 in `fans`, `weights`, `cistern` and `cell`: hard ones 0.5 to 1.3 ms against none, soft ones another 0.8 to 1.4 ms. MegaLights without its coarser pixels (`r.MegaLights.DownsampleMode 0`) takes 1.1 to 1.9 ms more and looks the same. The older ray shadows (`r.RayTracing.Shadows`) take 7 to 19 ms.
 - Virtual shadow maps were never on: `UseVirtualShadowMaps()` needs `r.Nanite.ProjectEnabled`, and says nothing when it is off.
-- The housing of a lamp (`SM_Lamp_*`) throws no shadow. Its light hangs in front of it, so half of the wall behind would be dark.
+- The housing of a lamp (`SM_Lamp_*`, `*_Lamp_Case`) throws no shadow. Its light hangs in front of it, so half of the wall behind would be dark.
+- Rows of lamps have only a few real lights, the rest only glows. With shadows the walls beside those stay black. `EveryLampWithRays` of `AStratumLightRow` makes every lamp a real light with ray tracing, so far in `stacks` at half the strength.
 
 **What a flat version with these graphics needs**
 

@@ -4,6 +4,7 @@
 #include "Components/PointLightComponent.h"
 #include "Core/StratumGraphics.h"
 #include "Core/StratumProgress.h"
+#include "Core/StratumRayTracing.h"
 #include "Dev/StratumPlaytest.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -218,7 +219,8 @@ void AStratumLightRow::ShowLamp(int32 Index)
 	LampInstances->AddInstance(Lamps[Index]);
 
 	// The lights sit in the middle of equal parts of the row, so lamp Index has one if the count grows there.
-	const int32 Count = FMath::Min(MaxLights, Lamps.Num());
+	const bool bEvery = EveryLampWithRays > 0.f && StratumRayTracing::IsOn();
+	const int32 Count = bEvery ? Lamps.Num() : FMath::Min(MaxLights, Lamps.Num());
 	const int32 Half = Lamps.Num() / 2;
 	if (Count <= 0 || (Index * Count + Half) / Lamps.Num() == ((Index + 1) * Count + Half) / Lamps.Num())
 	{
@@ -229,7 +231,7 @@ void AStratumLightRow::ShowLamp(int32 Index)
 	Light->SetMobility(EComponentMobility::Movable);
 	Light->SetRelativeLocation(Lamps[Index].GetLocation());
 	Light->SetIntensityUnits(ELightUnits::Candelas);
-	Light->SetIntensity(LightIntensity);
+	Light->SetIntensity(bEvery ? LightIntensity * EveryLampWithRays : LightIntensity);
 	Light->SetAttenuationRadius(LightRadius);
 	Light->SetLightColor(FLinearColor(LightColor));
 	Light->SetCastShadows(false);

@@ -46,6 +46,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights", meta = (ClampMin = "0"))
 	int32 MaxLights = 0;
 
+	/** Above 0, every lamp of the row is a real light with ray tracing, with this much of LightIntensity. There they cost little, and lamps that only glow leave the walls beside them black. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights", meta = (ClampMin = "0"))
+	float EveryLampWithRays = 0.f;
+
 	/** Candelas. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lights")
 	float LightIntensity = 30.f;

@@ -43,6 +43,8 @@ namespace StratumGraphics
 	static TAutoConsoleVariable<float> CVarRayLampSize(TEXT("stratum.RayLampSize"), 12.f, TEXT("Ray tracing: radius of a lamp in cm, for soft edges of its shadows. Read when a place is loaded."));
 	/** What a lamp sits in, built by Tools/Editor/build_kit_lamps.py. Its light hangs in front of it, so it would throw huge shadows of itself. */
 	const FString LampPart(TEXT("SM_Lamp_"));
+	/** The same for lamps that have a case of their own, SM_Stacks_Lamp_Case and SM_Shaft_Lamp_Case. */
+	const FString LampCase(TEXT("_Lamp_Case"));
 	/** Measured in four halls: with it, dark and middle tones have the same brightness in nits as without HDR, for a white level of 200. At 1 they have a quarter of it. */
 	static TAutoConsoleVariable<float> CVarHDRGamma(TEXT("stratum.HDRGamma"), 1.19f, TEXT("Above 1 lifts dark tones, only in HDR"));
 
@@ -248,7 +250,7 @@ void UStratumGraphics::SetLampShadows(const ULevel& Level)
 		for (UStaticMeshComponent* Component : Components)
 		{
 			const UStaticMesh* Mesh = Component->GetStaticMesh();
-			if (Mesh && Mesh->GetName().StartsWith(StratumGraphics::LampPart))
+			if (Mesh && (Mesh->GetName().StartsWith(StratumGraphics::LampPart) || Mesh->GetName().EndsWith(StratumGraphics::LampCase)))
 			{
 				Component->SetCastShadow(false);
 			}

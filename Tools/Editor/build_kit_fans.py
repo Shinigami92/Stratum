@@ -172,12 +172,43 @@ def fins(s, angles, port):
             s.loft(ROUND.stations(first, last, steps), [(140, side * 98), (152, side * 98), (152, side * 116), (140, side * 116)], size=16)
 
 
+def rivets(s, angles, first, last, gap=()):
+    """It is made of plates: a strap over every joint, a foot on both sides of every fin, and a ring around the hole, all with rivets. `gap`: directions between which the plate is open."""
+    open_at = lambda angle: any(a < angle < b for a, b in gap)
+    for angle in angles:
+        out = hexagon(angle) - 12
+        rows = max(2, round((out - RIM - 24) / 42))
+        with on_plate(s, angle):
+            for side in (-1, 1):
+                for turn in (-1, 1):
+                    s.span(*sorted((side * 98, side * 105)), RIM - 14, out, *sorted((turn * 4, turn * 30)), bevel=0.8, size=20)
+                    for i in range(rows):
+                        s.box(side * 106, RIM + 24 + (out - RIM - 24) * i / (rows - 1), turn * 19, 5, 7, 7, bevel=1.5, size=5)
+    joints = [(a + b) / 2 for a, b in zip(angles, angles[1:]) if not open_at((a + b) / 2)]
+    for angle in joints:
+        out = hexagon(angle) + 5
+        rows = max(2, round((out - RIM - 24) / 42))
+        with on_plate(s, angle):
+            for side in (-1, 1):
+                s.span(*sorted((side * 98, side * 103)), RIM - 14, out, -34, 34, bevel=0.8, size=20)
+                for i in range(rows):
+                    for z in (-22, 22):
+                        s.box(side * 104, RIM + 24 + (out - RIM - 24) * i / (rows - 1), z, 5, 7, 7, bevel=1.5, size=5)
+    steps = round((last - first) / 2)
+    for i in range(steps):
+        angle = first + (last - first) * (i + 0.5) / steps
+        if not open_at(angle):
+            with on_plate(s, angle):
+                for side in (-1, 1):
+                    s.box(side * 101, RIM + 9, 0, 8, 9, 9, bevel=2.0, size=6)
+
+
 def port_place(s):
     return s.at(0, PORT_AT * C30, PORT_AT * S30, pitch=90)
 
 
 def bulkhead(kind=''):
-    s, c = Round(relief=True, depth=lambda p: abs(p[0]) - 100), Hull()
+    s, c = Round(relief=True, depth=lambda p: abs(p[0]) - 100, plain=True), Hull()
     first, last = 120.0, 180.0
     rim(s, first, last, 12)
     rim(c, first, last, 6, simple=True)
@@ -201,6 +232,7 @@ def bulkhead(kind=''):
                     a = math.tau * (i + 0.5) / 12
                     s.tube((PORT + 14) * math.cos(a), (PORT + 14) * math.sin(a), side * 114, 4, 5, 6, size=4)
         fins(s, (127.5, 135, 165, 172.5), ((120, 137), (163, 180)))
+        rivets(s, (127.5, 135, 165, 172.5), first, last, ((139, 161), ))
     elif kind == 'door':
         (y0, y1), (z0, z1) = DOOR_Y, DOOR_Z
         for shape, steps in ((s, 9), (c, 5)):
@@ -215,6 +247,7 @@ def bulkhead(kind=''):
             s.span(*x, -y1 - 11, -y1 + 0.5, z0, z1 + 11, bevel=1.5, size=12)
             s.span(*x, -y1 - 0.5, -y0 + 0.5, z1 - 0.5, z1 + 10, bevel=1.5, size=12)
         fins(s, (127.5, 135, 163), ((120, 136), ))
+        rivets(s, (127.5, 135), first, 160)
     else:
         web(s, first, last, 12, 100)
         web(c, first, last, 6, 100)
@@ -226,6 +259,7 @@ def bulkhead(kind=''):
                     s.tube((PORT + 12) * math.cos(a), (PORT + 12) * math.sin(a), side * 105, 4.5, 9, 6, size=4)
                 s.box(0, 0, side * 127, 170, 16, 14, yaw=30, bevel=1.5, size=14)
         fins(s, (127.5, 135, 165, 172.5), ((120, 141), (159, 180)))
+        rivets(s, (127.5, 135, 165, 172.5), first, last, ((142, 158), ))
     return s, c
 
 
@@ -519,12 +553,13 @@ def add(name, shape, material=None, **more):
 
 if __name__ != 'build_kit_fans':                    # place_fans.py imports it for its numbers
     concrete = existing('M_Concrete')
+    iron = existing('M_Bar')
     add('SM_Fans_Panel', panel(), concrete)
     add('SM_Fans_Slope', slope(), concrete)
     add('SM_Fans_Rib', rib(), concrete)
-    add('SM_Fans_Bulkhead', bulkhead(), concrete)
-    add('SM_Fans_Bulkhead_Foot', bulkhead('foot'), concrete)
-    add('SM_Fans_Bulkhead_Door', bulkhead('door'), concrete)
+    add('SM_Fans_Bulkhead', bulkhead(), iron)
+    add('SM_Fans_Bulkhead_Foot', bulkhead('foot'), iron)
+    add('SM_Fans_Bulkhead_Door', bulkhead('door'), iron)
     add('SM_Fans_Hub', hub(), lod_scale=1.0)
     add('SM_Fans_Hub_Ring', hub_ring(), lod_scale=1.0)
     add('SM_Fans_Blade', blade(), lod_scale=1.0)

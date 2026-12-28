@@ -305,12 +305,13 @@ def loft_faces(out, stations, section, bevel=0.0, skip=(), smooth=(), caps=(True
 
 class Round(kit_lib.Shape):
     """`depth`: for relief=True, how far a point sticks out of the wall. Default is x.
+    `plain`: for relief=True, a part that is flat is a wall itself and as light as the first part. Without it such a part counts as the foot of something, in the dark.
     `flat`: gives (along, across) in cm for a point, for the slats of M_Deck on a bend.
     `grain`: for wood. The UVs run along the longest side of each part, in meters, and start somewhere else on every part."""
 
-    def __init__(self, relief=False, depth=None, flat=None, grain=False):
+    def __init__(self, relief=False, depth=None, flat=None, grain=False, plain=False):
         super().__init__(relief)
-        self.depth, self.flat, self.grain = depth or (lambda p: p[0]), flat, grain
+        self.depth, self.flat, self.grain, self.plain = depth or (lambda p: p[0]), flat, grain, plain
         self.place, self.grains = Place(), []
 
     @contextlib.contextmanager
@@ -571,7 +572,8 @@ class Round(kit_lib.Shape):
                 low, high = max(min(x), 0.0) if i else min(x), max(x)
                 part, reach = random.Random(i).random(), max(high - low, 0.1)
                 deep = min(reach / 200, 0.5)
-                colors += [(0.8 if i == 0 else 0.4 + 0.6 * min(max((v - low) / reach, 0.0), 1.0) ** 0.7, part, deep) for v in x]
+                wall = i == 0 or self.plain and reach < 1
+                colors += [(0.8 if wall else 0.4 + 0.6 * min(max((v - low) / reach, 0.0), 1.0) ** 0.7, part, deep) for v in x]
         m = unreal.new_object(unreal.DynamicMesh)
         uvs = [[(a / 100, b / 100) for a, b in map(self.flat, out.vertices)]] if self.flat else [along] if self.grain else []
         kit_lib.append_buffers(m, out.vertices, out.normals, out.triangles, *uvs)

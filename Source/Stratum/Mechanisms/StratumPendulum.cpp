@@ -102,7 +102,8 @@ bool AStratumPendulum::ApplyAction(EStratumControlAction Action)
 	}
 	Stratum::Track(this, TEXT("Pendulum"), FString::Printf(TEXT("%s pulled %s at %.0f degrees"), *Stratum::GetLabel(this), bRight ? TEXT("right") : TEXT("wrong"), GetAngle()));
 	SetActorTickEnabled(true);
-	return true;
+	// A wrong pull is answered like one that did nothing: weaker in the hand, and the handle blinks. So it can be told without sound
+	return bRight;
 }
 
 void AStratumPendulum::Tick(float DeltaSeconds)

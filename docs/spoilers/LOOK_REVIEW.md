@@ -37,10 +37,10 @@ Rounds 1 to 5 came from the same agent. Round 6 came from a new one, which rated
 - [x] Corners of polygons: `drain_1` pipe, `power_1` cable drum, tanks in `line_2`.
 - [x] `power_1` cable drum: real boards, two layers crosswise.
 - [x] `builders_2`: crumbs in the red paint, the same rust on every part of the girder.
-- [ ] `dawn_2` left wall like crumpled foil. Its relief is half as strong now, and still too much.
-- [ ] `fans_2` big frame is cloudy, it needs the sharp rust of `rim_2`, plates and rivets.
-- [ ] Empty surfaces close to the camera: `builders_1` walls. The slab in `ring_1` has a channel with a grating now.
-- [ ] `mist_2`: the track sinks into the ground and no longer leads to the hut. Its rails have bright heads now, but in this view they mirror nothing bright, so one does not see it.
+- [x] `dawn_2` left wall like crumpled foil. Its relief is a third of what it was.
+- [x] `fans_2` big frame is cloudy, it needs the sharp rust of `rim_2`, plates and rivets. It is painted steel now (`M_Bar`), with straps over the joints and rivets. The rust of the big wheels looked woven on it.
+- [x] Empty surfaces close to the camera: `builders_1` has plates, lines and pipes in racks beside the lift, the slab in `ring_1` a channel with a grating.
+- [x] `mist_2`: the track sinks into the ground and no longer leads to the hut. Its rails have bright heads now, but in this view they mirror nothing bright. Looked at again, it stays.
 - [ ] `rim_1` with ray tracing: a pale spot on the ceiling without a lamp nearby.
 
 Not followed: the hard circle in `drain_1` (that is the edge of the player's own lamp), more lamps for ray tracing in `wheel_1` (the user wants this hall dark enough to need the own lamp), `line_1` (black wagons in front of pale mist are the picture), `cell_2` and `cistern` (the ways can be seen or the player has the lamp).

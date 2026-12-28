@@ -499,7 +499,7 @@ rope('Controls', (*at(pull[0], pull[1] - 20), LOW + 339), (*at(pull[0], TIP), LO
 for far_out in (pull[1] - 20, TIP):                         # over two wheels to the weight
     p.add('Controls', 'SM_Crane_Sheave', *at(pull[0], far_out), LOW + 320, yaw=pull[0], scale=(0.34, 0.5, 0.34))
 handle = p.chain('Chain_Pull', *at(*pull), LOW + 150, LOOK + 180, [(L('Chain_Swing'), ACT.TOGGLE, 0)], travel=45, up=192)
-p.put(handle, once=False)
+p.put(handle, once=False, denied_sound='None')             # the weight itself says when a pull was wrong, no buzzer on a chain
 
 # Outside, through a hole in the shell: somebody sat here for a long time
 bx, by = at(BALCONY, 3580)

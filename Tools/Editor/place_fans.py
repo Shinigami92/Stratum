@@ -1067,7 +1067,7 @@ p.turned('Light/Posts', 18740, -186, LOW + 275, 9, 9, 275, 0, collide=False)    
 p.add('Light', 'SM_LightStrip_Warm', 18740, -186, LOW + 260, scale=(1, 0.35, 0.6))
 p.ceiling_lamp('Exit', 20680, 0, EXIT_Z + 200, 0, 7, 900, 130)
 for x, y, z, out, dead in ((1100, -W + 5, -480 + 90, 90, True), (3130, -W + 5, 270, 90, True), (4100, W - 5, 270, -90, True), (6170, W - 5, -330, -90, False), (7200, W - 5, 270, -90, True),
-                           (6200, -W + 5, 270, 90, True), (9200, -W + 5, -330, 90, True), (12260, W - 5, -330, -90, False), (13290, -W + 5, -330, 90, True), (15310, -W + 5, 270, 90, True),
+                           (6760, -W + 5, 270, 90, True), (9200, -W + 5, -330, 90, True), (12260, W - 5, -330, -90, False), (13290, -W + 5, -330, 90, True), (15310, -W + 5, 270, 90, True),
                            (16300, W - 5, 270, -90, True), (18360, -W + 5, -330, 90, True), (19380, W - 5, 270, -90, True)):
     p.wall_lamp('', x, y, z, out, light=False, dead=dead, length=170, color=COLD)
 

@@ -110,7 +110,7 @@ RAW, DONE, PRIMER, IRON, GROWN = *(f'M_Builders_{n}_Box' for n in ('Raw', 'Done'
 PAINT = (('Stock/Floor', 'M_Builders_Stock_Floor', 'SM_Block'), ('Stock/Blocks', 'M_Builders_Stock', 'SM_Block'), ('Stock/Dim', 'M_Builders_Stock_Dim', 'SM_Block'),
          ('Track', 'M_Builders_Track', 'SM_Builders_Block'),                                                   # what the plain boxes are made of, see paint() in the kit
          *((group, material, mesh) for group, material in (
-             ('Pier/Marks', PRIMER), ('Way/Rail', PRIMER), ('Yard/Rail', PRIMER), ('Way/Edge', PRIMER), ('Way/Guide', PRIMER), ('Way/Seats', PRIMER), ('Crossing/Frames', PRIMER), ('Light', PRIMER), ('Fixed/Light', PRIMER),
+             ('Pier/Marks', PRIMER), ('Pier/Lines', IRON), ('Pier/Patch', RAW), ('Way/Rail', PRIMER), ('Yard/Rail', PRIMER), ('Way/Edge', PRIMER), ('Way/Guide', PRIMER), ('Way/Seats', PRIMER), ('Crossing/Frames', PRIMER), ('Light', PRIMER), ('Fixed/Light', PRIMER),
              ('Walls/Exit/Frame', PRIMER), ('Way/Stands', RAW), ('Way/Station_A', RAW), ('Way/Ramp', RAW), ('Yard/Sphere', RAW), ('Walls/Exit', RAW), ('Walls/Kerb', RAW),
              ('Old/Rail', IRON), ('Old/Floor', DONE), ('Old/Side', DONE), ('Old/Ribs', DONE), ('Old/Relief', DONE), ('Old', GROWN), ('Way', IRON), ('Stacks', IRON), ('Yard', IRON), ('Stock', IRON), ('Rails', IRON), ('Girder', IRON), ('Far', IRON),
              ('Walls', DONE), ('Pier', DONE)) for mesh in ('SM_Block', 'SM_Bar')))               # map_lib.py makes thin boxes out of SM_Bar
@@ -816,6 +816,40 @@ for k in range(1, 25):                                  # how high one is: a pai
 for y in (LIFT[1] - 360, LIFT[1] + 360):
     for k in range(3):
         p.add('Pier/Rack', 'SM_Works_Rail', x1 + 1, y, L1 - 60 + 880 * k, scale=(1, 1, 0.88))
+for k in range(9):                                      # what holds the blocks to each other, close enough to the lift to look at: a plate with four bolts in every course
+    y, z = LIFT[1] - 255, L1 + 290 * k + 205
+    p.block('Pier/Lines', x1 - 4, x1 + 3, y - 19, y + 19, z - 19, z + 19, False)
+    for dy in (-12, 12):
+        for dz in (-12, 12):
+            p.block('Pier/Lines', x1 + 2, x1 + 7, y + dy - 3, y + dy + 3, z + dz - 3, z + dz + 3, False)
+for dy, thick in ((-470, 7), (-484, 4), (-494, 4)):     # lines beside the rack, held in every course, with a box in every third
+    p.block('Pier/Lines', x1 + 3, x1 + 3 + thick, LIFT[1] + dy - thick / 2, LIFT[1] + dy + thick / 2, L1 - 60, YARD - 101, False)
+for k in range(17):
+    z = L1 + 145 * k + 20
+    p.block('Pier/Lines', x1 - 4, x1 + 12, LIFT[1] - 499, LIFT[1] - 463, z, z + 4, False)
+    if k % 6 == 3:
+        p.block('Pier/Lines', x1 - 4, x1 + 22, LIFT[1] - 508, LIFT[1] - 456, z + 30, z + 104, False)
+        p.block('Pier/Lines', x1 + 21, x1 + 23.5, LIFT[1] - 503, LIFT[1] - 461, z + 35, z + 99, False)
+for y, z, wide, tall in ((LIFT[1] - 40, L1 + 940, 120, 84), (LIFT[1] - 760, L1 + 520, 170, 110), (LIFT[1] - 620, L1 + 1700, 90, 130), (LIFT[1] + 60, L1 + 1990, 100, 70)):       # mended with raw stone
+    p.block('Pier/Patch', x1 - 4, x1 + 4, y - wide / 2, y + wide / 2, z, z + tall, False)
+# The wall on the other side of the lift, high above the heads on the ledge: pipes that go up in racks, and boxes on their lines
+for y in (8560, 7640, 6860):
+    for dy, radius in ((0, 26), (66, 15), (106, 15)):
+        for k in range(2):
+            p.add('Walls/Pipes', 'SM_Pipe', 3400, y - dy, 470 + 850 * k, yaw=180, scale=(radius / 60, radius / 60, 0.85), collide=False)
+    for k in range(4):
+        p.block('Way/Pipes', 3374, 3502, y - 132, y + 40, 520 + 440 * k, 534 + 440 * k, False)
+        for dy in (-126, 34):
+            p.block('Way/Pipes', 3440, 3502, y + dy - 5, y + dy + 5, 480 + 440 * k, 521 + 440 * k, False)
+    for z0, z1 in ((420, 476), (2164, 2240)):           # above that are the new blocks, see fresh()
+        p.block('Way/Pipes', 3362, 3502, y - 146, y + 52, z0, z1, False)
+for y, z in ((8180, 1520), (7220, 1500), (7960, 980)):
+    p.block('Way/Pipes', 3432, 3502, y - 62, y + 62, z, z + 190, False)
+    p.block('Way/Pipes', 3428, 3434, y - 55, y - 2, z + 8, z + 182, False)
+    p.block('Way/Pipes', 3428, 3434, y + 2, y + 55, z + 8, z + 182, False)
+    p.block('Way/Pipes', 3420, 3430, y + 6, y + 12, z + 84, z + 108, False)
+    for dy in (-30, 0, 24):
+        rope((3478, y + dy, z + 186), (3478, y + dy, 1850), 0.7, 'Walls/Lines')
 deck('Yard', *PIER, YARD, 'x', lambda i, j: j in (1, 3))            # from the lift, and to the ride
 lift = p.mover('Builders_Lift', 'SM_Builders_Block_Railed', *LIFT, L1, (0, 0, YARD - L1), PACE, sounds='lift', acceleration=SOFT, slow_parts=[(YARD - L1 - 230, YARD - L1, 95)])
 p.attach(p.single('Builders_Lift_Cage', 'SM_Builders_Cage', *LIFT, L1), lift)

@@ -78,9 +78,9 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
   - [x] Package both, switch between them in the package, both with the same save.
   - [ ] Frame times of all places, other graphics cards.
 - [x] **The whole game darker** (`stratum.Exposure` -0.75, chosen from pictures on 2026-12-27), "Exposure" and "Gamma" in the menu, categories on both picture pages.
-  - [ ] The user judges it in a playtest, on the screen and in the headset: "Darker" in `HEADSET_SPOTS.md`. "A bit darker" (0.25 in the menu) was fine too.
+  - [ ] The user judges it in a playtest, on the screen and in the headset: "Darker" in `HEADSET_SPOTS.md`. On the screen on 2026-12-28 with HDR they liked it even darker, -1.0 in the menu, see section 14. The headset is still open.
 - [x] **HDR on the flat screen**, optional in the menu, off by default. Never in the headset.
-  - [ ] Look at it on a real HDR monitor: pictures of it can only be measured, not seen.
+  - [x] Look at it on a real HDR monitor: works and looks good (user, 2026-12-28), only the menu has wrong colors, see section 14.
 - [x] Options that this PC can't use stay in the menu, dimmed, with the reason (wish of the user).
 
 **9. First stratum again, 2026-12-26** (VR, 19 minutes, up to `Sphere_Deep`)
@@ -200,6 +200,43 @@ After his next run
 
 - [ ] Did he find the loose things, throw them, take them along? His recording has `TakeThing`, `DropThing` (with the speed in m/s) and `LostThing`. If he likes them: the same in the other places, and the things that only look loose (`SM_Cup`, books, stools, crates).
 - [x] Things behind `line` stood on open crates (`SM_Crate_Plastic`, `SM_Crate_Wood`) and hovered in them. Such crates are upside down now, and `Tools/run_scripts.sh check_things` finds the next ones.
+
+**14. Flat test of the user, 2026-12-28** (four starts on the screen with HDR: `wheel`, `weights`, then with ray tracing `cistern` and `fans`. `chain` still has to be played, there was no time). "Looks much better than before already", also some textures. Nothing of the list is built yet.
+
+Menu:
+
+- [ ] **With HDR some things in the menu are red**, such as titles, also with ray tracing. Probably the orange of `Accent` in `SStratumMenu.cpp`: `r.HDR.UI.CompositeMode=0` leaves out the step that converts the colors of the menu (a guess, not checked).
+- [ ] Nits in steps of 1. The user wanted 810 as peak brightness and got 800 or 850 (`HDRPeak` has steps of 50, `HDRWhite` 10 with keys and 5 with the mouse).
+- [ ] Field of view in steps of 1 with A and D (now 2, with the mouse 1).
+- [ ] A select box instead of the chooser with left and right, where there is a fixed number of options. Has to work with mouse, keyboard, gamepad and VR controllers.
+- [ ] Yes/no settings as a toggle or checkbox.
+- [ ] Settings kept apart for VR and flat. The picture already is (`FlatPicture`, `VRPicture`: gamma, exposure, shadows, particles, dust, distance, HDR). Shared are the four volumes. Go through all settings and decide for each.
+- [ ] The key for marks on X instead of M (`Tools/Editor/create_input.py`, X is free on the keyboard).
+
+Light:
+
+- [ ] **`wheel` is too bright, probably because of too many lamps**, not because of the light that bounces. It should be so dark that the own lamp is really needed. In the night before, the exposure of `Hall` and `Entry` was raised to 2.45 because the pictures looked too dark: take that back too. The way on still has to be found, this is where a player was lost before.
+- [ ] Exposure -1.0 in the menu is what the user likes, in `wheel`, `weights`, `cistern` and `fans`, always with HDR. They are not sure whether that is only their taste. Before it becomes the default: look at it without HDR and in the headset, and ask the guest player.
+- [ ] Look for other halls with so many lamps that the own lamp has no use.
+
+Ray tracing:
+
+- [ ] Steps of quality for ray tracing in the menu.
+- [ ] Some reflections in the water of `cistern` vanish when the camera tilts up or down. Lumen looks for them in the picture first and only then with rays, so what the rays don't know is only mirrored while it is in view. Find out what is missing for the rays (lamps that glow, small or far parts?), compare with `r.Lumen.Reflections.ScreenTraces 0`.
+- [ ] The user has not answered yet whether every lamp should throw real shadows (`rt_shadows.gif`). The cost has to be measured first.
+- [x] Reflections in the water of `cistern` are there. `fans` is fine with ray tracing.
+
+World:
+
+- [ ] The water that rises after the player starts it (played from `Sphere_Spiral`) should make waves while it rises.
+
+Left over from the night before, it had to stop for the playtest:
+
+- [ ] Calmer plaster (damage in groups) and floors worn flat: `build_surfaces.py` and `build_kit_seam.py` are changed but not built and not committed. Build the materials, compare pictures of `blinds`, `rise`, `seam`, `dawn`, `cistern`, commit, package both versions.
+- [ ] Walks with ray tracing to the end in `mist` and `chain`, only their pictures were looked at.
+- [ ] Drop test of `line-Sphere_Yard`, flicker check of `chain` and `rim`, build the editor target once.
+- [ ] `ring`, view `RingOriel`: slowest 1 % of the frames 15.3 ms in the benchmark for the headset (9.5 before), the graphics card needs 7.0. Measure again.
+- [ ] Switching ray tracing in the menu forgets the place of `-Start`. Until then: `play.ps1 -Rays -Start <sphere>`.
 
 **8. Ideas after the night of 2026-12-26**
 

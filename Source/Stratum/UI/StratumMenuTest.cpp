@@ -32,6 +32,7 @@
 #include "Player/StratumInputSet.h"
 #include "Stratum.h"
 #include "UI/SStratumMenu.h"
+#include "UI/SStratumMenuHint.h"
 #include "UI/StratumKeyBindings.h"
 #include "UI/StratumMenu.h"
 #include "UI/StratumMenuColors.h"
@@ -231,7 +232,7 @@ bool FStratumMenuTest::Tick(float DeltaTime)
 
 void FStratumMenuTest::TakePicture(const FString& Name) const
 {
-	const FString File = FString::Printf(TEXT("%s_%s.png"), Menu.Surface->GetName(), *Name);
+	const FString File = FString::Printf(TEXT("%s_%s.png"), IStratumMenuSurface::Make(*Menu.Player)->GetName(), *Name);
 	FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("MenuTest") / File, true, false);
 }
 
@@ -569,21 +570,38 @@ void FStratumMenuTest::PlanOpen()
 	{
 		Push = FVector2D::ZeroVector;
 		const FStratumMenuEntry* Entry = Menu.Model->GetSelectedEntry();
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: stick selects '%s', %s. The body moved %.0f cm, %s"), Entry ? *Entry->Label.ToString() : TEXT("nothing"),
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: stick selects '%s', %s. The body moved %.0f cm, %s"), Entry ? *Entry->Label.BuildSourceString() : TEXT("nothing"),
 			Check(Entry && Menu.Model->GetSelected() != 0), Furthest, Check(Furthest < 20.0));
 		Menu.Model->Select(0);
 	}, 0.3);
 	Then([this]
 	{
 		const TArray<EStratumMenuPage>& Tabs = Menu.Model->GetTabs();
+		// In several runs beside each other every one takes some of the pages, and the last one what comes after them.
+		int32 Part = 0;
+		int32 Parts = 1;
+		FParse::Value(FCommandLine::Get(), TEXT("StratumMenuPart="), Part);
+		FParse::Value(FCommandLine::Get(), TEXT("StratumMenuParts="), Parts);
 		for (int32 Index = 0; Index < Tabs.Num(); ++Index)
 		{
-			PlanPage(Tabs[Index], Index);
+			if (Index % FMath::Max(Parts, 1) == Part)
+			{
+				Then([this, Before = Tabs[FMath::Max(Index - 1, 0)]] { Menu.Model->ShowPage(Before); });
+				PlanPage(Tabs[Index], Index);
+			}
+		}
+		if (Part != Parts - 1)
+		{
+			return;
 		}
 		PlanClose();
 		if (Menu.Surface->HasHands())
 		{
 			PlanHowToMove();
+		}
+		else
+		{
+			PlanHint();
 		}
 		PlanCard();
 	});
@@ -616,15 +634,15 @@ void FStratumMenuTest::PlanPage(EStratumMenuPage Page, int32 Way)
 	{
 		const FStratumMenuEntry* Entry = Menu.Model->GetSelectedEntry();
 		const bool bOpen = Menu.Model->GetPage() == Page;
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: page '%s' opened with %s, starts at '%s', %s"), *FStratumMenuModel::GetPageName(Page).ToString(), How,
-			Entry ? *Entry->Label.ToString() : TEXT("nothing"), Check(bOpen && Entry));
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: page '%s' opened with %s, starts at '%s', %s"), *FStratumMenuModel::GetPageName(Page).BuildSourceString(), How,
+			Entry ? *Entry->Label.BuildSourceString() : TEXT("nothing"), Check(bOpen && Entry));
 		if (!bOpen)
 		{
 			// The other tests need the right page all the same.
 			Menu.Model->ShowPage(Page);
 		}
 	}, StratumMenuTest::PictureTime);
-	Then([this, Page] { TakePicture(FStratumMenuModel::GetPageName(Page).ToString()); }, StratumMenuTest::PictureTime);
+	Then([this, Page] { TakePicture(FStratumMenuModel::GetPageName(Page).BuildSourceString()); }, StratumMenuTest::PictureTime);
 	// Options that stand for several others only come back to where they were if they fit together.
 	const TSharedRef<TStrongObjectPtr<UStratumUserSettings>> Mine = MakeShared<TStrongObjectPtr<UStratumUserSettings>>(DuplicateObject(UStratumUserSettings::Get(), GetTransientPackage()));
 	Then([this, Page]
@@ -660,6 +678,7 @@ void FStratumMenuTest::PlanPage(EStratumMenuPage Page, int32 Way)
 		if (Page == EStratumMenuPage::Display)
 		{
 			PlanHDR();
+			PlanPictures();
 			PlanVideo();
 		}
 		for (const TCHAR* Name : { TEXT("FieldOfView"), TEXT("MouseSensitivity"), TEXT("MasterVolume"), TEXT("Vignette"), TEXT("Body"), TEXT("Brightness"), TEXT("Jump") })
@@ -727,11 +746,11 @@ void FStratumMenuTest::PlanLines()
 			}
 			if (!Line(Index).IsOption())
 			{
-				UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' can be selected, %s"), *Line(Index).Label.ToString(), Check(bThere && !Line(Index).GetHelp().IsEmpty()));
+				UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' can be selected, %s"), *Line(Index).Label.BuildSourceString(), Check(bThere && !Line(Index).GetHelp().IsEmpty()));
 			}
 			else if (!bThere || Line(Index).Help.Get().IsEmpty())
 			{
-				Fail(*FString::Printf(TEXT("'%s' was not selected, or has no text that explains it"), *Line(Index).Label.ToString()));
+				Fail(*FString::Printf(TEXT("'%s' was not selected, or has no text that explains it"), *Line(Index).Label.BuildSourceString()));
 			}
 			PressKey(EKeys::Down);
 		});
@@ -760,7 +779,7 @@ void FStratumMenuTest::PlanHDR()
 		Then([this, Index]
 		{
 			Menu.Model->Select(Index);
-			UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' can be used in HDR, %s, and has steps of 1 nit, %s"), *Line(Index).Label.ToString(), Check(!Line(Index).IsStuck()),
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' can be used in HDR, %s, and has steps of 1 nit, %s"), *Line(Index).Label.BuildSourceString(), Check(!Line(Index).IsStuck()),
 				Check(IsSame(Line(Index).KeyStep, 1.0) && IsSame(Line(Index).DragStep, 1.0)));
 		});
 		PlanOption(Index);
@@ -826,7 +845,7 @@ void FStratumMenuTest::PlanOption(int32 Index)
 			// One press is one step.
 			bOk &= Entry.Kind != EStratumMenuKind::Slider || With == EInput::Pointer || FMath::Abs(Memo->New - Memo->Old) <= Entry.KeyStep + 0.01;
 			Memo->bOk &= bOk;
-			Memo->Text += FString::Printf(TEXT(", %s %s%s"), Name, *Line(Index).GetValueText().ToString(), bOk ? TEXT("") : TEXT(" (wrong)"));
+			Memo->Text += FString::Printf(TEXT(", %s %s%s"), Name, *Line(Index).GetValueText().BuildSourceString(), bOk ? TEXT("") : TEXT(" (wrong)"));
 			Use(With, Index, -Memo->Direction, Memo->OldPart);
 		});
 		Then([this] { Push = FVector2D::ZeroVector; }, 0.05);
@@ -847,7 +866,7 @@ void FStratumMenuTest::PlanOption(int32 Index)
 	Then([this, Index, Memo]
 	{
 		const FStratumMenuEntry& Entry = Line(Index);
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' %s%s, %s"), *Entry.Label.ToString(), *Entry.GetValueText().ToString(), *Memo->Text,
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' %s%s, %s"), *Entry.Label.BuildSourceString(), *Entry.GetValueText().BuildSourceString(), *Memo->Text,
 			Check(Memo->bOk && IsSame(Entry.Get(), Memo->Old) && IsInEffect(Entry)));
 	}, 0.0);
 }
@@ -869,7 +888,7 @@ void FStratumMenuTest::PlanFlip(int32 Index)
 	}
 	Then([this, Index, bOk]
 	{
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' %s with Enter, A and E or a trigger, %s"), *Line(Index).Label.ToString(),
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' %s with Enter, A and E or a trigger, %s"), *Line(Index).Label.BuildSourceString(),
 			Line(Index).IsStuck() ? TEXT("stays as it is") : TEXT("goes there and back"), Check(*bOk));
 	}, 0.0);
 }
@@ -905,7 +924,7 @@ void FStratumMenuTest::PlanList(int32 Index)
 		Then([this] { Accept(EInput::Keyboard); });
 		Then([this, Index]
 		{
-			UE_LOG(LogStratum, Display, TEXT("MenuTest: the list of '%s' stays closed while it is locked, %s"), *Line(Index).Label.ToString(), Check(!Menu.Model->IsListOpen()));
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: the list of '%s' stays closed while it is locked, %s"), *Line(Index).Label.BuildSourceString(), Check(!Menu.Model->IsListOpen()));
 			Click(Menu.Widget->FindLine(Index, 0.5));
 		});
 		Then([this] { Check(!Menu.Model->IsListOpen()); }, 0.0);
@@ -949,7 +968,7 @@ void FStratumMenuTest::PlanList(int32 Index)
 	Then([this, Index, Memo, Look]
 	{
 		Look(!Menu.Model->IsListOpen() && Menu.Model->GetPage() == Memo->Page && Line(Index).GetValueIndex() == Memo->Old, TEXT("pointer"), TEXT("a press beside the list does not just close it"));
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: list of '%s' with %d values%s, %s"), *Line(Index).Label.ToString(), Line(Index).Values.Num(), *Memo->Text, Check(Memo->bOk));
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: list of '%s' with %d values%s, %s"), *Line(Index).Label.BuildSourceString(), Line(Index).Values.Num(), *Memo->Text, Check(Memo->bOk));
 	});
 	PlanLongList(Index);
 }
@@ -1034,7 +1053,7 @@ void FStratumMenuTest::PlanHold(int32 Index)
 	Then([this, Index, Memo]
 	{
 		Line(Index).Set(Memo->Old);
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' held from end to end%s, %s"), *Line(Index).Label.ToString(), *Memo->Text, Check(Memo->bOk));
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' held from end to end%s, %s"), *Line(Index).Label.BuildSourceString(), *Memo->Text, Check(Memo->bOk));
 	});
 }
 
@@ -1099,7 +1118,7 @@ void FStratumMenuTest::PlanLargeText(EStratumMenuPage Page)
 	}, StratumMenuTest::PictureTime);
 	Then([this, Page]
 	{
-		TakePicture(FStratumMenuModel::GetPageName(Page).ToString() + TEXT("_Large"));
+		TakePicture(FStratumMenuModel::GetPageName(Page).BuildSourceString() + TEXT("_Large"));
 	}, StratumMenuTest::PictureTime);
 	for (int32 Index = 0; Index < Menu.Model->GetEntries().Num(); ++Index)
 	{
@@ -1114,7 +1133,7 @@ void FStratumMenuTest::PlanLargeText(EStratumMenuPage Page)
 	}
 	Then([this, Page]
 	{
-		TakePicture(FStratumMenuModel::GetPageName(Page).ToString() + TEXT("_Large_End"));
+		TakePicture(FStratumMenuModel::GetPageName(Page).BuildSourceString() + TEXT("_Large_End"));
 	}, StratumMenuTest::PictureTime);
 	Then([this, bOld, Unseen, Large]
 	{
@@ -1214,7 +1233,7 @@ void FStratumMenuTest::PlanLineDefault(FName Name)
 	}
 	Then([this, Index, Memo, bKey, Keys, Name]
 	{
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: only '%s' goes back to its default%s, %s"), *Line(Index).Label.ToString(), *Memo->Text, Check(Memo->bOk));
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: only '%s' goes back to its default%s, %s"), *Line(Index).Label.BuildSourceString(), *Memo->Text, Check(Memo->bOk));
 		bKey ? Keys->SetKey(Name, Memo->OldKey) : Line(Index).Set(Memo->Old);
 	});
 }
@@ -1228,10 +1247,10 @@ void FStratumMenuTest::PlanTogether(FName Name, FName Part)
 	Line(All).Set(0.0);
 	const bool bMoved = IsSame(Line(All).Get(), 0.0);
 	Line(One).Set(IsSame(Line(One).Get(), Line(One).Values[0]) ? Line(One).Values.Last() : Line(One).Values[0]);
-	const FString Mixed = Line(All).GetValueText().ToString();
+	const FString Mixed = Line(All).GetValueText().BuildSourceString();
 	const bool bOwn = !Line(All).HasValue(Line(All).GetValueIndex());
 	Line(All).Set(Old);
-	UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' sets others, %s, is '%s' once one of them was changed, %s, and sets them back, %s"), *Line(All).Label.ToString(), Check(bMoved), *Mixed, Check(bOwn),
+	UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' sets others, %s, is '%s' once one of them was changed, %s, and sets them back, %s"), *Line(All).Label.BuildSourceString(), Check(bMoved), *Mixed, Check(bOwn),
 		Check(IsSame(Line(All).Get(), Old) && IsSame(Line(One).Get(), OldPart)));
 }
 
@@ -1257,6 +1276,60 @@ void FStratumMenuTest::PlanStartOver()
 	Then([this] { Menu.Model->ShowPage(EStratumMenuPage::General); });
 }
 
+void FStratumMenuTest::PlanPictures()
+{
+	const auto Open = [this]
+	{
+		Then([this]
+		{
+			Menu.Model->ShowPage(EStratumMenuPage::Display);
+			Menu.Model->Select(FindLine(TEXT("SetBrightness")));
+			PressKey(EKeys::Enter);
+		}, 0.5);
+	};
+	const auto IsBack = [this](const TCHAR* How)
+	{
+		Then([this, How]
+		{
+			const UStratumGraphics* Graphics = Menu.GetWorld()->GetSubsystem<UStratumGraphics>();
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: %s leads back from the pictures, %s"), How,
+				Check(Menu.IsOpen() && Menu.Model->GetPage() == EStratumMenuPage::Display && Menu.Model->GetSelected() == FindLine(TEXT("SetBrightness")) && !Graphics->IsShowingPictures()));
+		});
+	};
+	Open();
+	Then([this]
+	{
+		const UStratumGraphics* Graphics = Menu.GetWorld()->GetSubsystem<UStratumGraphics>();
+		const bool bOpen = Menu.Model->GetPage() == EStratumMenuPage::Brightness;
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: the page with two pictures opens and shows them, %s"), Check(bOpen && Menu.Model->GetTab() == EStratumMenuPage::Display && Graphics->IsShowingPictures()));
+		if (bOpen)
+		{
+			TakePicture(TEXT("Brightness"));
+			Menu.Model->Select(FindLine(TEXT("Exposure")));
+			PlanOption(FindLine(TEXT("Exposure")));
+		}
+	}, StratumMenuTest::PictureTime);
+	Then([this] { PressKey(EKeys::Escape); }, 0.3);
+	IsBack(TEXT("Escape"));
+	Open();
+	Then([this] { PressKey(EKeys::Gamepad_FaceButton_Right); }, 0.3);
+	IsBack(TEXT("B"));
+	Open();
+	Then([this]
+	{
+		Menu.Model->Select(FindLine(TEXT("Done")));
+		PressKey(EKeys::Enter);
+	}, 0.3);
+	IsBack(TEXT("Done"));
+	Open();
+	Then([this] { PressKey(EKeys::PageDown); }, 0.3);
+	Then([this]
+	{
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: from the pictures Page Down opens the next tab, %s"), Check(Menu.Model->GetPage() == EStratumMenuPage::Graphics));
+		Menu.Model->ShowPage(EStratumMenuPage::Display);
+	}, 0.3);
+}
+
 void FStratumMenuTest::PlanHints()
 {
 	const auto Look = [this](const TCHAR* What, EStratumMenuDevice Device)
@@ -1267,7 +1340,7 @@ void FStratumMenuTest::PlanHints()
 			FString Text;
 			for (const FStratumMenuHint& Hint : Hints)
 			{
-				Text += FString::Printf(TEXT(" [%s] %s"), *Hint.Button.ToString(), *Hint.What.ToString());
+				Text += FString::Printf(TEXT(" [%s] %s"), *Hint.Button.BuildSourceString(), *Hint.What.BuildSourceString());
 			}
 			UE_LOG(LogStratum, Display, TEXT("MenuTest: after %s the hints are%s, %s"), What, *Text, Check(Menu.Model->GetDevice() == Device && Hints.Num() >= 2));
 		});
@@ -1287,7 +1360,7 @@ void FStratumMenuTest::PlanHowToMove()
 	Then([] { UStratumUserSettings::Get()->SetMoveStyle(EStratumMoveStyle::Free); });
 	for (const bool bAnswer : { false, true })
 	{
-		Then([this] { Menu.AskAt = 0.1; });
+		Then([this] { Menu.WelcomeAt = 0.1; });
 		WaitFor([this] { return Menu.IsListening(); }, 4.0);
 		Then([this, bAnswer]
 		{
@@ -1314,7 +1387,7 @@ void FStratumMenuTest::PlanHowToMove()
 		{
 			const EStratumMoveStyle Now = UStratumUserSettings::Get()->GetMoveStyle();
 			UE_LOG(LogStratum, Display, TEXT("MenuTest: %s, and the menu closes, %s"), bAnswer ? TEXT("the answer counts") : TEXT("without an answer it is the normal way"),
-				Check(!Menu.IsOpen() && Now == (bAnswer ? EStratumMoveStyle::Calm : EStratumMoveStyle::Normal) && UStratumUserSettings::Get()->bAskedHowToMove && Menu.AskAt == 0.0));
+				Check(!Menu.IsOpen() && Now == (bAnswer ? EStratumMoveStyle::Calm : EStratumMoveStyle::Normal) && UStratumUserSettings::Get()->bAskedHowToMove && Menu.WelcomeAt == 0.0));
 		});
 	}
 	Then([Mine]
@@ -1327,6 +1400,39 @@ void FStratumMenuTest::PlanHowToMove()
 	});
 }
 
+void FStratumMenuTest::PlanHint()
+{
+	for (const bool bPad : { true, false })
+	{
+		Then([this, bPad]
+		{
+			UStratumUserSettings::Get()->bFoundMenu = false;
+			Menu.WelcomeAt = 0.1;
+			Menu.bGamepad = bPad;
+		});
+		WaitFor([this] { return Menu.Hint.IsValid() && Menu.Hint->GetRenderOpacity() >= 1.f; }, 4.0);
+		Then([this, bPad]
+		{
+			const bool bSeen = Menu.Hint.IsValid() && Menu.Hint->GetRenderOpacity() >= 1.f && !Menu.IsOpen();
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: a new player reads how the menu opens, %s"), Check(bSeen && FStratumKeyBindings(*Menu.Controller).GetMenuKeyOfPad().IsGamepadKey()));
+			TakePicture(bPad ? TEXT("Hint_Gamepad") : TEXT("Hint"));
+		}, StratumMenuTest::PictureTime);
+		if (bPad)
+		{
+			WaitFor([this] { return !Menu.Hint.IsValid(); }, SStratumMenuHint::ShowTime + 2.0);
+			Then([this] { UE_LOG(LogStratum, Display, TEXT("MenuTest: it goes away by itself, %s"), Check(!Menu.Hint.IsValid() && !UStratumUserSettings::Get()->bFoundMenu)); });
+			continue;
+		}
+		Then([this] { PressKey(EKeys::Escape); }, 0.5);
+		Then([this]
+		{
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: it goes away as soon as the menu opens, and does not come again, %s"),
+				Check(Menu.IsOpen() && !Menu.Hint.IsValid() && UStratumUserSettings::Get()->bFoundMenu));
+			PressKey(EKeys::Escape);
+		}, 0.5);
+	}
+}
+
 void FStratumMenuTest::CheckColors()
 {
 	// The way of a color in the packaged game: 8 bits on the sRGB curve up to the graphics card, linear again there, and then nits on the PQ curve in the colors of Rec. 2020.
@@ -1334,7 +1440,7 @@ void FStratumMenuTest::CheckColors()
 	int32 Worst = 0;
 	for (const float White : { 80.f, 200.f, 400.f })
 	{
-		for (const FLinearColor& Color : { Normal.SolidPanel, Normal.SelectedLine, Normal.Rule, Normal.Text, Normal.QuietText, Normal.DimText, Normal.Accent })
+		for (const FLinearColor& Color : { Normal.SolidPanel, Normal.Rule, Normal.Text, Normal.BrightText, Normal.HelpText, Normal.QuietText, Normal.DimText, Normal.Accent })
 		{
 			const FLinearColor Sent(FStratumMenuColors::Convert(Color, EStratumMenuTarget::HDR, White).ToFColor(true));
 			const FColor Seen = FStratumMenuColors::ConvertBack(Sent, EStratumMenuTarget::HDR, White).ToFColor(true);
@@ -1393,7 +1499,7 @@ void FStratumMenuTest::PlanDefaults()
 				Keys->SetKey(Pair.Key, Pair.Value);
 			}
 		}
-		UE_LOG(LogStratum, Display, TEXT("MenuTest: page '%s' goes back to its defaults, %s"), *FStratumMenuModel::GetPageName(Menu.Model->GetPage()).ToString(), Check(bAll));
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: page '%s' goes back to its defaults, %s"), *FStratumMenuModel::GetPageName(Menu.Model->GetPage()).BuildSourceString(), Check(bAll));
 	}, 0.2);
 }
 

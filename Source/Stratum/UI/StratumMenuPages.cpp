@@ -218,6 +218,8 @@ namespace StratumMenuPages
 		FStratumMenuEntry& Brightness(FStratumPicture UStratumUserSettings::* Picture);
 		void Exposure(FStratumPicture UStratumUserSettings::* Picture);
 		void HDR(FStratumPicture UStratumUserSettings::* Picture);
+		void HDRLevels(FStratumPicture UStratumUserSettings::* Picture);
+		void TestPictures();
 		void RayTracing();
 		void Gameplay();
 		void Controls();
@@ -232,7 +234,8 @@ namespace StratumMenuPages
 		Continue();
 		BackToLight();
 		StartOverAndQuit();
-		Heading(LOCTEXT("SoFar", "So far"));
+		Heading(FText::GetEmpty());
+		LargeText(Model.GetFacts().bHands ? &UStratumUserSettings::bLargeTextInVR : &UStratumUserSettings::bLargeText);
 		Fact(LOCTEXT("PlayTime", "Time"), Time());
 		Fact(LOCTEXT("Falls", "Falls"), FText::AsNumber(Model.GetFacts().Falls));
 	}
@@ -311,15 +314,38 @@ namespace StratumMenuPages
 
 		FStratumPicture UStratumUserSettings::* const Picture = &UStratumUserSettings::FlatPicture;
 		Heading(LOCTEXT("PicturePart", "Picture"));
+		Action(TEXT("SetBrightness"), FStratumMenuModel::GetPageName(EStratumMenuPage::Brightness), LOCTEXT("SetBrightnessHelp", "Shows two dark pictures of the game, and says what you should see in them."),
+			[Owner = &Model] { Owner->ShowPage(EStratumMenuPage::Brightness); });
 		FStratumMenuEntry& Bright = Brightness(Picture);
 		Bright.IsIdle = &UStratumGraphics::IsShowingHDR;
 		Bright.WhyIdle = LOCTEXT("GammaWhy", "Not used in HDR. There the white level sets how bright everything is.");
 		Bright.bLockedWhileIdle = true;
 		Exposure(Picture);
-		LargeText(&UStratumUserSettings::bLargeText);
 		Heading(LOCTEXT("HDRPart", "HDR"));
 		HDR(Picture);
 		Defaults();
+	}
+
+	void FPage::TestPictures()
+	{
+		FStratumPicture UStratumUserSettings::* const Picture = &UStratumUserSettings::FlatPicture;
+		const bool bHDR = UStratumGraphics::IsShowingHDR();
+		Heading(LOCTEXT("UpperPicture", "Upper picture"));
+		Note(LOCTEXT("UpperPictureText", "You should just see the bed and the boots on the left. The corner above them stays black."));
+		Heading(LOCTEXT("LowerPicture", "Lower picture"));
+		Note(LOCTEXT("LowerPictureText", "The lamp is white, and the wall beside it is not washed out. The end of the corridor stays black."));
+		Heading(LOCTEXT("PicturePart", "Picture"));
+		if (bHDR)
+		{
+			HDRLevels(Picture);
+		}
+		else
+		{
+			Brightness(Picture);
+		}
+		Exposure(Picture);
+		Defaults();
+		Action(TEXT("Done"), LOCTEXT("Done", "Done"), LOCTEXT("DoneHelp", "Back to the page before."), [Owner = &Model] { Owner->Leave(); });
 	}
 
 	FStratumMenuEntry& FPage::Brightness(FStratumPicture UStratumUserSettings::* Picture)
@@ -417,20 +443,29 @@ namespace StratumMenuPages
 		Defaults();
 	}
 
+	/** Why this window can't show HDR. */
+	static FText GetNoHDR()
+	{
+		return GIsEditor ? LOCTEXT("HDRNotInEditor", "Not in the editor, only in the game itself.")
+			: LOCTEXT("HDRWhy", "The monitor this window is on shows no HDR right now. If it can, turn HDR on for it in the display settings of Windows.");
+	}
+
 	void FPage::HDR(FStratumPicture UStratumUserSettings::* Picture)
 	{
-		const auto Nits = [](double Value) { return FText::Format(LOCTEXT("Nits", "{0} nits"), Whole(Value)); };
-		const FText NoHDR = GIsEditor ? LOCTEXT("HDRNotInEditor", "Not in the editor, only in the game itself.")
-			: LOCTEXT("HDRWhy", "The monitor this window is on shows no HDR right now. If it can, turn HDR on for it in the display settings of Windows.");
-		// The window can be moved to another monitor while this page is open.
-		const TAttribute<FText> Off = TAttribute<FText>::CreateLambda([NoHDR] { return UStratumGraphics::CanUseHDR() ? LOCTEXT("HDROff", "Only used in HDR. Turn HDR on first.") : NoHDR; });
-		const auto IsOff = [] { return !UStratumGraphics::IsShowingHDR(); };
-
 		FStratumMenuEntry& Use = Toggle(TEXT("HDR"), LOCTEXT("HDR", "HDR"), LOCTEXT("HDRHelp", "Lamps shine brighter than white, and dark places keep more shades. For monitors that can show it."));
 		Connect(Use, Picture, &FStratumPicture::bHDR, StratumDefaults::bHDR);
 		Use.IsIdle = [] { return !UStratumGraphics::CanUseHDR(); };
-		Use.WhyIdle = NoHDR;
+		Use.WhyIdle = GetNoHDR();
 		Use.bLockedWhileIdle = true;
+		HDRLevels(Picture);
+	}
+
+	void FPage::HDRLevels(FStratumPicture UStratumUserSettings::* Picture)
+	{
+		const auto Nits = [](double Value) { return FText::Format(LOCTEXT("Nits", "{0} nits"), Whole(Value)); };
+		// The window can be moved to another monitor while this page is open.
+		const TAttribute<FText> Off = TAttribute<FText>::CreateLambda([] { return UStratumGraphics::CanUseHDR() ? LOCTEXT("HDROff", "Only used in HDR. Turn HDR on first.") : GetNoHDR(); });
+		const auto IsOff = [] { return !UStratumGraphics::IsShowingHDR(); };
 
 		FStratumMenuEntry& White = Slider(TEXT("HDRWhite"), LOCTEXT("HDRWhite", "White level"), LOCTEXT("HDRWhiteHelp", "How bright a white sheet of paper is, and with it the whole picture. Dark rooms need less, bright ones more."),
 			80.0, 400.0, 1.0, 1.0, Nits);
@@ -659,7 +694,6 @@ namespace StratumMenuPages
 		Connect(Slider(TEXT("Height"), LOCTEXT("Height", "Height"), LOCTEXT("HeightHelp", "Raises or lowers you, for example to stand in the game while you sit."),
 			-60.0, 60.0, 6.0, 1.0, [](double Value) { return FText::Format(LOCTEXT("Centimeters", "{0} cm"), Signed(Value)); }),
 			&UStratumUserSettings::HeightOffset, StratumDefaults::HeightOffset);
-		LargeText(&UStratumUserSettings::bLargeTextInVR);
 		Defaults();
 	}
 
@@ -676,6 +710,7 @@ namespace StratumMenuPages
 		Fact(LOCTEXT("CreditsIdeas", "Ideas, creative direction, playtests"), FText::AsCultureInvariant(TEXT("Shinigami92 aka Christopher Quadflieg")));
 		Fact(LOCTEXT("CreditsBuilt", "Code, world, sounds, music"), FText::AsCultureInvariant(TEXT("Claude Opus 5.6")));
 		Fact(LOCTEXT("CreditsCat", "Random keys on the keyboard during VR playtests"), LOCTEXT("CreditsCatName", "Kami the cat"));
+		Fact(LOCTEXT("CreditsFont", "Typeface"), FText::AsCultureInvariant(TEXT("Barlow, Jeremy Tribby (SIL Open Font License)")));
 		Heading(FText::GetEmpty());
 		Continue();
 	}
@@ -707,6 +742,7 @@ namespace StratumMenuPages
 		case EStratumMenuPage::Sound:		Content.Sound(); break;
 		case EStratumMenuPage::Comfort:		Content.Comfort(); break;
 		case EStratumMenuPage::About:		Content.About(); break;
+		case EStratumMenuPage::Brightness:	Content.TestPictures(); break;
 		case EStratumMenuPage::Ending:		Content.Ending(); break;
 		default:							Content.General(); break;
 		}

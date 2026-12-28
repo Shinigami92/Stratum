@@ -6,7 +6,7 @@
 class FStratumKeyBindings;
 class FStratumVideoMode;
 
-/** All but the last one are tabs. */
+/** All but the last two are tabs. */
 enum class EStratumMenuPage : uint8
 {
 	General,
@@ -20,6 +20,8 @@ enum class EStratumMenuPage : uint8
 	Comfort,
 	/** Version, address of the game and credits. */
 	About,
+	/** Two dark pictures of the game to set the brightness with. Opened from Display, and goes back there. */
+	Brightness,
 	/** The card at the end of the demo. */
 	Ending
 };
@@ -205,12 +207,17 @@ public:
 
 	/** Has to be called every frame with a clock in seconds. */
 	void Tick(double NewTime);
+	double GetTime() const { return Time; }
 	/** How fast the game runs behind the menu. Pictures per second, or with hands how much of the time for one picture is used. */
 	FText GetSpeedText() const { return SpeedText; }
 
 	// --- Pages ---
 	void ShowPage(EStratumMenuPage NewPage);
 	EStratumMenuPage GetPage() const { return Page; }
+	/** True on a page that belongs to a tab but is none. Leaving it leads back to the tab. */
+	bool IsInside() const { return Page == EStratumMenuPage::Brightness; }
+	/** The tab that is open. */
+	EStratumMenuPage GetTab() const { return IsInside() ? EStratumMenuPage::Display : Page; }
 	/** The tabs from left to right. Empty on the card at the end. */
 	const TArray<EStratumMenuPage>& GetTabs() const { return Tabs; }
 	static FText GetPageName(EStratumMenuPage Which);
@@ -237,6 +244,8 @@ public:
 	FText GetHelp() const;
 	/** The buttons that do something right now, and what. */
 	TArray<FStratumMenuHint> GetHints() const;
+	/** The buttons for the page before and the next one. Empty with hands, which point at the tabs, and while they do nothing. */
+	TArray<FText> GetPageKeys() const;
 	/** The last thing the player pressed or moved. Without effect with hands. */
 	void SetDevice(EStratumMenuDevice NewDevice);
 	EStratumMenuDevice GetDevice() const { return Device; }
@@ -253,7 +262,7 @@ public:
 	// --- Input ---
 	/** True while something on top of the page has to be answered or closed first: a list or a question. */
 	bool IsWaiting() const { return Question.IsSet() || IsListOpen(); }
-	/** Back to the game, or back from a list or a question. On a careful page this only offers it, and the second time it does it. */
+	/** Back to the game, or back from a list, a question or a page inside of a tab. On a careful page this only offers it, and the second time it does it. */
 	void Leave();
 	void Select(int32 Index);
 	void SelectColumn(bool bGamepad);

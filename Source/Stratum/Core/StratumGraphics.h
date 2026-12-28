@@ -8,6 +8,7 @@
 class APostProcessVolume;
 class ULevel;
 class ULocalLightComponent;
+class UMaterialInstanceDynamic;
 
 /**
  * Applies the picture settings of the player: brightness, exposure, HDR, shadows, mist and particles, detail in the distance.
@@ -34,6 +35,14 @@ public:
 
 	/** Whether the window shows HDR right now. Not the same as HDR being on in the engine, which is one switch for all monitors. */
 	static bool IsShowingHDR();
+
+	/**
+	 * Two dark pictures of the game in this part of the screen, to set the brightness with, and black everywhere else. Area goes from 0 to 1, one that is not valid takes them away.
+	 * They are drawn before the camera of the engine does its work, so exposure, gamma and HDR change them exactly like the game itself.
+	 */
+	static void ShowPictures(const UObject* World, const FBox2f& Area);
+	/** For the test. */
+	bool IsShowingPictures() const { return Pictures.IsValid(); }
 
 	/** With ray tracing every lamp throws shadows. For lamps that something makes while the game runs, all others get it by themselves. Without ray tracing nothing happens. */
 	static void SetUpLamp(ULocalLightComponent& Light);
@@ -76,6 +85,9 @@ private:
 	TOptional<float> NormalGamma;
 	/** Lies over every other one. Only there while HDR is on. */
 	TWeakObjectPtr<APostProcessVolume> HDRTones;
+	/** Holds PictureMaterial. Only there while the pictures are shown. */
+	TWeakObjectPtr<APostProcessVolume> Pictures;
+	TWeakObjectPtr<UMaterialInstanceDynamic> PictureMaterial;
 	/** The levels of HDR don't change again before this time. */
 	double HDRLevelsAt = 0.0;
 	float RenderScale = StratumDefaults::RenderScale;

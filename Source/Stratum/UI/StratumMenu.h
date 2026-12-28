@@ -13,6 +13,7 @@ class FStratumMenuTest;
 enum class EStratumMenuPage : uint8;
 class IStratumMenuSurface;
 class SStratumMenu;
+class SStratumMenuHint;
 class UEnhancedInputComponent;
 class UInputAction;
 class UInputComponent;
@@ -69,6 +70,8 @@ private:
 	enum class EAfter : uint8 { Nothing, BackToLight, StartOver, BringBack, Quit, SwitchRayTracing };
 
 	void FindPlayer();
+	/** The two dark pictures beside the page that needs them. */
+	void ShowPictures() const;
 	bool Open(EStratumMenuPage Page);
 	/** Gives the input to the menu. */
 	void TakeInput();
@@ -85,8 +88,10 @@ private:
 	bool IsForPage() const;
 	void Click() const;
 	void CloseThen(EAfter What);
-	/** Asks a new player with a headset how they want to move, once they stand in the world. */
-	void AskOnce();
+	/** Once a new player stands in the world: with a headset asks how they want to move, on a screen says how the menu opens. */
+	void WelcomeOnce();
+	void ShowHint();
+	void HideHint();
 
 	/** The menu button. */
 	void OnMenuKey();
@@ -136,8 +141,9 @@ private:
 	EState State = EState::Closed;
 	EAfter After = EAfter::Nothing;
 	bool bGamepad = false;
-	/** The player still has to be asked how they want to move, from this time on. 0 for never. */
-	double AskAt = 0.0;
+	/** The time for WelcomeOnce. 0 for never. */
+	double WelcomeAt = 0.0;
+	TSharedPtr<SStratumMenuHint> Hint;
 	bool bToggle = false;
 	bool bChanged = false;
 	bool bKeysChanged = false;

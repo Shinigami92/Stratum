@@ -121,6 +121,7 @@ FText FStratumMenuModel::GetPageName(EStratumMenuPage Which)
 	case EStratumMenuPage::Sound:		return LOCTEXT("Sound", "Sound");
 	case EStratumMenuPage::Comfort:		return LOCTEXT("Comfort", "Comfort");
 	case EStratumMenuPage::About:		return LOCTEXT("About", "About");
+	case EStratumMenuPage::Brightness:	return LOCTEXT("SetBrightness", "Set the brightness");
 	case EStratumMenuPage::Ending:		return LOCTEXT("EndingTitle", "Home again");
 	default:							return LOCTEXT("General", "General");
 	}
@@ -133,7 +134,7 @@ void FStratumMenuModel::MoveTab(int32 Direction)
 		return;
 	}
 	const bool bStay = bOnTabs;
-	ShowPage(Tabs[(Tabs.IndexOfByKey(Page) + Direction + Tabs.Num()) % Tabs.Num()]);
+	ShowPage(Tabs[(Tabs.IndexOfByKey(GetTab()) + Direction + Tabs.Num()) % Tabs.Num()]);
 	bOnTabs = bStay;
 }
 
@@ -165,7 +166,6 @@ TArray<FStratumMenuHint> FStratumMenuModel::GetHints() const
 	{
 		return Device == EStratumMenuDevice::Keyboard ? Keyboard : Device == EStratumMenuDevice::Gamepad ? Gamepad : Hands;
 	};
-	const FText Pages = Pick(LOCTEXT("PagesKeys", "Page Up, Page Down"), LOCTEXT("PagesPad", "LB, RB"), FText::GetEmpty());
 	const FText Choose = Pick(LOCTEXT("ChooseKeys", "Enter"), LOCTEXT("ButtonA", "A"), LOCTEXT("ChooseHands", "Trigger"));
 	const FText Reset = Pick(LOCTEXT("ResetKeys", "Backspace"), LOCTEXT("ButtonX", "X"), LOCTEXT("ButtonA", "A"));
 	const FText Back = Pick(LOCTEXT("BackKeys", "Esc"), LOCTEXT("ButtonB", "B"), LOCTEXT("ButtonB", "B"));
@@ -187,10 +187,6 @@ TArray<FStratumMenuHint> FStratumMenuModel::GetHints() const
 		Hints.Add({ Back, LOCTEXT("HintCancel", "Cancel") });
 		return Hints;
 	}
-	if (!Pages.IsEmpty())
-	{
-		Hints.Add({ Pages, LOCTEXT("HintPages", "Other pages") });
-	}
 	const FStratumMenuEntry* Entry = GetSelectedEntry();
 	if (Entry && !Entry->IsStuck() && Entry->Kind != EStratumMenuKind::Slider && !(Entry->IsAction() && Entry->IsDimmed()))
 	{
@@ -200,8 +196,21 @@ TArray<FStratumMenuHint> FStratumMenuModel::GetHints() const
 	{
 		Hints.Add({ Reset, LOCTEXT("HintDefault", "Default") });
 	}
-	Hints.Add({ Back, LOCTEXT("HintBack", "Back to the game") });
+	Hints.Add({ Back, IsInside() ? LOCTEXT("HintUp", "Back") : LOCTEXT("HintBack", "Back to the game") });
 	return Hints;
+}
+
+TArray<FText> FStratumMenuModel::GetPageKeys() const
+{
+	if (bLocked || IsWaiting() || Tabs.IsEmpty() || Device == EStratumMenuDevice::Hands)
+	{
+		return {};
+	}
+	if (Device == EStratumMenuDevice::Gamepad)
+	{
+		return { LOCTEXT("PadLB", "LB"), LOCTEXT("PadRB", "RB") };
+	}
+	return { LOCTEXT("PreviousPageKey", "PgUp"), LOCTEXT("NextPageKey", "PgDn") };
 }
 
 bool FStratumMenuModel::IsKeyChanged(FName Mapping) const
@@ -237,6 +246,13 @@ void FStratumMenuModel::Leave()
 	if (IsListOpen())
 	{
 		CloseList();
+		return;
+	}
+	if (IsInside())
+	{
+		const FText From = GetPageName(Page);
+		ShowPage(GetTab());
+		Select(Entries.IndexOfByPredicate([&From](const FStratumMenuEntry& Entry) { return Entry.Label.EqualTo(From); }));
 		return;
 	}
 	if (!IsCareful())
@@ -675,7 +691,7 @@ void FStratumMenuModel::AskHowToMove()
 {
 	FStratumMenuQuestion How;
 	How.Title = LOCTEXT("HowToMoveTitle", "How do you want to move?");
-	How.Text = LOCTEXT("HowToMoveText", "Calm: you teleport and turn in steps, with dark edges. Easiest on the stomach.\nNormal: you walk with the left stick and turn in steps.\nFree: you walk and turn smoothly.\n\nYou can change it at any time in the menu, under Comfort.");
+	How.Text = LOCTEXT("HowToMoveText", "Calm: you teleport and turn in steps, with dark edges. Easiest on the stomach.\nNormal: you walk with the left stick and turn in steps.\nFree: you walk and turn smoothly.\n\nYou can change it at any time under Comfort in the menu. Menu or View on the left controller opens it.");
 	const auto Offer = [this, &How](const FText& Label, EStratumMoveStyle Style)
 	{
 		How.Answers.Add({ Label, [this, Style]

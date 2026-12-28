@@ -239,16 +239,19 @@ Menu, decided by the user on 2026-12-28 after a comparison with ten other games:
 - [x] "General" is honest and safe: the text of "Quit", "Back to the last light", "Start over" asks in a window and keeps a copy that the menu can bring back.
 - [x] VR: one choice for comfort (Calm, Normal, Free), asked once at the first start. On the screen nothing is asked. Not tried in the headset yet.
 - [x] A line with the buttons of the device in use.
-- [ ] One short hint how the menu opens.
-- [ ] A page "Set the brightness" with dark places of the game.
+- [x] One short hint how the menu opens: on the screen at every start until the menu was opened once, in the headset in the question how to move.
+- [x] A page "Set the brightness" with two dark places of the game. The pictures hold real light, so gamma, exposure and HDR change them like the game (`Tools/Editor/build_menu_pictures.py`).
 - [x] Text size (people will play on a TV), help texts as large as the labels.
 - [x] Mouse speed: what was 25 % becomes 100 %, saved values are converted.
 - [x] One line for quality on "Graphics" with the frame rate beside it (weaker PCs count).
 - [ ] What every line on "Graphics" costs, measured, in its help text.
 - [x] Lines that are not at their default are marked, and one can be set back alone.
+- [x] The look, chosen by the user from a drawing: no boxes, light only on the selected line, a dark side with a soft edge instead of a panel, large lines on a calm first page, keys as small frames, short fades, and Barlow Semi Condensed as typeface. In the headset it stays a solid panel. Not seen there yet.
 - [ ] Languages: English and German.
 - [ ] The name of the game once at the first start, blended into the world.
-- [ ] Check whether anything in the game depends only on a color or only on a sound.
+- [x] Check whether anything in the game depends only on a color or only on a sound (2026-12-28, from the files). No color alone. Only a sound: the menu that does not open on a ladder in VR, now the hands feel it too.
+- [ ] Hard without sound, though not only a sound: the fork of the ear in `seam` (faint light and nearly black cables on the right way, `dim_way('Ear', ...)`), and in `chain` whether a pull at `Chain_Pull` came at the right moment.
+- [ ] Nobody learns that saving failed, it only stands in the log (`OnSaved` in `StratumProgress.cpp`). A line in the menu would do.
 
 Left over from the night before, it had to stop for the playtest:
 

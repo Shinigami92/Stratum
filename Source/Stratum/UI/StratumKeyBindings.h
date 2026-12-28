@@ -39,6 +39,8 @@ public:
 	/** The key that is really in use. Invalid if there is no such mapping. */
 	FKey GetKey(FName Mapping) const;
 	FKey GetDefaultKey(FName Mapping) const;
+	/** What opens the menu on a gamepad. On a keyboard Escape always does. */
+	FKey GetMenuKeyOfPad() const;
 	/** The other mapping that uses this key, or none. */
 	FName FindOther(const FKey& Key, FName Mapping) const;
 

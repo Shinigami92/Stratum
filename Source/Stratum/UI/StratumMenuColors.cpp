@@ -34,13 +34,42 @@ void FStratumMenuColors::Update(const SWindow* Window)
 	{
 		return;
 	}
+	const bool bSame = bSolid;
 	*this = FStratumMenuColors();
+	bSolid = bSame;
 	Target = NewTarget;
 	White = NewWhite;
-	for (FLinearColor* Color : { &Panel, &SolidPanel, &SelectedLine, &Rule, &Text, &HelpText, &QuietText, &DimText, &Accent, &Shade, &GameShade })
+	for (FLinearColor* Color : { &Panel, &SolidPanel, &Rule, &Text, &BrightText, &HelpText, &QuietText, &DimText, &Accent, &GameShade })
 	{
 		*Color = Convert(*Color, Target, White);
 	}
+}
+
+FLinearColor FStratumMenuColors::GetGlow(float Alpha) const
+{
+	using namespace StratumMenuColors;
+	const FStratumMenuColors Plain;
+	const auto Mix = [Alpha](float Below, float Above) { return Decode(FMath::Lerp(Encode(Below), Encode(Above), Alpha)); };
+	if (bSolid)
+	{
+		return FLinearColor(Mix(Plain.SolidPanel.R, Plain.Accent.R), Mix(Plain.SolidPanel.G, Plain.Accent.G), Mix(Plain.SolidPanel.B, Plain.Accent.B));
+	}
+	if (Target == EStratumMenuTarget::Normal || Alpha <= 0.f)
+	{
+		return Accent.CopyWithNewOpacity(Alpha);
+	}
+	// Mixed on another curve, so another alpha leads to the same light. Red is by far the most of it.
+	const auto ToWindow = [this](float Linear) { return Target == EStratumMenuTarget::HDR ? UE::Color::EncodeST2084(Linear * White) : Linear; };
+	const float Below = ToWindow(Plain.SolidPanel.R);
+	const float Meant = ToWindow(Mix(Plain.SolidPanel.R, Plain.Accent.R));
+	return Accent.CopyWithNewOpacity((Meant - Below) / (ToWindow(Plain.Accent.R) - Below));
+}
+
+FLinearColor FStratumMenuColors::GetPanel(float Part) const
+{
+	FLinearColor Color = FStratumMenuColors().Panel;
+	Color.A *= Part;
+	return Convert(Color, Target, White);
 }
 
 FLinearColor FStratumMenuColors::Convert(const FLinearColor& Color, EStratumMenuTarget For, float Nits)

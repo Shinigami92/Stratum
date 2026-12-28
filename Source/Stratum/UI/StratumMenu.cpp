@@ -1,10 +1,12 @@
 #include "UI/StratumMenu.h"
 
+#include "Core/StratumGraphics.h"
 #include "Core/StratumProgress.h"
 #include "Core/StratumRayTracing.h"
 #include "Core/StratumSettings.h"
 #include "Core/StratumUserSettings.h"
 #include "Dev/StratumPlaytest.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedPlayerInput.h"
@@ -23,6 +25,7 @@
 #include "DynamicRHI.h"
 #include "Stratum.h"
 #include "UI/SStratumMenu.h"
+#include "UI/SStratumMenuHint.h"
 #include "UI/StratumKeyBindings.h"
 #include "UI/StratumMenuModel.h"
 #include "UI/StratumMenuSurface.h"
@@ -38,8 +41,8 @@ namespace StratumMenuInput
 	constexpr double NextRepeat = 0.15;
 	/** Whoever still holds something after this time does it on purpose. */
 	constexpr double ReleaseTime = 1.0;
-	/** A new player first gets a look at the world, then the question how they want to move. */
-	constexpr double AskAfter = 2.0;
+	/** A new player first gets a look at the world. */
+	constexpr double WelcomeAfter = 2.0;
 	/** The card at the end ignores everything for this long. */
 	constexpr double CardWaitTime = 3.0;
 }
@@ -65,6 +68,7 @@ void UStratumMenu::OnWorldEndPlay(UWorld& InWorld)
 {
 	// The mouse belongs to the window and not to the world, so it has to be given back even now.
 	Close();
+	HideHint();
 	GiveInputBack();
 	Super::OnWorldEndPlay(InWorld);
 }
@@ -79,7 +83,11 @@ void UStratumMenu::Tick(float DeltaTime)
 		return;
 	}
 
-	AskOnce();
+	WelcomeOnce();
+	if (Hint.IsValid())
+	{
+		Hint->Refresh(DeltaTime);
+	}
 	if (bToggle)
 	{
 		bToggle = false;
@@ -106,6 +114,7 @@ void UStratumMenu::Tick(float DeltaTime)
 		UpdateStick();
 		Model->Tick(GetWorld()->GetRealTimeSeconds());
 		Widget->Refresh();
+		ShowPictures();
 		if (!Surface->Tick(*Controller) || Player->IsRecovering() || After != EAfter::Nothing)
 		{
 			Close();
@@ -141,6 +150,11 @@ void UStratumMenu::Tick(float DeltaTime)
 	}
 }
 
+void UStratumMenu::ShowPictures() const
+{
+	UStratumGraphics::ShowPictures(this, Model->GetPage() == EStratumMenuPage::Brightness ? Surface->GetFreeArea() : FBox2f(ForceInit));
+}
+
 void UStratumMenu::FindPlayer()
 {
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
@@ -151,6 +165,7 @@ void UStratumMenu::FindPlayer()
 	}
 
 	Close();
+	HideHint();
 	GiveInputBack();
 	if (Player.IsValid())
 	{
@@ -180,14 +195,19 @@ void UStratumMenu::FindPlayer()
 
 		// Nobody would answer in an automatic test.
 		const bool bTest = FApp::IsUnattended() && !FParse::Param(FCommandLine::Get(), TEXT("StratumAsk"));
-		const bool bNew = !UStratumUserSettings::Get()->bAskedHowToMove || FParse::Param(FCommandLine::Get(), TEXT("StratumAsk"));
-		AskAt = bNew && !bTest && IStratumMenuSurface::Make(*Body)->HasHands() ? GetWorld()->GetRealTimeSeconds() + StratumMenuInput::AskAfter : 0.0;
+		const UStratumUserSettings* Settings = UStratumUserSettings::Get();
+		const bool bNew = !(IStratumMenuSurface::Make(*Body)->HasHands() ? Settings->bAskedHowToMove : Settings->bFoundMenu) || FParse::Param(FCommandLine::Get(), TEXT("StratumAsk"));
+		WelcomeAt = bNew && !bTest ? GetWorld()->GetRealTimeSeconds() + StratumMenuInput::WelcomeAfter : 0.0;
 	}
 }
 
-void UStratumMenu::AskOnce()
+void UStratumMenu::WelcomeOnce()
 {
-	if (AskAt <= 0.0)
+	if (Hint.IsValid() && (IsOpen() || Hint->IsOver()))
+	{
+		HideHint();
+	}
+	if (WelcomeAt <= 0.0)
 	{
 		return;
 	}
@@ -195,18 +215,43 @@ void UStratumMenu::AskOnce()
 	const double Now = GetWorld()->GetRealTimeSeconds();
 	if ((Progress && !Progress->IsReady()) || Player->IsRecovering() || IsOpen())
 	{
-		AskAt = Now + StratumMenuInput::AskAfter;
+		WelcomeAt = Now + StratumMenuInput::WelcomeAfter;
 	}
-	else if (Now > AskAt)
+	else if (Now > WelcomeAt)
 	{
-		AskAt = 0.0;
-		if (Open(EStratumMenuPage::Comfort))
+		WelcomeAt = 0.0;
+		if (!IStratumMenuSurface::Make(*Player)->HasHands())
+		{
+			ShowHint();
+		}
+		else if (Open(EStratumMenuPage::Comfort))
 		{
 			UStratumUserSettings::Get()->bAskedHowToMove = true;
 			bChanged = true;
 			Model->AskHowToMove();
 		}
 	}
+}
+
+void UStratumMenu::ShowHint()
+{
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (Hint.IsValid() || !Viewport)
+	{
+		return;
+	}
+	const TSharedRef<FStratumKeyBindings> Bindings = MakeShared<FStratumKeyBindings>(*Controller);
+	Hint = SNew(SStratumMenuHint).Key(TAttribute<FText>::CreateWeakLambda(this, [this, Bindings] { return FStratumKeyBindings::GetKeyText(bGamepad ? Bindings->GetMenuKeyOfPad() : EKeys::Escape); }));
+	Viewport->AddViewportWidgetContent(Hint.ToSharedRef(), 50);
+}
+
+void UStratumMenu::HideHint()
+{
+	if (UGameViewportClient* Viewport = Hint.IsValid() ? GetWorld()->GetGameViewport() : nullptr)
+	{
+		Viewport->RemoveViewportWidgetContent(Hint.ToSharedRef());
+	}
+	Hint.Reset();
 }
 
 bool UStratumMenu::IsListening() const
@@ -245,6 +290,8 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 	{
 		if (Page != EStratumMenuPage::Ending)
 		{
+			// Also in the hands, for whoever plays without sound
+			Player->Rumble(0.4f, 0.1f);
 			Stratum::PlaySound(this, TEXT("Button_Denied"), Player->GetActorLocation(), 0.4f, 1.f, 1000.f);
 		}
 		return false;
@@ -262,7 +309,8 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 	{
 		bChanged = true;
 		Click();
-		Stratum::Track(this, TEXT("Setting"), FString::Printf(TEXT("%s: %s"), *Entry.Label.ToString(), *Entry.GetValueText().ToString()));
+		// In the language of the source, so recordings of all players read the same.
+		Stratum::Track(this, TEXT("Setting"), FString::Printf(TEXT("%s: %s"), *Entry.Label.BuildSourceString(), *Entry.GetValueText().BuildSourceString()));
 	};
 	Actions.KeysChanged = [this]
 	{
@@ -298,7 +346,9 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 	Surface = NewSurface;
 	State = EState::Opening;
 	SwitchedAt = GetWorld()->GetRealTimeSeconds();
-	bChanged = false;
+	// Only what the player opened. The question in a headset and the card at the end come by themselves.
+	bChanged = Page == EStratumMenuPage::General && !UStratumUserSettings::Get()->bFoundMenu;
+	UStratumUserSettings::Get()->bFoundMenu |= bChanged;
 	bKeysChanged = false;
 	bStickHeld = false;
 
@@ -415,6 +465,7 @@ void UStratumMenu::Close()
 		}
 		Surface->Close(*PC);
 	}
+	UStratumGraphics::ShowPictures(this, FBox2f(ForceInit));
 	bGiveBack = true;
 	SwitchedAt = GetWorld()->GetRealTimeSeconds();
 	if (MenuInput)
@@ -498,7 +549,7 @@ void UStratumMenu::OnMenuKey()
 		return;
 	}
 	MenuKeyFrame = GFrameCounter;
-	if (IsOpen() && (Model->IsCareful() || Model->IsWaiting()))
+	if (IsOpen() && (Model->IsCareful() || Model->IsWaiting() || Model->IsInside()))
 	{
 		Model->Leave();
 	}

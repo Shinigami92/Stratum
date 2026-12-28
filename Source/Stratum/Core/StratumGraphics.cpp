@@ -224,6 +224,58 @@ void UStratumGraphics::Tick(float DeltaTime)
 	}
 }
 
+void UStratumGraphics::ShowPictures(const UObject* World, const FBox2f& Area)
+{
+	const UWorld* Place = World ? World->GetWorld() : nullptr;
+	UStratumGraphics* Graphics = Place ? Place->GetSubsystem<UStratumGraphics>() : nullptr;
+	if (!Graphics)
+	{
+		return;
+	}
+	const FViewport* Viewport = Place->GetGameViewport() ? Place->GetGameViewport()->Viewport : nullptr;
+	const FVector2f Screen = Viewport ? FVector2f(Viewport->GetSizeXY()) : FVector2f::ZeroVector;
+	if (!Area.bIsValid || Screen.X < 1.f || Screen.Y < 1.f)
+	{
+		if (APostProcessVolume* Volume = Graphics->Pictures.Get())
+		{
+			Volume->Destroy();
+		}
+		return;
+	}
+	if (!Graphics->Pictures.IsValid())
+	{
+		UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Stratum/UI/M_Menu_Pictures.M_Menu_Pictures"));
+		FActorSpawnParameters Parameters;
+		Parameters.ObjectFlags |= RF_Transient;
+		APostProcessVolume* Volume = Material ? Graphics->GetWorldRef().SpawnActor<APostProcessVolume>(Parameters) : nullptr;
+		if (!Volume)
+		{
+			return;
+		}
+		Graphics->PictureMaterial = UMaterialInstanceDynamic::Create(Material, Volume);
+		Volume->bUnbound = true;
+		Volume->Priority = 1001.f;
+		Volume->Settings.AddBlendable(Graphics->PictureMaterial.Get(), 1.f);
+		Graphics->Pictures = Volume;
+	}
+	if (UMaterialInstanceDynamic* Material = Graphics->PictureMaterial.Get())
+	{
+		// One above the other, as large as they fit, 16:9 like the screen they were taken for.
+		constexpr float Gap = 0.025f;
+		const FVector2f Room = Area.GetSize() * Screen;
+		const float Height = FMath::Min((Room.Y - Gap * Screen.Y) * 0.5f, Room.X * 9.f / 16.f);
+		const FVector2f Size = FVector2f(Height * 16.f / 9.f, Height) / Screen;
+		const FVector2f Middle = Area.GetCenter();
+		const auto Place16By9 = [Material, &Size, &Middle](FName Name, float Top)
+		{
+			const float Left = Middle.X - 0.5f * Size.X;
+			Material->SetVectorParameterValue(Name, FLinearColor(Left, Top, Left + Size.X, Top + Size.Y));
+		};
+		Place16By9(TEXT("UpperPlace"), Middle.Y - 0.5f * Gap - Size.Y);
+		Place16By9(TEXT("LowerPlace"), Middle.Y + 0.5f * Gap);
+	}
+}
+
 void UStratumGraphics::TickHDRTones()
 {
 	APostProcessVolume* Volume = HDRTones.Get();

@@ -1,0 +1,9 @@
+# The two pictures of the page "Set the brightness", see Tools/Editor/build_menu_pictures.py. First part: the first room without its lamp
+part -15947.29677 -2482.113777 0
+walk -15947.29677 -2482.113777 0
+sleep 15
+linear Upper 45 -4
+# Second part: the corridor beside it
+part -12853.38717 -178.8190451 0
+sleep 1
+linear Lower 24 -8

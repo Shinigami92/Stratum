@@ -10,8 +10,12 @@
 #include "Core/StratumUserSettings.h"
 #include "Dev/StratumPlaytest.h"
 #include "Engine/GameViewportClient.h"
+#include "Components/SceneCaptureComponent2D.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/SceneCapture2D.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "EnhancedInputSubsystems.h"
@@ -32,6 +36,7 @@
 #include "Mechanisms/StratumRelay.h"
 #include "Mechanisms/StratumSwitchable.h"
 #include "Mechanisms/StratumTurntable.h"
+#include "Kismet/KismetRenderingLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -1566,6 +1571,57 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			{
 				Note(FString::Printf(TEXT("back at %s, without a fall"), *Stratum::GetLabel(Progress->GetLastSphere())));
 			}
+			Next();
+		}
+	}
+	else if (Command == TEXT("linear"))
+	{
+		Look(Arg(2), Arg(3));
+		// Haze is not exposed like the rest, so in a picture without exposure it has four times its share.
+		const auto DimHaze = [this](float Part)
+		{
+			for (const AStaticMeshActor* Each : TActorRange<AStaticMeshActor>(GetWorld()))
+			{
+				UStaticMeshComponent* Mesh = Each->GetStaticMeshComponent();
+				const UMaterialInterface* Look = Mesh->GetMaterial(0);
+				const TArray<float>& Data = Mesh->GetDefaultCustomPrimitiveData().Data;
+				for (int32 Index = 0; Index < 3 && Look && Look->GetName() == TEXT("M_Haze") && Data.IsValidIndex(Index); ++Index)
+				{
+					Mesh->SetCustomPrimitiveDataFloat(Index, Data[Index] * Part);
+				}
+			}
+		};
+		if (Phase == 0 && Elapsed > 0.5)
+		{
+			Phase = 1;
+			Shot(Args[1]);
+		}
+		else if (Phase == 1 && Elapsed > 1.0)
+		{
+			Phase = 2;
+			DimHaze(0.25f);
+			const UCameraComponent* Camera = Player->FindComponentByClass<UCameraComponent>();
+			FActorSpawnParameters Parameters;
+			Parameters.ObjectFlags |= RF_Transient;
+			ASceneCapture2D* Taker = GetWorld()->SpawnActor<ASceneCapture2D>(Camera->GetComponentLocation(), Camera->GetComponentRotation(), Parameters);
+			UTextureRenderTarget2D* Target = NewObject<UTextureRenderTarget2D>(Taker);
+			Target->RenderTargetFormat = RTF_RGBA16f;
+			Target->InitAutoFormat(1280, 720);
+			USceneCaptureComponent2D* Component = Taker->GetCaptureComponent2D();
+			Component->TextureTarget = Target;
+			Component->CaptureSource = SCS_SceneColorHDRNoAlpha;
+			Component->FOVAngle = Camera->FieldOfView;
+			// The mist needs a few frames until it is still
+			Component->bAlwaysPersistRenderingState = true;
+			Component->bCaptureEveryFrame = true;
+			Component->HiddenActors.Add(Player);
+			Capture = Taker;
+		}
+		else if (Phase == 2 && Elapsed > 3.5)
+		{
+			DimHaze(1.f);
+			UKismetRenderingLibrary::ExportRenderTarget(this, Capture->GetCaptureComponent2D()->TextureTarget, FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label, Args[1] + TEXT(".exr"));
+			Capture->Destroy();
 			Next();
 		}
 	}

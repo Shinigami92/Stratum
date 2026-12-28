@@ -19,7 +19,7 @@ int32 SStratumSwitch::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedG
 	const auto Box = [&](float X, float Y, float Width, float Height, const FLinearColor& Tint, int32 Layer)
 	{
 		FSlateDrawElement::MakeBox(OutDrawElements, Layer, AllottedGeometry.ToPaintGeometry(FVector2f(Width, Height), FSlateLayoutTransform(FVector2f(X, Y))),
-			&White, ESlateDrawEffect::None, Tint);
+			&White, ESlateDrawEffect::None, Tint.CopyWithNewOpacity(Tint.A * InWidgetStyle.GetColorAndOpacityTint().A));
 	};
 	const bool bOn = IsOn.Get(false);
 	const FLinearColor Front = Color.Get(FLinearColor::White);
@@ -31,7 +31,7 @@ int32 SStratumSwitch::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedG
 	{
 		Box(Frame, Frame, Size.X - 2.f * Frame, Size.Y - 2.f * Frame, Back, LayerId + 1);
 	}
-	constexpr float Gap = 6.f;
+	constexpr float Gap = 5.f;
 	const float Knob = Size.Y - 2.f * Gap;
 	Box(bOn ? Size.X - Gap - Knob : Gap, Gap, Knob, Knob, bOn ? Back : Front, LayerId + 2);
 	return LayerId + 2;

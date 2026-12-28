@@ -30,6 +30,9 @@ public:
 	/** Returns false once the menu can't be used any more where it is. */
 	virtual bool Tick(const APlayerController& PC) { return true; }
 
+	/** The part of the screen beside the menu, from 0 to 1. Not valid if there is none. */
+	virtual FBox2f GetFreeArea() const { return FBox2f(ForceInit); }
+
 	/** The button of a hand. Returns false if that hand does not point at the menu. */
 	virtual bool Press(bool bLeft) { return false; }
 

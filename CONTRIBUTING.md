@@ -23,7 +23,7 @@ Open an [issue](https://github.com/Shinigami92/Stratum/issues) and say what happ
 ## How it is made
 
 - **Gameplay** is C++ in `Source/Stratum`: movement, hands, mechanisms, loading, saving. Both ways to play share the world, the mechanisms and the rules, only the bodies differ.
-- **The world is written, not placed.** Python scripts in `Tools/Editor` make every mesh, texture and place, `Tools/make_*.py` make every sound and the music. No bought or downloaded assets.
+- **The world is written, not placed.** Python scripts in `Tools/Editor` make every mesh, texture and place, `Tools/make_*.py` make every sound and the music. No bought or downloaded assets, except for the typeface of the menu.
 - **An automatic player** walks through the whole game on the flat screen and with the VR body and reports what does not work.
 - **Renderer:** Forward with MSAA, without Nanite and Lumen, for 90 frames per second in VR. Why, and what was measured, is in [`docs/DESIGN.md`](docs/DESIGN.md).
 

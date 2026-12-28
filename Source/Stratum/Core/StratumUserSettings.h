@@ -229,6 +229,10 @@ public:
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
 	bool bAskedHowToMove = false;
 
+	/** The player has opened the menu before. Until then every start says once which key does it. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Menu")
+	bool bFoundMenu = false;
+
 	EStratumMoveStyle GetMoveStyle() const;
 	/** Own changes nothing. */
 	void SetMoveStyle(EStratumMoveStyle Style);

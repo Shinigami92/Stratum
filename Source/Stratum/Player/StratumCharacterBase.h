@@ -85,6 +85,9 @@ public:
 	/** The player just took a lamp, with the given hand or, on flat, the camera. */
 	virtual void TakeLamp(const USceneComponent* Source) { SetLampOn(true); }
 
+	/** Vibration in whatever the player holds. Strength is 0 to 1. */
+	virtual void Rumble(float Strength, float Seconds);
+
 	/** Vibration only in the hand that holds something. Source is what it is used with, see FStratumInteraction. On flat there is only one thing to hold, the gamepad. */
 	virtual void Feel(const USceneComponent* Source, float Strength, float Seconds) { Rumble(Strength, Seconds); }
 
@@ -125,9 +128,6 @@ protected:
 
 	/** Counts the way along the ladder and sounds the rungs. */
 	void AddClimbedDistance(float Distance);
-
-	/** Vibration in whatever the player holds. Strength is 0 to 1. */
-	virtual void Rumble(float Strength, float Seconds);
 
 	/** True if a walkable surface lies within a step below the given body position. */
 	bool HasFloorBelow(const FVector& BodyLocation) const;

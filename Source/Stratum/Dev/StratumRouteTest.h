@@ -8,6 +8,7 @@
 class APawn;
 class UInputAction;
 class UStratumInteractorComponent;
+class ASceneCapture2D;
 class USceneComponent;
 
 /**
@@ -55,6 +56,7 @@ class USceneComponent;
  *   view yaw tolerance               the player has to look in this direction now, for example after a fall
  *   fall x y [label]                 walk there and fall, the player has to come back to the last sphere, or to the place of this fall zone
  *   light                            back to the last light sphere, as from the menu. That is no fall
+ *   linear <name> <yaw> <pitch>      the picture as the light of the scene, before exposure and colors, as <name>.exr. For Tools/Editor/build_menu_pictures.py
  *   earlier <0|1>                    whether there is a game from before the player started over
  *   over, back                       starts over, or brings the game from before back. Both restart the map, so nothing can come after them. See Tools/run_over_check.sh
  *   teleport x y <0|1> floor [trigger]   VR only: teleport there. 0 means it has to be refused. Aims with the stick, or with the trigger
@@ -139,6 +141,8 @@ private:
 	/** -StratumRouteLamp: every picture without and with the lamp of the player, <name>_off and <name>_on. For Tools/lamp_use.py. */
 	bool bLampPairs = false;
 	bool bLampBefore = false;
+	/** For the command `linear`. */
+	TWeakObjectPtr<ASceneCapture2D> Capture;
 	/** -StratumRouteFilm=<seconds>: what the player sees while walking, a picture every so often. Not in the time of the other pictures. */
 	double FilmEvery = 0.0;
 	double NextFilm = 0.0;

@@ -14,6 +14,9 @@
 *.sh text eol=lf
 Tools/hooks/* text eol=lf
 
+# Typefaces
+*.ttf binary
+
 # Unreal assets
 *.uasset filter=lfs diff=lfs merge=lfs -text
 *.umap filter=lfs diff=lfs merge=lfs -text

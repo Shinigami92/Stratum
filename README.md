@@ -60,4 +60,6 @@ The source is open to read, but this is not an open source license in the usual 
 - **No:** sell the game or a changed version of it, or earn money with it in any other way.
 - **Changes come back:** whoever shares a changed version also publishes its source under the same license and tells the project.
 
+The typeface of the menu is [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby. It has its own license, the SIL Open Font License, which lies beside it in `Content/Stratum/Fonts`.
+
 Unreal Engine is not part of this repository. It belongs to Epic Games and has a license of its own. Unreal is a trademark of Epic Games, Inc.

@@ -59,6 +59,9 @@ FText FStratumKeyBindings::GetLabel(FName Mapping)
 FText FStratumKeyBindings::GetKeyText(const FKey& Key)
 {
 	static const TMap<FKey, FText> Pad = {
+		{ EKeys::LeftMouseButton, LOCTEXT("MouseLeft", "Left click") },
+		{ EKeys::RightMouseButton, LOCTEXT("MouseRight", "Right click") },
+		{ EKeys::MiddleMouseButton, LOCTEXT("MouseMiddle", "Middle click") },
 		{ EKeys::Gamepad_FaceButton_Bottom, LOCTEXT("PadA", "A") },
 		{ EKeys::Gamepad_FaceButton_Right, LOCTEXT("PadB", "B") },
 		{ EKeys::Gamepad_FaceButton_Left, LOCTEXT("PadX", "X") },
@@ -121,6 +124,11 @@ FKey FStratumKeyBindings::GetKey(FName Mapping) const
 {
 	const FPlayerKeyMapping* Found = StratumKeys::Find(Settings.Get(), Mapping);
 	return Found ? Found->GetCurrentKey() : EKeys::Invalid;
+}
+
+FKey FStratumKeyBindings::GetMenuKeyOfPad() const
+{
+	return GetKey(StratumKeys::MenuPad);
 }
 
 FKey FStratumKeyBindings::GetDefaultKey(FName Mapping) const

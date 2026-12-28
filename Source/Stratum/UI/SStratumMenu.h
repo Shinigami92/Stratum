@@ -2,6 +2,7 @@
 
 #include "Brushes/SlateColorBrush.h"
 #include "CoreMinimal.h"
+#include "Fonts/SlateFontInfo.h"
 #include "UI/StratumMenuColors.h"
 #include "UI/StratumMenuModel.h"
 #include "Widgets/SCompoundWidget.h"
@@ -17,18 +18,21 @@ public:
 
 	/** Shape of the layout on a panel. */
 	static constexpr float Width = 1200.f;
-	static constexpr float Height = 920.f;
+	static constexpr float Height = 1000.f;
+	/** On a screen the left side is dark up to the first place, and from the second one on nothing lies over the game. In the same units. */
+	static constexpr float SolidUntil = 863.f;
+	static constexpr float ClearFrom = 1130.f;
+	/** Seconds until the menu is there, and until it is gone. */
+	static constexpr float FadeTime = 0.15f;
 
 	/** Size of the layout right now. Whoever shows the menu scales it. With large text there are fewer units on the same area. */
 	FVector2f GetSize() const;
 	/** The card at the end, which is not a menu with pages. */
 	bool IsCard() const;
-	/** On this page the player looks at the game to choose something, so nothing may lie over it. */
-	bool NeedsPicture() const;
 
 	void Construct(const FArguments& InArgs, const TSharedRef<FStratumMenuModel>& InModel);
 
-	/** Has to be called every frame, and once before the menu is seen for the first time. Fits the colors to the window and scrolls the open list to what the keys selected. */
+	/** Has to be called every frame, and once before the menu is seen for the first time. Fits the colors to the window, fades, and scrolls to what the keys selected. */
 	void Refresh();
 	const FStratumMenuColors& GetColors() const { return Colors; }
 
@@ -96,20 +100,29 @@ private:
 	TSharedRef<SWidget> MakeTabs();
 	TSharedRef<SWidget> MakeRow(int32 Index);
 	TSharedRef<SWidget> MakeFact(const FStratumMenuEntry& Entry) const;
+	/** On the first page they stand small at the bottom. */
+	TSharedRef<SWidget> MakeStartFacts() const;
+	TSharedRef<SWidget> MakeValueText(int32 Index) const;
 	TSharedRef<SWidget> MakeToggle(int32 Index) const;
-	TSharedRef<SWidget> MakeChoice(int32 Index) const;
-	/** A choice that opens a list. */
-	TSharedRef<SWidget> MakeSelect(int32 Index) const;
+	TSharedRef<SWidget> MakeChoice(int32 Index, bool bList) const;
 	TSharedRef<SWidget> MakeSlider(int32 Index, FRow& Row) const;
 	TSharedRef<SWidget> MakeKeys(int32 Index, FRow& Row) const;
 	/** Stands above the first line with keys. */
 	TSharedRef<SWidget> MakeKeysHead() const;
 	TSharedRef<SWidget> MakeRule() const;
-	/** An arrow that points down, or up. */
-	TSharedRef<SWidget> MakeArrow(bool bUp, TAttribute<FSlateColor> Color) const;
+	/** The light on a selected line, with its orange end. Strength is 0 to 1. */
+	TSharedRef<SWidget> MakeGlow(TFunction<float()> Strength) const;
+	/** The name of a button, drawn as a small key. Gone while there is no name. */
+	TSharedRef<SWidget> MakeKey(TFunction<FText()> Text) const;
+	FSlateFontInfo Font(float Size, int32 Spacing = 0) const;
+	/** Text of this line: selected, normal or dimmed. */
+	FLinearColor GetLineColor(int32 Index) const;
+	FLinearColor GetArrowColor(int32 Index) const;
 	/** Always the color that the window needs right now. */
 	TAttribute<FSlateColor> Tint(FLinearColor FStratumMenuColors::* Which) const;
-	/** One unit, but never less than one pixel. On a small window thinner lines would be there or not, depending on where they are. */
+	/** The first page, with large lines. */
+	bool IsStart() const { return Model->GetPage() == EStratumMenuPage::General; }
+	/** One unit, two on a panel, but never less than one pixel. On a small window thinner lines would be there or not, depending on where they are. */
 	float GetLineWidth() const;
 
 	void Hover(const FVector2f& Absolute);
@@ -133,6 +146,10 @@ private:
 
 	TSharedPtr<FStratumMenuModel> Model;
 	FStratumMenuColors Colors;
+	bool bHands = false;
+	/** When the fades began. */
+	double OpenedAt = 0.0;
+	double PageAt = 0.0;
 	TSharedPtr<SBox> PageBox;
 	TSharedPtr<SBox> ListBox;
 	TSharedPtr<SBox> QuestionBox;
@@ -146,6 +163,7 @@ private:
 	int32 LineSeen = INDEX_NONE;
 	/** Asked for once per frame. */
 	TArray<FStratumMenuHint> Hints;
+	TArray<FText> PageKeys;
 	TArray<TSharedPtr<SWidget>> Answers;
 	/** The visible values of the open list, all of it, and the arrows to scroll with. */
 	TArray<TSharedPtr<SWidget>> ListSlots;

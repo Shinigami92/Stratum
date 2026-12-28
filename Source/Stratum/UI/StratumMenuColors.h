@@ -22,26 +22,33 @@ enum class EStratumMenuTarget : uint8
  */
 struct STRATUM_API FStratumMenuColors
 {
-	FLinearColor Panel = FLinearColor(0.010f, 0.012f, 0.015f, 0.97f);
+	/** Darker than most halls of the game, or it looks like a grey plate in front of them. */
+	FLinearColor Panel = FLinearColor(0.0037f, 0.0048f, 0.0060f, 0.96f);
 	/** The same without anything shining through. */
-	FLinearColor SolidPanel = FLinearColor(0.010f, 0.012f, 0.015f, 1.f);
-	FLinearColor SelectedLine = FLinearColor(0.055f, 0.050f, 0.045f, 1.f);
-	FLinearColor Rule = FLinearColor(0.10f, 0.095f, 0.085f, 1.f);
-	FLinearColor Text = FLinearColor(0.74f, 0.71f, 0.64f, 1.f);
+	FLinearColor SolidPanel = FLinearColor(0.0037f, 0.0048f, 0.0060f, 1.f);
+	FLinearColor Rule = FLinearColor(0.045f, 0.045f, 0.043f, 1.f);
+	FLinearColor Text = FLinearColor(0.43f, 0.41f, 0.35f, 1.f);
+	/** Only the selected line, and what is open or set right now. */
+	FLinearColor BrightText = FLinearColor(0.87f, 0.83f, 0.75f, 1.f);
 	/** What explains the selected line. */
 	FLinearColor HelpText = FLinearColor(0.56f, 0.54f, 0.49f, 1.f);
 	/** Can be read, but does not push itself forward. */
-	FLinearColor QuietText = FLinearColor(0.40f, 0.39f, 0.36f, 1.f);
-	FLinearColor DimText = FLinearColor(0.24f, 0.24f, 0.23f, 1.f);
-	/** The same warm light as on buttons and lamps. */
+	FLinearColor QuietText = FLinearColor(0.27f, 0.26f, 0.23f, 1.f);
+	FLinearColor DimText = FLinearColor(0.145f, 0.14f, 0.13f, 1.f);
+	/** The same warm light as on buttons and lamps. Only means: here you are. */
 	FLinearColor Accent = FLinearColor(1.f, 0.42f, 0.11f, 1.f);
-	/** Between the page and a question. */
-	FLinearColor Shade = FLinearColor(0.f, 0.f, 0.f, 0.8f);
-	/** Between the game and the menu on the screen. */
+	/** Between the game and the card at the end on the screen. */
 	FLinearColor GameShade = FLinearColor(0.f, 0.f, 0.f, 0.4f);
 
 	/** Has to be called every frame, because HDR and its white level can be changed in the menu itself. */
 	void Update(const SWindow* Window);
+	/** For the panel in the world, with nothing shining through. It mixes layers as light and only knows 255 steps of it, so faint light would get stripes. */
+	void SetSolid(bool bNew) { bSolid = bNew; }
+
+	/** The light on the selected line, as strong as this alpha would be without HDR. On a solid panel it is the finished color. */
+	FLinearColor GetGlow(float Alpha) const;
+	/** Only this part of the panel, for its soft edge. */
+	FLinearColor GetPanel(float Part) const;
 
 	/** Nits is the white level of HDR. */
 	static FLinearColor Convert(const FLinearColor& Color, EStratumMenuTarget For, float Nits);
@@ -51,4 +58,5 @@ struct STRATUM_API FStratumMenuColors
 private:
 	EStratumMenuTarget Target = EStratumMenuTarget::Normal;
 	float White = 0.f;
+	bool bSolid = false;
 };

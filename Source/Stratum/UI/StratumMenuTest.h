@@ -73,10 +73,14 @@ private:
 	void PlanTogether(FName Name, FName Part);
 	/** Both start in the question and end with the answer that changes nothing. */
 	void PlanStartOver();
+	/** The page with two dark pictures, and every way back from it. */
+	void PlanPictures();
 	/** Whether the line at the bottom names the buttons of what was used last. */
 	void PlanHints();
 	/** What a new player with a headset is asked. */
 	void PlanHowToMove();
+	/** On a screen: how the menu opens is said once, until the player knows it. */
+	void PlanHint();
 	void PlanClose();
 	void PlanCard();
 

@@ -35,7 +35,7 @@ int32 SStratumSlider::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedG
 	const auto Box = [&](float X, float Width, float Height, const FLinearColor& Color, int32 Layer)
 	{
 		FSlateDrawElement::MakeBox(OutDrawElements, Layer, AllottedGeometry.ToPaintGeometry(FVector2f(Width, Height), FSlateLayoutTransform(FVector2f(X, Middle - Height * 0.5f))),
-			&White, ESlateDrawEffect::None, Color);
+			&White, ESlateDrawEffect::None, Color.CopyWithNewOpacity(Color.A * InWidgetStyle.GetColorAndOpacityTint().A));
 	};
 	// At least one pixel, or the line is missing on a small window.
 	const float Thin = FMath::Max(2.f, 1.f / FMath::Max(AllottedGeometry.GetAccumulatedLayoutTransform().GetScale(), 0.1f));

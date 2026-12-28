@@ -29,7 +29,7 @@ param(
     [string]$Hide = "",
     # Label of a light sphere: the state of the world is as if the player had come this far, blinds open for example
     [string]$Start = "",
-    # Picture settings of the menu, all others as they are at the first start: "(Shadows=Low,Particles=Medium,bDust=False,Distance=Low)"
+    # Picture settings of the menu, all others as they are at the first start: "(Shadows=Low,Particles=Medium,bDust=False,Distance=Low)". "Light and reflections" (RayDetail) is none of them and would be ignored: give its values from StratumGraphics::SetRays with -Cmds
     [string]$Picture = "",
     # Turn all cameras by this many degrees
     [int]$Yaw = 0,

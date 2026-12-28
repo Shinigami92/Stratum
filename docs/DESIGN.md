@@ -266,6 +266,15 @@ What the lines on the page "Graphics" cost (2026-12-28, flat at 2560x1440, GPU t
 
 Measured on 2026-12-28 with soft shadows from every lamp and light from every surface, which costs 0.7 to 1.0 ms of it on High, 0.5 to 0.8 on Medium and 0.2 to 0.3 on Low at 2560x1440. 60 fps at 3840x2160 need Medium, or High with a lower render resolution.
 
+**All places on High** (2026-12-28, 160 views at 2560x1440, same PC): 8.9 ms per frame on average, the graphics card 8.3 of it. Slowest are the lookout of `cistern` (`464_Lookout`, 13.8 ms) and the way back in `fans` (`454_FansBack`, 12.0). 4 views stay below 90 fps on average, in 47 the slowest 1 % of the frames does. No view falls below 60 fps, not even with those. The ten slowest views, time of the graphics card and its slowest 1 %:
+
+| | High | Medium | Low |
+|---|---|---|---|
+| 2560x1440 | 10.2 to 13.3 ms (11.3 to 14.6) | 8.1 to 9.6 (9.2 to 10.6) | 7.0 to 8.5 (8.2 to 9.6) |
+| 3840x2160 | 18.6 to 27.0 (19.7 to 28.3) | | |
+
+`-Picture` of the benchmark can't set `RayDetail`. Values of a run that still compiles shaders are too low, because what is not ready yet is not drawn: repeat it when the frame time is far above that of the graphics card.
+
 - More than one bounce in reflections (`r.Lumen.Reflections.MaxBounces`) brings nothing: 1 against 4 differs as much as 1 against 1 a few seconds later, in `cistern`, `fans` and `weights`. It costs 0.3 to 0.4 ms in halls and 1.1 to 2.1 ms over water at 2560x1440. 4 costs the same as 2.
 - **Every lamp throws a shadow** (`stratum.RayLampShadows`), decided by the user on 2026-12-28 from pictures. MegaLights traces them with rays, so an edge gets softer the farther the shadow falls (`stratum.RayLampSize`, 12 cm). "Soft shadows" in the menu switches that off, as a matter of taste: then a lamp has no size, and every edge is sharp. Shadow maps are no good way to get hard shadows: after turning MegaLights off in the running game there are none in `fans` until every lamp is made anew, and also then some are missing in `weights`.
 - What lamp shadows cost at 2560x1440: soft ones 10.2 ms for the whole picture in `weights`, 10.2 in `fans`, 9.6 in `stacks`, hard ones 0.2 to 0.3 ms less, shadow maps 0.7 to 1.2 ms less. MegaLights without its coarser pixels (`r.MegaLights.DownsampleMode 0`) takes 1.1 to 1.9 ms more and looks the same. The older ray shadows (`r.RayTracing.Shadows`) take 7 to 19 ms.

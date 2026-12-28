@@ -79,7 +79,8 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
   - [x] Look through all places and repair what breaks: 477 pictures of all 22 places with ray tracing on 2026-12-28, see section 14.
   - [x] The collected indirect light is off there, or it would count twice.
   - [x] Package both, switch between them in the package, both with the same save.
-  - [ ] Frame times of all places, other graphics cards.
+  - [x] Frame times of all places: 60 fps everywhere at 2560x1440 on High (2026-12-28, table in `DESIGN.md`).
+  - [ ] Other graphics cards. At 3840x2160 the ten slowest views take 19 to 27 ms on High, so they need a lower step or render resolution there.
 - [x] **The whole game darker** (`stratum.Exposure` -0.75, chosen from pictures on 2026-12-27), "Exposure" and "Gamma" in the menu, categories on both picture pages.
   - [ ] The user judges it in a playtest, on the screen and in the headset: "Darker" in `HEADSET_SPOTS.md`. On the screen on 2026-12-28 with HDR they liked it even darker, -1.0 in the menu, see section 14. The headset is still open.
 - [x] **HDR on the flat screen**, optional in the menu, off by default. Never in the headset.

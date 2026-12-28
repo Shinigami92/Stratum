@@ -54,6 +54,7 @@ COUNTER_LIGHT = (0.028, 0.040, 0.058)   # weak cold light from the other side, g
 RELIEF = 0.46                           # how strongly mountains and craters stand out
 DUST, SOIL, SALT = (0.075, 0.056, 0.046), (0.310, 0.246, 0.188), (0.560, 0.505, 0.420)      # the old surface from dark to pale
 BENCHES = 0.40                          # how different the depths of the cut are from each other, 0 to 1
+CLIFF_CALM = 4                          # how often the pieces of a cliff take over direction and light from their neighbours.
 FOOT_LIGHT = 0.10                       # glow of the work at the foot of every cliff
 LIGHTS_WARM, LIGHTS_COLD = 1.5, 2.2
 MIST_THICK = 0.0076                     # 0.0098: at the closest point 37 % of the ground are mist, 0.0076: 30 %
@@ -526,7 +527,7 @@ def planet_mesh(warm, cold, cell=0.72):
             channel.append(value)
         return i
 
-    treads, cliffs, slopes, flats, walls = {}, {}, [], [], []
+    treads, cliffs, beside, slopes, flats, walls = {}, {}, {}, [], [], []
 
     def tread(q, f, k):
         key = round(q[0] * 50), round(q[1] * 50), k
@@ -552,13 +553,17 @@ def planet_mesh(warm, cold, cell=0.72):
             n = scaled(n, -1)
         if dot(n, plus(CENTER, scaled(d0, RADIUS - low0))) >= 0:
             return                                          # faces away from the place
+        ends = [(round(q[0] * 50), round(q[1] * 50), k) for q in (q0, q1)]
+        if ends[0] != ends[1]:
+            beside.setdefault(ends[0], set()).add(ends[1])
+            beside.setdefault(ends[1], set()).add(ends[0])
         corner = []
-        for q, d, below in ((q0, d0, top0), (q1, d1, top1), (q1, d1, low1), (q0, d0, low0)):
+        for q, d, below, upper in ((q0, d0, top0, True), (q1, d1, top1, True), (q1, d1, low1, False), (q0, d0, low0, False)):
             p = scaled(d, RADIUS - below)
             corner.append(vertex(p, n, *q, below, (0.0, 0.0, 0.0)))
             key = round(q[0] * 50), round(q[1] * 50), k
             cliffs[key] = plus(cliffs.get(key, (0.0, 0.0, 0.0)), scaled(n, size))
-            walls.append((corner[-1], p, below, key))
+            walls.append((corner[-1], p, below, key, upper))
         out.triangles.extend([(corner[0], corner[1], corner[2]), (corner[0], corner[2], corner[3])])
 
     known = {}
@@ -688,14 +693,30 @@ def planet_mesh(warm, cold, cell=0.72):
         n = scaled(n, (1.0 if dot(n, p) > 0 else -1.0) / max(math.sqrt(dot(n, n)), 1e-12))
         sun, open_, side = shade(p, n)
         out.normals[i], out.b[i], out.more[0][i] = n, (sun, open_), (side, below)
+    # Neighbours share their direction and their light, or a cliff would hang there in folds like a curtain, one piece pale and the next one dark
+    cliffs = {key: scaled(n, 1.0 / max(math.sqrt(dot(n, n)), 1e-12)) for key, n in cliffs.items()}
+    for _ in range(CLIFF_CALM):
+        blended = {}
+        for key, n in cliffs.items():
+            for other in beside.get(key, ()):
+                n = plus(n, scaled(cliffs[other], 0.5))
+            long = math.sqrt(dot(n, n))
+            blended[key] = scaled(n, 1.0 / long) if long > 0.1 else cliffs[key]
+        cliffs = blended
     lit_walls = {}
-    for i, p, below, key in walls:                          # neighbours share their direction, or a cliff would hang there in folds like a curtain
-        if (key, round(below)) not in lit_walls:
-            n = cliffs[key]
-            n = scaled(n, 1.0 / max(math.sqrt(dot(n, n)), 1e-12))
-            lit_walls[key, round(below)] = n, shade(p, n, 6.0)        # further out, or the wall shades itself in stripes: a cell of the table is 4 km
-        n, (sun, open_, side) = lit_walls[key, round(below)]
-        out.normals[i], out.b[i], out.more[0][i] = n, (sun, open_), (side, below)
+    for _, p, _, key, upper in walls:
+        if (key, upper) not in lit_walls:
+            lit_walls[key, upper] = shade(p, cliffs[key], 6.0)        # further out, or the wall shades itself in stripes: a cell of the table is 4 km
+    for _ in range(CLIFF_CALM):
+        blended = {}
+        for (key, upper), light in lit_walls.items():
+            around_it = [lit_walls[other, upper] for other in beside.get(key, ()) if (other, upper) in lit_walls]
+            total = 1.0 + 0.5 * len(around_it)
+            blended[key, upper] = tuple((own + 0.5 * sum(o[i] for o in around_it)) / total for i, own in enumerate(light))
+        lit_walls = blended
+    for i, p, below, key, upper in walls:
+        sun, open_, side = lit_walls[key, upper]
+        out.normals[i], out.b[i], out.more[0][i] = cliffs[key], (sun, open_), (side, below)
     return out
 
 

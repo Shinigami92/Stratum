@@ -33,7 +33,7 @@ Rounds 1 to 5 came from the same agent. Round 6 came from a new one, which rated
 ## Open after round 6
 
 - [x] Holes in the plaster (`rise_2`, `rise_1`, `fans_1`) lost their inside: the new groups of damage had borders so wide that most holes were half gone. Narrow border, and the bare render in the holes has a color of its own.
-- [ ] `blinds_2`: streaks on the cliffs of the planet, its paint came straight from above. It follows the cliffs down now, and the long streaks are gone, but the steep parts are still smeared.
+- [x] `blinds_2`: streaks on the cliffs of the planet, its paint came straight from above. It follows the cliffs down now, and the long streaks are gone. The pale and dark blocks beside each other were pieces of wall that each had their own direction and light, now they share both with their neighbours (`CLIFF_CALM` in `build_kit_planet.py`). A few jagged spots are left, they only show when zoomed in.
 - [x] Corners of polygons: `drain_1` pipe, `power_1` cable drum, tanks in `line_2`.
 - [x] `power_1` cable drum: real boards, two layers crosswise.
 - [x] `builders_2`: crumbs in the red paint, the same rust on every part of the girder.

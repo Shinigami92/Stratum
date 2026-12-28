@@ -94,6 +94,16 @@ namespace StratumRayTracing
 			Program = FPaths::ConvertRelativePathToFull(FPlatformProcess::ExecutablePath());
 			Arguments = FString::Printf(TEXT("\"%s\" -game %s%s"), *FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath()), *Arguments, IsOn() ? TEXT("") : TEXT(" -CustomConfig=RayTracing"));
 		}
+		// Where a test began, see Tools/play.ps1
+		FString Start;
+		if (FParse::Value(FCommandLine::Get(), TEXT("StratumStart="), Start))
+		{
+			Arguments += FString::Printf(TEXT(" -StratumStart=%s"), *Start);
+			if (FParse::Param(FCommandLine::Get(), TEXT("StratumNoSave")))
+			{
+				Arguments += TEXT(" -StratumNoSave");
+			}
+		}
 		// Not chosen until it works, see RememberChoice.
 		Remember(false);
 		FProcHandle Started = FPlatformProcess::CreateProc(*Program, *Arguments, true, false, false, nullptr, 0, nullptr, nullptr);

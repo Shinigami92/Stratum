@@ -1625,6 +1625,42 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			Next();
 		}
 	}
+	else if (Command == TEXT("unsaved"))
+	{
+		if (Phase == 0)
+		{
+			const bool bFailed = GetWorld()->GetSubsystem<UStratumProgress>()->HasSaveFailed();
+			if (bFailed != (Arg(1) > 0.0))
+			{
+				Fail(bFailed ? TEXT("the last save could not be written") : TEXT("the last save was written"));
+			}
+			if (!Args.IsValidIndex(2) || !bShots)
+			{
+				Next();
+				return;
+			}
+			Phase = 1;
+			Press(UStratumSettings::GetInputSet()->Menu);
+		}
+		else if (Phase == 1 && Elapsed > 1.0)
+		{
+			Phase = 2;
+			if (!GetWorld()->GetSubsystem<UStratumMenu>()->IsOpen())
+			{
+				Fail(TEXT("the menu did not open"));
+			}
+			FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label / Args[2] + TEXT(".png"), true, false);
+		}
+		else if (Phase == 2 && Elapsed > 1.4)
+		{
+			Phase = 3;
+			Press(UStratumSettings::GetInputSet()->Menu);
+		}
+		else if (Phase == 3 && Elapsed > 2.4)
+		{
+			Next();
+		}
+	}
 	else if (Command == TEXT("earlier"))
 	{
 		const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();

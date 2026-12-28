@@ -236,6 +236,10 @@ namespace StratumMenuPages
 		Continue();
 		BackToLight();
 		StartOverAndQuit();
+		if (Model.GetFacts().bSaveFailed)
+		{
+			Note(LOCTEXT("SaveFailed", "Your progress could not be saved. Is the disk full? The game tries again as soon as you reach a light or move something."));
+		}
 		Heading(FText::GetEmpty());
 		// Every language by its own name, or nobody finds the way back to the own one.
 		FStratumMenuEntry& Language = Choice(TEXT("Language"), LOCTEXT("Language", "Language"), LOCTEXT("LanguageHelp", "For every text in the game."), {},
@@ -386,7 +390,8 @@ namespace StratumMenuPages
 		Heading(LOCTEXT("DetailPart", "Detail"));
 		Lines.Last().Fact = TAttribute<FText>::CreateLambda([Owner = &Model] { return Owner->GetSpeedText(); });
 		FStratumMenuEntry& All = Together(TEXT("DetailLevel"), LOCTEXT("DetailLevel", "Overall"), bHands ? LOCTEXT("DetailLevelHelpHands", "Sets the four lines below at once. At the top right is how much of the time for one picture is used.")
-			: LOCTEXT("DetailLevelHelp", "Sets the five lines below at once. The speed at the top right shows what it brings."), EStratumDetail::VeryHigh, StratumDefaults::Detail, &Detail);
+			: StratumRayTracing::IsOn() ? LOCTEXT("DetailLevelRaysHelp", "Sets the four lines below at once. The speed is at the top right.")
+			: LOCTEXT("DetailLevelHelp", "Sets the five lines below at once. Low takes about a fifth less time for a picture, most of it saved by the edges."), EStratumDetail::VeryHigh, StratumDefaults::Detail, &Detail);
 		// The edges only count on the screen, and there not with ray tracing.
 		const auto GetEdges = [](EStratumDetail Level) { return Level == EStratumDetail::Low ? 2 : StratumDefaults::FlatEdgeSamples; };
 		All.Get = [Picture, bHands, GetEdges]
@@ -406,17 +411,17 @@ namespace StratumMenuPages
 			}
 		};
 		Connect(Choice(TEXT("Shadows"), LOCTEXT("Shadows", "Shadows"), StratumRayTracing::IsOn() ? LOCTEXT("ShadowsRaysHelp", "Of every lamp. Medium is coarser and leaves out small things, but only while soft shadows are off.")
-			: LOCTEXT("ShadowsHelp", "Of your lamp and a few big lights. Medium is coarser and leaves out small things."),
+			: LOCTEXT("ShadowsHelp", "Of your lamp and a few big lights. Medium is coarser and leaves out small things, but is hardly faster. Off is clearly faster in some places."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High) },
 			[](double Value) { return Value > 0.0 ? Detail(Value) : LOCTEXT("Off", "Off"); }), Picture, &FStratumPicture::Shadows, StratumDefaults::Detail);
-		Connect(Choice(TEXT("Particles"), LOCTEXT("Particles", "Mist and particles"), LOCTEXT("ParticlesHelp", "Medium has still mist. Low also leaves out dust, steam, drops and sparks."),
+		Connect(Choice(TEXT("Particles"), LOCTEXT("Particles", "Mist and particles"), LOCTEXT("ParticlesHelp", "Medium has still mist. Low also leaves out dust, steam, drops and sparks. Hardly changes the speed."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High) }, &Detail),
 			Picture, &FStratumPicture::Particles, StratumDefaults::Detail);
-		FStratumMenuEntry& Dust = Toggle(TEXT("Dust"), LOCTEXT("Dust", "Dust in the air"), LOCTEXT("DustHelp", "Fine dust around you, different in every part of the world. Also off while mist and particles are on low."));
+		FStratumMenuEntry& Dust = Toggle(TEXT("Dust"), LOCTEXT("Dust", "Dust in the air"), LOCTEXT("DustHelp", "Fine dust around you, different in every part of the world. Costs almost no speed. Also off while mist and particles are on low."));
 		Connect(Dust, Picture, &FStratumPicture::bDust, StratumDefaults::bDust);
 		Dust.IsIdle = [Picture] { return (UStratumUserSettings::Get()->*Picture).Particles == EStratumDetail::Low; };
 		Dust.WhyIdle = LOCTEXT("DustWhy", "Mist and particles are on low, that leaves out the dust as well.");
-		Connect(Choice(TEXT("Distance"), LOCTEXT("Distance", "Distant detail"), LOCTEXT("DistanceHelp", "How far away things keep their full shape. Changing it takes a moment."),
+		Connect(Choice(TEXT("Distance"), LOCTEXT("Distance", "Distant detail"), LOCTEXT("DistanceHelp", "How far away things keep their full shape. Low is only a little faster. Changing it takes a moment."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High), Level(EStratumDetail::VeryHigh) }, &Detail),
 			Picture, &FStratumPicture::Distance, StratumDefaults::Detail);
 		if (bHands)
@@ -427,7 +432,7 @@ namespace StratumMenuPages
 		}
 		else
 		{
-			FStratumMenuEntry& Edges = Choice(TEXT("Edges"), LOCTEXT("Edges", "Edge smoothing"), LOCTEXT("EdgesHelp", "More samples make outlines smoother and cost speed."),
+			FStratumMenuEntry& Edges = Choice(TEXT("Edges"), LOCTEXT("Edges", "Edge smoothing"), LOCTEXT("EdgesHelp", "More samples make outlines smoother. Costs the most on this page: 2x takes about a seventh less time for a picture than 4x, 8x about a third more."),
 				{ 2.0, 4.0, 8.0 }, [](double Value) { return FText::Format(LOCTEXT("Samples", "{0}x"), Whole(Value)); });
 			Connect(Edges, &UStratumUserSettings::FlatEdgeSamples, StratumDefaults::FlatEdgeSamples);
 			Edges.IsIdle = [] { return StratumRayTracing::IsOn(); };

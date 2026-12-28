@@ -58,7 +58,8 @@ FText FStratumKeyBindings::GetLabel(FName Mapping)
 
 FText FStratumKeyBindings::GetKeyText(const FKey& Key)
 {
-	static const TMap<FKey, FText> Pad = {
+	static const TMap<FKey, FText> Short = {
+		{ EKeys::Escape, LOCTEXT("BackKeys", "Esc") },
 		{ EKeys::LeftMouseButton, LOCTEXT("MouseLeft", "Left click") },
 		{ EKeys::RightMouseButton, LOCTEXT("MouseRight", "Right click") },
 		{ EKeys::MiddleMouseButton, LOCTEXT("MouseMiddle", "Middle click") },
@@ -79,7 +80,7 @@ FText FStratumKeyBindings::GetKeyText(const FKey& Key)
 		{ EKeys::Gamepad_DPad_Left, LOCTEXT("PadLeft", "D-pad left") },
 		{ EKeys::Gamepad_DPad_Right, LOCTEXT("PadRight", "D-pad right") },
 	};
-	if (const FText* Name = Pad.Find(Key))
+	if (const FText* Name = Short.Find(Key))
 	{
 		return *Name;
 	}

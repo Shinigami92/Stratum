@@ -101,6 +101,11 @@ msgctxt "StratumMenu,MenuKeys"
 msgid "This menu"
 msgstr "Dieses Menü"
 
+#. Key:	BackKeys
+msgctxt "StratumMenu,BackKeys"
+msgid "Esc"
+msgstr "Esc"
+
 #. Key:	MouseLeft
 msgctxt "StratumMenu,MouseLeft"
 msgid "Left click"
@@ -280,11 +285,6 @@ msgstr "X"
 msgctxt "StratumMenu,ResetKeys"
 msgid "Backspace"
 msgstr "Rücktaste"
-
-#. Key:	BackKeys
-msgctxt "StratumMenu,BackKeys"
-msgid "Esc"
-msgstr "Esc"
 
 #. Key:	ButtonB
 msgctxt "StratumMenu,ButtonB"
@@ -611,6 +611,11 @@ msgctxt "StratumMenu,OwnMix"
 msgid "Own"
 msgstr "Eigene"
 
+#. Key:	SaveFailed
+msgctxt "StratumMenu,SaveFailed"
+msgid "Your progress could not be saved. Is the disk full? The game tries again as soon as you reach a light or move something."
+msgstr "Dein Fortschritt konnte nicht gespeichert werden. Ist die Festplatte voll? Das Spiel versucht es wieder, sobald du ein Licht erreichst oder etwas bewegst."
+
 #. Key:	Language
 msgctxt "StratumMenu,Language"
 msgid "Language"
@@ -806,10 +811,15 @@ msgctxt "StratumMenu,DetailLevelHelpHands"
 msgid "Sets the four lines below at once. At the top right is how much of the time for one picture is used."
 msgstr "Stellt die vier Zeilen darunter auf einmal ein. Oben rechts steht, wie viel der Zeit für ein Bild gebraucht wird."
 
+#. Key:	DetailLevelRaysHelp
+msgctxt "StratumMenu,DetailLevelRaysHelp"
+msgid "Sets the four lines below at once. The speed is at the top right."
+msgstr "Stellt die vier Zeilen darunter auf einmal ein. Oben rechts steht die Geschwindigkeit."
+
 #. Key:	DetailLevelHelp
 msgctxt "StratumMenu,DetailLevelHelp"
-msgid "Sets the five lines below at once. The speed at the top right shows what it brings."
-msgstr "Stellt die fünf Zeilen darunter auf einmal ein. Oben rechts siehst du an der Geschwindigkeit, was es bringt."
+msgid "Sets the five lines below at once. Low takes about a fifth less time for a picture, most of it saved by the edges."
+msgstr "Stellt die fünf Zeilen darunter auf einmal ein. Niedrig braucht etwa ein Fünftel weniger Zeit für ein Bild, das meiste davon bringen die Kanten."
 
 #. Key:	Shadows
 msgctxt "StratumMenu,Shadows"
@@ -823,8 +833,8 @@ msgstr "Von jeder Lampe. Mittel ist gröber und lässt kleine Dinge weg, aber nu
 
 #. Key:	ShadowsHelp
 msgctxt "StratumMenu,ShadowsHelp"
-msgid "Of your lamp and a few big lights. Medium is coarser and leaves out small things."
-msgstr "Von deiner Lampe und ein paar großen Lichtern. Mittel ist gröber und lässt kleine Dinge weg."
+msgid "Of your lamp and a few big lights. Medium is coarser and leaves out small things, but is hardly faster. Off is clearly faster in some places."
+msgstr "Von deiner Lampe und ein paar großen Lichtern. Mittel ist gröber und lässt kleine Dinge weg, ist aber kaum schneller. Aus ist an manchen Orten deutlich schneller."
 
 #. Key:	Particles
 msgctxt "StratumMenu,Particles"
@@ -833,8 +843,13 @@ msgstr "Nebel und Partikel"
 
 #. Key:	ParticlesHelp
 msgctxt "StratumMenu,ParticlesHelp"
-msgid "Medium has still mist. Low also leaves out dust, steam, drops and sparks."
-msgstr "Bei Mittel steht der Nebel still. Bei Niedrig fehlen auch Staub, Dampf, Tropfen und Funken."
+msgid "Medium has still mist. Low also leaves out dust, steam, drops and sparks. Hardly changes the speed."
+msgstr "Bei Mittel steht der Nebel still. Bei Niedrig fehlen auch Staub, Dampf, Tropfen und Funken. Ändert die Geschwindigkeit kaum."
+
+#. Key:	Degrees
+msgctxt "StratumMenu,Degrees"
+msgid "{0}°"
+msgstr "{0}°"
 
 #. Key:	Dust
 msgctxt "StratumMenu,Dust"
@@ -843,8 +858,8 @@ msgstr "Staub in der Luft"
 
 #. Key:	DustHelp
 msgctxt "StratumMenu,DustHelp"
-msgid "Fine dust around you, different in every part of the world. Also off while mist and particles are on low."
-msgstr "Feiner Staub um dich herum, in jedem Teil der Welt anders. Auch aus, wenn Nebel und Partikel auf niedrig stehen."
+msgid "Fine dust around you, different in every part of the world. Costs almost no speed. Also off while mist and particles are on low."
+msgstr "Feiner Staub um dich herum, in jedem Teil der Welt anders. Kostet fast keine Geschwindigkeit. Auch aus, wenn Nebel und Partikel auf niedrig stehen."
 
 #. Key:	DustWhy
 msgctxt "StratumMenu,DustWhy"
@@ -858,13 +873,8 @@ msgstr "Details in der Ferne"
 
 #. Key:	DistanceHelp
 msgctxt "StratumMenu,DistanceHelp"
-msgid "How far away things keep their full shape. Changing it takes a moment."
-msgstr "Wie weit entfernt Dinge noch ihre volle Form haben. Das Umstellen dauert einen Moment."
-
-#. Key:	Degrees
-msgctxt "StratumMenu,Degrees"
-msgid "{0}°"
-msgstr "{0}°"
+msgid "How far away things keep their full shape. Low is only a little faster. Changing it takes a moment."
+msgstr "Wie weit entfernt Dinge noch ihre volle Form haben. Niedrig ist nur wenig schneller. Das Umstellen dauert einen Moment."
 
 #. Key:	Edges
 msgctxt "StratumMenu,Edges"
@@ -873,8 +883,8 @@ msgstr "Kantenglättung"
 
 #. Key:	EdgesHelp
 msgctxt "StratumMenu,EdgesHelp"
-msgid "More samples make outlines smoother and cost speed."
-msgstr "Mehr Punkte machen Umrisse glatter und kosten Geschwindigkeit."
+msgid "More samples make outlines smoother. Costs the most on this page: 2x takes about a seventh less time for a picture than 4x, 8x about a third more."
+msgstr "Mehr Punkte machen Umrisse glatter. Kostet auf dieser Seite am meisten: 2x braucht etwa ein Siebtel weniger Zeit für ein Bild als 4x, 8x etwa ein Drittel mehr."
 
 #. Key:	Samples
 msgctxt "StratumMenu,Samples"
@@ -966,6 +976,11 @@ msgctxt "StratumMenu,HDROff"
 msgid "Only used in HDR. Turn HDR on first."
 msgstr "Nur in HDR benutzt. Schalte zuerst HDR ein."
 
+#. Key:	DetailMedium
+msgctxt "StratumMenu,DetailMedium"
+msgid "Medium"
+msgstr "Mittel"
+
 #. Key:	HDRWhite
 msgctxt "StratumMenu,HDRWhite"
 msgid "White level"
@@ -976,10 +991,10 @@ msgctxt "StratumMenu,HDRWhiteHelp"
 msgid "How bright a white sheet of paper is, and with it the whole picture. Dark rooms need less, bright ones more."
 msgstr "Wie hell ein weißes Blatt Papier ist, und damit das ganze Bild. Dunkle Zimmer brauchen weniger, helle mehr."
 
-#. Key:	DetailMedium
-msgctxt "StratumMenu,DetailMedium"
-msgid "Medium"
-msgstr "Mittel"
+#. Key:	DetailVeryHigh
+msgctxt "StratumMenu,DetailVeryHigh"
+msgid "Very high"
+msgstr "Sehr hoch"
 
 #. Key:	HDRPeak
 msgctxt "StratumMenu,HDRPeak"
@@ -995,11 +1010,6 @@ msgstr "So hell dürfen Lampen höchstens werden. Überlass das dem Monitor, au�
 msgctxt "StratumMenu,HDRPeakOwn"
 msgid "Monitor"
 msgstr "Monitor"
-
-#. Key:	DetailVeryHigh
-msgctxt "StratumMenu,DetailVeryHigh"
-msgid "Very high"
-msgstr "Sehr hoch"
 
 #. Key:	DetailHigh
 msgctxt "StratumMenu,DetailHigh"

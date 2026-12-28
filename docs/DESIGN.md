@@ -206,6 +206,16 @@ The first playtest on a 4K screen showed noisy walls in the distance. Texture fi
 - **Relief flattening** (`SURFACE` in `kit_lib.py`): once the side of a relief part is only a few pixels wide, it slowly takes over direction and shade of the wall's front. The depth of each part is in the blue vertex color. `FlattenFrom`, `FlattenTo` and `FlattenMost` set where and how much.
 - **Edge smoothing** is a setting on flat (2x, 4x, 8x), 4x by default. VR stays at 2x from the config, so it costs nothing there.
 
+What the lines on the page "Graphics" cost (2026-12-28, flat at 2560x1440, GPU time of ten large views, against everything on High with 4x, which takes 1.9 to 3.0 ms and repeats within 0.4 %). The help texts in the menu say the same in words, so measure again before changing one of the steps (`Tools/run_benchmark.ps1 -Picture "(Shadows=Low)"`, for the edges `-Cmds "r.MSAACount 2"`). Not measured in stereo or on another graphics card.
+
+| Setting | GPU time | Most in one view |
+|---|---|---|
+| Shadows medium / off | 0 / -4 % | 0 / -15 % |
+| Mist and particles medium / low, no dust | 0 | 0 |
+| Distant detail medium / low | -1 / -2 % | -2 / -5 % |
+| Edges 2x / 8x | -14 / +35 % | -19 / +45 % |
+| Overall on low, with 2x | -20 % | -26 % |
+
 ### The 2-hour world (2026-12-25)
 
 `L_Strata`, stereo, 2 x 3040x3040, own limit 9 ms on average per view, because the headset needs more than the benchmark shows. Numbers per view are in `spoilers/WORLD_PROGRESS.md`. What costs and what doesn't, from GPU profiles of the slowest views:

@@ -1,0 +1,9 @@
+# A save that can't be written, see Tools/run_over_check.sh
+part 9700 3700 -1600
+unsaved 0
+walk 9700 3200 -1800
+walk 9720 2600 -2000
+expect Sphere_3
+sleep 2
+unsaved 1 Unsaved
+done

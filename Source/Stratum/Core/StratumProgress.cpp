@@ -595,6 +595,7 @@ void UStratumProgress::WriteSave()
 void UStratumProgress::OnSaved(const FString& SlotName, const int32 UserIndex, bool bSuccess)
 {
 	--SavesRunning;
+	bSaveFailed = !bSuccess;
 	if (!bSuccess)
 	{
 		UE_LOG(LogStratum, Warning, TEXT("Could not write the save %s"), *SlotName);

@@ -31,6 +31,11 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 | anywhere | Menu, Sound: change a volume, end the game, start it on the screen | The headset and the screen have volumes of their own now. Neither may change the other |
 | `Tools\play.ps1 -More "-StratumAsk"` | Wait two seconds until the menu asks how you want to move. Choose "Calm", walk a little, then Menu, Comfort, "How to move": "Normal" and "Free" | Can the question be read and answered at once? Is every one of the three what its name says? |
 | anywhere | Menu: right controller A sets the selected line back, B closes the menu. The line at the bottom says so | Do both do what one expects? A stick or a trigger that is still held may not press anything |
+| anywhere | Look at the menu as a whole: letters, lines, the marked row, the dark surface. Lean closer and to the side | Thin lines and small letters may not shimmer. Can the text be read without leaning forward? |
+| anywhere | Menu, General, "Language": Deutsch, look through all pages, then back | No text runs out of its line or gets cut off |
+| new game | Walk through the first door and wait until the light behind it is out. Don't open the menu before | The name of the game appears in the shaft. Is it large enough, is it seen at all, and does it stand still in stereo? A hint in front of you says how the menu opens. Does it bother? |
+| anywhere, on a ladder | Press the menu button | The menu does not open there. Both hands pulse shortly instead |
+| Sphere_Hollow, further up at the pull chain | Pull at the right moment, then at a wrong one | Right: a firm pulse and a clunk in the wall. Wrong: a weak one. Can they be told apart without sound? |
 | anywhere | Menu, General, "Menu text": Large, then go through Graphics and Comfort with the stick | Which size do you keep? With the large one the page moves by itself, and nothing may flicker |
 | anywhere | Menu, Graphics: "Overall" from High to Low and back, look at the number at the top right | What does it say at High and at Low? It should stay below the second number |
 | anywhere, after a light | Menu, General, "Back to the last light" | The same fade as after a fall, you look into the right direction, and it does not count as a fall |

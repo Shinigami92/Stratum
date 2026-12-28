@@ -57,6 +57,7 @@ class USceneComponent;
  *   fall x y [label]                 walk there and fall, the player has to come back to the last sphere, or to the place of this fall zone
  *   light                            back to the last light sphere, as from the menu. That is no fall
  *   linear <name> <yaw> <pitch>      the picture as the light of the scene, before exposure and colors, as <name>.exr. For Tools/Editor/build_menu_pictures.py
+ *   unsaved <0|1> [name]             whether the last save could not be written. With a name, a picture of the menu, which has to say so
  *   earlier <0|1>                    whether there is a game from before the player started over
  *   over, back                       starts over, or brings the game from before back. Both restart the map, so nothing can come after them. See Tools/run_over_check.sh
  *   teleport x y <0|1> floor [trigger]   VR only: teleport there. 0 means it has to be refused. Aims with the stick, or with the trigger

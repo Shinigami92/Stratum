@@ -336,6 +336,7 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 		Facts.bHasLight = Progress->GetLastSphere() != nullptr;
 		Facts.bHasEarlierGame = Progress->HasEarlierGame();
 		Facts.EarlierPlayTime = Progress->GetEarlierGameTime();
+		Facts.bSaveFailed = Progress->HasSaveFailed();
 		Facts.Note = EndingNote;
 	}
 	Model = MakeShared<FStratumMenuModel>(MoveTemp(Actions), Page, Facts);

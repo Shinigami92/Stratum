@@ -62,6 +62,8 @@ public:
 
 	/** True if there is a game from before StartOver that can be brought back. */
 	bool HasEarlierGame() const { return bHasEarlierGame; }
+	/** The last try to write the save did not work, for example because the disk is full. */
+	bool HasSaveFailed() const { return bSaveFailed; }
 	/** How long it was played, in seconds. */
 	double GetEarlierGameTime() const { return EarlierGameTime; }
 	/** Restarts the map with the game from before. The one that is played now takes its place. */
@@ -134,6 +136,7 @@ private:
 	bool bLoaded = false;
 	bool bReady = false;
 	bool bSaveRequested = false;
+	bool bSaveFailed = false;
 	bool bRestarting = false;
 	bool bBringBack = false;
 	bool bHasEarlierGame = false;

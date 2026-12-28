@@ -183,6 +183,8 @@ struct FStratumMenuFacts
 	/** There is a game from before the last time the player started over. */
 	bool bHasEarlierGame = false;
 	double EarlierPlayTime = 0.0;
+	/** The progress is only in memory, because the last save could not be written. */
+	bool bSaveFailed = false;
 	/** Only for the ending: what this place is. */
 	FText Note;
 	/** Milliseconds of work in the last frame. Not the time between two pictures, which a headset fixes. */

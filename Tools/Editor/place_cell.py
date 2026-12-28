@@ -6,7 +6,7 @@
   model     a deep room with the shaft in it, built of scrap: what lies behind the door, a dot of light where one will come out, and a red thread for the way they planned
   water     where they caught what drips from the ceiling. Then the corridor bends twice more and gets lower. A stool in front of a slit, and the first door
 
-Dark, but one can read it: every room has one warm lamp where somebody lived, and the cell a cold one that falls through its roof. Needs build_kit_cell.py.
+Dark, but one can read it: every room has one warm lamp where somebody lived, and the cell a cold one that falls through its roof. Needs build_kit_cell.py and build_kit_name.py.
 
 The reason for the journey (docs/spoilers/REASON.md): the lamp over the bed goes out, and when the first door opens, the last lamps of the shaft do. After Lever_Ring the corridor is lit,
 the chalk adds a stroke to the wall, and the cord brings the lamp back. Then the end card.
@@ -550,7 +550,15 @@ for label, lamps, wide, glow_high, sound in (('Shaft_Last', column, 1.0, 1.0, 'P
           glow_scale=unreal.Vector(1, 1, glow_high), brightness=0.7, interval=0.45, fade_time=1.1, sound=sound)
     a.get_editor_property('glass').set_static_mesh(p.mesh('SM_Shaft_Last'))
     a.get_editor_property('glow').set_static_mesh(p.mesh('SM_Shaft_Last_Glow'))
-OUT_NOW = [(L('Shaft_Last'), ACT.POWER_OFF, 0.7), (L('Shaft_Last_Ring'), ACT.POWER_OFF, 0.7 + 0.45 * len(column))]
+# Then the name of the game, once in every new game: it hangs in the middle of the shaft, below the ring, and turns to the door. Seen from there it is 33 degrees wide
+FROM, NAME_AWAY, NAME_YAW, NAME_PITCH = (DOOR[0] + 160, DOOR[1], 165), 7300, 13.4, 17.0
+nx, ny = (FROM[0] + NAME_AWAY * math.cos(math.radians(NAME_YAW)), FROM[1] + NAME_AWAY * math.sin(math.radians(NAME_YAW)))
+nz = FROM[2] + NAME_AWAY * math.tan(math.radians(NAME_PITCH))
+p.scenery.remove(p.single('Name', 'SM_Name', nx, ny, nz, NAME_YAW + 180, scale=(1, 1.3, 1.3), data=(0.0,), folder='Light'))         # always loaded, like what fades it
+f = p.spawn(unreal.StratumFader, 'Name_Shown', f'{p.tag}/Light', nx, ny, nz)
+p.put(f, data_index=0, time=11.0, start_sound='None', **{'from': 0.0, 'to': 1.0})          # as TIME in build_kit_name.py
+p.link(f, target=L('Name'))
+OUT_NOW = [(L('Shaft_Last'), ACT.POWER_OFF, 0.7), (L('Shaft_Last_Ring'), ACT.POWER_OFF, 0.7 + 0.45 * len(column)), (L('Name_Shown'), ACT.POWER_ON, 0.7 + 0.45 * (len(column) + len(around)) + 0.4)]
 p.trigger('Shaft_Dark', DOOR[0] - 90, DOOR[0] + 420, DOOR[1] - 420, DOOR[1] + 420, -60, 300, OUT_NOW, look_at='Shaft_Last', look_angle=38.0, look_patience=6.0)
 p.trigger('Shaft_Dark_Late', DOOR[0] - 20, DOOR[0] + 900, DOOR[1] + 420, DOOR[1] + 1500, -60, 500, OUT_NOW)                 # whoever ran on without a look
 
@@ -626,7 +634,9 @@ p.go('wait', 'Door_Cell', 1)
 p.go('shot', '07_FirstDoor', 0, 6)
 p.go('walk', DOOR[0] - 40, DOOR[1], 0)
 p.go('shot', '08_Shaft', 11, 16)
-p.go('sleep', 7.0)
+p.go('sleep', 9.0)
+p.go('shot', '08a_Name', 11, 16)
+p.go('sleep', 9.0)
 p.go('shot', '08b_Dark', 11, 16)
 p.go('walk', DOOR[0] + 160, DOOR[1], 0)
 

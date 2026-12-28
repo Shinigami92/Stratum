@@ -247,8 +247,8 @@ Menu, decided by the user on 2026-12-28 after a comparison with ten other games:
 - [ ] What every line on "Graphics" costs, measured, in its help text.
 - [x] Lines that are not at their default are marked, and one can be set back alone.
 - [x] The look, chosen by the user from a drawing: no boxes, light only on the selected line, a dark side with a soft edge instead of a panel, large lines on a calm first page, keys as small frames, short fades, and Barlow Semi Condensed as typeface. In the headset it stays a solid panel. Not seen there yet.
-- [ ] Languages: English and German.
-- [ ] The name of the game once at the first start, blended into the world.
+- [x] Languages: English and German (`Tools/build_texts.sh`). Without a choice it is the one of Windows.
+- [x] The name of the game once in every new game, in the shaft behind the first door, after the last lamps went out (`build_kit_name.py`, `Name` in `place_cell.py`).
 - [x] Check whether anything in the game depends only on a color or only on a sound (2026-12-28, from the files). No color alone. Only a sound: the menu that does not open on a ladder in VR, now the hands feel it too.
 - [ ] Hard without sound, though not only a sound: the fork of the ear in `seam` (faint light and nearly black cables on the right way, `dim_way('Ear', ...)`), and in `chain` whether a pull at `Chain_Pull` came at the right moment.
 - [ ] Nobody learns that saving failed, it only stands in the log (`OnSaved` in `StratumProgress.cpp`). A line in the menu would do.

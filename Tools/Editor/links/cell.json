@@ -231,6 +231,13 @@
    ]
   ],
   [
+   "Name_Shown",
+   "target",
+   {
+    "L": "Name"
+   }
+  ],
+  [
    "Shaft_Dark",
    "effects",
    [
@@ -256,6 +263,18 @@
        "A": "POWER_OFF"
       },
       "delay": 3.4000000000000004
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Name_Shown"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 5.6000000000000005
      }
     }
    ]
@@ -303,6 +322,18 @@
        "A": "POWER_OFF"
       },
       "delay": 3.4000000000000004
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Name_Shown"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 5.6000000000000005
      }
     }
    ]
@@ -413,7 +444,9 @@
   "shot 07_FirstDoor 0 6",
   "walk -10040 500 0",
   "shot 08_Shaft 11 16",
-  "sleep 7",
+  "sleep 9",
+  "shot 08a_Name 11 16",
+  "sleep 9",
   "shot 08b_Dark 11 16",
   "walk -9840 500 0"
  ]

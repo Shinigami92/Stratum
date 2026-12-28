@@ -538,6 +538,7 @@ BRANCH if (seen > 0.0)
             fine = lerp(fine, fine2, mixed);
         }
     }
+    const float stained = fine.b;
     if (Cause > 0.0 && wall == 0.0) fine.b = saturate(2.0 * fine.b - 1.0);         // rust of a floor or a ceiling is only the spots, runs hang on walls (Runs in build_textures.py)
     fine.b *= lerp(StainLeast, 1.0, smoothstep(0.38, 0.52, 0.5 * (clouds.g + clouds2.r)));
 
@@ -552,12 +553,14 @@ BRANCH if (seen > 0.0)
 
     // Up close. The mip maps of this texture average out to nothing, and after 9 m it is not even read
     float grit = 0.0;
+    float2 gritty = 0.0;
     const float close = saturate((900.0 - dist) / 500.0);
     BRANCH if (close > 0.0)
     {
         float3 d = 2.0 * Texture2DSampleGrad(Detail, DetailSampler, uv * (Tile / DetailTile), dx / DetailTile, dy / DetailTile).rgb - 1.0;
         grit = close * d.z;
-        t.xy += Grain * close * d.xy;
+        gritty = Grain * close * d.xy;
+        t.xy += gritty;
         fineColor *= 1.0 + GritTone * grit;
         fine.g += GritRough * grit;
     }
@@ -588,6 +591,8 @@ BRANCH if (seen > 0.0)
         film = fine.b * (1.0 - left) * near;            // where little is left there is a thin dark film instead of it. Half transparent rust looked like dried mud
         fine.b *= left;
     }
+    // Where a spot of rust fades, its relief goes with it. Alone it looked like crumbs pressed into the metal
+    if (Rust > 0.0) t.xy = lerp(t.xy, gritty, smoothstep(0.10, 0.32, stained) * (1.0 - smoothstep(0.45, 0.95, fine.b / max(stained, 0.01))));
 
     bc = lerp(bc, fineColor, seen);
     fine.g = lerp(fine.g, Dull, saturate((dist - 1500.0) / 3000.0));

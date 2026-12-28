@@ -35,7 +35,7 @@ All five rounds came from the same agent, which kept its scale. A new one may ra
 - [x] `seam_1`: more light on the way on the right. Not rated yet.
 - [x] Holes in the plaster are spread too evenly (`blinds_1`, `rise_1`), inside they are as red as the wall in `rise_2`. The damage comes in groups now.
 - [x] Wavy floors (`seam_1`, `dawn_1`).
-- [ ] Old embossed crumbs on metal: `spiral_1` box, `drain_2` left beam, `fans_1` left wall. Wanted: flat chipped paint.
+- [x] Old embossed crumbs on metal: `spiral_1` box, `drain_2` left beam, `fans_1` left wall. They were spots of rust whose color was hidden and whose relief was not. It fades with the color now (`build_surfaces.py`). Not rated yet.
 - [x] Random plates: `ring_1` tower and right wall, `ring_2`, `cell_2` right wall, `descent_1` tower. `SM_Mega_*` and `SM_Layer_*` are built like buildings now, `cell` has the walls of the shaft.
 - [x] Corners of polygons: `line_2` dome, `mist_1` wheel, `rim_2` inner rim, `blinds_1` arch.
 - [x] `drain_1` side opening: plate and lamp housing were white. They are matt iron now (`M_Drain_Iron`), and there is a little haze in the opening.

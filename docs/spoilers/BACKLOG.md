@@ -73,7 +73,7 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 - [ ] **A flat version with ray tracing** (idea of the user, 2026-12-25. On 2026-12-27, after the first pictures: "The ray tracing looks much better!"). Optional, VR keeps its 90 fps and its renderer. Places must stay readable and look like the same world in both. The renderer can't be switched in a running game, so it is a second build with its own settings, and the menu restarts into it. How it works and what it costs: `../DESIGN.md`.
   - [x] Settings, second build, line in the menu that asks before it restarts, render resolution.
   - [x] The wall of the seam room lost its ribs, some lamps were missing in the lake.
-  - [ ] Look through all places in the package and repair what breaks: warm light leaked onto the pillar of the shaft. The planet was never looked at without Nanite.
+  - [x] Look through all places and repair what breaks: 477 pictures of all 22 places with ray tracing on 2026-12-28, see section 14.
   - [x] The collected indirect light is off there, or it would count twice.
   - [x] Package both, switch between them in the package, both with the same save.
   - [ ] Frame times of all places, other graphics cards.
@@ -124,7 +124,7 @@ Places
 
 Left over
 
-- [ ] `mist` and `stacks` still show the old mechanism beside `Lever_Beacons` and `Lever_Cable`, and in all places after `line` hands stop only at things that also stop the body. Both change when those places are built again.
+- [x] (all places were built again on 2026-12-27) `mist` and `stacks` still show the old mechanism beside `Lever_Beacons` and `Lever_Cable`, and in all places after `line` hands stop only at things that also stop the body. Both change when those places are built again.
 
 Ideas of the user, not decided
 
@@ -186,7 +186,7 @@ Checked on 2026-12-26: both pawns through every place that was built again, the 
 Left over
 
 - [ ] Mark 10, "pulled up and down by what": there is no lift where he took the picture, ask him.
-- [ ] The places after `line` still have lamps from before the search for ribs. They get it when they are built again.
+- [x] The places after `line` still have lamps from before the search for ribs. They got it on 2026-12-27, when all places were built again.
 
 Not needed after his answers: the return point after the fall is fair, brightness was only tried out and the darkness is part of the mood, the button of the small lift was fun to press, no words is good.
 
@@ -285,9 +285,9 @@ From the fresh judges and a first-time player who only had the pictures. What th
 - [x] `drain`: a hard edge between two water surfaces. It is one now, because an object of water mirrors one picture only.
 - [x] `cistern`: water lines on the wall were ribbons with corners.
 - [x] `cistern`: rectangles showed through the falling water at 22. It covers what is behind it now (`build_kit_basin.py`).
-- [ ] `spiral`: the falling water has mist at its foot but no rings.
+- [x] `spiral`: the falling water had mist at its foot but no rings. It splashes on the floor and on the water now, and there are rings (`Spiral_Splash`, `Spiral_Rings`).
 - [x] `fans`: the large plain bulkhead looked like camouflage. Gone with the new textures.
-- [ ] `wheel`: a plain block with a sloping cap in the hall (24_LookingBack), the back of the window of the long lift (`View_3` in `place_descent.py`). The disc of haze at a pillar (18) is gone.
+- [x] (since the game is darker, it can't be seen from there any more) `wheel`: a plain block with a sloping cap in the hall (24_LookingBack), the back of the window of the long lift (`View_3` in `place_descent.py`). The disc of haze at a pillar (18) is gone.
 - [x] `line`: a zigzag line where the dome meets the wall. A cornice covers it.
 - [x] `rise` and `blinds`: the towers a kilometer away had large blurry smudges (`rise` 07, `blinds` 14 and 19). Since 2026-12-27 their dirt has edges and the noise along walls is gone, but some walls are still soft. The warm glow in 02 is the lantern outside the window, that is right.
 - [x] `stacks`: the nearest thick cable of the tree had a hard kink.

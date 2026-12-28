@@ -92,6 +92,7 @@ The flat version with ray tracing is a second build with settings of its own (`C
 | One place, one mesh | `PAWNS="Flat VR" Tools/run_strata.sh <label> <place+place>` |
 | Hands, controls, walking, doors, lifts | `Tools/test_level.sh`, a level with one of every kind. Try it yourself with `Tools\play.ps1 -Test`, `-Flat` for the screen |
 | Settings, menu | `Tools/run_menu_test.sh` |
+| Starting over, bringing the game from before back | `Tools/run_over_check.sh`, and with `PAWNS=VR` |
 | Hands that touch things | `PAWNS=VR LOOPFILE=Tools/touch_checks.txt Tools/run_strata.sh <label> loops` |
 | Things to take and throw | `Tools/test_level.sh Loose+Throw` |
 | Teleport up steps | `MAP=L_Strata PAWNS=VR PARTS=1 Tools/run_route.sh <label> Tools/teleport_checks.txt` |

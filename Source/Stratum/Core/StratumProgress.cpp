@@ -130,6 +130,7 @@ void UStratumProgress::OnWorldBeginPlay(UWorld& InWorld)
 	bNoSave = bBench || FParse::Param(FCommandLine::Get(), TEXT("StratumNoSave"));
 
 	ReadSave();
+	FindEarlierGame();
 	HoldPlayer();
 	// This runs before the actors begin play, so everything else waits for the next frame.
 	InWorld.GetTimerManager().SetTimerForNextTick(this, &UStratumProgress::TryStart);
@@ -141,12 +142,26 @@ void UStratumProgress::ReadSave()
 	{
 		return;
 	}
-	SaveToApply = Cast<UStratumSaveGame>(UGameplayStatics::LoadGameFromSlot(GetSlot(), 0));
-	if (!SaveToApply || SaveToApply->Version != UStratumSaveGame::CurrentVersion)
+	SaveToApply = Load(GetSlot());
+}
+
+UStratumSaveGame* UStratumProgress::Load(const FString& Slot)
+{
+	UStratumSaveGame* Save = Cast<UStratumSaveGame>(UGameplayStatics::LoadGameFromSlot(Slot, 0));
+	if (!Save || Save->Version != UStratumSaveGame::CurrentVersion)
 	{
-		UE_LOG(LogStratum, Warning, TEXT("The save %s does not fit this version and is ignored"), *GetSlot());
-		SaveToApply = nullptr;
+		UE_LOG(LogStratum, Warning, TEXT("The save %s does not fit this version and is ignored"), *Slot);
+		return nullptr;
 	}
+	return Save;
+}
+
+void UStratumProgress::FindEarlierGame()
+{
+	const FString Slot = GetEarlierSlot();
+	const UStratumSaveGame* Save = !bNoSave && UGameplayStatics::DoesSaveGameExist(Slot, 0) ? Load(Slot) : nullptr;
+	bHasEarlierGame = Save != nullptr;
+	EarlierGameTime = Save ? Save->PlayTime : 0.0;
 }
 
 const AStratumLightSphere* UStratumProgress::FindStartSphere() const
@@ -596,8 +611,24 @@ void UStratumProgress::StartOver()
 	{
 		return;
 	}
-	bRestarting = true;
 	Stratum::Track(this, TEXT("StartOver"));
+	StartRestart();
+}
+
+void UStratumProgress::BringBackEarlierGame()
+{
+	if (bRestarting || !bHasEarlierGame)
+	{
+		return;
+	}
+	Stratum::Track(this, TEXT("BringBack"));
+	bBringBack = true;
+	StartRestart();
+}
+
+void UStratumProgress::StartRestart()
+{
+	bRestarting = true;
 	// A save that is still being written would come back after the deletion.
 	if (SavesRunning == 0)
 	{
@@ -607,11 +638,55 @@ void UStratumProgress::StartOver()
 
 void UStratumProgress::Restart()
 {
-	if (!bNoSave && UGameplayStatics::DoesSaveGameExist(GetSlot(), 0))
+	if (!bNoSave)
 	{
-		UGameplayStatics::DeleteGameInSlot(GetSlot(), 0);
+		const auto Read = [](const FString& Slot)
+		{
+			TArray<uint8> Data;
+			if (UGameplayStatics::DoesSaveGameExist(Slot, 0))
+			{
+				UGameplayStatics::LoadDataFromSlot(Data, Slot, 0);
+			}
+			return Data;
+		};
+		const TArray<uint8> Now = Read(GetSlot());
+		bool bDone = false;
+		if (bBringBack)
+		{
+			// Both change places or none does. The game from before stays where it is until it is written to its new place as well.
+			const TArray<uint8> Before = Read(GetEarlierSlot());
+			bDone = !Before.IsEmpty() && CopySlot(Before, GetSlot());
+			if (bDone && !CopySlot(Now, GetEarlierSlot()))
+			{
+				CopySlot(Before, GetEarlierSlot());
+				bDone = false;
+			}
+			if (!bDone && !Before.IsEmpty())
+			{
+				CopySlot(Now, GetSlot());
+			}
+		}
+		else
+		{
+			// Without a light there is nothing worth keeping, and a copy that is already there stays. The copy comes first, so nothing is lost if the disk is full.
+			const bool bKeep = LastSphere.IsValid() && !Now.IsEmpty();
+			bDone = (!bKeep || CopySlot(Now, GetEarlierSlot())) && CopySlot({}, GetSlot());
+		}
+		if (!bDone)
+		{
+			UE_LOG(LogStratum, Warning, TEXT("Could not write the saves of %s, so they stay as they are"), *GetSlot());
+		}
 	}
 	UGameplayStatics::OpenLevel(this, FName(*UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName())));
+}
+
+bool UStratumProgress::CopySlot(const TArray<uint8>& Data, const FString& To)
+{
+	if (Data.IsEmpty())
+	{
+		return !UGameplayStatics::DoesSaveGameExist(To, 0) || UGameplayStatics::DeleteGameInSlot(To, 0);
+	}
+	return UGameplayStatics::SaveDataToSlot(Data, To, 0);
 }
 
 FString UStratumProgress::GetSlot() const

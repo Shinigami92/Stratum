@@ -1,0 +1,5 @@
+# Starting over, third run: the game from before is back, and the new one had no light worth keeping
+expect Sphere_3
+wait Door_Exit 1
+earlier 0
+done

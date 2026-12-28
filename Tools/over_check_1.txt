@@ -1,0 +1,17 @@
+# Starting over, first run: change things, go back to the light on the way, then start over. See Tools/run_over_check.sh
+part 7001 4419 -1400
+walk 9500 5500 -1400
+walk 10850 5500 -1400
+use Lever_Power
+wait Door_Exit 1
+walk 10500 4500 -1400
+walk 9700 4500 -1400
+walk 9700 3700 -1600
+walk 9700 3200 -1800
+walk 9720 2600 -2000
+expect Sphere_3
+walk 9700 2250 -2000
+light
+earlier 0
+sleep 2
+over

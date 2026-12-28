@@ -35,7 +35,7 @@ The game itself used up to about 4.6 GB of memory and 2.9 GB of graphics memory 
 
 Windows may warn about an unknown publisher, because the game is not signed. "More info" and "Run anyway" start it.
 
-The game saves by itself and goes on where you stopped. All keys and buttons are in the menu under "Controls", where they can be changed. The menu also has the comfort settings for VR: teleport or smooth movement, turning in steps or smoothly, dark edges, playing seated.
+The game saves by itself and goes on from the last light you reached. All keys and buttons are in the menu under "Controls", where they can be changed. The menu also has the comfort settings for VR: teleport or smooth movement, turning in steps or smoothly, dark edges, playing seated.
 
 **Let's Plays are absolutely welcome and wanted**, as videos or live, with ads and sponsors too. You don't have to ask. Show as much of the game as you like, viewers decide for themselves how far they watch. Only please **keep spoilers out of titles and thumbnails**, because people see those without choosing to. Please link to <https://github.com/Shinigami92/Stratum> in the description, and add your playthrough to the [list of Let's Plays](docs/LETS_PLAYS.md).
 

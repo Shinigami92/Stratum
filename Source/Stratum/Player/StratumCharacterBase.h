@@ -98,6 +98,9 @@ public:
 	/** Water closed over whoever stands here: like the end of a fall, see AStratumWaterZone. */
 	void Sink();
 
+	/** Back to the last light sphere through the dark, because the player asked for it. Not a fall. Does nothing before the first sphere. */
+	void ReturnToLight();
+
 	double GetFeetZ() const;
 
 protected:
@@ -225,6 +228,8 @@ private:
 	void UpdateSteps(float DeltaSeconds);
 	void UpdateFallWind(float DeltaSeconds);
 	void StartRecovery();
+	/** Into the dark, and then to where FindReturn says. */
+	void FadeAway();
 	void FinishRecovery();
 	/** Where a fall leads back to, and how that is called in the log. Only a ledge says nothing about the view. */
 	const TCHAR* FindReturn(FTransform& Out, bool& bOutTurns) const;
@@ -256,6 +261,8 @@ private:
 	FVector GroundVelocity = FVector::ZeroVector;
 	bool bJumping = false;
 	bool bRecovering = false;
+	/** The player asked for the way back, so it leads to the sphere and nowhere else. */
+	bool bReturnToLight = false;
 	bool bFrozen = false;
 	/** The zone the current fall leads back from. Remembered, because the body goes on falling during the fade. */
 	TWeakObjectPtr<const AStratumFallZone> FallZone;

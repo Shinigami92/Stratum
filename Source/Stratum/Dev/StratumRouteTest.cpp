@@ -74,9 +74,18 @@ bool UStratumRouteTest::ShouldCreateSubsystem(UObject* Outer) const
 	return World && World->IsGameWorld() && FParse::Value(FCommandLine::Get(), TEXT("StratumRoute="), Value) && Super::ShouldCreateSubsystem(Outer);
 }
 
+/** The commands `over` and `back` have restarted the map, and with that the test is over. */
+static bool GMapRestarted = false;
+
 void UStratumRouteTest::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	if (GMapRestarted)
+	{
+		UE_LOG(LogStratum, Display, TEXT("Route test: the map has started again"));
+		FPlatformMisc::RequestExit(false);
+		return;
+	}
 	FParse::Value(FCommandLine::Get(), TEXT("StratumRoute="), Label);
 	int32 Shots = 1;
 	FParse::Value(FCommandLine::Get(), TEXT("StratumRouteShots="), Shots);
@@ -1104,7 +1113,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		TickStray();
 		return;
 	}
-	if (Player->IsRecovering() && Command != TEXT("fall") && !(Command == TEXT("climb") && Args.IsValidIndex(6)))
+	if (Player->IsRecovering() && Command != TEXT("fall") && Command != TEXT("light") && !(Command == TEXT("climb") && Args.IsValidIndex(6)))
 	{
 		if (!bWasRecovering)
 		{
@@ -1517,7 +1526,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	else if (Command == TEXT("expect"))
 	{
 		const AActor* Last = GetWorld()->GetSubsystem<UStratumProgress>() ? GetWorld()->GetSubsystem<UStratumProgress>()->GetLastSphere() : nullptr;
-		if (Stratum::GetLabel(Last) == Args[1])
+		if (Last ? Stratum::GetLabel(Last) == Args[1] : Args[1] == TEXT("None"))
 		{
 			Note(FString::Printf(TEXT("%s is awake"), *Args[1]));
 			Next();
@@ -1526,6 +1535,59 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		{
 			Fail(FString::Printf(TEXT("last sphere is %s"), *Stratum::GetLabel(Last)));
 			Next();
+		}
+	}
+	else if (Command == TEXT("light"))
+	{
+		const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
+		if (Phase == 0)
+		{
+			Phase = 1;
+			BestDistance = Progress ? Progress->GetFalls() : 0.0;
+			Player->ReturnToLight();
+			if (!Player->IsRecovering())
+			{
+				Fail(TEXT("does not go back to the light"));
+				Next();
+			}
+		}
+		else if (!Player->IsRecovering())
+		{
+			FTransform Respawn;
+			if (!Progress || !Progress->GetRespawn(Respawn) || FVector::Dist(Respawn.GetLocation(), Location) > 60.0)
+			{
+				Fail(FString::Printf(TEXT("came back to the wrong place, expected %s"), *Respawn.GetLocation().ToCompactString()));
+			}
+			else if (Progress->GetFalls() != FMath::RoundToInt32(BestDistance))
+			{
+				Fail(TEXT("the way back to the light counts as a fall"));
+			}
+			else
+			{
+				Note(FString::Printf(TEXT("back at %s, without a fall"), *Stratum::GetLabel(Progress->GetLastSphere())));
+			}
+			Next();
+		}
+	}
+	else if (Command == TEXT("earlier"))
+	{
+		const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
+		const bool bThere = Progress && Progress->HasEarlierGame();
+		const FString Text = bThere ? FString::Printf(TEXT("there is a game from before, %.0f s long"), Progress->GetEarlierGameTime()) : FString(TEXT("there is no game from before"));
+		bThere == (Arg(1) > 0.0) ? Note(Text) : Fail(Text);
+		Next();
+	}
+	else if (Command == TEXT("over") || Command == TEXT("back"))
+	{
+		if (Phase == 0)
+		{
+			// Written now, because the next world begins without it.
+			Phase = 1;
+			Note(FString::Printf(TEXT("RESULT %s: %d failures, then %s"), *Label, Fails, *Command));
+			FFileHelper::SaveStringToFile(Report, *(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label + TEXT(".txt")));
+			GMapRestarted = true;
+			UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
+			Command == TEXT("over") ? Progress->StartOver() : Progress->BringBackEarlierGame();
 		}
 	}
 	else if (Command == TEXT("blocked"))

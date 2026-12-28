@@ -674,6 +674,27 @@ void AStratumCharacterBase::StartRecovery()
 	}
 	FallZone = AStratumFallZone::Find(GetWorld(), GetActorLocation());
 	bReturnToLadder = IsAboveLadderFoot();
+	FadeAway();
+}
+
+void AStratumCharacterBase::ReturnToLight()
+{
+	const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
+	FTransform Light;
+	if (bRecovering || !Progress || !Progress->GetRespawn(Light))
+	{
+		return;
+	}
+	UE_LOG(LogStratum, Log, TEXT("Wants back to the light from %s"), *GetActorLocation().ToCompactString());
+	Stratum::Track(this, TEXT("BackToLight"));
+	FallZone = nullptr;
+	bReturnToLadder = false;
+	bReturnToLight = true;
+	FadeAway();
+}
+
+void AStratumCharacterBase::FadeAway()
+{
 	bRecovering = true;
 	EndClimb(MOVE_Falling);
 	JumpWantedUntil = -1.0;
@@ -700,7 +721,7 @@ const TCHAR* AStratumCharacterBase::FindReturn(FTransform& Out, bool& bOutTurns)
 	}
 	bOutTurns = true;
 	const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
-	if (const AStratumFallZone* Zone = FallZone.Get())
+	if (const AStratumFallZone* Zone = bReturnToLight ? nullptr : FallZone.Get())
 	{
 		Out = Zone->GetRespawn(*this);
 		return TEXT("zone");
@@ -738,6 +759,7 @@ void AStratumCharacterBase::FinishRecovery()
 	}
 	FallZone = nullptr;
 	bReturnToLadder = false;
+	bReturnToLight = false;
 	LadderFoot.Reset();
 	UE_LOG(LogStratum, Log, TEXT("Returned to %s at %s"), Reason, *GetActorLocation().ToCompactString());
 	Stratum::Track(this, TEXT("Return"), Reason);

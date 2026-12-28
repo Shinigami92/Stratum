@@ -49,11 +49,14 @@ class USceneComponent;
  *                                    Anything that can be switched: movers, turntables, carrier lines, blinds, lamps. A relay gets all its signals
  *   send <label>                     lets something move to its end, for parts that begin behind the lever that calls it
  *   train <label> <part>             until a maglev train has passed this part of its way, in either direction. 0 and 1: stands at that station, doors open
- *   expect <label>                   a light sphere must be awake and be the place to return to
+ *   expect <label>                   a light sphere must be awake and be the place to return to. None: no sphere yet
  *   blocked x y [jump]               walk there, but something has to be in the way, also when jumping
  *   at x y floor                     the player has to be there now
  *   view yaw tolerance               the player has to look in this direction now, for example after a fall
  *   fall x y [label]                 walk there and fall, the player has to come back to the last sphere, or to the place of this fall zone
+ *   light                            back to the last light sphere, as from the menu. That is no fall
+ *   earlier <0|1>                    whether there is a game from before the player started over
+ *   over, back                       starts over, or brings the game from before back. Both restart the map, so nothing can come after them. See Tools/run_over_check.sh
  *   teleport x y <0|1> floor [trigger]   VR only: teleport there. 0 means it has to be refused. Aims with the stick, or with the trigger
  *   act name right forward seconds yaw pitch [jump after]     moves without turning, then takes a picture while still moving.
  *                                    Sprints if the name starts with it

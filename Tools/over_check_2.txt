@@ -1,0 +1,5 @@
+# Starting over, second run: everything is new, and the game from before is still there
+expect None
+wait Door_Exit 0
+earlier 1
+back

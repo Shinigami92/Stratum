@@ -56,9 +56,16 @@ public:
 	/** Saves on the next frame, so one press with many effects writes one file. */
 	static void RequestSave(const UObject* WorldContext);
 
-	/** Deletes the save and restarts the map. */
+	/** Restarts the map without the save. If a light was reached, the save is kept as the game from before. */
 	UFUNCTION(BlueprintCallable, Category = "Progress")
 	void StartOver();
+
+	/** True if there is a game from before StartOver that can be brought back. */
+	bool HasEarlierGame() const { return bHasEarlierGame; }
+	/** How long it was played, in seconds. */
+	double GetEarlierGameTime() const { return EarlierGameTime; }
+	/** Restarts the map with the game from before. The one that is played now takes its place. */
+	void BringBackEarlierGame();
 
 private:
 	void TryStart();
@@ -86,7 +93,17 @@ private:
 	void WriteSave();
 	void OnSaved(const FString& SlotName, const int32 UserIndex, bool bSuccess);
 	void Restart();
+	/** Finds out what HasEarlierGame says. */
+	void FindEarlierGame();
+	/** Null without a save, or if it does not fit this version. */
+	static UStratumSaveGame* Load(const FString& Slot);
+	/** Puts the save of one slot into another one. An empty slot empties the other one too. */
+	static bool CopySlot(const TArray<uint8>& Data, const FString& To);
+	/** Leaves this world once no save is being written any more. */
+	void StartRestart();
 	FString GetSlot() const;
+	/** Holds the game from before StartOver. */
+	FString GetEarlierSlot() const { return GetSlot() + TEXT("_Before"); }
 
 	/** Read before the first picture, applied when all actors have begun to play. */
 	UPROPERTY(Transient)
@@ -118,4 +135,7 @@ private:
 	bool bReady = false;
 	bool bSaveRequested = false;
 	bool bRestarting = false;
+	bool bBringBack = false;
+	bool bHasEarlierGame = false;
+	double EarlierGameTime = 0.0;
 };

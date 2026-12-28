@@ -87,7 +87,7 @@ namespace
 	TAutoConsoleVariable<float> CVarExposure(TEXT("stratum.Exposure"), -0.75f, TEXT("How much darker (below 0) or brighter the whole game is, in steps of the exposure. 0 is how bright it was until 2026-12-27."));
 
 	/** With ray tracing the light from everywhere only reaches what sees the sky, and there is no sky in here. This much of it reaches everything, as without ray tracing. */
-	TAutoConsoleVariable<float> CVarRayAmbient(TEXT("stratum.RayAmbient"), 2.5f, TEXT("Ray tracing: how much of the ambient light reaches every corner. 2.5 is as bright as the normal version."));
+	TAutoConsoleVariable<float> CVarRayAmbient(TEXT("stratum.RayAmbient"), 2.0f, TEXT("Ray tracing: how much of the ambient light reaches every corner of a closed hall. In the open it is never more than 1."));
 	TAutoConsoleVariable<float> CVarRayAmbientDistance(TEXT("stratum.RayAmbientDistance"), 100.0f, TEXT("Ray tracing: how far away the next wall has to be for all of the ambient light, in cm."));
 
 	bool IsDustOff(const UWorld* World)
@@ -577,7 +577,10 @@ void AStratumAtmosphere::Apply(const FStratumLook& Look)
 		if (StratumRayTracing::IsOn())
 		{
 			Settings.bOverride_LumenSkylightLeaking = true;
-			Settings.LumenSkylightLeaking = CVarRayAmbient.GetValueOnGameThread();
+			// In the open the rays reach the ambient light by themselves, more of it takes the contrast away. The light from above tells how open a place is.
+			const float Closed = CVarRayAmbient.GetValueOnGameThread();
+			const float Open = FMath::GetMappedRangeValueClamped(FVector2f(0.06f, 0.3f), FVector2f(0.f, 1.f), Look.SunIntensity);
+			Settings.LumenSkylightLeaking = FMath::Lerp(Closed, FMath::Min(Closed, 1.f), Open);
 			// Where the next wall is closer than this, less of it arrives. With the 10 m of the engine narrow rooms were black.
 			Settings.bOverride_LumenFullSkylightLeakingDistance = true;
 			Settings.LumenFullSkylightLeakingDistance = CVarRayAmbientDistance.GetValueOnGameThread();

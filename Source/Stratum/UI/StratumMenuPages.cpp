@@ -50,6 +50,8 @@ namespace StratumMenuPages
 		}
 	}
 
+	static double Level(EStratumDetail Detail) { return static_cast<double>(Detail); }
+
 	// --- Lines ---
 
 	/** Reads and writes one field of the player settings. Scale turns it into the number that the player sees. */
@@ -297,7 +299,6 @@ namespace StratumMenuPages
 	{
 		const bool bHands = Model.GetFacts().bHands;
 		FStratumPicture UStratumUserSettings::* const Picture = bHands ? &UStratumUserSettings::VRPicture : &UStratumUserSettings::FlatPicture;
-		const auto Level = [](EStratumDetail Value) { return static_cast<double>(Value); };
 
 		if (bHands)
 		{
@@ -320,7 +321,8 @@ namespace StratumMenuPages
 			Edges.bLockedWhileIdle = true;
 		}
 		Heading(LOCTEXT("DetailPart", "Detail"));
-		Connect(Choice(TEXT("Shadows"), LOCTEXT("Shadows", "Shadows"), LOCTEXT("ShadowsHelp", "Of your lamp and a few big lights. Medium is coarser and leaves out small things."),
+		Connect(Choice(TEXT("Shadows"), LOCTEXT("Shadows", "Shadows"), StratumRayTracing::IsOn() ? LOCTEXT("ShadowsRaysHelp", "Of every lamp. Medium is coarser and leaves out small things, but only while soft shadows are off.")
+			: LOCTEXT("ShadowsHelp", "Of your lamp and a few big lights. Medium is coarser and leaves out small things."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High) },
 			[](double Value) { return Value > 0.0 ? Detail(Value) : LOCTEXT("Off", "Off"); }), Picture, &FStratumPicture::Shadows, StratumDefaults::Detail);
 		Connect(Choice(TEXT("Particles"), LOCTEXT("Particles", "Mist and particles"), LOCTEXT("ParticlesHelp", "Medium has still mist. Low also leaves out dust, steam, drops and sparks."),
@@ -402,12 +404,25 @@ namespace StratumMenuPages
 		Switch.IsIdle = [bStuck = !Reason.IsEmpty()] { return bStuck; };
 		Switch.WhyIdle = Reason;
 
+		const auto OnlyWithRays = [](FStratumMenuEntry& Entry)
+		{
+			Entry.IsIdle = [] { return !StratumRayTracing::IsOn(); };
+			Entry.WhyIdle = LOCTEXT("RenderScaleWhy", "Only used with ray tracing.");
+			Entry.bLockedWhileIdle = true;
+		};
+		FStratumMenuEntry& Rays = Choice(TEXT("RayDetail"), LOCTEXT("RayDetail", "Light and reflections"), LOCTEXT("RayDetailHelp", "Medium is about a quarter faster and looks nearly the same. Low is faster still, and dark corners get less exact."),
+			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High) }, &Detail);
+		Connect(Rays, &UStratumUserSettings::RayDetail, StratumDefaults::RayDetail);
+		OnlyWithRays(Rays);
+
+		FStratumMenuEntry& Soft = Toggle(TEXT("SoftShadows"), LOCTEXT("SoftShadows", "Soft shadows"), LOCTEXT("SoftShadowsHelp", "Edges get softer the farther a shadow falls. Off, they are sharp everywhere, and it is a little faster."));
+		Connect(Soft, &UStratumUserSettings::bSoftShadows, StratumDefaults::bSoftShadows);
+		OnlyWithRays(Soft);
+
 		FStratumMenuEntry& Scale = Slider(TEXT("RenderScale"), LOCTEXT("RenderScale", "Render resolution"), LOCTEXT("RenderScaleHelp", "Less is much faster and a little softer. The missing pixels are made up from earlier pictures."),
 			50.0, 100.0, 5.0, 1.0, &Percent);
 		Connect(Scale, &UStratumUserSettings::RenderScale, StratumDefaults::RenderScale);
-		Scale.IsIdle = [] { return !StratumRayTracing::IsOn(); };
-		Scale.WhyIdle = LOCTEXT("RenderScaleWhy", "Only used with ray tracing.");
-		Scale.bLockedWhileIdle = true;
+		OnlyWithRays(Scale);
 	}
 
 	void FPage::Gameplay()

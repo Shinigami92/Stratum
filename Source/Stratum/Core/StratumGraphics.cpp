@@ -1,6 +1,7 @@
 #include "Core/StratumGraphics.h"
 
 #include "Components/LocalLightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumRayTracing.h"
 #include "Engine/Engine.h"
@@ -28,6 +29,8 @@ namespace StratumGraphics
 	const FName ShadowTag(TEXT("StratumShadows"));
 	const FName DistanceTag(TEXT("StratumDistance"));
 	const FName ScaleTag(TEXT("StratumScale"));
+	const FName RayTag(TEXT("StratumRays"));
+	const FName SoftTag(TEXT("StratumSoftShadows"));
 
 	/** Built by Tools/Editor/build_effects.py. A new effect has to be added here. */
 	const FName ParticleMeshes[] = { TEXT("SM_Dust"), TEXT("SM_Drops"), TEXT("SM_Steam"), TEXT("SM_Sparks") };
@@ -35,7 +38,11 @@ namespace StratumGraphics
 	const FName MistMaterial(TEXT("M_Haze"));
 	constexpr int32 WispIndex = 4;
 
-	TAutoConsoleVariable<bool> CVarRayLampShadows(TEXT("stratum.RayLampShadows"), false, TEXT("Ray tracing: every lamp throws shadows. Only read until it is on."));
+	TAutoConsoleVariable<bool> CVarRayLampShadows(TEXT("stratum.RayLampShadows"), true, TEXT("Ray tracing: every lamp throws shadows. Only read until it is on."));
+	/** A lamp is no point, so its shadows get softer with the distance. Lamps are about 24 cm high. */
+	static TAutoConsoleVariable<float> CVarRayLampSize(TEXT("stratum.RayLampSize"), 12.f, TEXT("Ray tracing: radius of a lamp in cm, for soft edges of its shadows. Read when a place is loaded."));
+	/** What a lamp sits in, built by Tools/Editor/build_kit_lamps.py. Its light hangs in front of it, so it would throw huge shadows of itself. */
+	const FString LampPart(TEXT("SM_Lamp_"));
 	/** Measured in four halls: with it, dark and middle tones have the same brightness in nits as without HDR, for a white level of 200. At 1 they have a quarter of it. */
 	static TAutoConsoleVariable<float> CVarHDRGamma(TEXT("stratum.HDRGamma"), 1.19f, TEXT("Above 1 lifts dark tones, only in HDR"));
 
@@ -101,6 +108,21 @@ namespace StratumGraphics
 			Unset(DistanceTag);
 			break;
 		}
+	}
+
+	/** Measured on 2026-12-28 at 2560x1440 in four halls: High takes 6.3 to 8.4 ms, Medium 5.3 to 6.5, Low 4.7 to 5.7. See docs/DESIGN.md. */
+	static void SetRays(EStratumDetail Detail)
+	{
+		const bool bLow = Detail == EStratumDetail::Low;
+		if (!bLow && Detail != EStratumDetail::Medium)
+		{
+			Unset(RayTag);
+			return;
+		}
+		// That rays light what they hit is no part of this: without it, reflections vanish when the camera tilts.
+		Set({ { TEXT("r.Lumen.Reflections.DownsampleFactor"), 2.f }, { TEXT("r.Lumen.FinalGatherMethod"), bLow ? 0.f : 1.f }, { TEXT("r.Lumen.ScreenProbeGather.DownsampleFactor"), 32.f },
+			{ TEXT("r.Lumen.ScreenProbeGather.ShortRangeAO.DownsampleFactor"), 2.f }, { TEXT("r.Lumen.TranslucencyVolume.GridPixelSize"), 64.f },
+			{ TEXT("r.Lumen.TranslucencyVolume.TraceFromVolume"), 0.f }, { TEXT("r.TSR.History.ScreenPercentage"), 100.f }, { TEXT("r.TSR.History.UpdateQuality"), bLow ? 1.f : 2.f } }, RayTag);
 	}
 }
 
@@ -211,13 +233,41 @@ void UStratumGraphics::SetLampShadows(const ULevel& Level)
 {
 	for (AActor* Actor : Level.Actors)
 	{
-		// Only lamps that stand in a place. The own lamp and the lights of mechanisms know what they want.
-		const ALight* Lamp = Cast<ALight>(Actor);
-		ULocalLightComponent* Light = Lamp ? Cast<ULocalLightComponent>(Lamp->GetLightComponent()) : nullptr;
-		if (Light && !Light->CastShadows)
+		if (!Actor)
 		{
-			Light->SetCastShadows(true);
+			continue;
 		}
+		// Only lamps that stand in a place, and AStratumLightRow calls SetUpLamp itself. The own lamp and the lights of mechanisms know what they want.
+		const ALight* Lamp = Cast<ALight>(Actor);
+		if (ULocalLightComponent* Light = Lamp ? Cast<ULocalLightComponent>(Lamp->GetLightComponent()) : nullptr)
+		{
+			SetUpLamp(*Light);
+			continue;
+		}
+		TInlineComponentArray<UStaticMeshComponent*> Components(Actor);
+		for (UStaticMeshComponent* Component : Components)
+		{
+			const UStaticMesh* Mesh = Component->GetStaticMesh();
+			if (Mesh && Mesh->GetName().StartsWith(StratumGraphics::LampPart))
+			{
+				Component->SetCastShadow(false);
+			}
+		}
+	}
+}
+
+void UStratumGraphics::SetUpLamp(ULocalLightComponent& Light)
+{
+	if (!StratumRayTracing::IsOn() || !StratumGraphics::CVarRayLampShadows.GetValueOnGameThread())
+	{
+		return;
+	}
+	Light.SetCastShadows(true);
+	UPointLightComponent* Point = Cast<UPointLightComponent>(&Light);
+	const float Size = StratumGraphics::CVarRayLampSize.GetValueOnGameThread();
+	if (Point && Point->SourceRadius < Size)
+	{
+		Point->SetSourceRadius(Size);
 	}
 }
 
@@ -247,6 +297,26 @@ void UStratumGraphics::TickRayTracing(float DeltaTime)
 	{
 		RenderScale = Wanted;
 		StratumGraphics::Set({ { TEXT("r.ScreenPercentage"), Wanted } }, StratumGraphics::ScaleTag);
+	}
+	const EStratumDetail WantedDetail = UStratumUserSettings::Get()->RayDetail;
+	if (WantedDetail != RayDetail)
+	{
+		RayDetail = WantedDetail;
+		StratumGraphics::SetRays(WantedDetail);
+	}
+	// MegaLights traces the shadows of lamps with rays. Without it they come from shadow maps with hard edges, which take 0.8 to 1.4 ms less at 2560x1440.
+	const bool bWantedSoft = UStratumUserSettings::Get()->bSoftShadows && Applied.Shadows != EStratumDetail::Low;
+	if (bWantedSoft != bSoftShadows)
+	{
+		bSoftShadows = bWantedSoft;
+		if (bSoftShadows)
+		{
+			StratumGraphics::Unset(StratumGraphics::SoftTag);
+		}
+		else
+		{
+			StratumGraphics::Set({ { TEXT("r.MegaLights.Allowed"), 0.f } }, StratumGraphics::SoftTag);
+		}
 	}
 }
 

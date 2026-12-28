@@ -2,6 +2,7 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Core/StratumGraphics.h"
 #include "Core/StratumProgress.h"
 #include "Dev/StratumPlaytest.h"
 #include "Engine/StaticMesh.h"
@@ -232,6 +233,7 @@ void AStratumLightRow::ShowLamp(int32 Index)
 	Light->SetAttenuationRadius(LightRadius);
 	Light->SetLightColor(FLinearColor(LightColor));
 	Light->SetCastShadows(false);
+	UStratumGraphics::SetUpLamp(*Light);
 	Light->RegisterComponent();
 	AddInstanceComponent(Light);
 	Lights.Add(Index, Light);

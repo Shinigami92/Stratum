@@ -7,6 +7,7 @@
 
 class APostProcessVolume;
 class ULevel;
+class ULocalLightComponent;
 
 /**
  * Applies the picture settings of the player: brightness, exposure, HDR, shadows, mist and particles, detail in the distance.
@@ -33,6 +34,9 @@ public:
 
 	/** Whether the window shows HDR right now. Not the same as HDR being on in the engine, which is one switch for all monitors. */
 	static bool IsShowingHDR();
+
+	/** With ray tracing every lamp throws shadows. For lamps that something makes while the game runs, all others get it by themselves. Without ray tracing nothing happens. */
+	static void SetUpLamp(ULocalLightComponent& Light);
 
 	/** Whether the player wants to see dust in the air. AStratumAtmosphere draws it. */
 	bool HasDust() const { return Applied.bDust && Applied.Particles > EStratumDetail::Low; }
@@ -73,6 +77,8 @@ private:
 	/** The levels of HDR don't change again before this time. */
 	double HDRLevelsAt = 0.0;
 	float RenderScale = StratumDefaults::RenderScale;
+	EStratumDetail RayDetail = StratumDefaults::RayDetail;
+	bool bSoftShadows = StratumDefaults::bSoftShadows;
 	bool bLampShadows = false;
 	/** How long this world has been shown. */
 	float Shown = 0.f;

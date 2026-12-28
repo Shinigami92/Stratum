@@ -59,6 +59,8 @@ namespace StratumDefaults
 	constexpr float MaxFieldOfView = 110.f;
 	constexpr int32 FlatEdgeSamples = 4;
 	constexpr float RenderScale = 100.f;
+	constexpr EStratumDetail RayDetail = EStratumDetail::High;
+	constexpr bool bSoftShadows = true;
 	constexpr float Brightness = 100.f;
 	constexpr float Exposure = 0.f;
 	constexpr EStratumDetail Detail = EStratumDetail::High;
@@ -228,6 +230,14 @@ public:
 	/** Flat with ray tracing: pixels that are really drawn along each side, in percent of the screen. The rest is made up from earlier pictures. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
 	float RenderScale = StratumDefaults::RenderScale;
+
+	/** Flat, only with ray tracing: how finely light and reflections are followed. There is nothing above High. Applied by UStratumGraphics. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
+	EStratumDetail RayDetail = StratumDefaults::RayDetail;
+
+	/** Flat, only with ray tracing: shadows of lamps get softer with the distance. Off is a matter of taste, and faster. Applied by UStratumGraphics. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
+	bool bSoftShadows = StratumDefaults::bSoftShadows;
 
 	/** Flat: looking up and down reversed. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")

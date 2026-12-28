@@ -244,11 +244,25 @@ The first playtest on a 4K screen showed noisy walls in the distance. Texture fi
 - The walls of the seam have their ribs again (in a ray tracing shader `ddx()` is a plain 0, so `ddx(x).z` did not compile and the material was replaced by the default one). The water mirrors what is around it, also what is not in the picture (`r.Lumen.TranslucencyReflections.FrontLayer.EnableForProject`).
 - Ambient light: `stratum.RayAmbient` 2.0 and `stratum.RayAmbientDistance` 100. By default the engine only lets it into rooms whose walls are 10 m away, so the halls of `drain` and `fans` were black. In open places it goes down to 1, or the pictures lose their contrast (`chain` was up to 52 % brighter). `SunIntensity` of the place decides: 0.06 or less is closed, 0.3 or more is open. Average brightness against the normal version: `chain` -5 to +14 %, `drain` -10 to +25 %, `blinds` 18 to 55 % brighter in its dark hall.
 - `stratum.SwitchRayTracing` does the same as the line in the menu, for tests.
+- **Reflections of what is not in the picture** (2026-12-28). Rays left out everything that looks smaller than about 1 degree, a lamp of 1.3 m from 40 m on. And Lumen does not know the colors of the instanced meshes that nearly the whole world is made of: without Nanite the engine leaves them out, so rays that hit them came back black. The part of the picture that is mirrored from the screen hid both, until the camera tilted. Now the rays find small things and light what they hit (`HitLighting`), for 0.6 to 1.1 ms at 2560x1440.
+- Light that bounces has the same gap, so it only comes from what is in the picture. `r.Lumen.HardwareRayTracing.LightingMode 1` closes it for another 0.7 to 1.9 ms, but dark halls get up to 23 % brighter. Not used.
+- **Three steps in the menu** ("Light and reflections", `RayDetail`). Low and Medium look for reflections and indirect light more coarsely. Average time of the graphics card (RTX 4080 SUPER) in `cistern`, `fans`, `weights` and `chain`, and the slowest 1 % of the frames:
+
+| | High | Medium | Low |
+|---|---|---|---|
+| 2560x1440 | 6.3 to 8.4 ms (7.2 to 9.3) | 5.3 to 6.5 (6.0 to 7.4) | 4.7 to 5.7 (5.6 to 6.5) |
+| 3840x2160 | 11.7 to 16.1 (12.7 to 17.4) | 9.0 to 12.1 (10.0 to 13.2) | 7.8 to 10.1 (8.8 to 11.2) |
+
+- More than one bounce in reflections (`r.Lumen.Reflections.MaxBounces`) brings nothing: 1 against 4 differs as much as 1 against 1 a few seconds later, in `cistern`, `fans` and `weights`. It costs 0.3 to 0.4 ms in halls and 1.1 to 2.1 ms over water at 2560x1440. 4 costs the same as 2.
+- **Every lamp throws a shadow** (`stratum.RayLampShadows`), decided by the user on 2026-12-28 from pictures. MegaLights traces them with rays, so an edge gets softer the farther the shadow falls (`stratum.RayLampSize`, 12 cm). "Soft shadows" in the menu switches that off, as a matter of taste: then they come from shadow maps, with hard edges.
+- What lamp shadows cost at 2560x1440 in `fans`, `weights`, `cistern` and `cell`: hard ones 0.5 to 1.3 ms against none, soft ones another 0.8 to 1.4 ms. MegaLights without its coarser pixels (`r.MegaLights.DownsampleMode 0`) takes 1.1 to 1.9 ms more and looks the same. The older ray shadows (`r.RayTracing.Shadows`) take 7 to 19 ms.
+- Virtual shadow maps were never on: `UseVirtualShadowMaps()` needs `r.Nanite.ProjectEnabled`, and says nothing when it is off.
+- The housing of a lamp (`SM_Lamp_*`) throws no shadow. Its light hangs in front of it, so half of the wall behind would be dark.
 
 **What a flat version with these graphics needs**
 
 - **A build of its own.** `r.ForwardShading` and `r.MSAACount` can't be switched in a running game, and every shader depends on the first one. One project can make both builds: the same maps, code and saves, other `RendererSettings` for the second one. A second package of about the same size, and twice the shaders to compile.
-- Nanite off, Lumen and virtual shadow maps on, ray tracing as an option (it needs its own shaders, the gain in the pictures is small), a slider for the resolution with TSR.
+- Nanite off, Lumen on, ray tracing as an option (it needs its own shaders, the gain in the pictures is small), a slider for the resolution with TSR.
 - An evening of looking through all places: repair the one broken wall material, remove light that only fakes indirect light, set the exposure of dark places again.
 - Every later change of a material or lamp has to be looked at in both.
 

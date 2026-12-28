@@ -230,6 +230,8 @@ World:
 
 - [ ] The water that rises after the player starts it (played from `Sphere_Spiral`) should make waves while it rises.
 
+- [ ] The user saw more spots to fix but had no time to mark them. They mark them in a later run, so ask for it before the next big round. Recordings of this test: `Saved/Playtests/2026-12-28_01-44-38` to `02-19-34_Flat.csv`.
+
 Left over from the night before, it had to stop for the playtest:
 
 - [ ] Calmer plaster (damage in groups) and floors worn flat: `build_surfaces.py` and `build_kit_seam.py` are changed but not built and not committed. Build the materials, compare pictures of `blinds`, `rise`, `seam`, `dawn`, `cistern`, commit, package both versions.

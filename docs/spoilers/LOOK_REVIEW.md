@@ -9,7 +9,7 @@ The user decides about the look. Agents only rate and suggest, and they were wro
 
 1. Walk through all places with the flat pawn: `PAWNS=Flat RESX=1920 RESY=1080 Tools/run_strata.sh <label> all`.
 2. `python Tools/judge_views.py Saved/Night/critic<n> <label>` picks the same 44 views as always (`Tools/judge_views.txt`).
-3. The agent `look-critic` (`.claude/agents`) rates them. Give it the folder and the one of the round before (the last one is `Saved/Night/critic6`).
+3. The agent `look-critic` (`.claude/agents`) rates them. Give it the folder and the one of the round before (the last one is `Saved/Night/critic7`).
 4. Check every point in the picture and in the code, then fix what lifts most, many places at once if possible.
 5. Walk again, `python Tools/blind_pairs.py <out> <key file> <new label> <old label+old label> <least %> <most>`, and a **new** agent `look-compare` says which version is better without knowing which one is new. Don't tell it. Take back what loses.
 6. Show the user a GIF of every visible redesign, one view per file, zoomed in, and wait before building more like it.
@@ -27,8 +27,22 @@ Darkness: don't raise the exposure and don't add lamps only because pictures loo
 | 5 (2026-12-28) | 6.50 | 5.75 | 6.41 | 6.59 | 6.39 | 6.33 |
 | 6 (2026-12-28) | 6.77 | 5.77 | 6.48 | 6.64 | 6.32 | 6.40 |
 | 6 with ray tracing | | | | | | 6.50 |
+| 7 (2026-12-28) | 6.80 | 5.84 | 6.56 | 6.66 | 6.35 | 6.44 |
 
 Rounds 1 to 5 came from the same agent. Round 6 came from a new one, which rated five views of round 5 again and was 0.06 away on average, but it had seen the old scores. It splits the five categories differently, so only the total can be compared. One view is uncertain by about 0.5.
+
+## Open after round 7
+
+Up: `spiral_1` +0.4, `blinds_2`, `builders_1`, `spiral_2` +0.3, `ring_1`, `rise_2` +0.2, `blinds_1`, `builders_2`, `drain_2`, `line_2` +0.1. Down: `dawn_1` -0.1. All others are the same. What would lift most, in the order of the critic:
+
+- [ ] Holes in the plaster (`rise_1`, `rise_2` upper floors, `fans_1`, `crane_2`, `cistern_2`): most still show only the dark upper edge. Color and height from the same closed mask, fewer and larger holes, a bare inside with a narrow edge.
+- [ ] Walls in `dawn` (`dawn_1`, `dawn_2`): grain and wrinkles of half a metre make houses look like models. Pour seams, tie holes and water streaks instead, pores only up close.
+- [ ] Rust and dirt in spots of one size, evenly spread (`fans_2`, `board_2`, `mist_2`, `wheel_1`): bind them to edges, joints and rivets, leave whole plates clean.
+- [ ] Corners on round things: flange rings of the pipe in `drain_1`, winding and rim of the drum in `power_1`, the weight in `chain_1`.
+- [ ] Plates of random brightness on large far surfaces (`chain_1`, `chain_2`, roofs in `ring_2`): a quarter of the difference per plate, more of it per storey.
+- [ ] Boxes behind the controls (`spiral_1`, `line_1`, `mist_1`) are plain blocks: one housing of folded steel for all.
+- [ ] Empty close to the camera: left wall of `builders_1`, below the grating in `ring_1`, floor in `seam_1`.
+- [ ] A stream of air is nearly opaque in `fans_1`.
 
 ## Open after round 6
 

@@ -561,8 +561,9 @@ p.put(music, music='Music_Planet', volume=1.0, fade_in=0.0, duck=0.65)
 
 # --- 7. Levers -----------------------------------------------------------------------------------------------------------------
 
+p.bounce('Blinds', 10.0, POST, 0, 300)                  # as long as the blinds need to open
 lever = p.lever('Lever_Blinds', POST - 13, 0, HANDLE - SUNK, 180, [
-    *unfold, (L('Blinds_Window'), ACT.POWER_ON, 0.5), (L('Row_Out'), ACT.POWER_ON, OPENS - 1.0), (L('Blinds_Globe'), ACT.POWER_ON, 3.0),
+    *unfold, (L('Blinds_Window'), ACT.POWER_ON, 0.5), (L('Bounce_Blinds'), ACT.POWER_ON, 1.0), (L('Row_Out'), ACT.POWER_ON, OPENS - 1.0), (L('Blinds_Globe'), ACT.POWER_ON, 3.0),
     (L('Blinds_Post'), ACT.MOVE_TO_START, 3.0)])         # it goes back into the floor, else it stands in front of everything
 p.attach(lever, post)
 

@@ -790,6 +790,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Bounce_Blinds"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Row_Out"
       },
       "action": {

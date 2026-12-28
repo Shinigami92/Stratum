@@ -10,7 +10,7 @@ class UStaticMeshComponent;
 
 /**
  * Lets one number that a material reads grow slowly after a control gave power, such as how far the lights have spread over the planet.
- * The number is custom primitive data of the first mesh of the target, which can also be a mover.
+ * The number is custom primitive data of the first mesh of the target, which can also be a mover. Without a target only UStratumBounce reads it, for the light in a hall.
  */
 UCLASS()
 class STRATUM_API AStratumFader : public AActor, public IStratumSwitchable, public IStratumSaveable
@@ -40,6 +40,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fader")
 	FName StartSound;
 
+	/** 0 before, 1 after. */
+	float GetPart() const { return Part; }
+
 	virtual void Tick(float DeltaSeconds) override;
 
 	virtual bool ApplyAction(EStratumControlAction Action) override;
@@ -55,6 +58,5 @@ private:
 	void Show() const;
 
 	bool bOn = false;
-	/** 0 before, 1 after. */
 	float Part = 0.f;
 };

@@ -79,8 +79,24 @@ if not unreal.StratumEditorTools.build_reflections():
     problems.append('reflections could not be built')
 # The halls with light that bounces, collected by Tools/bake_bounce.sh
 found = unreal.EditorAssetLibrary.list_assets('/Game/Stratum/Bounce') if unreal.EditorAssetLibrary.does_directory_exist('/Game/Stratum/Bounce') else []
-halls = [unreal.EditorAssetLibrary.load_asset(path) for path in sorted(found)] if strata.MAP == 'L_Strata' else []
-actors['Atmosphere'].set_editor_property('bounces', [hall for hall in halls if isinstance(hall, unreal.StratumBounceVolume)])
+volumes = {v.get_name()[len('DA_Bounce_'):]: v for v in map(unreal.EditorAssetLibrary.load_asset, sorted(found)) if isinstance(v, unreal.StratumBounceVolume)} if strata.MAP == 'L_Strata' else {}
+halls = []
+for name, volume in volumes.items():
+    if name.endswith('_After'):         # belongs to the one before it. The place has a fader called Bounce_<hall>, which goes from one to the other
+        continue
+    hall = unreal.StratumBounceHall()
+    hall.set_editor_property('volume', volume)
+    after, change = volumes.get(f'{name}_After'), actors.get(f'Bounce_{name}')
+    if after and change:
+        if any(after.get_editor_property(key) != volume.get_editor_property(key) for key in ('min', 'step', 'size')):
+            problems.append(f'DA_Bounce_{name} and DA_Bounce_{name}_After have different points')
+            continue
+        hall.set_editor_property('after', after)
+        hall.set_editor_property('change', change)
+    elif after or change:
+        problems.append(f'The hall {name} needs both, DA_Bounce_{name}_After and the fader Bounce_{name}')
+    halls.append(hall)
+actors['Atmosphere'].set_editor_property('bounces', halls)
 
 levels.save_current_level()
 unreal.EditorAssetLibrary.save_directory('/Game/Stratum/Maps', only_if_is_dirty=True)

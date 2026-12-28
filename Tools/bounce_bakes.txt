@@ -1,5 +1,5 @@
 # Collects the light that bounces in the halls, Tools/bake_bounce.sh runs this. One loop per hall: a sphere close to it, a spot in it, then the box and the distance of the points in cm of the map.
-# At most 64 x 64 x 32 points. The lamps are as they are when the game starts at the sphere
+# At most 64 x 64 x 32 points. The lamps are as they are when the game starts at the sphere. A hall whose light changes has a second loop, <hall>_After, with the same box
 # loop Weights
 # from Sphere_Deep
 part -14320 -4200 -50000
@@ -7,4 +7,20 @@ cmd stratum.Bounce 0
 sleep 4
 cmd stratum.BounceBake Weights -18900 -4700 -56000 -12500 3100 -45500 500
 sleep 110
+done
+# loop Blinds
+# from Sphere_Center
+part 1081100 -67800 -28200
+cmd stratum.Bounce 0
+sleep 8
+cmd stratum.BounceBake Blinds 1077100 -69550 -28260 1082350 -66050 -26500 250
+sleep 60
+done
+# loop Blinds_After
+# from Sphere_Outside
+part 1081100 -67800 -28200
+cmd stratum.Bounce 0
+sleep 8
+cmd stratum.BounceBake Blinds_After 1077100 -69550 -28260 1082350 -66050 -26500 250
+sleep 60
 done

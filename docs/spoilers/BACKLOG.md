@@ -55,7 +55,8 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 - [x] Dust stays in the world while the player rides, so that it flies past. In closed cabins only outside.
 - [x] Dust floats around corners and along walls: the distance map of the engine pushes it aside, in the vertex shader. Not built: swirls behind a lift or a train, streams through openings.
 - [x] Indirect light: collected ahead for large halls, at half of the strength of the trial (decided by the user on 2026-12-27). `weights` is the first one, see `INDIRECT_LIGHT.md`.
-- [ ] Light that bounces in halls whose lamps go on during play (`wheel`, `board`, `cistern`, `blinds`, `crane`): needs a volume for before and one for after.
+- [x] Light that bounces in halls whose lamps go on during play: one volume for before and one for after, mixed while the light changes. `blinds` is the first one (2026-12-28).
+- [ ] The same in more halls, where it can be seen: strong lamps on large, bright floors or walls. The home room has a light by hand that does the same, only with the user.
 - [x] Water and draining in `cistern`: the lake mirrors the lamps of its hall, and foam is drawn into the whirl from the whole lake once the plug is open.
 - [x] Trees and plants in `line`: real leaves on twigs instead of diamonds.
 - [x] Far views of `dawn` and of the ride in `line`: light falls through the openings of the ceiling in wide beams with slow streaks. Quiet on purpose, `BEAM_CODE` in `build_kit_dawn.py` and the power in `Horizon_Beam_*` make it stronger.

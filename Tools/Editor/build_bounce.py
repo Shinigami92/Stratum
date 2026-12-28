@@ -32,6 +32,8 @@ return Old + Color * (1.0 - Metal) * light * part;
 
 prop = unreal.MaterialProperty
 tools = unreal.AssetToolsHelpers.get_asset_tools()
+# Strength and share of the light from everywhere, for halls that need other ones than the class has. Behind the closed blinds it stays dark, or their opening would be worth less
+LOOK = {'Blinds': (1.4, 0.5)}
 problems, made, renewed, there = [], [], [], 0
 
 
@@ -122,6 +124,9 @@ if '-Halls=' in line:
         if not hall.read_bake(os.path.join(folder, f'{name}.bin')):
             problems.append(f'{name}: Saved/Bounce/{name}.bin could not be read, or has more points than {SIZE}')
             continue
+        if name in LOOK:
+            hall.set_editor_property('strength', LOOK[name][0])
+            hall.set_editor_property('ambient', LOOK[name][1])
         lib.save_loaded_asset(hall)
         size = hall.get_editor_property('size')
         halls[name] = (size.x, size.y, size.z)

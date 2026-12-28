@@ -20,7 +20,7 @@ AStratumFader::AStratumFader()
 void AStratumFader::BeginPlay()
 {
 	Super::BeginPlay();
-	if (!FindMesh())
+	if (Target && !FindMesh())
 	{
 		UE_LOG(LogStratum, Warning, TEXT("%s has no target with a mesh"), *GetName());
 	}

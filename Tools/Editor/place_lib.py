@@ -895,6 +895,12 @@ class Place(map_lib.Map):
                 self.scenery.remove(a)
         return a
 
+    def bounce(self, hall, time, x, y, z):
+        """The light that bounces in this hall changes within `time` seconds once `Bounce_<hall>` gets POWER_ON, from DA_Bounce_<hall> to DA_Bounce_<hall>_After. See docs/spoilers/INDIRECT_LIGHT.md."""
+        f = self.spawn(unreal.StratumFader, f'Bounce_{hall}', f'{self.tag}/Mechanisms', x, y, z)
+        self.put(f, time=float(time), start_sound='None')
+        return f
+
     def relay(self, label, x, y, z, needed, rows, lamps=(), **more):
         """Does its `rows` after `needed` different controls sent it POWER_ON. `lamps`: labels of rows of light, one per signal."""
         a = self.spawn(unreal.StratumRelay, label, f'{self.tag}/Mechanisms', x, y, z)

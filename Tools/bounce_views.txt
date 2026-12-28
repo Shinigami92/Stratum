@@ -12,3 +12,63 @@ sleep 3
 shot a_hall_1 118 4
 shot b_side_1 160 -8
 done
+# loop Blinds
+# from Sphere_Center
+part 1081100 -67800 -28200
+cmd stratum.Bounce 0
+place 1081900 -67800 -28200
+sleep 3
+shot a_back_0 180 10
+place 1077700 -68000 -27000
+sleep 3
+shot b_top_0 0 -8
+place 1081000 -68500 -28200
+sleep 3
+shot c_side_0 120 8
+place 1079400 -66900 -27800
+sleep 3
+shot d_level2_0 -20 2
+cmd stratum.Bounce 1
+place 1081900 -67800 -28200
+sleep 3
+shot a_back_1 180 10
+place 1077700 -68000 -27000
+sleep 3
+shot b_top_1 0 -8
+place 1081000 -68500 -28200
+sleep 3
+shot c_side_1 120 8
+place 1079400 -66900 -27800
+sleep 3
+shot d_level2_1 -20 2
+done
+# loop Blinds_After
+# from Sphere_Outside
+part 1081100 -67800 -28200
+cmd stratum.Bounce 0
+place 1081900 -67800 -28200
+sleep 3
+shot a_back_0 180 10
+place 1077700 -68000 -27000
+sleep 3
+shot b_top_0 0 -8
+place 1081000 -68500 -28200
+sleep 3
+shot c_side_0 120 8
+place 1079400 -66900 -27800
+sleep 3
+shot d_level2_0 -20 2
+cmd stratum.Bounce 1
+place 1081900 -67800 -28200
+sleep 3
+shot a_back_1 180 10
+place 1077700 -68000 -27000
+sleep 3
+shot b_top_1 0 -8
+place 1081000 -68500 -28200
+sleep 3
+shot c_side_1 120 8
+place 1079400 -66900 -27800
+sleep 3
+shot d_level2_1 -20 2
+done

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "World/StratumBounce.h"
 #include "World/StratumMood.h"
 #include "StratumAtmosphere.generated.h"
 
@@ -13,7 +14,6 @@ class UExponentialHeightFogComponent;
 class USkyLightComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
-class UStratumBounceVolume;
 
 /**
  * The mist, the light from everywhere, the weak light from above, the dust in the air and the exposure of a whole map. One per map, and no other fog, sky light or
@@ -43,7 +43,7 @@ public:
 
 	/** Halls with light that bounces, see UStratumBounce. Put in by Tools/Editor/strata_finish.py. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Atmosphere")
-	TArray<TObjectPtr<UStratumBounceVolume>> Bounces;
+	TArray<FStratumBounceHall> Bounces;
 
 	/** How much of the light from everywhere is left, 0 to 1. Where light bounces there is less of it. */
 	void SetAmbientShare(float Share);

@@ -16,6 +16,7 @@
 #include "Stratum.h"
 #include "TextureResource.h"
 #include "World/StratumAtmosphere.h"
+#include "World/StratumFader.h"
 
 namespace
 {
@@ -25,6 +26,8 @@ namespace
 	constexpr float FadeTime = 1.5f;
 	/** cm in one frame. Then the player was put somewhere else. */
 	constexpr double Jump = 1500.0;
+	/** While a hall changes, the texture is written again after each of these steps. */
+	constexpr float ChangeStep = 0.02f;
 	/** Bytes of one point: four half floats. */
 	constexpr int32 PointSize = sizeof(FFloat16Color);
 
@@ -97,26 +100,25 @@ void UStratumBounce::OnWorldBeginPlay(UWorld& InWorld)
 	}
 }
 
-UStratumBounceVolume* UStratumBounce::FindVolume(const FVector& Eyes) const
+int32 UStratumBounce::FindHall(const FVector& Eyes) const
 {
 	// With ray tracing light bounces by itself.
 	if (!CVarBounce.GetValueOnGameThread() || StratumRayTracing::IsOn())
 	{
-		return nullptr;
+		return INDEX_NONE;
 	}
+	const TArray<FStratumBounceHall>& Halls = Atmosphere->Bounces;
 	// Whoever stands right at the border does not switch it on and off
-	if (Shown && Shown->GetBox().ExpandBy(Shown->Step * 0.5).IsInside(Eyes))
+	if (Halls.IsValidIndex(Shown) && Halls[Shown].Volume->GetBox().ExpandBy(Halls[Shown].Volume->Step * 0.5).IsInside(Eyes))
 	{
 		return Shown;
 	}
-	for (UStratumBounceVolume* Volume : Atmosphere->Bounces)
-	{
-		if (Volume && Volume->GetBox().IsInside(Eyes))
-		{
-			return Volume;
-		}
-	}
-	return nullptr;
+	return Halls.IndexOfByPredicate([&Eyes](const FStratumBounceHall& Hall) { return Hall.Volume && Hall.Volume->GetBox().IsInside(Eyes); });
+}
+
+float UStratumBounce::GetChange(const FStratumBounceHall& Hall)
+{
+	return Hall.After && Hall.Change ? Hall.Change->GetPart() : 0.f;
 }
 
 void UStratumBounce::Tick(float DeltaTime)
@@ -133,17 +135,24 @@ void UStratumBounce::Tick(float DeltaTime)
 	const bool bAtOnce = FVector::DistSquared(Eyes, LastEyes) > FMath::Square(Jump);
 	LastEyes = Eyes;
 
-	UStratumBounceVolume* Wanted = FindVolume(Eyes);
+	const int32 Wanted = FindHall(Eyes);
 	const float Before = Share;
 	bool bNew = false;
-	if (Wanted && Wanted != Shown && (Share <= 0.f || bAtOnce))
+	if (Wanted != INDEX_NONE)
 	{
+		const float Change = GetChange(Atmosphere->Bounces[Wanted]);
 		// Only one fits into the texture, so the last one has to be gone first
-		Shown = Wanted;
-		Fill(*Shown);
-		bNew = true;
+		const bool bOther = Wanted != Shown && (Share <= 0.f || bAtOnce);
+		const bool bChanged = Wanted == Shown && Change != ShownChange && (Change <= 0.f || Change >= 1.f || FMath::Abs(Change - ShownChange) >= ChangeStep);
+		if (bOther || bChanged)
+		{
+			Shown = Wanted;
+			ShownChange = Change;
+			Fill(Atmosphere->Bounces[Shown], Change);
+			bNew = true;
+		}
 	}
-	const float Goal = Wanted && Wanted == Shown ? 1.f : 0.f;
+	const float Goal = Wanted != INDEX_NONE && Wanted == Shown ? 1.f : 0.f;
 	Share = bAtOnce ? Goal : FMath::FInterpConstantTo(Share, Goal, DeltaTime, 1.f / FadeTime);
 	if (bNew || Share != Before)
 	{
@@ -151,16 +160,28 @@ void UStratumBounce::Tick(float DeltaTime)
 	}
 }
 
-void UStratumBounce::Fill(const UStratumBounceVolume& Volume) const
+void UStratumBounce::Fill(const FStratumBounceHall& Hall, float Change) const
 {
 	FTextureRenderTargetResource* Resource = Texture->GameThread_GetRenderTargetResource();
+	const UStratumBounceVolume& Volume = *Hall.Volume;
 	const FIntVector Size = Volume.Size;
-	if (!Resource || Size.GetMin() < 1 || Volume.GetLight().Num() != Size.X * Size.Y * Size.Z * 3 * PointSize)
+	const int32 Bytes = Size.X * Size.Y * Size.Z * 3 * PointSize;
+	if (!Resource || Size.GetMin() < 1 || Volume.GetLight().Num() != Bytes || (Change > 0.f && Hall.After->GetLight().Num() != Bytes))
 	{
 		UE_LOG(LogStratum, Warning, TEXT("%s cannot be shown"), *Volume.GetName());
 		return;
 	}
-	ENQUEUE_RENDER_COMMAND(StratumBounceFill)([Resource, Size, Light = Volume.GetLight()](FRHICommandListImmediate& RHICmdList)
+	TArray<uint8> Now = Change < 1.f ? Volume.GetLight() : Hall.After->GetLight();
+	if (Change > 0.f && Change < 1.f)
+	{
+		FFloat16Color* Out = reinterpret_cast<FFloat16Color*>(Now.GetData());
+		const FFloat16Color* To = reinterpret_cast<const FFloat16Color*>(Hall.After->GetLight().GetData());
+		for (int32 i = 0, Num = Bytes / PointSize; i < Num; ++i)
+		{
+			Out[i] = FFloat16Color(FMath::Lerp(FLinearColor(Out[i]), FLinearColor(To[i]), Change));
+		}
+	}
+	ENQUEUE_RENDER_COMMAND(StratumBounceFill)([Resource, Size, Light = MoveTemp(Now)](FRHICommandListImmediate& RHICmdList)
 	{
 		FRHITexture* Target = Resource->GetTextureRHI();
 		if (!Target)
@@ -174,20 +195,24 @@ void UStratumBounce::Fill(const UStratumBounceVolume& Volume) const
 			RHICmdList.UpdateTexture3D(Target, 0, Region, Row, Layer, Light.GetData() + SIZE_T(c) * Layer * Size.Z);
 		}
 	});
-	UE_LOG(LogStratum, Log, TEXT("Light that bounces: %s"), *Volume.GetName());
+	UE_CLOG(Change <= 0.f || Change >= 1.f, LogStratum, Log, TEXT("Light that bounces: %s"), *(Change < 1.f ? Volume : *Hall.After).GetName());
 }
 
 void UStratumBounce::Apply() const
 {
 	UMaterialParameterCollectionInstance* Values = GetWorld()->GetParameterCollectionInstance(Collection);
-	if (!Values || !Shown)
+	if (!Values || Shown == INDEX_NONE)
 	{
 		return;
 	}
+	const FStratumBounceHall& Hall = Atmosphere->Bounces[Shown];
+	const UStratumBounceVolume& Volume = *Hall.Volume;
+	const float Strength = ShownChange > 0.f ? FMath::Lerp(Volume.Strength, Hall.After->Strength, ShownChange) : Volume.Strength;
+	const float Ambient = ShownChange > 0.f ? FMath::Lerp(Volume.Ambient, Hall.After->Ambient, ShownChange) : Volume.Ambient;
 	static const FName MinName(TEXT("BounceMin"));
 	static const FName SizeName(TEXT("BounceSize"));
 	const float Part = FMath::SmoothStep(0.f, 1.f, Share);
-	Values->SetVectorParameterValue(MinName, FLinearColor(float(Shown->Min.X), float(Shown->Min.Y), float(Shown->Min.Z), float(Shown->Step)));
-	Values->SetVectorParameterValue(SizeName, FLinearColor(float(Shown->Size.X), float(Shown->Size.Y), float(Shown->Size.Z), Shown->Strength * Part));
-	Atmosphere->SetAmbientShare(FMath::Lerp(1.f, Shown->Ambient, Part));
+	Values->SetVectorParameterValue(MinName, FLinearColor(float(Volume.Min.X), float(Volume.Min.Y), float(Volume.Min.Z), float(Volume.Step)));
+	Values->SetVectorParameterValue(SizeName, FLinearColor(float(Volume.Size.X), float(Volume.Size.Y), float(Volume.Size.Z), Strength * Part));
+	Atmosphere->SetAmbientShare(FMath::Lerp(1.f, Ambient, Part));
 }

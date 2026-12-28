@@ -10,11 +10,11 @@ Light that falls on a floor or a wall also reaches what is around it. The render
 
 The light from everywhere (`ambient_intensity` of the moods) makes shadows flat. Where light bounces, only 35 % of it are left (`Ambient` of the hall). `Strength` 2.5 is the strength the user has chosen. True to scale (1) nothing can be seen, because the surfaces are so dark.
 
-**Halls so far:** the hall of the weights (`Weights`, 5236 points, 245 KB).
+**Halls so far:** the hall of the weights (`Weights`, 5236 points, 245 KB), and since 2026-12-28 the hall in front of the planet (`Blinds`, 2970 points, before and after the lever). There it shows most of all: a bright floor, large pale walls and arches that were black beside the light.
 
 **Tried and left out (2026-12-28):** the hall with the tree in `stacks`. Collected and compared, but nobody would see the difference (PSNR 41 to 42): the lamps shine on dark cables and steel. It needs a hall where strong lamps fall on large, bright floors or walls. `builders` and `line` don't fit either, because their lamps move or are small.
 
-**Costs** in stereo, 2 x 3040x3040, 2026-12-27: +0.2 ms in the hall (`418_Weights` 8.08 to 8.32 ms), up to +0.05 ms everywhere else. The build with ray tracing leaves it out, there light bounces by itself.
+**Costs** in stereo, 2 x 3040x3040, 2026-12-27: +0.2 ms in the hall (`418_Weights` 8.08 to 8.32 ms), up to +0.05 ms everywhere else. In `blinds` +0.1 ms (2026-12-28, `607_BlindsBack` 8.17 to 8.23 ms). The build with ray tracing leaves it out, there light bounces by itself.
 
 ## A new hall
 
@@ -23,7 +23,11 @@ The light from everywhere (`ambient_intensity` of the moods) makes shadows flat.
 - Add two spots to `Tools/bounce_views.txt` and compare: `LOOPFILE=Tools/bounce_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops <hall>`. In a running game, also in the headset: console, `stratum.Bounce 0` and `1`.
 - Collect it again after the hall has got other lamps, large walls or floors, or another place in the map.
 
-**It does not know about lamps that go on or off later.** Halls where the room answers with light (`wheel`, `board`, `cistern`, `blinds`, `crane`) need one volume for before and one for after, and that is not built yet.
+## A hall whose light changes
+
+It is collected twice, with the same box: `<hall>` as it is before, `<hall>_After` from a sphere behind the lever (see `Blinds` in `Tools/bounce_bakes.txt`). The place gets a fader, `p.bounce('<hall>', seconds, x, y, z)`, and its lever an action `(L('Bounce_<hall>'), ACT.POWER_ON, delay)`. `strata_finish.py` puts the three together, and the game mixes both volumes while the fader runs. `LOOK` in `build_bounce.py` has the strength and the light from everywhere for halls that need other ones: behind the closed blinds it stays darker, or their opening would be worth less.
+
+Lamps that can go on and off again, such as the one at home, are not possible with this.
 
 ## What else was tried
 

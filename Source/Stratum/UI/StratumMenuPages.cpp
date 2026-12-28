@@ -4,6 +4,8 @@
 #include "Core/StratumRayTracing.h"
 #include "Core/StratumUserSettings.h"
 #include "Dev/StratumPlaytest.h"
+#include "Internationalization/Culture.h"
+#include "Internationalization/Internationalization.h"
 #include "UI/StratumKeyBindings.h"
 #include "UI/StratumMenuModel.h"
 #include "UI/StratumVideoMode.h"
@@ -235,6 +237,20 @@ namespace StratumMenuPages
 		BackToLight();
 		StartOverAndQuit();
 		Heading(FText::GetEmpty());
+		// Every language by its own name, or nobody finds the way back to the own one.
+		FStratumMenuEntry& Language = Choice(TEXT("Language"), LOCTEXT("Language", "Language"), LOCTEXT("LanguageHelp", "For every text in the game."), {},
+			[](double Value)
+			{
+				const FCulturePtr Culture = FInternationalization::Get().GetCulture(UStratumUserSettings::GetLanguages()[FMath::RoundToInt32(Value)]);
+				return FText::AsCultureInvariant(Culture.IsValid() ? Culture->GetNativeName() : FString());
+			});
+		for (int32 Index = 0; Index < UStratumUserSettings::GetLanguages().Num(); ++Index)
+		{
+			Language.Values.Add(Index);
+		}
+		Language.bWraps = true;
+		Language.Get = [] { return static_cast<double>(UStratumUserSettings::GetLanguage()); };
+		Language.Set = [](double Value) { UStratumUserSettings::SetLanguage(FMath::RoundToInt32(Value)); };
 		LargeText(Model.GetFacts().bHands ? &UStratumUserSettings::bLargeTextInVR : &UStratumUserSettings::bLargeText);
 		Fact(LOCTEXT("PlayTime", "Time"), Time());
 		Fact(LOCTEXT("Falls", "Falls"), FText::AsNumber(Model.GetFacts().Falls));

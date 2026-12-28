@@ -232,7 +232,9 @@ bool FStratumMenuTest::Tick(float DeltaTime)
 
 void FStratumMenuTest::TakePicture(const FString& Name) const
 {
-	const FString File = FString::Printf(TEXT("%s_%s.png"), IStratumMenuSurface::Make(*Menu.Player)->GetName(), *Name);
+	// Every language has a folder of its own, to look at them beside each other.
+	const int32 Language = UStratumUserSettings::GetLanguage();
+	const FString File = (Language > 0 ? UStratumUserSettings::GetLanguages()[Language] : FString()) / FString::Printf(TEXT("%s_%s.png"), IStratumMenuSurface::Make(*Menu.Player)->GetName(), *Name);
 	FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("MenuTest") / File, true, false);
 }
 
@@ -440,6 +442,12 @@ bool FStratumMenuTest::IsInEffect(const FStratumMenuEntry& Entry) const
 	if (Entry.Name == TEXT("FrameLimit"))
 	{
 		return IsSame(ReadVariable(TEXT("t.MaxFPS")), Value >= Entry.Max ? 0.0 : Value);
+	}
+	if (Entry.Name == TEXT("Language"))
+	{
+		// "General" is another word in every language but the first.
+		const FText Word = FStratumMenuModel::GetPageName(EStratumMenuPage::General);
+		return Word.ToString().Equals(Word.BuildSourceString()) == (Value == 0.0);
 	}
 	if (Entry.Name == TEXT("Brightness"))
 	{

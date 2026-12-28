@@ -1,0 +1,1543 @@
+# Game German translation.
+# Fill out your copyright notice in the Description page of Project Settings.
+# 
+msgid ""
+msgstr ""
+"Project-Id-Version: Game\n"
+"Language-Team: \n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. Key:	InEditor
+msgctxt "StratumRayTracing,InEditor"
+msgid "Not in the editor, only in the game itself."
+msgstr "Nicht im Editor, nur im Spiel selbst."
+
+#. Key:	NoCard
+msgctxt "StratumRayTracing,NoCard"
+msgid "This graphics card or its driver has no ray tracing."
+msgstr "Diese Grafikkarte oder ihr Treiber kann kein Raytracing."
+
+#. Key:	NoPlain
+msgctxt "StratumRayTracing,NoPlain"
+msgid "The files of the game without ray tracing are missing."
+msgstr "Die Dateien des Spiels ohne Raytracing fehlen."
+
+#. Key:	NoFiles
+msgctxt "StratumRayTracing,NoFiles"
+msgid "The files for it are missing. They belong into the folder RayTracing beside the game."
+msgstr "Die Dateien dafür fehlen. Sie gehören in den Ordner RayTracing neben dem Spiel."
+
+#. Key:	KeyboardHead
+msgctxt "StratumMenu,KeyboardHead"
+msgid "Keyboard and mouse"
+msgstr "Tastatur und Maus"
+
+#. Key:	GamepadHead
+msgctxt "StratumMenu,GamepadHead"
+msgid "Gamepad"
+msgstr "Gamepad"
+
+#. Key:	SecondsLeft
+msgctxt "StratumMenu,SecondsLeft"
+msgid "{0} s"
+msgstr "{0} s"
+
+#. Key:	MenuHint
+msgctxt "StratumMenu,MenuHint"
+msgid "opens the menu"
+msgstr "öffnet das Menü"
+
+#. Key:	WalkForward
+msgctxt "StratumMenu,WalkForward"
+msgid "Walk forward, climb"
+msgstr "Vorwärts gehen, klettern"
+
+#. Key:	WalkBack
+msgctxt "StratumMenu,WalkBack"
+msgid "Walk back"
+msgstr "Zurück gehen"
+
+#. Key:	WalkLeft
+msgctxt "StratumMenu,WalkLeft"
+msgid "Walk left"
+msgstr "Nach links gehen"
+
+#. Key:	WalkRight
+msgctxt "StratumMenu,WalkRight"
+msgid "Walk right"
+msgstr "Nach rechts gehen"
+
+#. Key:	JumpKeys
+msgctxt "StratumMenu,JumpKeys"
+msgid "Jump, let go of a ladder"
+msgstr "Springen, Leiter loslassen"
+
+#. Key:	SprintKeys
+msgctxt "StratumMenu,SprintKeys"
+msgid "Sprint, hold or tap"
+msgstr "Rennen, halten oder tippen"
+
+#. Key:	UseKeys
+msgctxt "StratumMenu,UseKeys"
+msgid "Use, take"
+msgstr "Benutzen, nehmen"
+
+#. Key:	UseKeysToo
+msgctxt "StratumMenu,UseKeysToo"
+msgid "Use, second key"
+msgstr "Benutzen, zweite Taste"
+
+#. Key:	LampKeys
+msgctxt "StratumMenu,LampKeys"
+msgid "Lamp, once found"
+msgstr "Lampe, sobald gefunden"
+
+#. Key:	MenuKeys
+msgctxt "StratumMenu,MenuKeys"
+msgid "This menu"
+msgstr "Dieses Menü"
+
+#. Key:	MouseLeft
+msgctxt "StratumMenu,MouseLeft"
+msgid "Left click"
+msgstr "Linksklick"
+
+#. Key:	MouseRight
+msgctxt "StratumMenu,MouseRight"
+msgid "Right click"
+msgstr "Rechtsklick"
+
+#. Key:	MouseMiddle
+msgctxt "StratumMenu,MouseMiddle"
+msgid "Middle click"
+msgstr "Mittelklick"
+
+#. Key:	PadA
+msgctxt "StratumMenu,PadA"
+msgid "A"
+msgstr "A"
+
+#. Key:	PadB
+msgctxt "StratumMenu,PadB"
+msgid "B"
+msgstr "B"
+
+#. Key:	PadX
+msgctxt "StratumMenu,PadX"
+msgid "X"
+msgstr "X"
+
+#. Key:	PadY
+msgctxt "StratumMenu,PadY"
+msgid "Y"
+msgstr "Y"
+
+#. Key:	PadLB
+msgctxt "StratumMenu,PadLB"
+msgid "LB"
+msgstr "LB"
+
+#. Key:	PadRB
+msgctxt "StratumMenu,PadRB"
+msgid "RB"
+msgstr "RB"
+
+#. Key:	PadLT
+msgctxt "StratumMenu,PadLT"
+msgid "LT"
+msgstr "LT"
+
+#. Key:	PadRT
+msgctxt "StratumMenu,PadRT"
+msgid "RT"
+msgstr "RT"
+
+#. Key:	PadLS
+msgctxt "StratumMenu,PadLS"
+msgid "Press left stick"
+msgstr "Stick links drücken"
+
+#. Key:	PadRS
+msgctxt "StratumMenu,PadRS"
+msgid "Press right stick"
+msgstr "Stick rechts drücken"
+
+#. Key:	PadView
+msgctxt "StratumMenu,PadView"
+msgid "View"
+msgstr "View"
+
+#. Key:	PadMenu
+msgctxt "StratumMenu,PadMenu"
+msgid "Menu"
+msgstr "Menu"
+
+#. Key:	PadUp
+msgctxt "StratumMenu,PadUp"
+msgid "D-pad up"
+msgstr "Kreuz oben"
+
+#. Key:	PadDown
+msgctxt "StratumMenu,PadDown"
+msgid "D-pad down"
+msgstr "Kreuz unten"
+
+#. Key:	PadLeft
+msgctxt "StratumMenu,PadLeft"
+msgid "D-pad left"
+msgstr "Kreuz links"
+
+#. Key:	PadRight
+msgctxt "StratumMenu,PadRight"
+msgid "D-pad right"
+msgstr "Kreuz rechts"
+
+#. Key:	NoKey
+msgctxt "StratumMenu,NoKey"
+msgid "None"
+msgstr "Keine"
+
+#. Key:	Display
+msgctxt "StratumMenu,Display"
+msgid "Display"
+msgstr "Anzeige"
+
+#. Key:	Graphics
+msgctxt "StratumMenu,Graphics"
+msgid "Graphics"
+msgstr "Grafik"
+
+#. Key:	Gameplay
+msgctxt "StratumMenu,Gameplay"
+msgid "Gameplay"
+msgstr "Spiel"
+
+#. Key:	Controls
+msgctxt "StratumMenu,Controls"
+msgid "Controls"
+msgstr "Steuerung"
+
+#. Key:	Sound
+msgctxt "StratumMenu,Sound"
+msgid "Sound"
+msgstr "Ton"
+
+#. Key:	Comfort
+msgctxt "StratumMenu,Comfort"
+msgid "Comfort"
+msgstr "Komfort"
+
+#. Key:	About
+msgctxt "StratumMenu,About"
+msgid "About"
+msgstr "Info"
+
+#. Key:	SetBrightness
+msgctxt "StratumMenu,SetBrightness"
+msgid "Set the brightness"
+msgstr "Helligkeit einstellen"
+
+#. Key:	EndingTitle
+msgctxt "StratumMenu,EndingTitle"
+msgid "Home again"
+msgstr "Wieder zu Hause"
+
+#. Key:	General
+msgctxt "StratumMenu,General"
+msgid "General"
+msgstr "Allgemein"
+
+#. Key:	TabsHelp
+msgctxt "StratumMenu,TabsHelp"
+msgid "Left and right open the other pages."
+msgstr "Links und rechts öffnen die anderen Seiten."
+
+#. Key:	ButtonA
+msgctxt "StratumMenu,ButtonA"
+msgid "A"
+msgstr "A"
+
+#. Key:	ChooseHands
+msgctxt "StratumMenu,ChooseHands"
+msgid "Trigger"
+msgstr "Trigger"
+
+#. Key:	ChooseKeys
+msgctxt "StratumMenu,ChooseKeys"
+msgid "Enter"
+msgstr "Enter"
+
+#. Key:	ButtonX
+msgctxt "StratumMenu,ButtonX"
+msgid "X"
+msgstr "X"
+
+#. Key:	ResetKeys
+msgctxt "StratumMenu,ResetKeys"
+msgid "Backspace"
+msgstr "Rücktaste"
+
+#. Key:	BackKeys
+msgctxt "StratumMenu,BackKeys"
+msgid "Esc"
+msgstr "Esc"
+
+#. Key:	ButtonB
+msgctxt "StratumMenu,ButtonB"
+msgid "B"
+msgstr "B"
+
+#. Key:	HintCancel
+msgctxt "StratumMenu,HintCancel"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#. Key:	HintChoose
+msgctxt "StratumMenu,HintChoose"
+msgid "Choose"
+msgstr "Wählen"
+
+#. Key:	HintDefault
+msgctxt "StratumMenu,HintDefault"
+msgid "Default"
+msgstr "Standard"
+
+#. Key:	HintBack
+msgctxt "StratumMenu,HintBack"
+msgid "Back to the game"
+msgstr "Zurück ins Spiel"
+
+#. Key:	HintUp
+msgctxt "StratumMenu,HintUp"
+msgid "Back"
+msgstr "Zurück"
+
+#. Key:	NextPageKey
+msgctxt "StratumMenu,NextPageKey"
+msgid "PgDn"
+msgstr "Bild ab"
+
+#. Key:	PreviousPageKey
+msgctxt "StratumMenu,PreviousPageKey"
+msgid "PgUp"
+msgstr "Bild auf"
+
+#. Key:	RestartTitle
+msgctxt "StratumMenu,RestartTitle"
+msgid "Restart now?"
+msgstr "Jetzt neu starten?"
+
+#. Key:	RestartOnText
+msgctxt "StratumMenu,RestartOnText"
+msgid "Ray tracing needs a restart. The first start takes longer. You go on from the last light you reached."
+msgstr "Für Raytracing startet das Spiel neu. Der erste Start dauert länger. Es geht am letzten Licht weiter, das du erreicht hast."
+
+#. Key:	RestartOffText
+msgctxt "StratumMenu,RestartOffText"
+msgid "This needs a restart. You go on from the last light you reached."
+msgstr "Dafür startet das Spiel neu. Es geht am letzten Licht weiter, das du erreicht hast."
+
+#. Key:	NotNow
+msgctxt "StratumMenu,NotNow"
+msgid "Not now"
+msgstr "Jetzt nicht"
+
+#. Key:	Restart
+msgctxt "StratumMenu,Restart"
+msgid "Restart"
+msgstr "Neu starten"
+
+#. Key:	Minutes
+msgctxt "StratumMenu,Minutes"
+msgid "{0} min"
+msgstr "{0} Min."
+
+#. Key:	Hours
+msgctxt "StratumMenu,Hours"
+msgid "{0} h {1} min"
+msgstr "{0} Std. {1} Min."
+
+#. Key:	HowToMoveTitle
+msgctxt "StratumMenu,HowToMoveTitle"
+msgid "How do you want to move?"
+msgstr "Wie möchtest du dich bewegen?"
+
+#. Key:	HowToMoveText
+msgctxt "StratumMenu,HowToMoveText"
+msgid "Calm: you teleport and turn in steps, with dark edges. Easiest on the stomach.\nNormal: you walk with the left stick and turn in steps.\nFree: you walk and turn smoothly.\n\nYou can change it at any time under Comfort in the menu. Menu or View on the left controller opens it."
+msgstr "Ruhig: Du teleportierst und drehst dich in Stufen, mit dunklem Rand. Am leichtesten für den Magen.\nNormal: Du gehst mit dem linken Stick und drehst dich in Stufen.\nFrei: Du gehst und drehst dich fließend.\n\nDu kannst es jederzeit unter Komfort im Menü ändern. Menu oder View am linken Controller öffnet es."
+
+#. Key:	MoveCalm
+msgctxt "StratumMenu,MoveCalm"
+msgid "Calm"
+msgstr "Ruhig"
+
+#. Key:	MoveNormal
+msgctxt "StratumMenu,MoveNormal"
+msgid "Normal"
+msgstr "Normal"
+
+#. Key:	MoveFree
+msgctxt "StratumMenu,MoveFree"
+msgid "Free"
+msgstr "Frei"
+
+#. Key:	StartOverTitle
+msgctxt "StratumMenu,StartOverTitle"
+msgid "Start over?"
+msgstr "Neu beginnen?"
+
+#. Key:	StartOverTextNothing
+msgctxt "StratumMenu,StartOverTextNothing"
+msgid "You begin again at the first corridor. You have not reached a light yet, so there is nothing to keep."
+msgstr "Du beginnst wieder im ersten Gang. Du hast noch kein Licht erreicht, also gibt es nichts aufzuheben."
+
+#. Key:	StartOverTextTwice
+msgctxt "StratumMenu,StartOverTextTwice"
+msgid "You begin again at the first corridor, and everything is closed again. This game is kept, and the menu can bring it back.\n\nThe one from before ({0}) is lost then. Only one can be kept."
+msgstr "Du beginnst wieder im ersten Gang, und alles ist wieder zu. Dieses Spiel wird aufgehoben, und das Menü kann es zurückholen.\n\nDas Spiel davor ({0}) geht dann verloren. Nur eines kann aufgehoben werden."
+
+#. Key:	StartOverText
+msgctxt "StratumMenu,StartOverText"
+msgid "You begin again at the first corridor, and everything is closed again. This game is kept, and the menu can bring it back."
+msgstr "Du beginnst wieder im ersten Gang, und alles ist wieder zu. Dieses Spiel wird aufgehoben, und das Menü kann es zurückholen."
+
+#. Key:	StartOver
+msgctxt "StratumMenu,StartOver"
+msgid "Start over"
+msgstr "Neu beginnen"
+
+#. Key:	BringBackTitle
+msgctxt "StratumMenu,BringBackTitle"
+msgid "Bring it back?"
+msgstr "Zurückholen?"
+
+#. Key:	BringBackText
+msgctxt "StratumMenu,BringBackText"
+msgid "You go on in the game from before, {0} long, from the last light you reached there. The game you play now is kept instead, and can be brought back the same way."
+msgstr "Du spielst im früheren Spiel weiter, {0} lang, ab dem letzten Licht, das du dort erreicht hast. Dafür wird das jetzige Spiel aufgehoben und kann genauso zurückgeholt werden."
+
+#. Key:	BringBackYes
+msgctxt "StratumMenu,BringBackYes"
+msgid "Bring it back"
+msgstr "Zurückholen"
+
+#. Key:	KeepTitle
+msgctxt "StratumMenu,KeepTitle"
+msgid "Keep this picture?"
+msgstr "Dieses Bild behalten?"
+
+#. Key:	KeepText
+msgctxt "StratumMenu,KeepText"
+msgid "Without an answer it goes back by itself."
+msgstr "Ohne Antwort geht es von selbst zurück."
+
+#. Key:	GoBack
+msgctxt "StratumMenu,GoBack"
+msgid "Go back"
+msgstr "Zurück"
+
+#. Key:	Keep
+msgctxt "StratumMenu,Keep"
+msgid "Keep"
+msgstr "Behalten"
+
+#. Key:	PressKey
+msgctxt "StratumMenu,PressKey"
+msgid "Press the new key or mouse button. Esc cancels."
+msgstr "Drück die neue Taste oder Maustaste. Esc bricht ab."
+
+#. Key:	PressPad
+msgctxt "StratumMenu,PressPad"
+msgid "Press the new button on the gamepad. To cancel, press Esc or wait."
+msgstr "Drück die neue Taste auf dem Gamepad. Zum Abbrechen Esc drücken oder warten."
+
+#. Key:	Cancel
+msgctxt "StratumMenu,Cancel"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#. Key:	CantUse
+msgctxt "StratumMenu,CantUse"
+msgid "{0} can't be used for this. Press another one."
+msgstr "{0} geht dafür nicht. Drück eine andere Taste."
+
+#. Key:	SpeedHands
+msgctxt "StratumMenu,SpeedHands"
+msgid "{0} of {1} ms"
+msgstr "{0} von {1} ms"
+
+#. Key:	SpeedScreen
+msgctxt "StratumMenu,SpeedScreen"
+msgid "{0} fps, {1} ms"
+msgstr "{0} fps, {1} ms"
+
+#. Key:	SwapTitle
+msgctxt "StratumMenu,SwapTitle"
+msgid "This key is already in use"
+msgstr "Diese Taste ist schon belegt"
+
+#. Key:	SwapText
+msgctxt "StratumMenu,SwapText"
+msgid "{0} is the key for \"{1}\". Swap them? Then \"{1}\" is on {2}."
+msgstr "{0} ist die Taste für „{1}“. Tauschen? Dann liegt „{1}“ auf {2}."
+
+#. Key:	Swap
+msgctxt "StratumMenu,Swap"
+msgid "Swap"
+msgstr "Tauschen"
+
+#. Key:	NoSwapText
+msgctxt "StratumMenu,NoSwapText"
+msgid "{0} is the key for \"{1}\", which can't use {2} instead."
+msgstr "{0} ist die Taste für „{1}“, und dafür geht {2} nicht."
+
+#. Key:	Off
+msgctxt "StratumMenu,Off"
+msgid "Off"
+msgstr "Aus"
+
+#. Key:	On
+msgctxt "StratumMenu,On"
+msgid "On"
+msgstr "An"
+
+#. Key:	Defaults
+msgctxt "StratumMenu,Defaults"
+msgid "Back to defaults"
+msgstr "Auf Standard zurücksetzen"
+
+#. Key:	DefaultsHelp
+msgctxt "StratumMenu,DefaultsHelp"
+msgid "Sets everything on this page back to how it was at the first start."
+msgstr "Setzt alles auf dieser Seite so zurück, wie es beim ersten Start war."
+
+#. Key:	DefaultsConfirm
+msgctxt "StratumMenu,DefaultsConfirm"
+msgid "Set this page back? Press again"
+msgstr "Diese Seite zurücksetzen? Noch einmal"
+
+#. Key:	Continue
+msgctxt "StratumMenu,Continue"
+msgid "Continue"
+msgstr "Weiter"
+
+#. Key:	ContinueHelp
+msgctxt "StratumMenu,ContinueHelp"
+msgid "Back to the game. Settings are saved when the menu closes."
+msgstr "Zurück ins Spiel. Einstellungen werden gespeichert, wenn das Menü zugeht."
+
+#. Key:	BackToLight
+msgctxt "StratumMenu,BackToLight"
+msgid "Back to the last light"
+msgstr "Zurück zum letzten Licht"
+
+#. Key:	BackToLightHelp
+msgctxt "StratumMenu,BackToLightHelp"
+msgid "Brings you back to the last light you reached. Everything you moved stays as it is."
+msgstr "Bringt dich zum letzten Licht, das du erreicht hast. Alles, was du bewegt hast, bleibt so."
+
+#. Key:	BackToLightConfirm
+msgctxt "StratumMenu,BackToLightConfirm"
+msgid "Go back there? Press again"
+msgstr "Dorthin zurück? Noch einmal drücken"
+
+#. Key:	BackToLightWhy
+msgctxt "StratumMenu,BackToLightWhy"
+msgid "You have not reached a light yet."
+msgstr "Du hast noch kein Licht erreicht."
+
+#. Key:	StartOverHelp
+msgctxt "StratumMenu,StartOverHelp"
+msgid "Begins again at the first corridor. Asks first, and keeps the game you play now."
+msgstr "Beginnt wieder im ersten Gang. Fragt vorher und hebt das jetzige Spiel auf."
+
+#. Key:	BringBack
+msgctxt "StratumMenu,BringBack"
+msgid "Bring back the game from before"
+msgstr "Früheres Spiel zurückholen"
+
+#. Key:	BringBackHelp
+msgctxt "StratumMenu,BringBackHelp"
+msgid "You started over. The game from before, {0} long, is still there."
+msgstr "Du hast neu begonnen. Das Spiel davor, {0} lang, ist noch da."
+
+#. Key:	Quit
+msgctxt "StratumMenu,Quit"
+msgid "Quit"
+msgstr "Beenden"
+
+#. Key:	QuitHelp
+msgctxt "StratumMenu,QuitHelp"
+msgid "Leaves the game. Progress is saved by itself. You go on from the last light you reached."
+msgstr "Verlässt das Spiel. Gespeichert wird von selbst. Es geht am letzten Licht weiter, das du erreicht hast."
+
+#. Key:	QuitHelpNoLight
+msgctxt "StratumMenu,QuitHelpNoLight"
+msgid "Leaves the game. You have not reached a light yet, so the next start begins at the first corridor."
+msgstr "Verlässt das Spiel. Du hast noch kein Licht erreicht, deshalb beginnt der nächste Start im ersten Gang."
+
+#. Key:	QuitConfirm
+msgctxt "StratumMenu,QuitConfirm"
+msgid "Leave the game? Press again"
+msgstr "Spiel verlassen? Noch einmal drücken"
+
+#. Key:	MenuText
+msgctxt "StratumMenu,MenuText"
+msgid "Menu text"
+msgstr "Schrift im Menü"
+
+#. Key:	MenuTextHelp
+msgctxt "StratumMenu,MenuTextHelp"
+msgid "Large is easier to read from a couch."
+msgstr "Groß ist vom Sofa aus leichter zu lesen."
+
+#. Key:	TextLarge
+msgctxt "StratumMenu,TextLarge"
+msgid "Large"
+msgstr "Groß"
+
+#. Key:	TextNormal
+msgctxt "StratumMenu,TextNormal"
+msgid "Normal"
+msgstr "Normal"
+
+#. Key:	OwnMix
+msgctxt "StratumMenu,OwnMix"
+msgid "Own"
+msgstr "Eigene"
+
+#. Key:	Language
+msgctxt "StratumMenu,Language"
+msgid "Language"
+msgstr "Sprache"
+
+#. Key:	LanguageHelp
+msgctxt "StratumMenu,LanguageHelp"
+msgid "For every text in the game."
+msgstr "Für alle Texte im Spiel."
+
+#. Key:	PlayTime
+msgctxt "StratumMenu,PlayTime"
+msgid "Time"
+msgstr "Zeit"
+
+#. Key:	Falls
+msgctxt "StratumMenu,Falls"
+msgid "Falls"
+msgstr "Stürze"
+
+#. Key:	WindowPart
+msgctxt "StratumMenu,WindowPart"
+msgid "Window"
+msgstr "Fenster"
+
+#. Key:	WindowMode
+msgctxt "StratumMenu,WindowMode"
+msgid "Mode"
+msgstr "Modus"
+
+#. Key:	WindowModeHelp
+msgctxt "StratumMenu,WindowModeHelp"
+msgid "Full screen, a borderless window as large as the desktop, or a normal window."
+msgstr "Vollbild, ein randloses Fenster so groß wie der Desktop oder ein normales Fenster."
+
+#. Key:	Fullscreen
+msgctxt "StratumMenu,Fullscreen"
+msgid "Full screen"
+msgstr "Vollbild"
+
+#. Key:	Borderless
+msgctxt "StratumMenu,Borderless"
+msgid "Borderless"
+msgstr "Randlos"
+
+#. Key:	Windowed
+msgctxt "StratumMenu,Windowed"
+msgid "Window"
+msgstr "Fenster"
+
+#. Key:	NotInEditor
+msgctxt "StratumMenu,NotInEditor"
+msgid "Not in the editor, only in the game itself."
+msgstr "Nicht im Editor, nur im Spiel selbst."
+
+#. Key:	Resolution
+msgctxt "StratumMenu,Resolution"
+msgid "Resolution"
+msgstr "Auflösung"
+
+#. Key:	ResolutionHelp
+msgctxt "StratumMenu,ResolutionHelp"
+msgid "Fewer pixels are faster and less sharp. A borderless window always uses the desktop."
+msgstr "Weniger Punkte sind schneller und weniger scharf. Ein randloses Fenster benutzt immer den ganzen Desktop."
+
+#. Key:	ResolutionWhy
+msgctxt "StratumMenu,ResolutionWhy"
+msgid "A borderless window always has the size of the desktop. Choose another window first."
+msgstr "Ein randloses Fenster ist immer so groß wie der Desktop. Wähle zuerst ein anderes Fenster."
+
+#. Key:	UseVideo
+msgctxt "StratumMenu,UseVideo"
+msgid "Use this window and resolution"
+msgstr "Fenster und Auflösung übernehmen"
+
+#. Key:	UseVideoHelp
+msgctxt "StratumMenu,UseVideoHelp"
+msgid "Goes back by itself after 15 seconds if you don't keep it."
+msgstr "Geht nach 15 Sekunden von selbst zurück, wenn du es nicht behältst."
+
+#. Key:	UseVideoWhy
+msgctxt "StratumMenu,UseVideoWhy"
+msgid "This is what you see already. Choose another window or resolution first."
+msgstr "Das siehst du schon. Wähle zuerst ein anderes Fenster oder eine andere Auflösung."
+
+#. Key:	VSync
+msgctxt "StratumMenu,VSync"
+msgid "V-Sync"
+msgstr "V-Sync"
+
+#. Key:	VSyncHelp
+msgctxt "StratumMenu,VSyncHelp"
+msgid "Stops the picture from tearing. The view reacts a little later."
+msgstr "Verhindert, dass das Bild zerreißt. Der Blick reagiert etwas später."
+
+#. Key:	FrameLimit
+msgctxt "StratumMenu,FrameLimit"
+msgid "Frame limit"
+msgstr "Bilder pro Sekunde"
+
+#. Key:	FrameLimitHelp
+msgctxt "StratumMenu,FrameLimitHelp"
+msgid "Pictures per second at most. A limit keeps the PC cooler and quieter."
+msgstr "So viele Bilder pro Sekunde höchstens. Eine Grenze hält den PC kühler und leiser."
+
+#. Key:	NoLimit
+msgctxt "StratumMenu,NoLimit"
+msgid "None"
+msgstr "Keine"
+
+#. Key:	PicturePart
+msgctxt "StratumMenu,PicturePart"
+msgid "Picture"
+msgstr "Bild"
+
+#. Key:	SetBrightnessHelp
+msgctxt "StratumMenu,SetBrightnessHelp"
+msgid "Shows two dark pictures of the game, and says what you should see in them."
+msgstr "Zeigt zwei dunkle Bilder aus dem Spiel und sagt, was du darin sehen solltest."
+
+#. Key:	GammaWhy
+msgctxt "StratumMenu,GammaWhy"
+msgid "Not used in HDR. There the white level sets how bright everything is."
+msgstr "In HDR nicht benutzt. Dort bestimmt der Weißwert, wie hell alles ist."
+
+#. Key:	HDRPart
+msgctxt "StratumMenu,HDRPart"
+msgid "HDR"
+msgstr "HDR"
+
+#. Key:	UpperPicture
+msgctxt "StratumMenu,UpperPicture"
+msgid "Upper picture"
+msgstr "Oberes Bild"
+
+#. Key:	UpperPictureText
+msgctxt "StratumMenu,UpperPictureText"
+msgid "You should just see the bed and the boots on the left. The corner above them stays black."
+msgstr "Links solltest du gerade noch das Bett und die Stiefel sehen. Die Ecke darüber bleibt schwarz."
+
+#. Key:	LowerPicture
+msgctxt "StratumMenu,LowerPicture"
+msgid "Lower picture"
+msgstr "Unteres Bild"
+
+#. Key:	LowerPictureText
+msgctxt "StratumMenu,LowerPictureText"
+msgid "The lamp is white, and the wall beside it is not washed out. The end of the corridor stays black."
+msgstr "Die Lampe ist weiß, und die Wand daneben ist nicht ausgeblichen. Das Ende des Gangs bleibt schwarz."
+
+#. Key:	Done
+msgctxt "StratumMenu,Done"
+msgid "Done"
+msgstr "Fertig"
+
+#. Key:	DoneHelp
+msgctxt "StratumMenu,DoneHelp"
+msgid "Back to the page before."
+msgstr "Zurück zur Seite davor."
+
+#. Key:	Gamma
+msgctxt "StratumMenu,Gamma"
+msgid "Gamma"
+msgstr "Gamma"
+
+#. Key:	GammaHelp
+msgctxt "StratumMenu,GammaHelp"
+msgid "Lifts dark tones and leaves lamps as they are. Dark places are meant to be dark: raise it only if you can't see the way with the lamp."
+msgstr "Hebt dunkle Töne an und lässt Lampen, wie sie sind. Dunkle Orte sollen dunkel sein: nur erhöhen, wenn du auch mit der Lampe den Weg nicht siehst."
+
+#. Key:	Exposure
+msgctxt "StratumMenu,Exposure"
+msgid "Exposure"
+msgstr "Belichtung"
+
+#. Key:	ExposureHelp
+msgctxt "StratumMenu,ExposureHelp"
+msgid "How much light there is in the whole world, lamps included. 1 less is half as bright, 0 is how it was made."
+msgstr "Wie viel Licht in der ganzen Welt ist, auch in den Lampen. 1 weniger ist halb so hell, bei 0 ist es wie gebaut."
+
+#. Key:	DetailPart
+msgctxt "StratumMenu,DetailPart"
+msgid "Detail"
+msgstr "Details"
+
+#. Key:	DetailLevel
+msgctxt "StratumMenu,DetailLevel"
+msgid "Overall"
+msgstr "Gesamt"
+
+#. Key:	DetailLevelHelpHands
+msgctxt "StratumMenu,DetailLevelHelpHands"
+msgid "Sets the four lines below at once. At the top right is how much of the time for one picture is used."
+msgstr "Stellt die vier Zeilen darunter auf einmal ein. Oben rechts steht, wie viel der Zeit für ein Bild gebraucht wird."
+
+#. Key:	DetailLevelHelp
+msgctxt "StratumMenu,DetailLevelHelp"
+msgid "Sets the five lines below at once. The speed at the top right shows what it brings."
+msgstr "Stellt die fünf Zeilen darunter auf einmal ein. Oben rechts siehst du an der Geschwindigkeit, was es bringt."
+
+#. Key:	Shadows
+msgctxt "StratumMenu,Shadows"
+msgid "Shadows"
+msgstr "Schatten"
+
+#. Key:	ShadowsRaysHelp
+msgctxt "StratumMenu,ShadowsRaysHelp"
+msgid "Of every lamp. Medium is coarser and leaves out small things, but only while soft shadows are off."
+msgstr "Von jeder Lampe. Mittel ist gröber und lässt kleine Dinge weg, aber nur bei ausgeschalteten weichen Schatten."
+
+#. Key:	ShadowsHelp
+msgctxt "StratumMenu,ShadowsHelp"
+msgid "Of your lamp and a few big lights. Medium is coarser and leaves out small things."
+msgstr "Von deiner Lampe und ein paar großen Lichtern. Mittel ist gröber und lässt kleine Dinge weg."
+
+#. Key:	Particles
+msgctxt "StratumMenu,Particles"
+msgid "Mist and particles"
+msgstr "Nebel und Partikel"
+
+#. Key:	ParticlesHelp
+msgctxt "StratumMenu,ParticlesHelp"
+msgid "Medium has still mist. Low also leaves out dust, steam, drops and sparks."
+msgstr "Bei Mittel steht der Nebel still. Bei Niedrig fehlen auch Staub, Dampf, Tropfen und Funken."
+
+#. Key:	Dust
+msgctxt "StratumMenu,Dust"
+msgid "Dust in the air"
+msgstr "Staub in der Luft"
+
+#. Key:	DustHelp
+msgctxt "StratumMenu,DustHelp"
+msgid "Fine dust around you, different in every part of the world. Also off while mist and particles are on low."
+msgstr "Feiner Staub um dich herum, in jedem Teil der Welt anders. Auch aus, wenn Nebel und Partikel auf niedrig stehen."
+
+#. Key:	DustWhy
+msgctxt "StratumMenu,DustWhy"
+msgid "Mist and particles are on low, that leaves out the dust as well."
+msgstr "Nebel und Partikel stehen auf niedrig, damit fehlt auch der Staub."
+
+#. Key:	Distance
+msgctxt "StratumMenu,Distance"
+msgid "Distant detail"
+msgstr "Details in der Ferne"
+
+#. Key:	DistanceHelp
+msgctxt "StratumMenu,DistanceHelp"
+msgid "How far away things keep their full shape. Changing it takes a moment."
+msgstr "Wie weit entfernt Dinge noch ihre volle Form haben. Das Umstellen dauert einen Moment."
+
+#. Key:	Degrees
+msgctxt "StratumMenu,Degrees"
+msgid "{0}°"
+msgstr "{0}°"
+
+#. Key:	Edges
+msgctxt "StratumMenu,Edges"
+msgid "Edge smoothing"
+msgstr "Kantenglättung"
+
+#. Key:	EdgesHelp
+msgctxt "StratumMenu,EdgesHelp"
+msgid "More samples make outlines smoother and cost speed."
+msgstr "Mehr Punkte machen Umrisse glatter und kosten Geschwindigkeit."
+
+#. Key:	Samples
+msgctxt "StratumMenu,Samples"
+msgid "{0}x"
+msgstr "{0}x"
+
+#. Key:	EdgesWhy
+msgctxt "StratumMenu,EdgesWhy"
+msgid "Ray tracing smooths edges in its own way. Use the render resolution to trade sharpness for speed."
+msgstr "Raytracing glättet Kanten auf eigene Art. Mit der Render-Auflösung tauschst du Schärfe gegen Geschwindigkeit."
+
+#. Key:	ViewPart
+msgctxt "StratumMenu,ViewPart"
+msgid "View"
+msgstr "Blick"
+
+#. Key:	FieldOfView
+msgctxt "StratumMenu,FieldOfView"
+msgid "Field of view"
+msgstr "Sichtfeld"
+
+#. Key:	FieldOfViewHelp
+msgctxt "StratumMenu,FieldOfViewHelp"
+msgid "How much fits between the left and the right edge of the screen."
+msgstr "Wie viel zwischen den linken und den rechten Bildrand passt."
+
+#. Key:	RayTracingPart
+msgctxt "StratumMenu,RayTracingPart"
+msgid "Ray tracing"
+msgstr "Raytracing"
+
+#. Key:	ScreenPart
+msgctxt "StratumMenu,ScreenPart"
+msgid "Only on the screen"
+msgstr "Nur auf dem Bildschirm"
+
+#. Key:	HDR
+msgctxt "StratumMenu,HDR"
+msgid "HDR"
+msgstr "HDR"
+
+#. Key:	HDROnScreen
+msgctxt "StratumMenu,HDROnScreen"
+msgid "Only on the screen."
+msgstr "Nur auf dem Bildschirm."
+
+#. Key:	RayTracing
+msgctxt "StratumMenu,RayTracing"
+msgid "Ray tracing"
+msgstr "Raytracing"
+
+#. Key:	RayTracingOnScreen
+msgctxt "StratumMenu,RayTracingOnScreen"
+msgid "Only on the screen. In a headset every picture has to be ready in 11 milliseconds, that leaves no time for it."
+msgstr "Nur auf dem Bildschirm. Im Headset muss jedes Bild in 11 Millisekunden fertig sein, dafür bleibt keine Zeit."
+
+#. Key:	HeadsetResolution
+msgctxt "StratumMenu,HeadsetResolution"
+msgid "Resolution and refresh rate of the headset are set in SteamVR."
+msgstr "Auflösung und Bildrate des Headsets stellst du in SteamVR ein."
+
+#. Key:	HDRNotInEditor
+msgctxt "StratumMenu,HDRNotInEditor"
+msgid "Not in the editor, only in the game itself."
+msgstr "Nicht im Editor, nur im Spiel selbst."
+
+#. Key:	HDRWhy
+msgctxt "StratumMenu,HDRWhy"
+msgid "The monitor this window is on shows no HDR right now. If it can, turn HDR on for it in the display settings of Windows."
+msgstr "Der Monitor mit diesem Fenster zeigt gerade kein HDR. Wenn er es kann, schalte es für ihn in den Anzeigeeinstellungen von Windows ein."
+
+#. Key:	HDRHelp
+msgctxt "StratumMenu,HDRHelp"
+msgid "Lamps shine brighter than white, and dark places keep more shades. For monitors that can show it."
+msgstr "Lampen leuchten heller als Weiß, und dunkle Orte behalten mehr Stufen. Für Monitore, die das können."
+
+#. Key:	DetailLow
+msgctxt "StratumMenu,DetailLow"
+msgid "Low"
+msgstr "Niedrig"
+
+#. Key:	Nits
+msgctxt "StratumMenu,Nits"
+msgid "{0} nits"
+msgstr "{0} Nits"
+
+#. Key:	HDROff
+msgctxt "StratumMenu,HDROff"
+msgid "Only used in HDR. Turn HDR on first."
+msgstr "Nur in HDR benutzt. Schalte zuerst HDR ein."
+
+#. Key:	HDRWhite
+msgctxt "StratumMenu,HDRWhite"
+msgid "White level"
+msgstr "Weißwert"
+
+#. Key:	HDRWhiteHelp
+msgctxt "StratumMenu,HDRWhiteHelp"
+msgid "How bright a white sheet of paper is, and with it the whole picture. Dark rooms need less, bright ones more."
+msgstr "Wie hell ein weißes Blatt Papier ist, und damit das ganze Bild. Dunkle Zimmer brauchen weniger, helle mehr."
+
+#. Key:	DetailMedium
+msgctxt "StratumMenu,DetailMedium"
+msgid "Medium"
+msgstr "Mittel"
+
+#. Key:	HDRPeak
+msgctxt "StratumMenu,HDRPeak"
+msgid "Peak brightness"
+msgstr "Höchste Helligkeit"
+
+#. Key:	HDRPeakHelp
+msgctxt "StratumMenu,HDRPeakHelp"
+msgid "The brightest that lamps may get. Leave it to the monitor, unless they look like flat white spots."
+msgstr "So hell dürfen Lampen höchstens werden. Überlass das dem Monitor, außer sie sehen aus wie flache weiße Flecken."
+
+#. Key:	HDRPeakOwn
+msgctxt "StratumMenu,HDRPeakOwn"
+msgid "Monitor"
+msgstr "Monitor"
+
+#. Key:	DetailVeryHigh
+msgctxt "StratumMenu,DetailVeryHigh"
+msgid "Very high"
+msgstr "Sehr hoch"
+
+#. Key:	DetailHigh
+msgctxt "StratumMenu,DetailHigh"
+msgid "High"
+msgstr "Hoch"
+
+#. Key:	RayTracingOff
+msgctxt "StratumMenu,RayTracingOff"
+msgid "Turn ray tracing off"
+msgstr "Raytracing ausschalten"
+
+#. Key:	RayTracingOn
+msgctxt "StratumMenu,RayTracingOn"
+msgid "Turn ray tracing on"
+msgstr "Raytracing einschalten"
+
+#. Key:	RayTracingOffHelp
+msgctxt "StratumMenu,RayTracingOffHelp"
+msgid "Back to the faster picture. The game restarts."
+msgstr "Zurück zum schnelleren Bild. Das Spiel startet neu."
+
+#. Key:	RayTracingOnHelp
+msgctxt "StratumMenu,RayTracingOnHelp"
+msgid "Shadows from everything, and light that comes back from walls. For strong graphics cards. The game restarts."
+msgstr "Schatten von allem, und Licht, das von Wänden zurückkommt. Für starke Grafikkarten. Das Spiel startet neu."
+
+#. Key:	RenderScaleWhy
+msgctxt "StratumMenu,RenderScaleWhy"
+msgid "Only used with ray tracing."
+msgstr "Nur mit Raytracing benutzt."
+
+#. Key:	RayDetail
+msgctxt "StratumMenu,RayDetail"
+msgid "Light and reflections"
+msgstr "Licht und Spiegelungen"
+
+#. Key:	RayDetailHelp
+msgctxt "StratumMenu,RayDetailHelp"
+msgid "Medium is about a quarter faster and looks nearly the same. Low is faster still, and dark corners get less exact."
+msgstr "Mittel ist etwa ein Viertel schneller und sieht fast gleich aus. Niedrig ist noch schneller, und dunkle Ecken werden ungenauer."
+
+#. Key:	SoftShadows
+msgctxt "StratumMenu,SoftShadows"
+msgid "Soft shadows"
+msgstr "Weiche Schatten"
+
+#. Key:	SoftShadowsHelp
+msgctxt "StratumMenu,SoftShadowsHelp"
+msgid "Edges get softer the farther a shadow falls. Off, they are sharp everywhere."
+msgstr "Kanten werden weicher, je weiter ein Schatten fällt. Ausgeschaltet sind sie überall scharf."
+
+#. Key:	RenderScale
+msgctxt "StratumMenu,RenderScale"
+msgid "Render resolution"
+msgstr "Render-Auflösung"
+
+#. Key:	RenderScaleHelp
+msgctxt "StratumMenu,RenderScaleHelp"
+msgid "Less is much faster and a little softer. The missing pixels are made up from earlier pictures."
+msgstr "Weniger ist viel schneller und etwas weicher. Die fehlenden Punkte werden aus früheren Bildern ergänzt."
+
+#. Key:	LampHand
+msgctxt "StratumMenu,LampHand"
+msgid "Lamp in"
+msgstr "Lampe in"
+
+#. Key:	LampHandHelp
+msgctxt "StratumMenu,LampHandHelp"
+msgid "Taking the lamp over with the other hand changes this as well."
+msgstr "Nimmst du die Lampe in die andere Hand, ändert sich das auch."
+
+#. Key:	LampLeft
+msgctxt "StratumMenu,LampLeft"
+msgid "Left hand"
+msgstr "Linker Hand"
+
+#. Key:	LampRight
+msgctxt "StratumMenu,LampRight"
+msgid "Right hand"
+msgstr "Rechter Hand"
+
+#. Key:	LampAngle
+msgctxt "StratumMenu,LampAngle"
+msgid "Lamp angle"
+msgstr "Winkel der Lampe"
+
+#. Key:	LampAngleHelp
+msgctxt "StratumMenu,LampAngleHelp"
+msgid "Tilts the light up or down, until it points where your hand does."
+msgstr "Kippt das Licht nach oben oder unten, bis es dorthin zeigt, wohin deine Hand zeigt."
+
+#. Key:	Body
+msgctxt "StratumMenu,Body"
+msgid "Visible body"
+msgstr "Sichtbarer Körper"
+
+#. Key:	BodyHelp
+msgctxt "StratumMenu,BodyHelp"
+msgid "Arms and legs are guessed from your head and hands, so they can look wrong."
+msgstr "Arme und Beine werden aus Kopf und Händen geschätzt und können deshalb falsch aussehen."
+
+#. Key:	MouseSensitivity
+msgctxt "StratumMenu,MouseSensitivity"
+msgid "Mouse sensitivity"
+msgstr "Empfindlichkeit der Maus"
+
+#. Key:	MouseSensitivityHelp
+msgctxt "StratumMenu,MouseSensitivityHelp"
+msgid "How far the view turns when you move the mouse."
+msgstr "Wie weit sich der Blick dreht, wenn du die Maus bewegst."
+
+#. Key:	StickSensitivity
+msgctxt "StratumMenu,StickSensitivity"
+msgid "Stick sensitivity"
+msgstr "Empfindlichkeit des Sticks"
+
+#. Key:	StickSensitivityHelp
+msgctxt "StratumMenu,StickSensitivityHelp"
+msgid "How fast the view turns with the right stick of the gamepad."
+msgstr "Wie schnell sich der Blick mit dem rechten Stick des Gamepads dreht."
+
+#. Key:	InvertLook
+msgctxt "StratumMenu,InvertLook"
+msgid "Invert up and down"
+msgstr "Oben und unten tauschen"
+
+#. Key:	InvertLookHelp
+msgctxt "StratumMenu,InvertLookHelp"
+msgid "Pulling the mouse or the stick back looks up."
+msgstr "Die Maus oder den Stick zu dir ziehen schaut nach oben."
+
+#. Key:	LeftHand
+msgctxt "StratumMenu,LeftHand"
+msgid "Left controller"
+msgstr "Linker Controller"
+
+#. Key:	Stick
+msgctxt "StratumMenu,Stick"
+msgid "Stick"
+msgstr "Stick"
+
+#. Key:	Walk
+msgctxt "StratumMenu,Walk"
+msgid "Walk, or aim a teleport"
+msgstr "Gehen oder Teleport zielen"
+
+#. Key:	SprintHands
+msgctxt "StratumMenu,SprintHands"
+msgid "Sprint"
+msgstr "Rennen"
+
+#. Key:	StickPress
+msgctxt "StratumMenu,StickPress"
+msgid "Press the stick"
+msgstr "Stick drücken"
+
+#. Key:	ButtonMenu
+msgctxt "StratumMenu,ButtonMenu"
+msgid "Menu or View"
+msgstr "Menu oder View"
+
+#. Key:	MenuHands
+msgctxt "StratumMenu,MenuHands"
+msgid "This menu"
+msgstr "Dieses Menü"
+
+#. Key:	RightHand
+msgctxt "StratumMenu,RightHand"
+msgid "Right controller"
+msgstr "Rechter Controller"
+
+#. Key:	TurnHands
+msgctxt "StratumMenu,TurnHands"
+msgid "Turn"
+msgstr "Drehen"
+
+#. Key:	JumpHands
+msgctxt "StratumMenu,JumpHands"
+msgid "Jump, let go of a ladder"
+msgstr "Springen, Leiter loslassen"
+
+#. Key:	LampHands
+msgctxt "StratumMenu,LampHands"
+msgid "Lamp, once found"
+msgstr "Lampe, sobald gefunden"
+
+#. Key:	BothHands
+msgctxt "StratumMenu,BothHands"
+msgid "Both"
+msgstr "Beide"
+
+#. Key:	Trigger
+msgctxt "StratumMenu,Trigger"
+msgid "Trigger or grip"
+msgstr "Trigger oder Grip"
+
+#. Key:	UseHands
+msgctxt "StratumMenu,UseHands"
+msgid "Use, take, pull"
+msgstr "Benutzen, nehmen, ziehen"
+
+#. Key:	CarryHands
+msgctxt "StratumMenu,CarryHands"
+msgid "Carry something loose"
+msgstr "Etwas Loses tragen"
+
+#. Key:	CarryHandsHow
+msgctxt "StratumMenu,CarryHandsHow"
+msgid "Hold it, let go to throw"
+msgstr "Halten, zum Werfen loslassen"
+
+#. Key:	AimHands
+msgctxt "StratumMenu,AimHands"
+msgid "Aim a teleport, if chosen"
+msgstr "Teleport zielen, falls gewählt"
+
+#. Key:	AimHandsHow
+msgctxt "StratumMenu,AimHandsHow"
+msgid "Hold the trigger"
+msgstr "Trigger halten"
+
+#. Key:	PassLamp
+msgctxt "StratumMenu,PassLamp"
+msgid "Lamp to the other hand"
+msgstr "Lampe in die andere Hand"
+
+#. Key:	PassLampHow
+msgctxt "StratumMenu,PassLampHow"
+msgid "Take it over"
+msgstr "Dort greifen"
+
+#. Key:	ClimbHands
+msgctxt "StratumMenu,ClimbHands"
+msgid "Climb"
+msgstr "Klettern"
+
+#. Key:	Rungs
+msgctxt "StratumMenu,Rungs"
+msgid "Grab the rungs"
+msgstr "Sprossen greifen"
+
+#. Key:	HandsNote
+msgctxt "StratumMenu,HandsNote"
+msgid "Other buttons can be chosen in SteamVR, under controller bindings."
+msgstr "Andere Tasten kannst du in SteamVR wählen, unter den Controller-Belegungen."
+
+#. Key:	NoKeys
+msgctxt "StratumMenu,NoKeys"
+msgid "The keys can't be shown or changed right now."
+msgstr "Die Tasten können gerade nicht gezeigt oder geändert werden."
+
+#. Key:	KeysHelpPad
+msgctxt "StratumMenu,KeysHelpPad"
+msgid "Press A to choose another key or button. Left and right switch between keyboard and gamepad."
+msgstr "Mit A wählst du eine andere Taste. Links und rechts wechseln zwischen Tastatur und Gamepad."
+
+#. Key:	KeysHelp
+msgctxt "StratumMenu,KeysHelp"
+msgid "Press Enter or click to choose another key. Left and right switch between keyboard and gamepad."
+msgstr "Mit Enter oder einem Klick wählst du eine andere Taste. Links und rechts wechseln zwischen Tastatur und Gamepad."
+
+#. Key:	FixedKeys
+msgctxt "StratumMenu,FixedKeys"
+msgid "Always: look with the mouse or the right stick, walk with the left stick, open this menu with Esc. Hold the key for Use to carry something loose, turn and let go to throw it."
+msgstr "Immer: mit der Maus oder dem rechten Stick umsehen, mit dem linken Stick gehen, dieses Menü mit Esc öffnen. Halte die Taste für Benutzen, um etwas Loses zu tragen. Zum Werfen drehen und loslassen."
+
+#. Key:	MasterVolume
+msgctxt "StratumMenu,MasterVolume"
+msgid "Everything"
+msgstr "Alles"
+
+#. Key:	MasterVolumeHelp
+msgctxt "StratumMenu,MasterVolumeHelp"
+msgid "The whole game. The other three are a part of this."
+msgstr "Das ganze Spiel. Die anderen drei sind ein Teil davon."
+
+#. Key:	EffectsVolume
+msgctxt "StratumMenu,EffectsVolume"
+msgid "Effects"
+msgstr "Effekte"
+
+#. Key:	EffectsVolumeHelp
+msgctxt "StratumMenu,EffectsVolumeHelp"
+msgid "Steps, doors, levers and machines."
+msgstr "Schritte, Türen, Hebel und Maschinen."
+
+#. Key:	SurroundingsVolume
+msgctxt "StratumMenu,SurroundingsVolume"
+msgid "Surroundings"
+msgstr "Umgebung"
+
+#. Key:	SurroundingsVolumeHelp
+msgctxt "StratumMenu,SurroundingsVolumeHelp"
+msgid "Wind, hum and metal far away."
+msgstr "Wind, Brummen und Metall in der Ferne."
+
+#. Key:	MusicVolume
+msgctxt "StratumMenu,MusicVolume"
+msgid "Music"
+msgstr "Musik"
+
+#. Key:	MusicVolumeHelp
+msgctxt "StratumMenu,MusicVolumeHelp"
+msgid "It is rare, and only plays at a few places."
+msgstr "Sie ist selten und spielt nur an wenigen Orten."
+
+#. Key:	VolumesHands
+msgctxt "StratumMenu,VolumesHands"
+msgid "Only for the headset. The screen has volumes of its own."
+msgstr "Nur für das Headset. Der Bildschirm hat eigene Lautstärken."
+
+#. Key:	VolumesScreen
+msgctxt "StratumMenu,VolumesScreen"
+msgid "Only for the screen. The headset has volumes of its own."
+msgstr "Nur für den Bildschirm. Das Headset hat eigene Lautstärken."
+
+#. Key:	MoveStyle
+msgctxt "StratumMenu,MoveStyle"
+msgid "How to move"
+msgstr "Fortbewegung"
+
+#. Key:	MoveStyleHelp
+msgctxt "StratumMenu,MoveStyleHelp"
+msgid "Calm: teleport, steps, dark edges. Normal: walking, steps. Free: walking, smooth turning. Own: put together below."
+msgstr "Ruhig: Teleport, Stufen, dunkler Rand. Normal: Gehen, Stufen. Frei: Gehen, fließend drehen. Eigene: unten selbst gewählt."
+
+#. Key:	Movement
+msgctxt "StratumMenu,Movement"
+msgid "Movement"
+msgstr "Bewegung"
+
+#. Key:	MovementHelp
+msgctxt "StratumMenu,MovementHelp"
+msgid "Teleport is easier on the stomach than walking with the stick. Aim with the left stick or hold a trigger."
+msgstr "Teleport ist leichter für den Magen als Gehen mit dem Stick. Ziele mit dem linken Stick oder halte einen Trigger."
+
+#. Key:	Smooth
+msgctxt "StratumMenu,Smooth"
+msgid "Smooth"
+msgstr "Fließend"
+
+#. Key:	Teleport
+msgctxt "StratumMenu,Teleport"
+msgid "Teleport"
+msgstr "Teleport"
+
+#. Key:	WalkDirection
+msgctxt "StratumMenu,WalkDirection"
+msgid "Walk towards"
+msgstr "Gehen in Richtung"
+
+#. Key:	WalkDirectionHelp
+msgctxt "StratumMenu,WalkDirectionHelp"
+msgid "Where you look, where your left hand points, or where you looked when you started to walk."
+msgstr "Wohin du schaust, wohin deine linke Hand zeigt oder wohin du beim Losgehen geschaut hast."
+
+#. Key:	WalkHand
+msgctxt "StratumMenu,WalkHand"
+msgid "Left hand"
+msgstr "Linke Hand"
+
+#. Key:	WalkKept
+msgctxt "StratumMenu,WalkKept"
+msgid "First look"
+msgstr "Erster Blick"
+
+#. Key:	WalkHead
+msgctxt "StratumMenu,WalkHead"
+msgid "View"
+msgstr "Blick"
+
+#. Key:	OnlyWalking
+msgctxt "StratumMenu,OnlyWalking"
+msgid "Only used for walking. You move by teleport at the moment."
+msgstr "Nur beim Gehen benutzt. Du bewegst dich gerade mit Teleport."
+
+#. Key:	DeadZone
+msgctxt "StratumMenu,DeadZone"
+msgid "Stick dead zone"
+msgstr "Toleranz des Sticks"
+
+#. Key:	DeadZoneHelp
+msgctxt "StratumMenu,DeadZoneHelp"
+msgid "This many degrees beside straight ahead still walk straight ahead. At 0 you walk exactly where you push."
+msgstr "So viele Grad neben geradeaus gehen noch geradeaus. Bei 0 gehst du genau dorthin, wohin du drückst."
+
+#. Key:	Turning
+msgctxt "StratumMenu,Turning"
+msgid "Turning"
+msgstr "Drehen"
+
+#. Key:	TurningHelp
+msgctxt "StratumMenu,TurningHelp"
+msgid "In steps is easier on the stomach. You can always turn yourself."
+msgstr "In Stufen ist leichter für den Magen. Du kannst dich immer auch selbst drehen."
+
+#. Key:	Steps
+msgctxt "StratumMenu,Steps"
+msgid "In steps"
+msgstr "In Stufen"
+
+#. Key:	SnapAngle
+msgctxt "StratumMenu,SnapAngle"
+msgid "Step size"
+msgstr "Größe der Stufen"
+
+#. Key:	SnapAngleHelp
+msgctxt "StratumMenu,SnapAngleHelp"
+msgid "How far one push of the stick turns you. Only for turning in steps."
+msgstr "Wie weit dich ein Druck auf den Stick dreht. Nur beim Drehen in Stufen."
+
+#. Key:	SnapAngleWhy
+msgctxt "StratumMenu,SnapAngleWhy"
+msgid "Only used for turning in steps. You turn smoothly at the moment."
+msgstr "Nur beim Drehen in Stufen benutzt. Du drehst dich gerade fließend."
+
+#. Key:	TurnSpeed
+msgctxt "StratumMenu,TurnSpeed"
+msgid "Turning speed"
+msgstr "Tempo beim Drehen"
+
+#. Key:	TurnSpeedHelp
+msgctxt "StratumMenu,TurnSpeedHelp"
+msgid "Degrees per second. Only for smooth turning."
+msgstr "Grad pro Sekunde. Nur beim fließenden Drehen."
+
+#. Key:	DegreesPerSecond
+msgctxt "StratumMenu,DegreesPerSecond"
+msgid "{0}°/s"
+msgstr "{0}°/s"
+
+#. Key:	TurnSpeedWhy
+msgctxt "StratumMenu,TurnSpeedWhy"
+msgid "Only used for smooth turning. You turn in steps at the moment."
+msgstr "Nur beim fließenden Drehen benutzt. Du drehst dich gerade in Stufen."
+
+#. Key:	Vignette
+msgctxt "StratumMenu,Vignette"
+msgid "Dark edges"
+msgstr "Dunkler Rand"
+
+#. Key:	VignetteHelp
+msgctxt "StratumMenu,VignetteHelp"
+msgid "Darkens the edge of the view. Helps against dizziness while moving."
+msgstr "Macht den Rand des Bildes dunkel. Hilft gegen Schwindel bei Bewegung."
+
+#. Key:	WhileMoving
+msgctxt "StratumMenu,WhileMoving"
+msgid "While moving"
+msgstr "Bei Bewegung"
+
+#. Key:	Always
+msgctxt "StratumMenu,Always"
+msgid "Always"
+msgstr "Immer"
+
+#. Key:	Height
+msgctxt "StratumMenu,Height"
+msgid "Height"
+msgstr "Höhe"
+
+#. Key:	HeightHelp
+msgctxt "StratumMenu,HeightHelp"
+msgid "Raises or lowers you, for example to stand in the game while you sit."
+msgstr "Hebt oder senkt dich, zum Beispiel um im Spiel zu stehen, während du sitzt."
+
+#. Key:	Centimeters
+msgctxt "StratumMenu,Centimeters"
+msgid "{0} cm"
+msgstr "{0} cm"
+
+#. Key:	AboutGame
+msgctxt "StratumMenu,AboutGame"
+msgid "Stratum"
+msgstr "Stratum"
+
+#. Key:	AboutAddress
+msgctxt "StratumMenu,AboutAddress"
+msgid "Download, source code, bug reports"
+msgstr "Download, Quellcode, Fehler melden"
+
+#. Key:	AboutVersion
+msgctxt "StratumMenu,AboutVersion"
+msgid "Version"
+msgstr "Version"
+
+#. Key:	Credits
+msgctxt "StratumMenu,Credits"
+msgid "Credits"
+msgstr "Mitwirkende"
+
+#. Key:	CreditsIdeas
+msgctxt "StratumMenu,CreditsIdeas"
+msgid "Ideas, creative direction, playtests"
+msgstr "Ideen, kreative Leitung, Spieltests"
+
+#. Key:	CreditsBuilt
+msgctxt "StratumMenu,CreditsBuilt"
+msgid "Code, world, sounds, music"
+msgstr "Code, Welt, Töne, Musik"
+
+#. Key:	CreditsCat
+msgctxt "StratumMenu,CreditsCat"
+msgid "Random keys on the keyboard during VR playtests"
+msgstr "Zufällige Tasten auf der Tastatur bei VR-Tests"
+
+#. Key:	CreditsCatName
+msgctxt "StratumMenu,CreditsCatName"
+msgid "Kami the cat"
+msgstr "Katze Kami"
+
+#. Key:	CreditsFont
+msgctxt "StratumMenu,CreditsFont"
+msgid "Typeface"
+msgstr "Schrift"
+
+#. Key:	EndingMore
+msgctxt "StratumMenu,EndingMore"
+msgid "Everything you opened stays open. Thank you for playing."
+msgstr "Alles, was du geöffnet hast, bleibt offen. Danke fürs Spielen."
+
+#. Key:	EndingFacts
+msgctxt "StratumMenu,EndingFacts"
+msgid "This time"
+msgstr "Dieses Mal"
+
+#. Key:	KeepExploring
+msgctxt "StratumMenu,KeepExploring"
+msgid "Keep exploring"
+msgstr "Weiter erkunden"
+
+#. Key:	KeepExploringConfirm
+msgctxt "StratumMenu,KeepExploringConfirm"
+msgid "Back to the game? Press again"
+msgstr "Zurück ins Spiel? Noch einmal drücken"
+
+#. Key:	EndingBack
+msgctxt "StratumMenu,EndingBack"
+msgid "This is the ledge where you first saw the gate. You were up there."
+msgstr "Das ist der Vorsprung, von dem du das Tor zum ersten Mal gesehen hast. Du warst dort oben."
+

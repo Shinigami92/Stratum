@@ -180,8 +180,15 @@ public:
 
 	static UStratumUserSettings* Get();
 
+	/** The languages of the game, by the names that the engine has for them. The first one is the language the texts are written in. */
+	static const TArray<FString>& GetLanguages();
+	/** The one that is shown. Until the player chooses, it is the one of Windows, or the first one. */
+	static int32 GetLanguage();
+	static void SetLanguage(int32 Index);
+
 	/** Also carries over what older versions have saved. */
 	virtual void LoadSettings(bool bForceReload = false) override;
+	virtual void SaveSettings() override;
 
 	/** VR: teleport instead of smooth movement. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
@@ -307,5 +314,7 @@ public:
 	static bool ReadOldMouseSpeed(const FString& Ini, float& Out);
 
 private:
+	/** Set once the player has chosen a language. Otherwise it stays the one of Windows. */
+	bool bLanguageChosen = false;
 	FVolumesField Volumes = &UStratumUserSettings::FlatVolumes;
 };

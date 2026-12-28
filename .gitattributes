@@ -14,7 +14,9 @@
 *.sh text eol=lf
 Tools/hooks/* text eol=lf
 
-# Typefaces
+# Languages and typefaces
+*.locres binary
+*.locmeta binary
 *.ttf binary
 
 # Unreal assets

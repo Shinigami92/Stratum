@@ -13,6 +13,11 @@
 # Packaged builds
 /Packaged/
 
+# Made from Game.po by Tools/build_texts.sh
+/Content/Localization/Game/Game.manifest
+/Content/Localization/Game/*/Game.archive
+/Content/Localization/Game/en/Game.po
+
 # Per-developer content
 /Content/Developers/
 /Content/Collections/

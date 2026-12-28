@@ -92,6 +92,7 @@ The flat version with ray tracing is a second build with settings of its own (`C
 | One place, one mesh | `PAWNS="Flat VR" Tools/run_strata.sh <label> <place+place>` |
 | Hands, controls, walking, doors, lifts | `Tools/test_level.sh`, a level with one of every kind. Try it yourself with `Tools\play.ps1 -Test`, `-Flat` for the screen |
 | Settings, menu | `Tools/run_menu_test.sh` |
+| Texts | `Tools/build_texts.sh`, translate what it lists in `Content/Localization/Game/de/Game.po` and run it again. Then `CULTURE=de Tools/run_menu_test.sh`, and look at the pictures: German is longer |
 | Starting over, bringing the game from before back | `Tools/run_over_check.sh`, and with `PAWNS=VR` |
 | Hands that touch things | `PAWNS=VR LOOPFILE=Tools/touch_checks.txt Tools/run_strata.sh <label> loops` |
 | Things to take and throw | `Tools/test_level.sh Loose+Throw` |

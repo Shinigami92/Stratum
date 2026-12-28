@@ -1,6 +1,8 @@
 #include "Core/StratumUserSettings.h"
 
 #include "Engine/Engine.h"
+#include "Internationalization/Culture.h"
+#include "Internationalization/Internationalization.h"
 #include "Misc/ConfigCacheIni.h"
 #include "World/StratumSound.h"
 
@@ -19,6 +21,34 @@ void UStratumUserSettings::LoadSettings(bool bForceReload)
 		FlatVolumes = VRVolumes = Old;
 	}
 	ReadOldMouseSpeed(GGameUserSettingsIni, MouseSpeed);
+}
+
+void UStratumUserSettings::SaveSettings()
+{
+	if (bLanguageChosen)
+	{
+		// The engine reads this at the next start, long before there are any settings of the game.
+		GConfig->SetString(TEXT("Internationalization"), TEXT("Culture"), *GetLanguages()[GetLanguage()], GGameUserSettingsIni);
+	}
+	Super::SaveSettings();
+}
+
+const TArray<FString>& UStratumUserSettings::GetLanguages()
+{
+	// The same as in Config/Localization/Game.ini and CulturesToStage in DefaultGame.ini
+	static const TArray<FString> Languages = { TEXT("en"), TEXT("de") };
+	return Languages;
+}
+
+int32 UStratumUserSettings::GetLanguage()
+{
+	return FMath::Max(GetLanguages().Find(FInternationalization::Get().GetCurrentLanguage()->GetTwoLetterISOLanguageName()), 0);
+}
+
+void UStratumUserSettings::SetLanguage(int32 Index)
+{
+	FInternationalization::Get().SetCurrentCulture(GetLanguages()[FMath::Clamp(Index, 0, GetLanguages().Num() - 1)]);
+	Get()->bLanguageChosen = true;
 }
 
 bool UStratumUserSettings::ReadOldMouseSpeed(const FString& Ini, float& Out)

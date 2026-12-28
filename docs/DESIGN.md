@@ -91,6 +91,7 @@ The player must be able to judge how far they can jump and how deep they can dro
 - Teleport is aimed with the stick, or by holding the trigger of a hand that has nothing to use. Letting go teleports. The marker only shows places where the whole body fits, so it never promises what does not work.
 - Falls fade to black after about 1.4 s and never show the landing. Somebody who jumps off a rising lift is faster than that sooner, so the speed counts as well as the depth.
 - Playing seated: the player can be raised in the menu, and what has to be picked up lies at about 1 m or can be pointed at from 1.6 m.
+- Screen and headset have separate settings where the device makes the difference: picture and volumes are two sets (`FlatPicture`, `VRPicture`, `FlatVolumes`, `VRVolumes`), and the pawn says which one counts. Everything else in the menu exists only for one of them anyway. Saves are shared.
 - On ladders the world moves only as far as the player's hand does. A trigger that is pressed up to 0.6 s too early still grabs the rung.
 - What passes a rider's head closer than 60 cm does so slower than 1 m/s: lifts drive the first and last 2.3 m at 0.95 m/s. Lamps and pipes along a lift lie flat on the wall.
 - A wall or block that moves beside a rider stays below about 25 degrees of the view per second.
@@ -255,9 +256,10 @@ Repeat it with `Tools\run_benchmark.ps1 -Option B -View Flat -Map L_Strata -Set 
 
 ### HDR on the flat screen (2026-12-27)
 
-- Off by default. In the menu under "Display": HDR, white level (200 nits), peak brightness (the monitor's own). `UStratumGraphics` applies them, never for a headset and never in the editor. It switches without a restart.
+- Off by default. In the menu under "Display": HDR, white level (200 nits), peak brightness (the monitor's own). `UStratumGraphics` applies them, never for a headset and never in the editor. It switches without a restart. What counts is the monitor that the window is on (`SWindow::GetIsHDR`), not `GRHIIsHDREnabled`, which is one switch for all of them: on a monitor without HDR the setting stays chosen and does nothing, also after moving the window or switching HDR in Windows.
 - `r.AllowHDR=1` only allows it and costs nothing while HDR is off.
 - **UE 5.9 crashes with HDR**, even in an empty map: the shaders that lay the menu over the picture in a step of their own do not fit together (`SV_Position` in different registers). `r.HDR.UI.CompositeMode=0` leaves out that step. Try it again with every new version of the engine.
+- **Without that step nobody converts the colors of the menu.** The window of the packaged game stores nits on the PQ curve in the colors of Rec. 2020, so 1.0 means 10000 nits. Orange (1, 0.42, 0.11) became 10000, 40 and 0.4 nits: red. `FStratumMenuColors` does the conversion now: primaries, white level, curve, and the alpha of dark layers. Everything new that is drawn on the screen with Slate needs it as well. A build with the editor has a linear window, where the menu can't get brighter than 80 nits, so judge the menu in HDR only in the packaged game.
 - **The curve for HDR swallows dark rooms.** In four halls dark tones had a quarter of the brightness they have without HDR. `stratum.HDRGamma` (1.19) lifts them before the curve. Now dark and middle tones are equal within 20 %, black is a little deeper and lamps go beyond white.
 - Pictures taken in HDR hold linear light, 1.0 is 80 nits and everything above is cut off.
 

@@ -2,6 +2,7 @@
 
 #include "Brushes/SlateColorBrush.h"
 #include "CoreMinimal.h"
+#include "UI/StratumMenuColors.h"
 #include "Widgets/SCompoundWidget.h"
 
 class FStratumMenuModel;
@@ -22,6 +23,10 @@ public:
 
 	void Construct(const FArguments& InArgs, const TSharedRef<FStratumMenuModel>& InModel);
 
+	/** Has to be called every frame, and once before the menu is seen for the first time. Fits the colors to the window and scrolls the open list to what the keys selected. */
+	void Refresh();
+	const FStratumMenuColors& GetColors() const { return Colors; }
+
 	/**
 	 * For pointers that are not a mouse, such as a hand. Coordinates are 0 to 1 from the top left.
 	 * Pointing selects a line only when the pointer gets to a new one, so it does not work against a stick.
@@ -37,6 +42,10 @@ public:
 	TOptional<FVector2D> FindLine(int32 Entry, double Part) const;
 	TOptional<FVector2D> FindTab(EStratumMenuPage Page) const;
 	TOptional<FVector2D> FindAnswer(int32 Index) const;
+	/** A value of the open list. Not set while it has to be scrolled to. */
+	TOptional<FVector2D> FindValue(int32 Index) const;
+	/** What scrolls the open list. Not set if all of it can be seen. */
+	TOptional<FVector2D> FindListArrow(bool bUp) const;
 
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
@@ -53,7 +62,7 @@ private:
 	{
 		int32 Entry = 0;
 		TSharedPtr<SWidget> Line;
-		/** Right side of a choice, line of a slider. */
+		/** Right side of a choice or a toggle, line of a slider. */
 		TSharedPtr<SWidget> Value;
 		/** Keyboard and gamepad. */
 		TSharedPtr<SWidget> Cells[2];
@@ -68,16 +77,24 @@ private:
 	/** Fills in the current page of the model. */
 	void Rebuild();
 	void RebuildQuestion();
+	void RebuildList();
 	TSharedRef<SWidget> MakeLines();
 	TSharedRef<SWidget> MakeTabs();
 	TSharedRef<SWidget> MakeRow(int32 Index);
 	TSharedRef<SWidget> MakeFact(const FStratumMenuEntry& Entry) const;
+	TSharedRef<SWidget> MakeToggle(int32 Index) const;
 	TSharedRef<SWidget> MakeChoice(int32 Index) const;
+	/** A choice that opens a list. */
+	TSharedRef<SWidget> MakeSelect(int32 Index) const;
 	TSharedRef<SWidget> MakeSlider(int32 Index, FRow& Row) const;
 	TSharedRef<SWidget> MakeKeys(int32 Index, FRow& Row) const;
 	/** Stands above the first line with keys. */
 	TSharedRef<SWidget> MakeKeysHead() const;
 	TSharedRef<SWidget> MakeRule() const;
+	/** An arrow that points down, or up. */
+	TSharedRef<SWidget> MakeArrow(bool bUp, TAttribute<FSlateColor> Color) const;
+	/** Always the color that the window needs right now. */
+	TAttribute<FSlateColor> Tint(FLinearColor FStratumMenuColors::* Which) const;
 	/** One unit, but never less than one pixel. On a small window thinner lines would be there or not, depending on where they are. */
 	float GetLineWidth() const;
 
@@ -85,20 +102,36 @@ private:
 	void Press(const FVector2f& Absolute);
 	const FRow* FindRow(const FVector2f& Absolute) const;
 	int32 FindAnswerAt(const FVector2f& Absolute) const;
+	/** Place in the visible part of the open list. */
+	int32 FindSlotAt(const FVector2f& Absolute) const;
+	void ScrollList(int32 By);
+	/** Scrolls when the keys have selected a value that can't be seen. */
+	void KeepValueInView();
 	FVector2f ToAbsolute(const FVector2D& Position) const;
 	FVector2D ToPosition(const FVector2f& Absolute) const;
 
 	TSharedPtr<FStratumMenuModel> Model;
+	FStratumMenuColors Colors;
 	TSharedPtr<SBox> PageBox;
+	TSharedPtr<SBox> ListBox;
 	TSharedPtr<SBox> QuestionBox;
 	TArray<FRow> Rows;
 	TArray<FTab> Tabs;
 	TArray<TSharedPtr<SWidget>> Answers;
+	/** The visible values of the open list, all of it, and the arrows to scroll with. */
+	TArray<TSharedPtr<SWidget>> ListSlots;
+	TSharedPtr<SWidget> ListFrame;
+	TSharedPtr<SWidget> ListArrows[2];
+	/** The value in the first place, and the last selected one that was scrolled to. */
+	int32 ListFirst = 0;
+	int32 ListSeen = INDEX_NONE;
 	FSlateColorBrush White = FSlateColorBrush(FLinearColor::White);
 
 	/** Line under the pointer, and which half of it. */
 	FIntPoint Hovered = FIntPoint(INDEX_NONE, 0);
 	int32 HoveredAnswer = INDEX_NONE;
+	/** The place and not the value: when the keys scroll the list below a pointer that stays where it is, that is not pointing. */
+	int32 HoveredSlot = INDEX_NONE;
 	/** Slider that is being pulled. */
 	int32 Dragged = INDEX_NONE;
 	/** Drawn as a dot. Not used for the mouse, which has its own cursor. */

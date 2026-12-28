@@ -38,7 +38,6 @@ namespace StratumMenuPages
 
 	static FText Percent(double Value) { return FText::AsPercent(FMath::RoundToDouble(Value) / 100.0); }
 	static FText Degrees(double Value) { return FText::Format(LOCTEXT("Degrees", "{0}\u00B0"), Whole(Value)); }
-	static FText OnOff(double Value) { return Value > 0.0 ? LOCTEXT("On", "On") : LOCTEXT("Off", "Off"); }
 
 	static FText Detail(double Value)
 	{
@@ -62,13 +61,13 @@ namespace StratumMenuPages
 		Entry.Default = static_cast<double>(Default) * Scale;
 	}
 
-	/** The same for the picture settings, of which screen and headset each have their own. */
-	template <typename T>
-	void Connect(FStratumMenuEntry& Entry, FStratumPicture UStratumUserSettings::* Picture, T FStratumPicture::* Field, T Default)
+	/** The same for picture and volumes, of which screen and headset each have their own set. */
+	template <typename S, typename T>
+	void Connect(FStratumMenuEntry& Entry, S UStratumUserSettings::* Set, T S::* Field, T Default, double Scale = 1.0)
 	{
-		Entry.Get = [Picture, Field] { return static_cast<double>((UStratumUserSettings::Get()->*Picture).*Field); };
-		Entry.Set = [Picture, Field](double Value) { (UStratumUserSettings::Get()->*Picture).*Field = static_cast<T>(Value); };
-		Entry.Default = static_cast<double>(Default);
+		Entry.Get = [Set, Field, Scale] { return static_cast<double>((UStratumUserSettings::Get()->*Set).*Field) * Scale; };
+		Entry.Set = [Set, Field, Scale](double Value) { (UStratumUserSettings::Get()->*Set).*Field = static_cast<T>(Value / Scale); };
+		Entry.Default = static_cast<double>(Default) * Scale;
 	}
 
 	class FPage
@@ -110,6 +109,16 @@ namespace StratumMenuPages
 			Entry.bWraps = Values.Num() == 2;
 			Entry.Values = MoveTemp(Values);
 			Entry.Format = MoveTemp(Format);
+			return Entry;
+		}
+
+		FStratumMenuEntry& Toggle(const TCHAR* Name, const FText& Label, const FText& Help)
+		{
+			FStratumMenuEntry& Entry = Line(EStratumMenuKind::Toggle, Label);
+			Entry.Name = Name;
+			Entry.Help = Help;
+			Entry.Values = { 0.0, 1.0 };
+			Entry.Format = [](double Value) { return Value > 0.0 ? LOCTEXT("On", "On") : LOCTEXT("Off", "Off"); };
 			return Entry;
 		}
 
@@ -234,7 +243,7 @@ namespace StratumMenuPages
 			Use.IsIdle = [Video] { return !Video->IsChanged() || !FStratumVideoMode::CanChange(); };
 			Use.WhyIdle = FStratumVideoMode::CanChange() ? LOCTEXT("UseVideoWhy", "This is what you see already. Choose another window or resolution first.") : NotInEditor;
 
-			FStratumMenuEntry& VSync = Choice(TEXT("VSync"), LOCTEXT("VSync", "V-Sync"), LOCTEXT("VSyncHelp", "Stops the picture from tearing. The view reacts a little later."), { 0.0, 1.0 }, &OnOff);
+			FStratumMenuEntry& VSync = Toggle(TEXT("VSync"), LOCTEXT("VSync", "V-Sync"), LOCTEXT("VSyncHelp", "Stops the picture from tearing. The view reacts a little later."));
 			VSync.Get = [] { return UStratumUserSettings::Get()->IsVSyncEnabled() ? 1.0 : 0.0; };
 			VSync.Set = [](double Value)
 			{
@@ -261,7 +270,7 @@ namespace StratumMenuPages
 		FStratumPicture UStratumUserSettings::* const Picture = &UStratumUserSettings::FlatPicture;
 		Heading(LOCTEXT("PicturePart", "Picture"));
 		FStratumMenuEntry& Bright = Brightness(Picture);
-		Bright.IsIdle = [] { return UStratumUserSettings::Get()->IsHDREnabled(); };
+		Bright.IsIdle = &UStratumGraphics::IsShowingHDR;
 		Bright.WhyIdle = LOCTEXT("GammaWhy", "Not used in HDR. There the white level sets how bright everything is.");
 		Bright.bLockedWhileIdle = true;
 		Exposure(Picture);
@@ -302,7 +311,7 @@ namespace StratumMenuPages
 			RayTracing();
 			Heading(LOCTEXT("ViewPart", "View"));
 			Connect(Slider(TEXT("FieldOfView"), LOCTEXT("FieldOfView", "Field of view"), LOCTEXT("FieldOfViewHelp", "How much fits between the left and the right edge of the screen."),
-				StratumDefaults::MinFieldOfView, StratumDefaults::MaxFieldOfView, 2.0, 1.0, &Degrees), &UStratumUserSettings::FieldOfView, StratumDefaults::FieldOfView);
+				StratumDefaults::MinFieldOfView, StratumDefaults::MaxFieldOfView, 1.0, 1.0, &Degrees), &UStratumUserSettings::FieldOfView, StratumDefaults::FieldOfView);
 			FStratumMenuEntry& Edges = Choice(TEXT("Edges"), LOCTEXT("Edges", "Edge smoothing"), LOCTEXT("EdgesHelp", "More samples make outlines smoother and cost speed."),
 				{ 2.0, 4.0, 8.0 }, [](double Value) { return FText::Format(LOCTEXT("Samples", "{0}x"), Whole(Value)); });
 			Connect(Edges, &UStratumUserSettings::FlatEdgeSamples, StratumDefaults::FlatEdgeSamples);
@@ -317,7 +326,7 @@ namespace StratumMenuPages
 		Connect(Choice(TEXT("Particles"), LOCTEXT("Particles", "Mist and particles"), LOCTEXT("ParticlesHelp", "Medium has still mist. Low also leaves out dust, steam, drops and sparks."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High) }, &Detail),
 			Picture, &FStratumPicture::Particles, StratumDefaults::Detail);
-		FStratumMenuEntry& Dust = Choice(TEXT("Dust"), LOCTEXT("Dust", "Dust in the air"), LOCTEXT("DustHelp", "Fine dust around you, different in every part of the world. Also off while mist and particles are on low."), { 0.0, 1.0 }, &OnOff);
+		FStratumMenuEntry& Dust = Toggle(TEXT("Dust"), LOCTEXT("Dust", "Dust in the air"), LOCTEXT("DustHelp", "Fine dust around you, different in every part of the world. Also off while mist and particles are on low."));
 		Connect(Dust, Picture, &FStratumPicture::bDust, StratumDefaults::bDust);
 		Dust.IsIdle = [Picture] { return (UStratumUserSettings::Get()->*Picture).Particles == EStratumDetail::Low; };
 		Dust.WhyIdle = LOCTEXT("DustWhy", "Mist and particles are on low, that leaves out the dust as well.");
@@ -330,7 +339,7 @@ namespace StratumMenuPages
 			Heading(LOCTEXT("ScreenPart", "Only on the screen"));
 			const auto Without = [this](const TCHAR* Name, const FText& Label, const FText& Why)
 			{
-				FStratumMenuEntry& Entry = Choice(Name, Label, Why, { 0.0, 1.0 }, &OnOff);
+				FStratumMenuEntry& Entry = Toggle(Name, Label, Why);
 				Entry.Get = [] { return 0.0; };
 				Entry.Set = [](double) {};
 				Entry.IsIdle = [] { return true; };
@@ -347,20 +356,20 @@ namespace StratumMenuPages
 	void FPage::HDR(FStratumPicture UStratumUserSettings::* Picture)
 	{
 		const auto Nits = [](double Value) { return FText::Format(LOCTEXT("Nits", "{0} nits"), Whole(Value)); };
-		const bool bCan = UStratumGraphics::CanUseHDR();
 		const FText NoHDR = GIsEditor ? LOCTEXT("HDRNotInEditor", "Not in the editor, only in the game itself.")
-			: LOCTEXT("HDRWhy", "Windows reports no monitor that shows HDR. If yours can, turn HDR on in the display settings of Windows first.");
-		const FText Off = bCan ? LOCTEXT("HDROff", "Only used in HDR. Turn HDR on first.") : NoHDR;
-		const auto IsOff = [] { return !UStratumUserSettings::Get()->IsHDREnabled(); };
+			: LOCTEXT("HDRWhy", "The monitor this window is on shows no HDR right now. If it can, turn HDR on for it in the display settings of Windows.");
+		// The window can be moved to another monitor while this page is open.
+		const TAttribute<FText> Off = TAttribute<FText>::CreateLambda([NoHDR] { return UStratumGraphics::CanUseHDR() ? LOCTEXT("HDROff", "Only used in HDR. Turn HDR on first.") : NoHDR; });
+		const auto IsOff = [] { return !UStratumGraphics::IsShowingHDR(); };
 
-		FStratumMenuEntry& Use = Choice(TEXT("HDR"), LOCTEXT("HDR", "HDR"), LOCTEXT("HDRHelp", "Lamps shine brighter than white, and dark places keep more shades. For monitors that can show it."), { 0.0, 1.0 }, &OnOff);
+		FStratumMenuEntry& Use = Toggle(TEXT("HDR"), LOCTEXT("HDR", "HDR"), LOCTEXT("HDRHelp", "Lamps shine brighter than white, and dark places keep more shades. For monitors that can show it."));
 		Connect(Use, Picture, &FStratumPicture::bHDR, StratumDefaults::bHDR);
 		Use.IsIdle = [] { return !UStratumGraphics::CanUseHDR(); };
 		Use.WhyIdle = NoHDR;
 		Use.bLockedWhileIdle = true;
 
 		FStratumMenuEntry& White = Slider(TEXT("HDRWhite"), LOCTEXT("HDRWhite", "White level"), LOCTEXT("HDRWhiteHelp", "How bright a white sheet of paper is, and with it the whole picture. Dark rooms need less, bright ones more."),
-			80.0, 400.0, 10.0, 5.0, Nits);
+			80.0, 400.0, 1.0, 1.0, Nits);
 		Connect(White, Picture, &FStratumPicture::HDRWhite, StratumDefaults::HDRWhite);
 		White.IsIdle = IsOff;
 		White.WhyIdle = Off;
@@ -369,7 +378,7 @@ namespace StratumMenuPages
 		// The left end stands for what the monitor says about itself.
 		constexpr double Own = 350.0;
 		FStratumMenuEntry& Peak = Slider(TEXT("HDRPeak"), LOCTEXT("HDRPeak", "Peak brightness"), LOCTEXT("HDRPeakHelp", "The brightest that lamps may get. Leave it to the monitor, unless they look like flat white spots."),
-			Own, 2000.0, 50.0, 50.0, [Nits](double Value) { return Value <= Own ? LOCTEXT("HDRPeakOwn", "Monitor") : Nits(Value); });
+			Own, 2000.0, 1.0, 1.0, [Nits](double Value) { return Value <= Own ? LOCTEXT("HDRPeakOwn", "Monitor") : Nits(Value); });
 		Peak.Get = [Picture]
 		{
 			const double Value = (UStratumUserSettings::Get()->*Picture).HDRPeak;
@@ -411,7 +420,7 @@ namespace StratumMenuPages
 			Connect(Slider(TEXT("LampAngle"), LOCTEXT("LampAngle", "Lamp angle"), LOCTEXT("LampAngleHelp", "Tilts the light up or down, until it points where your hand does."),
 				-40.0, 40.0, 4.0, 1.0, [](double Value) { return FText::Format(LOCTEXT("Degrees", "{0}\u00B0"), Signed(Value)); }),
 				&UStratumUserSettings::LampAngle, StratumDefaults::LampAngle);
-			Connect(Choice(TEXT("Body"), LOCTEXT("Body", "Visible body"), LOCTEXT("BodyHelp", "Arms and legs are guessed from your head and hands, so they can look wrong."), { 0.0, 1.0 }, &OnOff),
+			Connect(Toggle(TEXT("Body"), LOCTEXT("Body", "Visible body"), LOCTEXT("BodyHelp", "Arms and legs are guessed from your head and hands, so they can look wrong.")),
 				&UStratumUserSettings::bBodyInVR, StratumDefaults::bBodyInVR);
 		}
 		else
@@ -420,7 +429,7 @@ namespace StratumMenuPages
 				5.0, 300.0, 5.0, 1.0, &Percent), &UStratumUserSettings::LookSensitivity, StratumDefaults::LookSensitivity, 100.0);
 			Connect(Slider(TEXT("StickSensitivity"), LOCTEXT("StickSensitivity", "Stick sensitivity"), LOCTEXT("StickSensitivityHelp", "How fast the view turns with the right stick of the gamepad."),
 				5.0, 300.0, 5.0, 1.0, &Percent), &UStratumUserSettings::StickSensitivity, StratumDefaults::StickSensitivity, 100.0);
-			Connect(Choice(TEXT("InvertLook"), LOCTEXT("InvertLook", "Invert up and down"), LOCTEXT("InvertLookHelp", "Pulling the mouse or the stick back looks up."), { 0.0, 1.0 }, &OnOff),
+			Connect(Toggle(TEXT("InvertLook"), LOCTEXT("InvertLook", "Invert up and down"), LOCTEXT("InvertLookHelp", "Pulling the mouse or the stick back looks up.")),
 				&UStratumUserSettings::bInvertLook, StratumDefaults::bInvertLook);
 		}
 		Defaults();
@@ -472,10 +481,12 @@ namespace StratumMenuPages
 
 	void FPage::Sound()
 	{
-		const auto Volume = [this](const TCHAR* Name, const FText& Label, const FText& Help, float UStratumUserSettings::* Field, float Default)
+		const bool bHands = Model.GetFacts().bHands;
+		const UStratumUserSettings::FVolumesField Volumes = bHands ? &UStratumUserSettings::VRVolumes : &UStratumUserSettings::FlatVolumes;
+		const auto Volume = [this, Volumes](const TCHAR* Name, const FText& Label, const FText& Help, float FStratumVolumes::* Field, float Default)
 		{
 			FStratumMenuEntry& Entry = Slider(Name, Label, Help, 0.0, 100.0, 5.0, 1.0, &Percent);
-			Connect(Entry, Field, Default, 100.0);
+			Connect(Entry, Volumes, Field, Default, 100.0);
 			Entry.Set = [Store = Entry.Set](double Value)
 			{
 				Store(Value);
@@ -483,13 +494,14 @@ namespace StratumMenuPages
 			};
 		};
 		Volume(TEXT("MasterVolume"), LOCTEXT("MasterVolume", "Everything"), LOCTEXT("MasterVolumeHelp", "The whole game. The other three are a part of this."),
-			&UStratumUserSettings::MasterVolume, StratumDefaults::MasterVolume);
+			&FStratumVolumes::Master, StratumDefaults::MasterVolume);
 		Volume(TEXT("EffectsVolume"), LOCTEXT("EffectsVolume", "Effects"), LOCTEXT("EffectsVolumeHelp", "Steps, doors, levers and machines."),
-			&UStratumUserSettings::EffectsVolume, StratumDefaults::CategoryVolume);
+			&FStratumVolumes::Effects, StratumDefaults::CategoryVolume);
 		Volume(TEXT("SurroundingsVolume"), LOCTEXT("SurroundingsVolume", "Surroundings"), LOCTEXT("SurroundingsVolumeHelp", "Wind, hum and metal far away."),
-			&UStratumUserSettings::SurroundingsVolume, StratumDefaults::CategoryVolume);
+			&FStratumVolumes::Surroundings, StratumDefaults::CategoryVolume);
 		Volume(TEXT("MusicVolume"), LOCTEXT("MusicVolume", "Music"), LOCTEXT("MusicVolumeHelp", "It is rare, and only plays at a few places."),
-			&UStratumUserSettings::MusicVolume, StratumDefaults::CategoryVolume);
+			&FStratumVolumes::Music, StratumDefaults::CategoryVolume);
+		Note(bHands ? LOCTEXT("VolumesHands", "Only for the headset. The screen has volumes of its own.") : LOCTEXT("VolumesScreen", "Only for the screen. The headset has volumes of its own."));
 		Defaults();
 	}
 

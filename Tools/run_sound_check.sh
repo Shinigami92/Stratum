@@ -10,7 +10,7 @@ play() {
 	name="${label}_$2"
 	MSYS_NO_PATHCONV=1 timeout 240 "${UE_ROOT:-/e/Epic Games/UE_5.9}/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" "/Game/Stratum/Maps/${MAP:-L_Strata}" -game -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" \
 		-ResX=640 -ResY=360 -ForceRes -StratumPawn=Flat -StratumRoute="$name" -StratumRoutePart="$1" -StratumRouteFile="$file" -StratumStart="$3" -StratumNoSave -StratumNoEnding -unattended -nosplash \
-		"-ini:GameUserSettings:[/Script/Stratum.StratumUserSettings]:MasterVolume=${VOLUME:-0.3}" "-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0" -log="$name.log" > /dev/null 2>&1
+		"-ini:GameUserSettings:[/Script/Stratum.StratumUserSettings]:FlatVolumes=(Master=${VOLUME:-0.3})" "-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0" -log="$name.log" > /dev/null 2>&1
 	code=$?
 	echo "$(grep -hE "FAIL|RESULT" "Saved/RouteTests/$name.txt" | tr '\n' ' ') exit code $code"
 	grep -E "LogAudio.*(Error|Warning)|LogStratum: Warning" "Saved/Logs/$name.log" | cut -c1-200 | sort | uniq -c | head -5

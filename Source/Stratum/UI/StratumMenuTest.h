@@ -9,7 +9,7 @@ struct FStratumMenuEntry;
 
 /**
  * -StratumMenuTest: 3 s after the start this opens the menu and goes through every page. Every option is changed with the keyboard, the gamepad,
- * the stick and the pointer, and put back. It also checks what the setting does, where that can be read back, and tries out new keys,
+ * the stick and the pointer, and put back. Lists are opened, left and used with all of them, and sliders are held. It also checks what the setting does, where that can be read back, and tries out new keys,
  * a new resolution, going back to defaults and the card at the end. Nothing is saved.
  * Everything is logged with "MenuTest:" in front, and there is a picture of every page in Saved/MenuTest.
  * With -StratumMenuTestQuit the game ends afterwards.
@@ -36,6 +36,8 @@ private:
 	// --- Steps ---
 	/** Runs after everything that is planned so far. Called from a step, it comes right after that step. */
 	void Then(TFunction<void()> Run, double Wait = 0.12);
+	/** Goes on when this is true, or after this many seconds. */
+	void WaitFor(TFunction<bool()> Done, double Seconds);
 	/** Counts a failure and names the result for the log. */
 	const TCHAR* Check(bool bOk);
 	void TakePicture(const FString& Name) const;
@@ -44,6 +46,17 @@ private:
 	void PlanPage(EStratumMenuPage Page, int32 Way);
 	void PlanLines();
 	void PlanOption(int32 Index);
+	/** Everything one can do with the list of a choice. */
+	void PlanList(int32 Index);
+	/** A list that is longer than what can be seen of it. */
+	void PlanLongList(int32 Index);
+	/** Enter, A or a trigger on a line with two values: to the other one and back. */
+	void PlanFlip(int32 Index);
+	/** From one end of a slider to the other with a held key, a held button and a held stick. */
+	void PlanHold(int32 Index);
+	/** Screen and headset must not change each other's volumes. */
+	void PlanVolumes();
+	void CheckColors();
 	void PlanDefaults();
 	void PlanKeys();
 	/** Asks for a new key on this line, as if the player had pressed Enter there. */
@@ -55,12 +68,21 @@ private:
 
 	// --- Input ---
 	void PressKey(const FKey& Key) const;
+	/** Enter, A or a trigger that points nowhere. */
+	void Accept(EInput Input) const;
+	/** Escape, B or the menu button of a hand. */
+	void GoBack(EInput Input) const;
+	/** One line up (-1) or down (1). The stick stays there until it is let go. */
+	void Move(EInput Input, int32 Direction);
+	void Hold(EInput Input);
+	void LetGo();
 	void Use(EInput Input, int32 Index, int32 Direction, double TargetPart);
 	/** Mouse or hand, whatever the menu is shown for. Coordinates as in SStratumMenu. */
 	FVector2f GetPlace(const FVector2D& Position) const;
 	void PointerMove(const FVector2D& Position) const;
 	void PointerDown(const FVector2D& Position, const FKey& Button) const;
 	void PointerUp(const FVector2D& Position) const;
+	void Wheel(const FVector2D& Position, float Delta) const;
 	void Click(const TOptional<FVector2D>& Position) const;
 
 	// --- Looking ---
@@ -87,6 +109,10 @@ private:
 
 	/** Held on the stick. */
 	FVector2D Push = FVector2D::ZeroVector;
+	/** A held key or button repeats itself. */
+	FKey Held;
+	double RepeatAt = 0.0;
+	double RepeatTime = 0.0;
 	FVector Place = FVector::ZeroVector;
 	double Furthest = 0.0;
 	/** What the engine has at a brightness of 100 %. */

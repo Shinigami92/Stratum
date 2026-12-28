@@ -68,6 +68,7 @@ void AStratumFlatCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	UStratumGraphics::Follow(this, &UStratumUserSettings::FlatPicture);
+	UStratumUserSettings::Get()->UseVolumes(&UStratumUserSettings::FlatVolumes);
 	UpdateView();
 }
 

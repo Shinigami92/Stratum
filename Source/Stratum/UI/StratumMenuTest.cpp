@@ -20,15 +20,17 @@
 #include "InputAction.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Player/StratumCharacterBase.h"
 #include "Player/StratumInputSet.h"
-#include "RHIGlobals.h"
 #include "Stratum.h"
 #include "UI/SStratumMenu.h"
 #include "UI/StratumKeyBindings.h"
 #include "UI/StratumMenu.h"
+#include "UI/StratumMenuColors.h"
 #include "UI/StratumMenuModel.h"
 #include "World/StratumAtmosphere.h"
 #include "UI/StratumMenuSurface.h"
@@ -44,6 +46,9 @@ namespace StratumMenuTest
 	constexpr double PictureTime = 0.5;
 	/** Longer than the menu ignores keys after it asked for one. */
 	constexpr double AskTime = 0.4;
+	/** A held key has to get across every slider in this time. */
+	constexpr double HoldTime = 6.0;
+	const TCHAR* const InputNames[] = { TEXT("keyboard"), TEXT("gamepad"), TEXT("stick"), TEXT("pointer") };
 
 	static FIntPoint GetShownSize()
 	{
@@ -63,6 +68,24 @@ FStratumMenuTest::FStratumMenuTest(UStratumMenu& InMenu)
 void FStratumMenuTest::Then(TFunction<void()> Run, double Wait)
 {
 	(bRunning ? Added : Steps).Add({ MoveTemp(Run), Wait });
+}
+
+void FStratumMenuTest::WaitFor(TFunction<bool()> Done, double Seconds)
+{
+	Then([this, Done = MoveTemp(Done), Seconds]
+	{
+		const double Until = Time + Seconds;
+		const TSharedRef<TFunction<void()>> Look = MakeShared<TFunction<void()>>();
+		const TWeakPtr<TFunction<void()>> Again = Look;
+		*Look = [this, Done, Until, Again]
+		{
+			if (const TSharedPtr<TFunction<void()>> Next = Done() || Time > Until ? nullptr : Again.Pin())
+			{
+				Then([Next] { (*Next)(); }, 0.0);
+			}
+		};
+		(*Look)();
+	}, 0.0);
 }
 
 const TCHAR* FStratumMenuTest::Check(bool bOk)
@@ -90,6 +113,11 @@ bool FStratumMenuTest::Tick(float DeltaTime)
 		}
 	}
 	Furthest = FMath::Max(Furthest, FVector::Dist2D(Place, Menu.Player->GetActorLocation()));
+	if (Held.IsValid() && Time >= RepeatAt)
+	{
+		RepeatAt = Time + RepeatTime;
+		Menu.Controller->InputKey(FInputKeyEventArgs::CreateSimulated(Held, IE_Repeat, 1.f));
+	}
 
 	if (bMustBeOpen && Menu.State != UStratumMenu::EState::Open)
 	{
@@ -141,6 +169,75 @@ void FStratumMenuTest::PressKey(const FKey& Key) const
 	Menu.Controller->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Released, 0.f));
 }
 
+void FStratumMenuTest::Accept(EInput Input) const
+{
+	if (Input == EInput::Gamepad)
+	{
+		PressKey(EKeys::Gamepad_FaceButton_Bottom);
+	}
+	else if (Input == EInput::Stick && Menu.Surface->HasHands())
+	{
+		Menu.Press(false);
+	}
+	else
+	{
+		PressKey(Input == EInput::Stick ? EKeys::E : EKeys::Enter);
+	}
+}
+
+void FStratumMenuTest::GoBack(EInput Input) const
+{
+	if (Input == EInput::Stick && Menu.Surface->HasHands())
+	{
+		Menu.OnMenuKey();
+	}
+	else
+	{
+		PressKey(Input == EInput::Gamepad ? EKeys::Gamepad_FaceButton_Right : EKeys::Escape);
+	}
+}
+
+void FStratumMenuTest::Move(EInput Input, int32 Direction)
+{
+	if (Input == EInput::Stick)
+	{
+		Push = FVector2D(0.0, -Direction);
+	}
+	else if (Input == EInput::Gamepad)
+	{
+		PressKey(Direction > 0 ? EKeys::Gamepad_DPad_Down : EKeys::Gamepad_DPad_Up);
+	}
+	else
+	{
+		PressKey(Direction > 0 ? EKeys::Down : EKeys::Up);
+	}
+}
+
+void FStratumMenuTest::Hold(EInput Input)
+{
+	if (Input == EInput::Stick)
+	{
+		Push = FVector2D(1.0, 0.0);
+		return;
+	}
+	// As fast as Windows and the engine repeat them
+	const bool bGamepad = Input == EInput::Gamepad;
+	Held = bGamepad ? EKeys::Gamepad_DPad_Right : EKeys::Right;
+	RepeatAt = Time + (bGamepad ? 0.2 : 0.4);
+	RepeatTime = bGamepad ? 0.1 : 0.033;
+	Menu.Controller->InputKey(FInputKeyEventArgs::CreateSimulated(Held, IE_Pressed, 1.f));
+}
+
+void FStratumMenuTest::LetGo()
+{
+	Push = FVector2D::ZeroVector;
+	if (Held.IsValid())
+	{
+		Menu.Controller->InputKey(FInputKeyEventArgs::CreateSimulated(Held, IE_Released, 0.f));
+		Held = FKey();
+	}
+}
+
 FVector2f FStratumMenuTest::GetPlace(const FVector2D& Position) const
 {
 	const FGeometry& Geometry = Menu.Widget->GetTickSpaceGeometry();
@@ -181,6 +278,12 @@ void FStratumMenuTest::PointerUp(const FVector2D& Position) const
 	Menu.Widget->OnMouseButtonUp(Menu.Widget->GetTickSpaceGeometry(), FPointerEvent(0u, At, At, TSet<FKey>(), EKeys::LeftMouseButton, 0.f, FModifierKeysState()));
 }
 
+void FStratumMenuTest::Wheel(const FVector2D& Position, float Delta) const
+{
+	const FVector2f At = GetPlace(Position);
+	Menu.Widget->OnMouseWheel(Menu.Widget->GetTickSpaceGeometry(), FPointerEvent(0u, At, At, TSet<FKey>(), EKeys::MouseWheelAxis, Delta, FModifierKeysState()));
+}
+
 void FStratumMenuTest::Click(const TOptional<FVector2D>& Position) const
 {
 	if (Position.IsSet())
@@ -218,6 +321,12 @@ void FStratumMenuTest::Use(EInput Input, int32 Index, int32 Direction, double Ta
 				PointerMove(To.GetValue());
 				PointerUp(To.GetValue());
 			}
+		}
+		else if (Line(Index).HasList())
+		{
+			const int32 Value = FMath::Clamp(Line(Index).GetValueIndex() + Direction, 0, Line(Index).Values.Num() - 1);
+			Click(Menu.Widget->FindLine(Index, 0.5));
+			Then([this, Value] { Click(Menu.Widget->FindValue(Value)); });
 		}
 		else
 		{
@@ -267,16 +376,17 @@ bool FStratumMenuTest::IsInEffect(const FStratumMenuEntry& Entry) const
 	}
 	if (Entry.Name == TEXT("HDR"))
 	{
-		return GRHIIsHDREnabled == (Value > 0.0);
+		// On a monitor without HDR it stays chosen and does nothing.
+		return UStratumGraphics::IsShowingHDR() == (Value > 0.0 && UStratumGraphics::CanUseHDR());
 	}
 	if (Entry.Name == TEXT("HDRWhite"))
 	{
-		return !GRHIIsHDREnabled || IsSame(ReadVariable(TEXT("r.HDR.PaperWhite")), Value);
+		return !UStratumGraphics::IsShowingHDR() || IsSame(ReadVariable(TEXT("r.HDR.PaperWhite")), Value);
 	}
 	if (Entry.Name == TEXT("HDRPeak"))
 	{
 		const bool bOwn = Value <= Entry.Min;
-		return !GRHIIsHDREnabled || (ReadVariable(TEXT("r.HDR.Display.OverrideOSMaxLuminance")) > 0.0 && IsSame(ReadVariable(TEXT("r.HDR.Display.MaxLuminance")), Value)) != bOwn;
+		return !UStratumGraphics::IsShowingHDR() || (ReadVariable(TEXT("r.HDR.Display.OverrideOSMaxLuminance")) > 0.0 && IsSame(ReadVariable(TEXT("r.HDR.Display.MaxLuminance")), Value)) != bOwn;
 	}
 	if (Entry.Name == TEXT("FieldOfView"))
 	{
@@ -420,6 +530,17 @@ void FStratumMenuTest::PlanPage(EStratumMenuPage Page, int32 Way)
 	Then([this, Page]
 	{
 		PlanLines();
+		for (const TCHAR* Name : { TEXT("FieldOfView"), TEXT("TurnSpeed"), TEXT("MasterVolume") })
+		{
+			if (FindLine(Name) != INDEX_NONE)
+			{
+				PlanHold(FindLine(Name));
+			}
+		}
+		if (Page == EStratumMenuPage::Sound)
+		{
+			PlanVolumes();
+		}
 		if (Page == EStratumMenuPage::Controls && !Menu.Surface->HasHands())
 		{
 			PlanKeys();
@@ -446,6 +567,14 @@ void FStratumMenuTest::PlanLines()
 		if (Line(Index).IsOption())
 		{
 			PlanOption(Index);
+			if (Line(Index).HasList())
+			{
+				PlanList(Index);
+			}
+			else if (Line(Index).Kind != EStratumMenuKind::Slider)
+			{
+				PlanFlip(Index);
+			}
 		}
 		// The key goes on to the next line, so in the end every line was reached that way.
 		Then([this, Index]
@@ -477,16 +606,20 @@ void FStratumMenuTest::PlanHDR()
 		return;
 	}
 	// PlanLines went through its options while it was off. Now while it is on.
+	CheckColors();
 	Then([this, Switch] { Line(Switch).Set(1.0); }, 0.5);
+	Then([this] { TakePicture(TEXT("HDR")); }, StratumMenuTest::PictureTime);
 	for (const TCHAR* Name : { TEXT("HDRWhite"), TEXT("HDRPeak") })
 	{
 		const int32 Index = FindLine(Name);
 		Then([this, Index]
 		{
 			Menu.Model->Select(Index);
-			UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' can be used in HDR, %s"), *Line(Index).Label.ToString(), Check(!Line(Index).IsStuck()));
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' can be used in HDR, %s, and has steps of 1 nit, %s"), *Line(Index).Label.ToString(), Check(!Line(Index).IsStuck()),
+				Check(IsSame(Line(Index).KeyStep, 1.0) && IsSame(Line(Index).DragStep, 1.0)));
 		});
 		PlanOption(Index);
+		PlanHold(Index);
 	}
 	Then([this, Switch]
 	{
@@ -513,11 +646,10 @@ void FStratumMenuTest::PlanOption(int32 Index)
 		Memo->OldPart = Line(Index).Kind == EStratumMenuKind::Slider ? Line(Index).GetPart() : 0.0;
 	}, 0.0);
 
-	const TCHAR* const Names[] = { TEXT("keyboard"), TEXT("gamepad"), TEXT("stick"), TEXT("pointer") };
 	for (int32 Input = 0; Input < static_cast<int32>(EInput::Num); ++Input)
 	{
 		const EInput With = static_cast<EInput>(Input);
-		const TCHAR* const Name = Names[Input];
+		const TCHAR* const Name = StratumMenuTest::InputNames[Input];
 		Then([this, Index, Memo, With]
 		{
 			Memo->Direction = 1;
@@ -545,7 +677,9 @@ void FStratumMenuTest::PlanOption(int32 Index)
 			Memo->New = Line(Index).Get();
 			const FStratumMenuEntry& Entry = Line(Index);
 			// What this PC can't do must not change either, and has to say why.
-			const bool bOk = Entry.IsStuck() ? IsSame(Memo->New, Memo->Old) && !Entry.WhyIdle.IsEmpty() : !IsSame(Memo->New, Memo->Old) && IsInEffect(Entry);
+			bool bOk = Entry.IsStuck() ? IsSame(Memo->New, Memo->Old) && !Entry.WhyIdle.Get().IsEmpty() : !IsSame(Memo->New, Memo->Old) && IsInEffect(Entry);
+			// One press is one step.
+			bOk &= Entry.Kind != EStratumMenuKind::Slider || With == EInput::Pointer || FMath::Abs(Memo->New - Memo->Old) <= Entry.KeyStep + 0.01;
 			Memo->bOk &= bOk;
 			Memo->Text += FString::Printf(TEXT(", %s %s%s"), Name, *Line(Index).GetValueText().ToString(), bOk ? TEXT("") : TEXT(" (wrong)"));
 			Use(With, Index, -Memo->Direction, Memo->OldPart);
@@ -571,6 +705,247 @@ void FStratumMenuTest::PlanOption(int32 Index)
 		UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' %s%s, %s"), *Entry.Label.ToString(), *Entry.GetValueText().ToString(), *Memo->Text,
 			Check(Memo->bOk && IsSame(Entry.Get(), Memo->Old) && IsInEffect(Entry)));
 	}, 0.0);
+}
+
+void FStratumMenuTest::PlanFlip(int32 Index)
+{
+	const TSharedRef<double> Old = MakeShared<double>(0.0);
+	const TSharedRef<bool> bOk = MakeShared<bool>(true);
+	Then([this, Index, Old] { *Old = Line(Index).Get(); }, 0.0);
+	for (const EInput With : { EInput::Keyboard, EInput::Gamepad, EInput::Stick })
+	{
+		Then([this, With] { Accept(With); });
+		Then([this, Index, With, Old, bOk]
+		{
+			*bOk &= IsSame(Line(Index).Get(), *Old) == Line(Index).IsStuck() && IsInEffect(Line(Index));
+			Accept(With);
+		});
+		Then([this, Index, Old, bOk] { *bOk &= IsSame(Line(Index).Get(), *Old) && IsInEffect(Line(Index)); }, 0.0);
+	}
+	Then([this, Index, bOk]
+	{
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' %s with Enter, A and E or a trigger, %s"), *Line(Index).Label.ToString(),
+			Line(Index).IsStuck() ? TEXT("stays as it is") : TEXT("goes there and back"), Check(*bOk));
+	}, 0.0);
+}
+
+void FStratumMenuTest::PlanList(int32 Index)
+{
+	struct FMemo
+	{
+		int32 Old = 0;
+		int32 New = 0;
+		EStratumMenuPage Page = EStratumMenuPage::General;
+		bool bOk = true;
+		FString Text;
+	};
+	const TSharedRef<FMemo> Memo = MakeShared<FMemo>();
+	// Names what goes wrong, and with which kind of input
+	const auto Look = [this, Memo](bool bOk, const TCHAR* Name, const TCHAR* What)
+	{
+		if (!bOk)
+		{
+			Memo->bOk = false;
+			Memo->Text += FString::Printf(TEXT(" (%s: %s)"), Name, What);
+		}
+	};
+	Then([this, Index, Memo]
+	{
+		Memo->Old = Line(Index).GetValueIndex();
+		Memo->New = Memo->Old + (Line(Index).Values.IsValidIndex(Memo->Old + 1) ? 1 : -1);
+		Memo->Page = Menu.Model->GetPage();
+	}, 0.0);
+	if (Line(Index).IsStuck())
+	{
+		Then([this] { Accept(EInput::Keyboard); });
+		Then([this, Index]
+		{
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: the list of '%s' stays closed while it is locked, %s"), *Line(Index).Label.ToString(), Check(!Menu.Model->IsListOpen()));
+			Click(Menu.Widget->FindLine(Index, 0.5));
+		});
+		Then([this] { Check(!Menu.Model->IsListOpen()); }, 0.0);
+		return;
+	}
+	for (const EInput With : { EInput::Keyboard, EInput::Gamepad, EInput::Stick })
+	{
+		const TCHAR* const Name = StratumMenuTest::InputNames[static_cast<int32>(With)];
+		// The first time it is left without a change, the second time the value is taken.
+		for (const bool bTake : { false, true })
+		{
+			Then([this, With] { Accept(With); });
+			Then([this, Index, Memo, Look, With, Name]
+			{
+				Look(Menu.Model->GetListEntry() == &Line(Index) && Menu.Model->GetListSelected() == Memo->Old, Name, TEXT("does not open at its value"));
+				Move(With, Memo->New - Memo->Old);
+			});
+			Then([this] { Push = FVector2D::ZeroVector; }, 0.05);
+			Then([this, Index, Memo, Look, With, Name, bTake]
+			{
+				Look(Menu.Model->GetListSelected() == Memo->New && Menu.Widget->FindValue(Memo->New).IsSet(), Name, TEXT("does not move"));
+				Look(Line(Index).GetValueIndex() == Memo->Old, Name, TEXT("changes too early"));
+				bTake ? Accept(With) : GoBack(With);
+			});
+			Then([this, Index, Memo, Look, Name, bTake]
+			{
+				Look(!Menu.Model->IsListOpen() && Menu.IsOpen(), Name, TEXT("does not close"));
+				Look(Line(Index).GetValueIndex() == (bTake ? Memo->New : Memo->Old) && IsInEffect(Line(Index)), Name, bTake ? TEXT("does not take the value") : TEXT("going back changes it"));
+				Line(Index).Set(Line(Index).Values[Memo->Old]);
+			}, 0.05);
+		}
+	}
+	// PlanOption has taken values with the pointer. What is left is a press beside the list, here on a tab.
+	Then([this, Index] { Click(Menu.Widget->FindLine(Index, 0.5)); });
+	Then([this, Look]
+	{
+		Look(Menu.Model->IsListOpen(), TEXT("pointer"), TEXT("does not open"));
+		TakePicture(FString::Printf(TEXT("List_%s"), *Menu.Model->GetListEntry()->Name.ToString()));
+	}, StratumMenuTest::PictureTime);
+	Then([this] { Click(Menu.Widget->FindTab(EStratumMenuPage::About)); });
+	Then([this, Index, Memo, Look]
+	{
+		Look(!Menu.Model->IsListOpen() && Menu.Model->GetPage() == Memo->Page && Line(Index).GetValueIndex() == Memo->Old, TEXT("pointer"), TEXT("a press beside the list does not just close it"));
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: list of '%s' with %d values%s, %s"), *Line(Index).Label.ToString(), Line(Index).Values.Num(), *Memo->Text, Check(Memo->bOk));
+	});
+	PlanLongList(Index);
+}
+
+void FStratumMenuTest::PlanLongList(int32 Index)
+{
+	Then([this, Index]
+	{
+		Menu.Model->Select(Index);
+		Accept(EInput::Keyboard);
+	});
+	Then([this, Index]
+	{
+		const int32 Last = Line(Index).Values.Num() - 1;
+		if (!Menu.Widget->FindListArrow(true).IsSet())
+		{
+			// All of it can be seen.
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: the whole list can be seen, %s"), Check(Menu.Widget->FindValue(0).IsSet() && Menu.Widget->FindValue(Last).IsSet()));
+			GoBack(EInput::Keyboard);
+			return;
+		}
+		for (int32 Press = 0; Press < Last; ++Press)
+		{
+			Then([this] { PressKey(EKeys::Down); }, 0.02);
+		}
+		Then([this, Last]
+		{
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: a long list follows the keys to its end, %s"), Check(Menu.Model->GetListSelected() == Last && Menu.Widget->FindValue(Last).IsSet()));
+			for (int32 Turn = 0; Turn < Last; ++Turn)
+			{
+				Wheel(Menu.Widget->FindValue(Last).Get(FVector2D(0.5, 0.5)), 1.f);
+			}
+		});
+		Then([this, Last]
+		{
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: the wheel scrolls it back, %s"), Check(Menu.Widget->FindValue(0).IsSet() && !Menu.Widget->FindValue(Last).IsSet()));
+			for (int32 Press = 0; Press < Last; ++Press)
+			{
+				Click(Menu.Widget->FindListArrow(false));
+			}
+		});
+		Then([this, Last]
+		{
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: its arrows scroll it as well, %s"), Check(Menu.Model->IsListOpen() && Menu.Widget->FindValue(Last).IsSet()));
+			GoBack(EInput::Keyboard);
+		});
+	});
+}
+
+void FStratumMenuTest::PlanHold(int32 Index)
+{
+	struct FMemo
+	{
+		double Old = 0.0;
+		double Start = 0.0;
+		bool bOk = true;
+		FString Text;
+	};
+	const TSharedRef<FMemo> Memo = MakeShared<FMemo>();
+	Then([this, Index, Memo]
+	{
+		Menu.Model->Select(Index);
+		Memo->Old = Line(Index).Get();
+	});
+	for (const EInput With : { EInput::Keyboard, EInput::Gamepad, EInput::Stick })
+	{
+		Then([this, Index, Memo, With]
+		{
+			Line(Index).Set(Line(Index).Min);
+			Memo->Start = Time;
+			Hold(With);
+		}, 0.0);
+		WaitFor([this, Index] { return IsSame(Line(Index).Get(), Line(Index).Max); }, StratumMenuTest::HoldTime);
+		Then([this, Index, Memo, With]
+		{
+			LetGo();
+			const bool bThere = IsSame(Line(Index).Get(), Line(Index).Max);
+			Memo->bOk &= bThere;
+			Memo->Text += FString::Printf(TEXT(", %s %.1f s%s"), StratumMenuTest::InputNames[static_cast<int32>(With)], Time - Memo->Start, bThere ? TEXT("") : TEXT(" (did not get there)"));
+		});
+	}
+	Then([this, Index, Memo]
+	{
+		Line(Index).Set(Memo->Old);
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' held from end to end%s, %s"), *Line(Index).Label.ToString(), *Memo->Text, Check(Memo->bOk));
+	});
+}
+
+void FStratumMenuTest::PlanVolumes()
+{
+	Then([this]
+	{
+		UStratumUserSettings* Settings = UStratumUserSettings::Get();
+		const bool bHands = Menu.Surface->HasHands();
+		FStratumVolumes& Mine = bHands ? Settings->VRVolumes : Settings->FlatVolumes;
+		FStratumVolumes& Other = bHands ? Settings->FlatVolumes : Settings->VRVolumes;
+		const FStratumVolumes OldMine = Mine;
+		const FStratumVolumes OldOther = Other;
+		bool bOk = true;
+		for (const TCHAR* Name : { TEXT("MasterVolume"), TEXT("EffectsVolume"), TEXT("SurroundingsVolume"), TEXT("MusicVolume") })
+		{
+			const FStratumMenuEntry& Entry = Line(FindLine(Name));
+			const FStratumVolumes Before = Mine;
+			Entry.Set(Entry.Get() > 50.0 ? 35.0 : 65.0);
+			bOk &= !(Mine == Before) && Other == OldOther && IsInEffect(Entry);
+		}
+		Mine = OldMine;
+		Settings->ApplyVolumes();
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: the volumes of the %s stay as they are, %s"), bHands ? TEXT("screen") : TEXT("headset"), Check(bOk));
+
+		// A file from before there were two sets, and one that already has them
+		const FString File = FPaths::ProjectSavedDir() / TEXT("MenuTest/OldVolumes.ini");
+		const FString Section = UStratumUserSettings::StaticClass()->GetPathName();
+		FFileHelper::SaveStringToFile(FString::Printf(TEXT("[%s]\nMasterVolume=0.35\nMusicVolume=0.6\n"), *Section), *File);
+		FStratumVolumes Read;
+		const bool bRead = UStratumUserSettings::ReadOldVolumes(File, Read);
+		GConfig->SetString(*Section, TEXT("FlatVolumes"), TEXT("(Master=0.5)"), File);
+		FStratumVolumes Unread;
+		const bool bAgain = UStratumUserSettings::ReadOldVolumes(File, Unread);
+		GConfig->UnloadFile(File);
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: volumes of older versions are carried over once, %s"),
+			Check(bRead && IsSame(Read.Master, 0.35) && IsSame(Read.Music, 0.6) && IsSame(Read.Effects, StratumDefaults::CategoryVolume) && !bAgain && Unread == FStratumVolumes()));
+	});
+}
+
+void FStratumMenuTest::CheckColors()
+{
+	// The way of a color in the packaged game: 8 bits on the sRGB curve up to the graphics card, linear again there, and then nits on the PQ curve in the colors of Rec. 2020.
+	const FStratumMenuColors Normal;
+	int32 Worst = 0;
+	for (const float White : { 80.f, 200.f, 400.f })
+	{
+		for (const FLinearColor& Color : { Normal.SolidPanel, Normal.SelectedLine, Normal.Rule, Normal.Text, Normal.QuietText, Normal.DimText, Normal.Accent })
+		{
+			const FLinearColor Sent(FStratumMenuColors::Convert(Color, EStratumMenuTarget::HDR, White).ToFColor(true));
+			const FColor Seen = FStratumMenuColors::ConvertBack(Sent, EStratumMenuTarget::HDR, White).ToFColor(true);
+			const FColor Meant = Color.ToFColor(true);
+			Worst = FMath::Max3(Worst, FMath::Abs(Seen.R - Meant.R), FMath::Max(FMath::Abs(Seen.G - Meant.G), FMath::Abs(Seen.B - Meant.B)));
+		}
+	}
+	UE_LOG(LogStratum, Display, TEXT("MenuTest: in HDR the colors of the menu are at most %d of 255 off, %s"), Worst, Check(Worst <= 6));
 }
 
 void FStratumMenuTest::PlanDefaults()

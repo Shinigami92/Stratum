@@ -231,7 +231,7 @@ def report(path, samples, events, zones, order, everything=False):
 
     marks = [event for event in events if event['event'] == 'Mark']
     if marks:
-        print('\nMarks (M, D-pad down, or a press on the right stick in VR):')
+        print('\nMarks (X, D-pad down, or a press on the right stick in VR):')
         for event in marks:
             print(f'  {clock(event["time"]):>6}  {event["detail"]}  ({event["zone"]})')
         print(f'  a picture and everything about the moment: {path.with_suffix("")}_mark01.png and .txt, and so on')

@@ -115,7 +115,7 @@ flat = context('IMC_Flat', 'Flat screen', [
     (a['sprint'], 'Gamepad_LeftThumbstick', [], 'Sprint_Pad'),
     (a['menu'], 'Tab', [], 'Menu'),
     (a['menu'], 'Gamepad_Special_Right', [], 'Menu_Pad'),
-    (a['mark'], 'M', []),
+    (a['mark'], 'X', []),
     (a['mark'], 'Gamepad_DPad_Down', []),
 ])
 

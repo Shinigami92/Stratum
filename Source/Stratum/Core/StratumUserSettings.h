@@ -122,6 +122,33 @@ struct FStratumPicture
 	bool operator!=(const FStratumPicture& Other) const { return !(*this == Other); }
 };
 
+/** Volumes from 0 to 1. A screen and a headset each have their own, because the headset has its own speakers. */
+USTRUCT(BlueprintType)
+struct FStratumVolumes
+{
+	GENERATED_BODY()
+
+	/** Everything that can be heard. */
+	UPROPERTY(BlueprintReadWrite, Category = "Sound")
+	float Master = StratumDefaults::MasterVolume;
+
+	/** Steps, doors and machines. A part of Master, like the next two. */
+	UPROPERTY(BlueprintReadWrite, Category = "Sound")
+	float Effects = StratumDefaults::CategoryVolume;
+
+	/** Wind, hum and distant metal. */
+	UPROPERTY(BlueprintReadWrite, Category = "Sound")
+	float Surroundings = StratumDefaults::CategoryVolume;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Sound")
+	float Music = StratumDefaults::CategoryVolume;
+
+	bool operator==(const FStratumVolumes& Other) const
+	{
+		return Master == Other.Master && Effects == Other.Effects && Surroundings == Other.Surroundings && Music == Other.Music;
+	}
+};
+
 /** Player settings, saved to GameUserSettings.ini. Resolution, window mode, V-Sync and frame limit are part of the base class. */
 UCLASS(Config = GameUserSettings, ConfigDoNotCheckDefaults)
 class STRATUM_API UStratumUserSettings : public UGameUserSettings
@@ -129,7 +156,12 @@ class STRATUM_API UStratumUserSettings : public UGameUserSettings
 	GENERATED_BODY()
 
 public:
+	using FVolumesField = FStratumVolumes UStratumUserSettings::*;
+
 	static UStratumUserSettings* Get();
+
+	/** Also carries over what older versions have saved. */
+	virtual void LoadSettings(bool bForceReload = false) override;
 
 	/** VR: teleport instead of smooth movement. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
@@ -173,21 +205,6 @@ public:
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
 	float HeightOffset = StratumDefaults::HeightOffset;
 
-	/** Everything that can be heard, 0 to 1. */
-	UPROPERTY(Config, BlueprintReadWrite, Category = "Sound")
-	float MasterVolume = StratumDefaults::MasterVolume;
-
-	/** Steps, doors and machines. A part of MasterVolume, like the next two. */
-	UPROPERTY(Config, BlueprintReadWrite, Category = "Sound")
-	float EffectsVolume = StratumDefaults::CategoryVolume;
-
-	/** Wind, hum and distant metal. */
-	UPROPERTY(Config, BlueprintReadWrite, Category = "Sound")
-	float SurroundingsVolume = StratumDefaults::CategoryVolume;
-
-	UPROPERTY(Config, BlueprintReadWrite, Category = "Sound")
-	float MusicVolume = StratumDefaults::CategoryVolume;
-
 	/** Flat: multiplies the mouse speed. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
 	float LookSensitivity = StratumDefaults::LookSensitivity;
@@ -224,6 +241,22 @@ public:
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR")
 	FStratumPicture VRPicture;
 
+	/** How loud it is on the speakers of the PC. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
+	FStratumVolumes FlatVolumes;
+
+	/** How loud it is in the headset. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "VR")
+	FStratumVolumes VRVolumes;
+
+	/** Uses these volumes from now on. The pawn says which ones count. */
+	void UseVolumes(FVolumesField Field);
 	/** Hands the volumes on to Stratum::SetMasterVolume and SetCategoryVolume. */
 	void ApplyVolumes() const;
+
+	/** Older versions had one set of volumes for screen and headset. Returns false if this file has none of them, or already the new ones. */
+	static bool ReadOldVolumes(const FString& Ini, FStratumVolumes& Out);
+
+private:
+	FVolumesField Volumes = &UStratumUserSettings::FlatVolumes;
 };

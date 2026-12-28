@@ -94,6 +94,9 @@ private:
 	void OnDown();
 	void OnLeft();
 	void OnRight();
+	/** The key is still held. */
+	void OnLeftHeld();
+	void OnRightHeld();
 	void OnAccept();
 	void OnNextTab();
 	void OnPreviousTab();

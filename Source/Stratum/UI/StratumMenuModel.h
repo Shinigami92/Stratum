@@ -32,7 +32,9 @@ enum class EStratumMenuKind : uint8
 	Fact,
 	/** Something to run. */
 	Action,
-	/** An option with a few fixed values. */
+	/** An option that is on or off. */
+	Toggle,
+	/** An option with a few fixed values. More than two can be opened as a list. */
 	Choice,
 	/** An option that is a number. */
 	Slider,
@@ -59,16 +61,16 @@ struct FStratumMenuEntry
 	/** The line has no effect at the moment and is shown dimmed. Can be empty. */
 	TFunction<bool()> IsIdle;
 	/** Says why while it is dimmed, instead of the help. */
-	FText WhyIdle;
+	TAttribute<FText> WhyIdle;
 	/** Can't be changed while it is dimmed. For what this PC or this monitor can't do: the line stays, so everybody knows that it exists. */
 	bool bLockedWhileIdle = false;
 
-	/** Choices: the values in this order. */
+	/** Choices and toggles: the values in this order. */
 	TArray<double> Values;
 	/** After the last value comes the first one again. For choices without a scale. */
 	bool bWraps = false;
 
-	/** Sliders: one press of a key moves by KeyStep, a mouse or a hand by DragStep. */
+	/** Sliders: one press of a key moves by KeyStep, a mouse or a hand by DragStep. A key that is held moves faster and faster. */
 	double Min = 0.0;
 	double Max = 1.0;
 	double KeyStep = 0.05;
@@ -86,13 +88,21 @@ struct FStratumMenuEntry
 	/** If set, the first press shows this and only the second one runs the action. */
 	FText Confirm;
 
-	bool IsOption() const { return Kind == EStratumMenuKind::Choice || Kind == EStratumMenuKind::Slider; }
+	bool IsOption() const { return Kind == EStratumMenuKind::Toggle || Kind == EStratumMenuKind::Choice || Kind == EStratumMenuKind::Slider; }
+	/** All values can be shown below each other, to take one of them. */
+	bool HasList() const { return Kind == EStratumMenuKind::Choice && Values.Num() > 2; }
 	bool IsAction() const { return Kind == EStratumMenuKind::Action; }
 	bool IsSelectable() const { return IsOption() || IsAction() || Kind == EStratumMenuKind::Keys; }
 	bool IsDimmed() const { return IsIdle && IsIdle(); }
 	bool IsStuck() const { return bLockedWhileIdle && IsDimmed(); }
-	const FText& GetHelp() const { return IsDimmed() && !WhyIdle.IsEmpty() ? WhyIdle : Help; }
+	FText GetHelp() const
+	{
+		const FText Why = IsDimmed() ? WhyIdle.Get() : FText::GetEmpty();
+		return Why.IsEmpty() ? Help : Why;
+	}
 	FText GetValueText() const { return IsOption() ? Format(Get()) : FText::GetEmpty(); }
+	/** Choices and toggles: which of the values is set. The closest one, if the config file holds something else. */
+	int32 GetValueIndex() const;
 	/** Sliders: 0 at the left end, 1 at the right one. */
 	double GetPart() const { return FMath::Clamp((Get() - Min) / (Max - Min), 0.0, 1.0); }
 };
@@ -150,7 +160,7 @@ struct FStratumMenuFacts
 	TSharedPtr<FStratumVideoMode> Video;
 };
 
-/** The page that is open, what is selected on it, and the question on top of it. Knows nothing about screens, headsets or where input comes from. */
+/** The page that is open, what is selected on it, and the list or the question on top of it. Knows nothing about screens, headsets or where input comes from. */
 class FStratumMenuModel
 {
 public:
@@ -158,6 +168,8 @@ public:
 
 	/** Called after another page was opened. */
 	TFunction<void()> OnPage;
+	/** Called after a list was opened or closed. */
+	TFunction<void()> OnList;
 	/** Called after a question was opened, changed or answered. */
 	TFunction<void()> OnQuestion;
 
@@ -200,15 +212,17 @@ public:
 	bool IsCareful() const { return Page == EStratumMenuPage::Ending; }
 
 	// --- Input ---
-	/** Back to the game, or back from a question. On a careful page this only offers it, and the second time it does it. */
+	/** True while something on top of the page has to be answered or closed first: a list or a question. */
+	bool IsWaiting() const { return Question.IsSet() || IsListOpen(); }
+	/** Back to the game, or back from a list or a question. On a careful page this only offers it, and the second time it does it. */
 	void Leave();
 	void Select(int32 Index);
 	void SelectColumn(bool bGamepad);
-	/** To the next (1) or previous (-1) line. The tabs are above the first and below the last one. With a question, to the next answer. */
+	/** To the next (1) or previous (-1) line. The tabs are above the first and below the last one. With a list to the next value, with a question to the next answer. */
 	void Move(int32 Direction);
-	/** Next (1) or previous (-1) value, key or tab. On an action, 1 runs it, so that a stick alone is enough. */
-	void Change(int32 Direction);
-	/** Runs the selected action, asks for a key, or goes to the next value and from the last one back to the first. */
+	/** Next (1) or previous (-1) value, key or tab. On an action, 1 runs it, so that a stick alone is enough. bHeld: the key or the stick was not released since the last call. */
+	void Change(int32 Direction, bool bHeld = false);
+	/** Runs the selected action, asks for a key, opens the list of a choice, takes a value from it, or goes to the other one of two values. */
 	void Accept();
 	/** Sliders: moves the handle, 0 to 1. The change is only reported by EndDrag. */
 	void Drag(int32 Index, double Part);
@@ -217,6 +231,20 @@ public:
 	void SetDefaults();
 	/** Before the menu closes: ends what is still going on. */
 	void Finish();
+
+	// --- List ---
+	/** Shows all values of the selected choice. */
+	bool IsListOpen() const { return ListLine != INDEX_NONE; }
+	/** The choice that the open list belongs to. Null without a list. */
+	const FStratumMenuEntry* GetListEntry() const { return IsListOpen() ? &Entries[ListLine] : nullptr; }
+	int32 GetListLine() const { return ListLine; }
+	/** The value that Accept would take. */
+	int32 GetListSelected() const { return ListSelected; }
+	void SelectValue(int32 Index);
+	/** Sets this value and closes the list. */
+	void TakeValue(int32 Index);
+	/** Closes the list and changes nothing. */
+	void CloseList();
 
 	// --- Questions ---
 	const FStratumMenuQuestion* GetQuestion() const { return Question.IsSet() ? &Question.GetValue() : nullptr; }
@@ -237,7 +265,9 @@ public:
 	void TakeKey(const FKey& Key);
 
 private:
-	void Step(int32 Direction, bool bWrap);
+	void Step(int32 Direction, bool bWrap, bool bHeld = false);
+	/** How many steps a slider makes at once. More and more while it is held, no matter how often the key or the stick repeats. */
+	int32 CountSteps(const FStratumMenuEntry& Entry, int32 Direction, bool bHeld);
 	/** Sets the value if it is another one. */
 	bool SetValue(const FStratumMenuEntry& Entry, double Value) const;
 	void OfferSwap(FName Mapping, FName Other, const FKey& Key);
@@ -252,6 +282,14 @@ private:
 	int32 Confirming = INDEX_NONE;
 	/** Slider that was moved since the last EndDrag. */
 	int32 Dragged = INDEX_NONE;
+	/** Line of the open list, and the value that is selected in it. */
+	int32 ListLine = INDEX_NONE;
+	int32 ListSelected = 0;
+	/** The slider that is moved with a held key: which line and direction, since when, the last step, and the part of a step that is left over. */
+	FIntPoint Holding = FIntPoint(INDEX_NONE, 0);
+	double HeldSince = 0.0;
+	double HeldAt = 0.0;
+	double HeldRest = 0.0;
 	double Time = 0.0;
 	bool bOnTabs = false;
 	bool bOnGamepad = false;

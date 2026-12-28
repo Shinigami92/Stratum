@@ -15,6 +15,29 @@ namespace StratumMenuModel
 	/** The press that opened the question, or the second half of a double click, is not an answer. */
 	constexpr double KeyDelay = 0.2;
 	constexpr double Same = 0.0001;
+
+	/** A held key moves a slider one step at a time for this long. */
+	constexpr double SlowTime = 0.6;
+	/** Then it gets faster for this long. */
+	constexpr double FasterTime = 2.0;
+	/** At full speed the whole slider takes this long. */
+	constexpr double CrossTime = 2.0;
+	/** No key repeats this slowly, so it is a new one. */
+	constexpr double HoldGap = 1.2;
+}
+
+int32 FStratumMenuEntry::GetValueIndex() const
+{
+	const double Now = Get();
+	int32 Index = 0;
+	for (int32 i = 1; i < Values.Num(); ++i)
+	{
+		if (FMath::Abs(Values[i] - Now) < FMath::Abs(Values[Index] - Now))
+		{
+			Index = i;
+		}
+	}
+	return Index;
 }
 
 FStratumMenuModel::FStratumMenuModel(FStratumMenuActions InActions, EStratumMenuPage InPage, const FStratumMenuFacts& InFacts)
@@ -53,6 +76,7 @@ void FStratumMenuModel::Tick(double NewTime)
 void FStratumMenuModel::ShowPage(EStratumMenuPage NewPage)
 {
 	EndDrag();
+	CloseList();
 	Page = NewPage;
 	Confirming = INDEX_NONE;
 	bOnTabs = false;
@@ -83,7 +107,7 @@ FText FStratumMenuModel::GetPageName(EStratumMenuPage Which)
 
 void FStratumMenuModel::MoveTab(int32 Direction)
 {
-	if (bLocked || Question.IsSet() || Tabs.IsEmpty())
+	if (bLocked || IsWaiting() || Tabs.IsEmpty())
 	{
 		return;
 	}
@@ -116,6 +140,11 @@ void FStratumMenuModel::Leave()
 		Answer(Question->Fallback);
 		return;
 	}
+	if (IsListOpen())
+	{
+		CloseList();
+		return;
+	}
 	if (!IsCareful())
 	{
 		Actions.Continue();
@@ -128,7 +157,7 @@ void FStratumMenuModel::Leave()
 
 void FStratumMenuModel::Select(int32 Index)
 {
-	if (!bLocked && !Question.IsSet() && Entries.IsValidIndex(Index) && Entries[Index].IsSelectable() && (Index != Selected || bOnTabs))
+	if (!bLocked && !IsWaiting() && Entries.IsValidIndex(Index) && Entries[Index].IsSelectable() && (Index != Selected || bOnTabs))
 	{
 		Selected = Index;
 		Confirming = INDEX_NONE;
@@ -139,7 +168,7 @@ void FStratumMenuModel::Select(int32 Index)
 void FStratumMenuModel::SelectColumn(bool bGamepad)
 {
 	const FStratumMenuEntry* Entry = GetSelectedEntry();
-	if (!bLocked && !Question.IsSet() && Entry && Entry->Kind == EStratumMenuKind::Keys)
+	if (!bLocked && !IsWaiting() && Entry && Entry->Kind == EStratumMenuKind::Keys)
 	{
 		bOnGamepad = bGamepad;
 	}
@@ -154,6 +183,11 @@ void FStratumMenuModel::Move(int32 Direction)
 	if (Question.IsSet())
 	{
 		SelectAnswer(Question->Selected + Direction);
+		return;
+	}
+	if (IsListOpen())
+	{
+		SelectValue(ListSelected + Direction);
 		return;
 	}
 
@@ -182,7 +216,7 @@ void FStratumMenuModel::Move(int32 Direction)
 	}
 }
 
-void FStratumMenuModel::Change(int32 Direction)
+void FStratumMenuModel::Change(int32 Direction, bool bHeld)
 {
 	if (bLocked)
 	{
@@ -193,6 +227,10 @@ void FStratumMenuModel::Change(int32 Direction)
 		SelectAnswer(Question->Selected + Direction);
 		return;
 	}
+	if (IsListOpen())
+	{
+		return;
+	}
 	const FStratumMenuEntry* Entry = GetSelectedEntry();
 	if (!Entry)
 	{
@@ -200,7 +238,11 @@ void FStratumMenuModel::Change(int32 Direction)
 	}
 	else if (Entry->IsOption())
 	{
-		Step(Direction, Entry->bWraps);
+		// Without an end to stop at, a held key would go round and round.
+		if (!bHeld || !Entry->bWraps)
+		{
+			Step(Direction, Entry->bWraps, bHeld);
+		}
 	}
 	else if (Entry->Kind == EStratumMenuKind::Keys)
 	{
@@ -227,12 +269,30 @@ void FStratumMenuModel::Accept()
 		Answer(Question->Selected);
 		return;
 	}
+	if (IsListOpen())
+	{
+		TakeValue(ListSelected);
+		return;
+	}
 	const FStratumMenuEntry* Entry = GetSelectedEntry();
 	if (!Entry)
 	{
 		Move(1);
 	}
-	else if (Entry->Kind == EStratumMenuKind::Choice)
+	else if (Entry->HasList())
+	{
+		if (!Entry->IsStuck())
+		{
+			EndDrag();
+			ListLine = Selected;
+			ListSelected = Entry->GetValueIndex();
+			if (OnList)
+			{
+				OnList();
+			}
+		}
+	}
+	else if (Entry->Kind == EStratumMenuKind::Choice || Entry->Kind == EStratumMenuKind::Toggle)
 	{
 		Step(1, true);
 	}
@@ -271,7 +331,27 @@ bool FStratumMenuModel::SetValue(const FStratumMenuEntry& Entry, double Value) c
 	return true;
 }
 
-void FStratumMenuModel::Step(int32 Direction, bool bWrap)
+int32 FStratumMenuModel::CountSteps(const FStratumMenuEntry& Entry, int32 Direction, bool bHeld)
+{
+	using namespace StratumMenuModel;
+	const FIntPoint Now(Selected, Direction);
+	if (!bHeld || Now != Holding || Time - HeldAt > HoldGap)
+	{
+		Holding = Now;
+		HeldSince = HeldAt = Time;
+		HeldRest = 0.0;
+		return 1;
+	}
+	const double Faster = FMath::Clamp((Time - HeldSince - SlowTime) / FasterTime, 0.0, 1.0);
+	const double Speed = (Entry.Max - Entry.Min) / Entry.KeyStep / CrossTime * Faster * Faster;
+	HeldRest += FMath::Max(Speed * (Time - HeldAt), 1.0);
+	HeldAt = Time;
+	const int32 Steps = FMath::FloorToInt32(HeldRest);
+	HeldRest -= Steps;
+	return Steps;
+}
+
+void FStratumMenuModel::Step(int32 Direction, bool bWrap, bool bHeld)
 {
 	EndDrag();
 	const FStratumMenuEntry& Entry = Entries[Selected];
@@ -285,20 +365,13 @@ void FStratumMenuModel::Step(int32 Direction, bool bWrap)
 	{
 		// Dragging or the config file can leave it between two steps. Then the next step is the closest one in this direction.
 		const double Steps = (Old - Entry.Min) / Entry.KeyStep;
-		const double Next = Direction > 0 ? FMath::FloorToDouble(Steps + 0.001) + 1.0 : FMath::CeilToDouble(Steps - 0.001) - 1.0;
+		const double Count = CountSteps(Entry, Direction, bHeld);
+		const double Next = Direction > 0 ? FMath::FloorToDouble(Steps + 0.001) + Count : FMath::CeilToDouble(Steps - 0.001) - Count;
 		New = FMath::Clamp(Entry.Min + Next * Entry.KeyStep, Entry.Min, Entry.Max);
 	}
 	else
 	{
-		int32 Index = 0;
-		for (int32 i = 1; i < Entry.Values.Num(); ++i)
-		{
-			if (FMath::Abs(Entry.Values[i] - Old) < FMath::Abs(Entry.Values[Index] - Old))
-			{
-				Index = i;
-			}
-		}
-		Index += Direction;
+		const int32 Index = Entry.GetValueIndex() + Direction;
 		New = Entry.Values[bWrap ? (Index + Entry.Values.Num()) % Entry.Values.Num() : FMath::Clamp(Index, 0, Entry.Values.Num() - 1)];
 	}
 	if (SetValue(Entry, New) && Actions.Changed)
@@ -309,7 +382,7 @@ void FStratumMenuModel::Step(int32 Direction, bool bWrap)
 
 void FStratumMenuModel::Drag(int32 Index, double Part)
 {
-	if (bLocked || Question.IsSet() || !Entries.IsValidIndex(Index) || Entries[Index].Kind != EStratumMenuKind::Slider || Entries[Index].IsStuck())
+	if (bLocked || IsWaiting() || !Entries.IsValidIndex(Index) || Entries[Index].Kind != EStratumMenuKind::Slider || Entries[Index].IsStuck())
 	{
 		return;
 	}
@@ -352,9 +425,47 @@ void FStratumMenuModel::SetDefaults()
 void FStratumMenuModel::Finish()
 {
 	EndDrag();
+	CloseList();
 	if (Question.IsSet())
 	{
 		Answer(Question->Fallback);
+	}
+}
+
+// --- List --------------------------------------------------------------------
+
+void FStratumMenuModel::SelectValue(int32 Index)
+{
+	if (IsListOpen() && Entries[ListLine].Values.IsValidIndex(Index))
+	{
+		ListSelected = Index;
+	}
+}
+
+void FStratumMenuModel::TakeValue(int32 Index)
+{
+	if (!IsListOpen() || !Entries[ListLine].Values.IsValidIndex(Index))
+	{
+		return;
+	}
+	const FStratumMenuEntry& Entry = Entries[ListLine];
+	CloseList();
+	if (SetValue(Entry, Entry.Values[Index]) && Actions.Changed)
+	{
+		Actions.Changed(Entry);
+	}
+}
+
+void FStratumMenuModel::CloseList()
+{
+	if (!IsListOpen())
+	{
+		return;
+	}
+	ListLine = INDEX_NONE;
+	if (OnList)
+	{
+		OnList();
 	}
 }
 
@@ -368,6 +479,7 @@ int32 FStratumMenuModel::GetSecondsLeft() const
 void FStratumMenuModel::Ask(FStratumMenuQuestion&& NewQuestion, double Seconds)
 {
 	EndDrag();
+	CloseList();
 	Question = MoveTemp(NewQuestion);
 	Question->OpenedAt = Time;
 	Question->Until = Seconds > 0.0 ? Time + Seconds : 0.0;

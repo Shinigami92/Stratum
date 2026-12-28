@@ -98,6 +98,7 @@ void UStratumMenu::Tick(float DeltaTime)
 	{
 		UpdateStick();
 		Model->Tick(GetWorld()->GetRealTimeSeconds());
+		Widget->Refresh();
 		if (!Surface->Tick(*Controller) || Player->IsRecovering() || After != EAfter::Nothing)
 		{
 			Close();
@@ -262,6 +263,7 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 	}
 
 	Surface->Open(*Controller, *Player, Widget.ToSharedRef(), Page == EStratumMenuPage::Ending);
+	Widget->Refresh();
 	if (Model->IsLocked())
 	{
 		// Nobody asked for the card, so what is pressed now was meant for the game. The body must not follow it behind the card.
@@ -299,25 +301,25 @@ void UStratumMenu::TakeInput()
 
 	// The enhanced class hides the functions for plain keys, but handles them like any other component.
 	UInputComponent& KeyInput = *MenuInput;
-	const auto Bind = [this, &KeyInput](std::initializer_list<FKey> Names, void (UStratumMenu::*Function)(), bool bRepeat)
+	const auto Bind = [this, &KeyInput](std::initializer_list<FKey> Names, void (UStratumMenu::*Function)(), void (UStratumMenu::*Held)() = nullptr)
 	{
 		for (const FKey& Key : Names)
 		{
 			KeyInput.BindKey(Key, IE_Pressed, this, Function);
-			if (bRepeat)
+			if (Held)
 			{
-				KeyInput.BindKey(Key, IE_Repeat, this, Function);
+				KeyInput.BindKey(Key, IE_Repeat, this, Held);
 			}
 		}
 	};
-	Bind({ EKeys::Up, EKeys::Gamepad_DPad_Up }, &UStratumMenu::OnUp, true);
-	Bind({ EKeys::Down, EKeys::Gamepad_DPad_Down }, &UStratumMenu::OnDown, true);
-	Bind({ EKeys::Left, EKeys::Gamepad_DPad_Left }, &UStratumMenu::OnLeft, true);
-	Bind({ EKeys::Right, EKeys::Gamepad_DPad_Right }, &UStratumMenu::OnRight, true);
-	Bind({ EKeys::PageDown, EKeys::Gamepad_RightShoulder }, &UStratumMenu::OnNextTab, false);
-	Bind({ EKeys::PageUp, EKeys::Gamepad_LeftShoulder }, &UStratumMenu::OnPreviousTab, false);
-	Bind({ EKeys::Enter, EKeys::SpaceBar, EKeys::E, EKeys::Gamepad_FaceButton_Bottom }, &UStratumMenu::OnAccept, false);
-	Bind({ EKeys::Gamepad_FaceButton_Right }, &UStratumMenu::OnMenuKey, false);
+	Bind({ EKeys::Up, EKeys::Gamepad_DPad_Up }, &UStratumMenu::OnUp, &UStratumMenu::OnUp);
+	Bind({ EKeys::Down, EKeys::Gamepad_DPad_Down }, &UStratumMenu::OnDown, &UStratumMenu::OnDown);
+	Bind({ EKeys::Left, EKeys::Gamepad_DPad_Left }, &UStratumMenu::OnLeft, &UStratumMenu::OnLeftHeld);
+	Bind({ EKeys::Right, EKeys::Gamepad_DPad_Right }, &UStratumMenu::OnRight, &UStratumMenu::OnRightHeld);
+	Bind({ EKeys::PageDown, EKeys::Gamepad_RightShoulder }, &UStratumMenu::OnNextTab);
+	Bind({ EKeys::PageUp, EKeys::Gamepad_LeftShoulder }, &UStratumMenu::OnPreviousTab);
+	Bind({ EKeys::Enter, EKeys::SpaceBar, EKeys::E, EKeys::Gamepad_FaceButton_Bottom }, &UStratumMenu::OnAccept);
+	Bind({ EKeys::Gamepad_FaceButton_Right }, &UStratumMenu::OnMenuKey);
 	// Only listens, so the keys still go to whoever else wants them. Escape never gets here, see OnEscape.
 	KeyInput.BindKey(EKeys::AnyKey, IE_Pressed, this, &UStratumMenu::OnAnyKey).bConsumeInput = false;
 
@@ -440,7 +442,7 @@ void UStratumMenu::OnMenuKey()
 		return;
 	}
 	MenuKeyFrame = GFrameCounter;
-	if (IsOpen() && (Model->IsCareful() || Model->GetQuestion()))
+	if (IsOpen() && (Model->IsCareful() || Model->IsWaiting()))
 	{
 		Model->Leave();
 	}
@@ -491,6 +493,22 @@ void UStratumMenu::OnRight()
 	if (IsForPage())
 	{
 		Model->Change(1);
+	}
+}
+
+void UStratumMenu::OnLeftHeld()
+{
+	if (IsForPage())
+	{
+		Model->Change(-1, true);
+	}
+}
+
+void UStratumMenu::OnRightHeld()
+{
+	if (IsForPage())
+	{
+		Model->Change(1, true);
 	}
 }
 
@@ -595,9 +613,9 @@ void UStratumMenu::UpdateStick()
 	{
 		Model->Move(-Direction.Y);
 	}
-	else if (bNew || (Model->GetSelectedEntry() && Model->GetSelectedEntry()->IsOption() && !Model->GetQuestion()))
+	else if (bNew || (Model->GetSelectedEntry() && Model->GetSelectedEntry()->IsOption() && !Model->IsWaiting()))
 	{
 		// Holding the stick must not confirm an action twice or rush through the pages.
-		Model->Change(Direction.X);
+		Model->Change(Direction.X, !bNew);
 	}
 }

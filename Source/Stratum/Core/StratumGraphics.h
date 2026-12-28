@@ -28,8 +28,11 @@ public:
 	/** DisplayGamma of the engine for a brightness in percent, if it is Normal at 100. */
 	static float GetGamma(float Brightness, float Normal);
 
-	/** Whether HDR can be shown right now. Windows has to have it on for the monitor, and the editor never shows it. */
+	/** Whether the monitor that the window is on can show HDR right now. Windows has to have it on for this one, others don't count. The editor never shows it. */
 	static bool CanUseHDR();
+
+	/** Whether the window shows HDR right now. Not the same as HDR being on in the engine, which is one switch for all monitors. */
+	static bool IsShowingHDR();
 
 	/** Whether the player wants to see dust in the air. AStratumAtmosphere draws it. */
 	bool HasDust() const { return Applied.bDust && Applied.Particles > EStratumDetail::Low; }
@@ -67,6 +70,8 @@ private:
 	TOptional<float> NormalGamma;
 	/** Lies over every other one. Only there while HDR is on. */
 	TWeakObjectPtr<APostProcessVolume> HDRTones;
+	/** The levels of HDR don't change again before this time. */
+	double HDRLevelsAt = 0.0;
 	float RenderScale = StratumDefaults::RenderScale;
 	bool bLampShadows = false;
 	/** How long this world has been shown. */

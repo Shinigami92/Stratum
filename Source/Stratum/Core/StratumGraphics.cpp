@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumRayTracing.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/Level.h"
 #include "Engine/Light.h"
 #include "Engine/PostProcessVolume.h"
@@ -11,12 +12,15 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "HAL/IConsoleManager.h"
+#include "HDRHelper.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "RHI.h"
 #include "RHIGlobals.h"
 #include "Stratum.h"
+#include "Widgets/SWindow.h"
 
 namespace StratumGraphics
 {
@@ -34,6 +38,11 @@ namespace StratumGraphics
 	TAutoConsoleVariable<bool> CVarRayLampShadows(TEXT("stratum.RayLampShadows"), false, TEXT("Ray tracing: every lamp throws shadows. Only read until it is on."));
 	/** Measured in four halls: with it, dark and middle tones have the same brightness in nits as without HDR, for a white level of 200. At 1 they have a quarter of it. */
 	static TAutoConsoleVariable<float> CVarHDRGamma(TEXT("stratum.HDRGamma"), 1.19f, TEXT("Above 1 lifts dark tones, only in HDR"));
+
+	static TSharedPtr<SWindow> GetWindow()
+	{
+		return GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWindow() : nullptr;
+	}
 
 	struct FVariable
 	{
@@ -144,7 +153,21 @@ float UStratumGraphics::GetGamma(float Brightness, float Normal)
 
 void UStratumGraphics::Tick(float DeltaTime)
 {
-	const FStratumPicture& Wanted = UStratumUserSettings::Get()->*Field;
+	FStratumPicture Wanted = UStratumUserSettings::Get()->*Field;
+	const double Now = GetWorldRef().GetRealTimeSeconds();
+	if (Wanted.HDRPeak != Applied.HDRPeak || Wanted.HDRWhite != Applied.HDRWhite)
+	{
+		// The engine sets up the whole window again for each of them, which is too much for every frame while somebody pulls the slider.
+		if (Now < HDRLevelsAt)
+		{
+			Wanted.HDRPeak = Applied.HDRPeak;
+			Wanted.HDRWhite = Applied.HDRWhite;
+		}
+		else
+		{
+			HDRLevelsAt = Now + 0.05;
+		}
+	}
 	if (Wanted != Applied || IsHDRWrong(Wanted))
 	{
 		Apply(Wanted);
@@ -159,7 +182,7 @@ void UStratumGraphics::Tick(float DeltaTime)
 void UStratumGraphics::TickHDRTones()
 {
 	APostProcessVolume* Volume = HDRTones.Get();
-	if (!GRHIIsHDREnabled)
+	if (!IsShowingHDR())
 	{
 		if (Volume)
 		{
@@ -229,7 +252,38 @@ void UStratumGraphics::TickRayTracing(float DeltaTime)
 
 bool UStratumGraphics::CanUseHDR()
 {
-	return !GIsEditor && UStratumUserSettings::Get()->SupportsHDRDisplayOutput();
+	const TSharedPtr<SWindow> Window = StratumGraphics::GetWindow();
+	if (GIsEditor || !Window.IsValid() || !GRHISupportsHDROutput)
+	{
+		return false;
+	}
+	const FVector2f Corner = FVector2f(Window->GetPositionInScreen());
+	const FVector2f End = Corner + FVector2f(Window->GetSizeInScreen());
+	const FIntRect Place(FMath::RoundToInt32(Corner.X), FMath::RoundToInt32(Corner.Y), FMath::RoundToInt32(End.X), FMath::RoundToInt32(End.Y));
+	FDisplayInformationArray Displays;
+	RHIGetDisplaysInformation(Displays);
+	// The one with the largest part of the window, like the engine does it.
+	int64 Largest = 0;
+	bool bResult = UStratumUserSettings::Get()->IsHDREnabled();
+	for (const FDisplayInformation& Display : Displays)
+	{
+		FIntRect Part = Place;
+		Part.Clip(Display.DesktopCoordinates);
+		const int64 Size = static_cast<int64>(FMath::Max(Part.Width(), 0)) * FMath::Max(Part.Height(), 0);
+		if (Size > Largest)
+		{
+			Largest = Size;
+			bResult = Display.bHDRSupported;
+		}
+	}
+	// A minimized window is on none of them, then everything stays as it is.
+	return bResult;
+}
+
+bool UStratumGraphics::IsShowingHDR()
+{
+	const TSharedPtr<SWindow> Window = StratumGraphics::GetWindow();
+	return Window.IsValid() && Window->GetIsHDR();
 }
 
 bool UStratumGraphics::IsHDRWrong(const FStratumPicture& Wanted)
@@ -240,6 +294,7 @@ bool UStratumGraphics::IsHDRWrong(const FStratumPicture& Wanted)
 void UStratumGraphics::ApplyHDR(const FStratumPicture& Wanted)
 {
 	UStratumUserSettings* Settings = UStratumUserSettings::Get();
+	const bool bWasOn = Settings->IsHDREnabled();
 	const bool bPeak = Wanted.HDRPeak > 0.f;
 	Settings->SetHDRPaperWhiteNits(Wanted.HDRWhite);
 	Settings->SetHDRCalibrationUsed(bPeak);
@@ -254,7 +309,11 @@ void UStratumGraphics::ApplyHDR(const FStratumPicture& Wanted)
 	{
 		Peak->Set(bPeak, ECVF_SetByCode);
 	}
-	UE_LOG(LogStratum, Log, TEXT("HDR %s, white at %.0f nits, peak %.0f nits (0 is the monitor's own)"), Settings->IsHDREnabled() ? TEXT("on") : TEXT("off"), Wanted.HDRWhite, Wanted.HDRPeak);
+	// Only the switch itself. The sliders have a step for every nit.
+	if (Settings->IsHDREnabled() != bWasOn)
+	{
+		UE_LOG(LogStratum, Log, TEXT("HDR %s, white at %.0f nits, peak %.0f nits (0 is the monitor's own)"), bWasOn ? TEXT("off") : TEXT("on"), Wanted.HDRWhite, Wanted.HDRPeak);
+	}
 }
 
 void UStratumGraphics::Apply(const FStratumPicture& Wanted)

@@ -32,7 +32,7 @@ namespace
 				.Visibility(EVisibility::SelfHitTestInvisible)
 				+ SOverlay::Slot()
 				[
-					SNew(SImage).Image(FCoreStyle::Get().GetBrush("GenericWhiteBox")).ColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.4f)).Visibility(EVisibility::HitTestInvisible)
+					SNew(SImage).Image(FCoreStyle::Get().GetBrush("GenericWhiteBox")).ColorAndOpacity_Lambda([Menu] { return FSlateColor(Menu->GetColors().GameShade); }).Visibility(EVisibility::HitTestInvisible)
 				]
 				+ SOverlay::Slot()
 				[

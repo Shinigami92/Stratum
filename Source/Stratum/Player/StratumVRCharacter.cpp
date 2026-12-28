@@ -221,6 +221,7 @@ void AStratumVRCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	UStratumGraphics::Follow(this, &UStratumUserSettings::VRPicture);
+	UStratumUserSettings::Get()->UseVolumes(&UStratumUserSettings::VRVolumes);
 
 	LeftInteractor->FistTurn = RightInteractor->FistTurn = FRotator(GloveAngle, 0.0, 0.0).Quaternion();
 

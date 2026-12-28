@@ -4,12 +4,13 @@ Renderer settings are passed on the command line, so the project config stays as
 
     Tools\run_benchmark.ps1 -Option A -View Flat
     Tools\run_benchmark.ps1 -Option B -View Stereo -Cmds "sg.GlobalIlluminationQuality 1" -Label B_Stereo_LowGI
+    Tools\run_benchmark.ps1 -Option Rays -View Flat -Map L_Strata -Width 2560 -Height 1440       the second build, with Config/Custom/RayTracing
 
 Stereo renders both eyes without a headset at the size SteamVR requested for the Steam Frame, 3040x3040 per eye.
 Close the editor and other programs that use the GPU first.
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet("A", "B")][string]$Option,
+    [Parameter(Mandatory)][ValidateSet("A", "B", "Rays")][string]$Option,
     [Parameter(Mandatory)][ValidateSet("Flat", "Stereo")][string]$View,
     [string]$Cmds = "",
     [string]$Set = "",              # renderer settings that only count at the start, over those of the option: "r.Nanite.ForceEnableMeshes=0,r.RayTracing=False"
@@ -48,8 +49,11 @@ if (-not $Height) { $Height = if ($View -eq "Stereo") { 3040 } else { 2160 } }
 # The benchmark runs with the flat body, which sets its own edge smoothing. VR uses the value from the config
 if ($View -eq "Stereo") { $Cmds = (@("r.MSAACount 2", $Cmds) | Where-Object { $_ }) -join "," }
 
+if ($Option -eq "Rays" -and $View -eq "Stereo") { throw "Ray tracing is only for the flat screen" }
 $Renderer = [ordered]@{ "vr.InstancedStereo" = "True" }
-if ($Option -eq "A") {
+if ($Option -eq "Rays") {
+    # Everything comes from its own config
+} elseif ($Option -eq "A") {
     $Renderer["r.ForwardShading"] = "True"
     $Renderer["r.AntiAliasingMethod"] = "3"
     $Renderer["r.MSAACount"] = "2"
@@ -86,6 +90,7 @@ if ($View -eq "Stereo") {
     $Arguments += "-nohmd"
 }
 $Arguments += "-ini:Engine:$($Variables -join ',')"
+if ($Option -eq "Rays") { $Arguments += "-CustomConfig=RayTracing" }
 if ($OnlyView) { $Arguments += "-StratumBenchView=$OnlyView" }
 if ($Start) { $Arguments += "-StratumStart=$Start" }
 if ($Hide) { $Arguments += "-StratumBenchHide=$Hide" }

@@ -124,6 +124,7 @@ void UStratumBenchmark::OnWorldBeginPlay(UWorld& InWorld)
 		IConsoleManager::Get().FindConsoleVariable(Name)->Set(0, ECVF_SetByCode);
 	}
 	Output = TEXT("view,frames,width,height,frame_avg,frame_p99,gpu_avg,gpu_p99,game_avg,render_avg\n");
+	LastTime = FPlatformTime::Seconds();
 	SetPhase(EPhase::WarmUp);
 }
 
@@ -207,9 +208,10 @@ void UStratumBenchmark::Tick(float DeltaTime)
 			AddBodyView();
 		}
 		// Look at everything once, so shaders and streaming are done before anything is measured.
+		// Its clock stands still while something compiles. Beginning again would never end in a large map, where every place brings something new.
 		if (IsCompiling())
 		{
-			PhaseStart = Now;
+			PhaseStart += FrameMs / 1000.0;
 		}
 		if (Views.IsEmpty())
 		{
@@ -288,13 +290,13 @@ void UStratumBenchmark::WriteRow()
 		Average(Samples.Frame), Percentile(Samples.Frame, 0.99), Average(Samples.GPU), Percentile(Samples.GPU, 0.99), Average(Samples.Game), Average(Samples.Render));
 	UE_LOG(LogStratum, Display, TEXT("Benchmark %s: %s"), *Label, *Row);
 	Output += Row + TEXT("\n");
+	// After every view, so that a run which is stopped leaves what it has
+	FFileHelper::SaveStringToFile(Output, *(FPaths::ProjectSavedDir() / TEXT("Benchmarks") / Label + TEXT(".csv")));
 }
 
 void UStratumBenchmark::Finish()
 {
-	const FString File = FPaths::ProjectSavedDir() / TEXT("Benchmarks") / Label + TEXT(".csv");
-	FFileHelper::SaveStringToFile(Output, *File);
-	UE_LOG(LogStratum, Display, TEXT("Benchmark %s written to %s"), *Label, *File);
+	UE_LOG(LogStratum, Display, TEXT("Benchmark %s written to Saved/Benchmarks/%s.csv"), *Label, *Label);
 	SetPhase(EPhase::Done);
 	FPlatformMisc::RequestExit(false);
 }

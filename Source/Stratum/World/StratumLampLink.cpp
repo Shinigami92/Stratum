@@ -9,6 +9,14 @@
 #include "Player/StratumCharacterBase.h"
 #include "Stratum.h"
 
+namespace
+{
+	/** Set by "Distant detail" in the menu, see StratumGraphics.cpp. */
+	TAutoConsoleVariable<float> CVarWallReach(TEXT("stratum.WallReach"), 3.f, TEXT("How far away walls keep the colors of their texture, 1 is 130 m."));
+	TAutoConsoleVariable<float> CVarWallRelief(TEXT("stratum.WallRelief"), 3.f, TEXT("How far away walls keep their relief, 1 is 60 m."));
+	TAutoConsoleVariable<float> CVarWallContrast(TEXT("stratum.WallContrast"), 3.f, TEXT("How much stronger the texture of walls gets far away, where fine contrast is lost, 1 is not at all."));
+}
+
 bool UStratumLampLink::DoesSupportWorldType(const EWorldType::Type WorldType) const
 {
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
@@ -53,11 +61,13 @@ void UStratumLampLink::Update(UWorld* World, ELevelTick TickType, float DeltaSec
 		return;
 	}
 
+	static const FName ReachName(TEXT("WallReach"));
 	static const FName PositionName(TEXT("LampPosition"));
 	static const FName DirectionName(TEXT("LampDirection"));
 	const FVector Position = Light ? Light->GetComponentLocation() : FVector::ZeroVector;
 	const FVector Direction = Light ? Light->GetForwardVector() : FVector::ForwardVector;
 	const bool bOn = Light && Player->IsLampOn();
+	Values->SetVectorParameterValue(ReachName, FLinearColor(CVarWallRelief.GetValueOnGameThread(), CVarWallReach.GetValueOnGameThread(), CVarWallContrast.GetValueOnGameThread()));
 	Values->SetVectorParameterValue(PositionName, FLinearColor(Position.X, Position.Y, Position.Z, bOn ? 1.f : 0.f));
 	Values->SetVectorParameterValue(DirectionName, FLinearColor(Direction.X, Direction.Y, Direction.Z, Light ? Light->GetCosHalfConeAngle() : 1.f));
 }

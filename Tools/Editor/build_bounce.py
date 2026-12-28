@@ -8,7 +8,7 @@ Only touches materials that do not have it yet, or have an older version of the 
 import os
 
 import unreal
-from kit_lib import custom, lib, mel
+from kit_lib import collection, custom, lib, mel
 
 FOLDER = '/Game/Stratum/Greybox'
 VOLUMES = '/Game/Stratum/Bounce'
@@ -33,24 +33,6 @@ return Old + Color * (1.0 - Metal) * light * part;
 prop = unreal.MaterialProperty
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 problems, made, renewed, there = [], [], [], 0
-
-
-def shared():
-    """MPC_Stratum with the two values that say where the hall is. build_surfaces.py keeps rows it does not know."""
-    path = f'{FOLDER}/MPC_Stratum'
-    found = lib.load_asset(path)
-    rows = list(found.get_editor_property('vector_parameters'))
-    names = {str(row.get_editor_property('parameter_name')) for row in rows}
-    for name, value in (('BounceMin', (0, 0, 0, 1)), ('BounceSize', (2, 2, 2, 0))):
-        if name not in names:
-            row = unreal.CollectionVectorParameter()
-            row.set_editor_property('parameter_name', name)
-            row.set_editor_property('default_value', unreal.LinearColor(*value))
-            rows.append(row)
-    if len(rows) != len(names):
-        found.set_editor_property('vector_parameters', rows)
-        lib.save_loaded_asset(found)
-    return found
 
 
 def texture():
@@ -100,7 +82,7 @@ def add(mat):
         raise RuntimeError('light not connected')
 
 
-values, light = shared(), texture()
+values, light = collection(BounceMin=(0, 0, 0, 1), BounceSize=(2, 2, 2, 0)), texture()         # where the hall is
 again = '-Again' in unreal.SystemLibrary.get_command_line()
 for data in unreal.AssetRegistryHelpers.get_asset_registry().get_assets_by_path('/Game/Stratum', recursive=True):
     if str(data.asset_class_path.asset_name) != 'Material' or '/Trial/' in str(data.package_name):

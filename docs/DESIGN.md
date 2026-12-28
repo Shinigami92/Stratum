@@ -165,7 +165,7 @@ Only rows measured on the same day compare directly. The edge darkening row came
 
 **Edge darkening:** UE's ambient occlusion only dims ambient light in Forward, of which there is almost none, so it stays off. Instead, every lit material asks the engine's distance map of the scene how much room there is above the surface and darkens edges within 30 m of the camera. That also dims lamp light, follows doors and lifts, and matches in both eyes. Small relief on wall panels is baked into vertex colors by `build_kit.py`. Cost: 0.1 to 0.3 ms standing still, about 1.5 ms if the whole map were refreshed every frame.
 
-**Textures:** all are our own, made by `Tools/Editor/build_textures.py` from noise formulas: concrete (8 m, 4096 px), metal and paint (2 m, 2048 px), each with color, normal and a mask for cavities, roughness and stains or rust. About 100 MB together, always loaded. The materials map them by position along the main axis of each face, so meshes need no UVs. Fine detail fades out at 60 m.
+**Textures:** all are our own, made by `Tools/Editor/build_textures.py` from noise formulas: concrete (8 m, 4096 px), metal and paint (2 m, 2048 px), each with color, normal and a mask for cavities, roughness and stains or rust. About 100 MB together, always loaded. The materials map them by position along the main axis of each face, so meshes need no UVs. How far away they are read is part of "Distant detail" in the menu: relief to 180 m and color to 390 m on High, a third of that on Low, twice as far on Very high (`stratum.WallRelief`, `stratum.WallReach`). Mip maps average fine contrast away, so what is left of it is made up to three times stronger between 15 and 90 m (`stratum.WallContrast`). Nothing finer than a pixel is added, so it does not shimmer more than before.
 
 **Against repetition** (in `SURFACE`, `build_kit.py`): the concrete texture holds 16 different slabs of 2 m. Every slab in the world picks one at random, mirrored, on floors also turned. The joints between slabs hide the change. Metal and paint have no joints, so patches of about 1 m show different places of the texture and blend at their borders. Large stains come from two cloud layers of 29 m and 73 m at different angles, which practically never line up again. New surfaces should use one of these two ways.
 
@@ -206,13 +206,13 @@ The first playtest on a 4K screen showed noisy walls in the distance. Texture fi
 - **Relief flattening** (`SURFACE` in `kit_lib.py`): once the side of a relief part is only a few pixels wide, it slowly takes over direction and shade of the wall's front. The depth of each part is in the blue vertex color. `FlattenFrom`, `FlattenTo` and `FlattenMost` set where and how much.
 - **Edge smoothing** is a setting on flat (2x, 4x, 8x), 4x by default. VR stays at 2x from the config, so it costs nothing there.
 
-What the lines on the page "Graphics" cost (2026-12-28, flat at 2560x1440, GPU time of ten large views, against everything on High with 4x, which takes 1.9 to 3.0 ms and repeats within 0.4 %). The help texts in the menu say the same in words, so measure again before changing one of the steps (`Tools/run_benchmark.ps1 -Picture "(Shadows=Low)"`, for the edges `-Cmds "r.MSAACount 2"`). Not measured in stereo or on another graphics card.
+What the lines on the page "Graphics" cost (2026-12-28, flat at 2560x1440, GPU time of ten large views, against everything on High with 4x, which takes 1.9 to 3.0 ms and repeats within 0.4 %). The help texts in the menu say the same in words, so measure again before changing one of the steps (`Tools/run_benchmark.ps1 -Picture "(Shadows=Low)"`, for the edges `-Cmds "r.MSAACount 2"`). Not measured in stereo or on another graphics card, except for "Distant detail", which was measured again in eight views after it got the walls. In stereo Low takes 3 % less and Very high 1 % more, 7 and 3 % at most. That walls keep their detail on High costs 0.2 ms in stereo in the largest view (8.65 to 8.88 ms) and nothing that can be measured in the others.
 
 | Setting | GPU time | Most in one view |
 |---|---|---|
 | Shadows medium / off | 0 / -4 % | 0 / -15 % |
 | Mist and particles medium / low, no dust | 0 | 0 |
-| Distant detail medium / low | -1 / -2 % | -2 / -5 % |
+| Distant detail medium / low / very high | -1 / -3 / +2 % | -2 / -9 / +9 % |
 | Edges 2x / 8x | -14 / +35 % | -19 / +45 % |
 | Overall on low, with 2x | -20 % | -26 % |
 
@@ -223,7 +223,7 @@ What the lines on the page "Graphics" cost (2026-12-28, flat at 2560x1440, GPU t
 - **Pixels of large walls, not the number of parts.** All walls of the shaft cost 1.1 ms, all lamp housings, railings and small parts together less than can be measured. Cull distances for small parts are not worth it.
 - **Lights with shadows cost 0.4 to 0.75 ms each as soon as their cone is in view, also right through a wall.** Not more than two per view. `light_area` in `place_lib.py` switches such a light on only in the zones that can see it.
 - **Fixed costs** are about 3 ms in every view: depth, resolving MSAA, bloom, tone mapping.
-- **All surfaces come from one shader** (`SKIN` in `build_surfaces.py`): stains, runs, dust in corners, worn edges, wet patches. Two looks into the distance map only within 30 m, fine wear only within 60 m.
+- **All surfaces come from one shader** (`SKIN` in `build_surfaces.py`): stains, runs, dust in corners, worn edges, wet patches. Two looks into the distance map only within 30 m, fine wear as far as the relief (see Textures).
 - The PC drifts by up to 0.6 ms between hours. Only measurements of the same hour can be compared.
 
 ### Better graphics for the flat screen, measured only (2026-12-26)

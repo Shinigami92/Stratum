@@ -104,17 +104,17 @@ namespace StratumGraphics
 
 	static void SetDistance(EStratumDetail Detail)
 	{
-		// Instances and single meshes count in opposite directions. The first one builds all meshes anew, which takes a moment.
+		// Instances and single meshes count in opposite directions. The first one builds all meshes anew, which takes a moment. For the walls see StratumLampLink.cpp.
 		switch (Detail)
 		{
 		case EStratumDetail::Low:
-			Set({ { TEXT("foliage.LODDistanceScale"), 0.5f }, { TEXT("r.StaticMeshLODDistanceScale"), 2.f } }, DistanceTag);
+			Set({ { TEXT("foliage.LODDistanceScale"), 0.5f }, { TEXT("r.StaticMeshLODDistanceScale"), 2.f }, { TEXT("stratum.WallReach"), 1.f }, { TEXT("stratum.WallRelief"), 1.f } }, DistanceTag);
 			break;
 		case EStratumDetail::Medium:
-			Set({ { TEXT("foliage.LODDistanceScale"), 0.75f }, { TEXT("r.StaticMeshLODDistanceScale"), 1.33f } }, DistanceTag);
+			Set({ { TEXT("foliage.LODDistanceScale"), 0.75f }, { TEXT("r.StaticMeshLODDistanceScale"), 1.33f }, { TEXT("stratum.WallReach"), 2.f }, { TEXT("stratum.WallRelief"), 2.f } }, DistanceTag);
 			break;
 		case EStratumDetail::VeryHigh:
-			Set({ { TEXT("foliage.LODDistanceScale"), 1.5f }, { TEXT("r.StaticMeshLODDistanceScale"), 0.67f } }, DistanceTag);
+			Set({ { TEXT("foliage.LODDistanceScale"), 1.5f }, { TEXT("r.StaticMeshLODDistanceScale"), 0.67f }, { TEXT("stratum.WallReach"), 6.f }, { TEXT("stratum.WallRelief"), 6.f } }, DistanceTag);
 			break;
 		default:
 			Unset(DistanceTag);

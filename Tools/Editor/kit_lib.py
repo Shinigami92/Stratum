@@ -169,17 +169,18 @@ float3 clouds = Texture2DSample(Clouds, CloudsSampler, p / 2900.0).rgb;
 float3 clouds2 = Texture2DSample(Clouds, CloudsSampler, float2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) / 7300.0).rgb;
 float broad = lerp(0.66, 1.34, 0.5 * (clouds.r + clouds2.g));
 
-// Everything finer is gone after 60 m. Most of the picture is further away than that.
+// How far everything finer is seen is up to the player, `Reach` is the factor (see walls_reach). Most of the picture is further away than 60 m, so it costs time.
 float3 bc = 1.0;
 float3 m = float3(1.0, Dull, 0.12);
 Normal = N;
 float dist = length(WorldPos);
-float near = saturate((6000.0 - dist) / 2500.0);
-float seen = saturate((13000.0 - dist) / 6000.0);        // What has a color is seen from further away than what has a relief: far relief is only noise
+REACH
+float near = saturate((6000.0 * reach.x - dist) / (2500.0 * reach.x));
+float seen = saturate((13000.0 * reach.y - dist) / (6000.0 * reach.y));      // What has a color is seen from further away than what has a relief
 BRANCH if (seen > 0.0)
 {
     float2 uv;
-    float3 fineColor, fine, t;
+    float3 fineColor, fine, t = float3(0.0, 0.0, 1.0);
     if (Slabs > 0.0)
     {
         float2 g = p * Slabs / Tile;
@@ -195,7 +196,7 @@ BRANCH if (seen > 0.0)
         float2 gx = dx / Tile, gy = dy / Tile;
         fineColor = 2.0 * Texture2DSampleGrad(BC, BCSampler, uv, gx, gy).rgb * lerp(0.9, 1.1, which.z);
         fine = Texture2DSampleGrad(M, MSampler, uv, gx, gy).rgb;
-        t = UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, uv, gx, gy)).xyz;
+        BRANCH if (near > 0.0) t = UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, uv, gx, gy)).xyz;
     }
     else
     {
@@ -208,7 +209,7 @@ BRANCH if (seen > 0.0)
         float2 here = uv + SurfaceRand(place + (mix >= 1.0 ? 1.0 : 0.0), seed, 1).xy;
         fineColor = 2.0 * Texture2DSampleGrad(BC, BCSampler, here, gx, gy).rgb;
         fine = Texture2DSampleGrad(M, MSampler, here, gx, gy).rgb;
-        t = UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, here, gx, gy)).xyz;
+        BRANCH if (near > 0.0) t = UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, here, gx, gy)).xyz;
         BRANCH if (mix > 0.0 && mix < 1.0)
         {
             float2 there = uv + SurfaceRand(place + 1.0, seed, 1).xy;
@@ -216,15 +217,16 @@ BRANCH if (seen > 0.0)
             // Rust wins over clean metal, so it keeps its sharp outline
             mix = saturate(mix + 4.0 * mix * (1.0 - mix) * 0.5 * (fine2.b - fine.b));
             fineColor = lerp(fineColor, 2.0 * Texture2DSampleGrad(BC, BCSampler, there, gx, gy).rgb, mix);
-            t = lerp(t, UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, there, gx, gy)).xyz, mix);
+            BRANCH if (near > 0.0) t = lerp(t, UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, there, gx, gy)).xyz, mix);
             fine = lerp(fine, fine2, mix);
         }
         // Rust is stronger in some places than in others
         fine.b *= lerp(0.65, 1.0, smoothstep(0.38, 0.52, 0.5 * (clouds.g + clouds2.r)));
     }
+    BOOST
     bc = lerp(bc, fineColor, seen);
     fine.g = lerp(fine.g, Dull, saturate((dist - 1500.0) / 3000.0));
-    m = float3(lerp(m.rg, fine.rg, near), lerp(m.b, fine.b, seen));
+    m = float3(lerp(m.r, fine.r, seen), lerp(m.g, fine.g, near), lerp(m.b, fine.b, seen));
 
     float3 a = cross(ddy(WorldPos), N), b = cross(N, ddx(WorldPos));
     float3 T = a * dx.x + b * dy.x, B = a * dx.y + b * dy.y;
@@ -252,9 +254,50 @@ else
 return color;
 '''
 # Size of a pixel, compared to the depth of a part, at which its sides start to flatten and are as flat as they get, and how flat that is
+# Rays that hit a wall far away know no size of a pixel and would read the finest texture there, so for them it stays at 60 m
+REACH = '''#if defined(RAYHITGROUPSHADER) && RAYHITGROUPSHADER
+const float3 reach = 1.0;
+#else
+const float3 reach = max(Reach.xyz, 0.01);
+#endif'''
+# Mip maps take away all contrast that is finer than a pixel, so far walls turn grey. What is left of it is made stronger from 15 m on, all of it at 90 m: joints and stains stay about as clear
+# as up close. What is strong already, like a hole, hardly changes. Nothing finer is added, so nothing glitters
+BOOST = '''const float boost = (reach.z - 1.0) * saturate((dist - 1500.0) / 7500.0);
+    const float3 off = fineColor - 1.0;
+    fineColor = 1.0 + off * ((1.0 + boost) / (1.0 + 3.0 * boost * abs(off.g)));
+    fine.r = 1.0 - (1.0 - fine.r) * ((1.0 + boost) / (1.0 + 3.0 * boost * (1.0 - fine.r)));
+    t.xy *= 1.0 + 0.7 * boost;'''
+SURFACE = SURFACE.replace('REACH', REACH).replace('BOOST', BOOST)
 for key, value in (('FlattenFrom', 0.2), ('FlattenTo', 0.9), ('FlattenMost', 0.85)):
     SURFACE = SURFACE.replace(key, str(value))
 TEXTURES = '/Game/Stratum/Textures'
+
+
+def collection(**vectors):
+    """MPC_Stratum: values that the game tells many materials at once, by StratumLampLink.cpp and StratumBounce.cpp. An existing one only gets what it lacks."""
+    path = f'{FOLDER}/MPC_Stratum'
+    if lib.does_asset_exist(path):
+        found = lib.load_asset(path)
+    else:
+        found = unreal.AssetToolsHelpers.get_asset_tools().create_asset('MPC_Stratum', FOLDER, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    rows = list(found.get_editor_property('vector_parameters'))
+    there = {str(row.get_editor_property('parameter_name')) for row in rows}
+    for name, value in vectors.items():
+        if name not in there:
+            row = unreal.CollectionVectorParameter()
+            row.set_editor_property('parameter_name', name)
+            row.set_editor_property('default_value', unreal.LinearColor(*value))
+            rows.append(row)
+    if len(rows) != len(there):
+        found.set_editor_property('vector_parameters', rows)
+        lib.save_loaded_asset(found)
+    return found
+
+
+def walls_reach(node):
+    """How far away walls keep their relief (x) and the colors of their texture (y), as a factor for 60 and 130 m, and how much stronger their contrast gets there (z).
+    From "Distant detail" in the menu, see StratumLampLink.cpp."""
+    return node(unreal.MaterialExpressionCollectionParameter, -1000, 2900, collection=collection(WallReach=(1, 1, 1, 0)), parameter_name='WallReach'), ''
 
 
 def surface(node, name, tile, slabs, tint, roughness, metallic, rust, bump, world):
@@ -300,7 +343,7 @@ def surface(node, name, tile, slabs, tint, roughness, metallic, rust, bump, worl
                   Part=(node(unreal.MaterialExpressionVertexColor, -1000, 2050), 'G'), Relief=(node(unreal.MaterialExpressionVertexColor, -1000, 2075), ''), Outward=(outward, ''),
                   BC=texture(f'{name}_BC', samplers.SAMPLERTYPE_COLOR, 2100), M=texture(f'{name}_M', samplers.SAMPLERTYPE_LINEAR_COLOR, 2300),
                   NM=texture(f'{name}_N', samplers.SAMPLERTYPE_NORMAL, 2500),
-                  Clouds=texture('Noise', samplers.SAMPLERTYPE_LINEAR_COLOR, 2700))
+                  Clouds=texture('Noise', samplers.SAMPLERTYPE_LINEAR_COLOR, 2700), Reach=walls_reach(node))
 
 
 def material(name, color, roughness, metallic=0.0, emissive=None, highlight=None, unlit=False, slats=False,

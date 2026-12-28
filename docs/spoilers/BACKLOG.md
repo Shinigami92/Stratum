@@ -148,7 +148,7 @@ All built on 2026-12-26 and checked by the automatic player and in pictures. The
 Left over
 
 - [x] Four tiny spots flickered at the large opening beside the crane ride (`Walls_North_4`, at 10010 -4000 562): its frame lay in one plane with the wall beside it (2026-12-27).
-- [ ] Fine detail of walls fades out between 35 and 60 m (`SURFACE` in `kit_lib.py`), that was the reason for the wall without texture (12). `wheel` has its own wall now. A solution for all places costs one more texture sample everywhere, so measure it first.
+- [x] Fine detail of walls faded out between 35 and 60 m (`SURFACE` in `kit_lib.py`), that was the reason for the wall without texture (12). "Distant detail" now sets how far it goes: relief 60, 120, 180 or 360 m, colors 130, 260, 390 or 780 m, and far away the contrast that is left gets up to 3 times stronger. Without that, nothing could be seen of it. High costs 0.05 ms in stereo and 0.23 ms in the worst view. Open: a look at it in the headset, does anything glitter?
 
 Hands that stop at things are "better than before", levers feel right, what the big levers change was noticed (three questions on the page).
 

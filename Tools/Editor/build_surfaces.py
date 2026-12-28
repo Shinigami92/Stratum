@@ -487,8 +487,9 @@ float3 bc = 1.0;
 float3 m = float3(1.0, Dull, StainFar);
 Normal = N;
 const float ceiling = smoothstep(0.7, 0.9, -Front.z);          // undersides are no floors: nobody walks on them, but water comes through
-const float near = saturate((6000.0 - dist) / 2500.0);
-const float seen = saturate((13000.0 - dist) / 6000.0);
+REACH
+const float near = saturate((6000.0 * reach.x - dist) / (2500.0 * reach.x));
+const float seen = saturate((13000.0 * reach.y - dist) / (6000.0 * reach.y));
 BRANCH if (seen > 0.0)
 {
     float run = 0.0;
@@ -500,7 +501,7 @@ BRANCH if (seen > 0.0)
     }
 
     float2 uv;
-    float3 fineColor, fine, t;
+    float3 fineColor, fine, t = float3(0.0, 0.0, 1.0);
     if (Slabs > 0.0)
     {
         float2 g = p * Slabs / Tile;
@@ -516,7 +517,7 @@ BRANCH if (seen > 0.0)
         fineColor = 2.0 * Texture2DSampleGrad(BC, BCSampler, uv, gx, gy).rgb * (Slabs > 3.0 ? lerp(0.83, 1.13, which.z) : lerp(0.9, 1.1, which.z));
         fine = Texture2DSampleGrad(M, MSampler, uv, gx, gy).rgb;
         if (Slabs > 3.0) fine.g += lerp(-0.09, 0.06, frac(7.3 * which.z));         // no two slabs of concrete were cast on the same day
-        t = UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, uv, gx, gy)).xyz;
+        BRANCH if (near > 0.0) t = UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, uv, gx, gy)).xyz;
     }
     else
     {
@@ -528,17 +529,18 @@ BRANCH if (seen > 0.0)
         float2 here = uv + SurfaceRand(place + (mixed >= 1.0 ? 1.0 : 0.0), seed, 1).xy;
         fineColor = 2.0 * Texture2DSampleGrad(BC, BCSampler, here, gx, gy).rgb;
         fine = Texture2DSampleGrad(M, MSampler, here, gx, gy).rgb;
-        t = UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, here, gx, gy)).xyz;
+        BRANCH if (near > 0.0) t = UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, here, gx, gy)).xyz;
         BRANCH if (mixed > 0.0 && mixed < 1.0)
         {
             float2 there = uv + SurfaceRand(place + 1.0, seed, 1).xy;
             float3 fine2 = Texture2DSampleGrad(M, MSampler, there, gx, gy).rgb;
             mixed = saturate(mixed + 4.0 * mixed * (1.0 - mixed) * 0.5 * (fine2.b - fine.b));
             fineColor = lerp(fineColor, 2.0 * Texture2DSampleGrad(BC, BCSampler, there, gx, gy).rgb, mixed);
-            t = lerp(t, UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, there, gx, gy)).xyz, mixed);
+            BRANCH if (near > 0.0) t = lerp(t, UnpackNormalMap(Texture2DSampleGrad(NM, NMSampler, there, gx, gy)).xyz, mixed);
             fine = lerp(fine, fine2, mixed);
         }
     }
+    BOOST
     const float stained = fine.b;
     if (Cause > 0.0 && wall == 0.0) fine.b = saturate(2.0 * fine.b - 1.0);         // rust of a floor or a ceiling is only the spots, runs hang on walls (Runs in build_textures.py)
     fine.b *= lerp(StainLeast, 1.0, smoothstep(0.38, 0.52, 0.5 * (clouds.g + clouds2.r)));
@@ -600,7 +602,7 @@ BRANCH if (seen > 0.0)
 
     bc = lerp(bc, fineColor, seen);
     fine.g = lerp(fine.g, Dull, saturate((dist - 1500.0) / 3000.0));
-    m = float3(lerp(m.rg, fine.rg, near), lerp(m.b, fine.b, seen));
+    m = float3(lerp(m.r, fine.r, seen), lerp(m.g, fine.g, near), lerp(m.b, fine.b, seen));
 
     float3 a = cross(py, N), b = cross(N, px);
     float3 T = a * dx.x + b * dy.x, B = a * dx.y + b * dy.y;
@@ -683,7 +685,7 @@ Metal *= 1.0 - dust;
 const float shade = room * Relief.r * m.r * lerp(1.0, 1.0 / max(Relief.r, 0.2), flatten);
 Shine = 0.5 * shade * (1.0 - 0.5 * dust);
 return color * shade;
-'''
+'''.replace('REACH', kit_lib.REACH).replace('BOOST', kit_lib.BOOST)
 
 
 def number(value):
@@ -785,7 +787,7 @@ def skin_material(name, textures, detail, blocks=False, slats=False, **look):
                   Skin=(node(unreal.MaterialExpressionVectorParameter, -1000, 2120, parameter_name='Skin', use_custom_primitive_data=True, primitive_data_index=0), ''),
                   BC=texture(node, f'{textures}_BC', SAMPLERS.SAMPLERTYPE_COLOR, 2200), M=texture(node, f'{textures}_M', SAMPLERS.SAMPLERTYPE_LINEAR_COLOR, 2400),
                   NM=texture(node, f'{textures}_N', SAMPLERS.SAMPLERTYPE_NORMAL, 2600), Clouds=texture(node, 'Noise', SAMPLERS.SAMPLERTYPE_LINEAR_COLOR, 2800),
-                  Detail=texture(node, detail, SAMPLERS.SAMPLERTYPE_LINEAR_COLOR, 3000))
+                  Detail=texture(node, detail, SAMPLERS.SAMPLERTYPE_LINEAR_COLOR, 3000), Reach=kit_lib.walls_reach(node))
     color, shine = (skin, ''), (skin, 'Shine')
     if slats:
         groove = custom(node, kit_lib.SLATS, KINDS.CMOT_FLOAT1, UV=(node(unreal.MaterialExpressionTextureCoordinate, -800, 900), ''),
@@ -846,23 +848,8 @@ WITH_BLOCKS = ('M_Concrete_Fine', 'M_Bar', 'M_Plate', 'M_Plaster', 'M_Fused', 'M
 # --- Paint that answers the lamp -----------------------------------------------------------------
 
 def collection():
-    """MPC_Stratum, which StratumLampLink.cpp fills. An existing one only gets what it lacks."""
-    path = f'{FOLDER}/MPC_Stratum'
-    if lib.does_asset_exist(path):
-        found = lib.load_asset(path)
-    else:
-        found = unreal.AssetToolsHelpers.get_asset_tools().create_asset('MPC_Stratum', FOLDER, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
-    rows = list(found.get_editor_property('vector_parameters'))
-    there = {str(row.get_editor_property('parameter_name')) for row in rows}
-    for name, value in (('LampPosition', (0, 0, 0, 0)), ('LampDirection', (1, 0, 0, 0.848))):       # off, half a cone of 32 degrees
-        if name not in there:
-            row = unreal.CollectionVectorParameter()
-            row.set_editor_property('parameter_name', name)
-            row.set_editor_property('default_value', unreal.LinearColor(*value))
-            rows.append(row)
-    if len(rows) != len(there):
-        found.set_editor_property('vector_parameters', rows)
-        lib.save_loaded_asset(found)
+    """MPC_Stratum with the lamp of the player, which StratumLampLink.cpp fills."""
+    found = kit_lib.collection(LampPosition=(0, 0, 0, 0), LampDirection=(1, 0, 0, 0.848))       # off, half a cone of 32 degrees
     names = [str(n) for n in found.get_vector_parameter_names()]
     if 'LampPosition' not in names or 'LampDirection' not in names:
         raise RuntimeError(f'MPC_Stratum has only {names}')

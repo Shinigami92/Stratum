@@ -873,8 +873,8 @@ msgstr "Details in der Ferne"
 
 #. Key:	DistanceHelp
 msgctxt "StratumMenu,DistanceHelp"
-msgid "How far away things keep their full shape. Low is only a little faster. Changing it takes a moment."
-msgstr "Wie weit entfernt Dinge noch ihre volle Form haben. Niedrig ist nur wenig schneller. Das Umstellen dauert einen Moment."
+msgid "How far away things keep their full shape, and walls their joints and stains. Low is only a little faster, very high a little slower. Changing it takes a moment."
+msgstr "Wie weit entfernt Dinge noch ihre volle Form haben und Wände ihre Fugen und Flecken. Niedrig ist nur wenig schneller, sehr hoch etwas langsamer. Das Umstellen dauert einen Moment."
 
 #. Key:	Edges
 msgctxt "StratumMenu,Edges"

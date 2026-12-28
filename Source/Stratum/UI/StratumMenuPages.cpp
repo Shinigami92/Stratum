@@ -421,7 +421,7 @@ namespace StratumMenuPages
 		Connect(Dust, Picture, &FStratumPicture::bDust, StratumDefaults::bDust);
 		Dust.IsIdle = [Picture] { return (UStratumUserSettings::Get()->*Picture).Particles == EStratumDetail::Low; };
 		Dust.WhyIdle = LOCTEXT("DustWhy", "Mist and particles are on low, that leaves out the dust as well.");
-		Connect(Choice(TEXT("Distance"), LOCTEXT("Distance", "Distant detail"), LOCTEXT("DistanceHelp", "How far away things keep their full shape. Low is only a little faster. Changing it takes a moment."),
+		Connect(Choice(TEXT("Distance"), LOCTEXT("Distance", "Distant detail"), LOCTEXT("DistanceHelp", "How far away things keep their full shape, and walls their joints and stains. Low is only a little faster, very high a little slower. Changing it takes a moment."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High), Level(EStratumDetail::VeryHigh) }, &Detail),
 			Picture, &FStratumPicture::Distance, StratumDefaults::Detail);
 		if (bHands)

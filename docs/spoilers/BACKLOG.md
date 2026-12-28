@@ -233,6 +233,23 @@ World:
 
 - [ ] The user saw more spots to fix but had no time to mark them. They mark them in a later run, so ask for it before the next big round. Recordings of this test: `Saved/Playtests/2026-12-28_01-44-38` to `02-19-34_Flat.csv`.
 
+Menu, decided by the user on 2026-12-28 after a comparison with ten other games:
+
+- [x] Display and Graphics show the picture one sets: no black layer, panel at the left edge.
+- [x] "General" is honest and safe: the text of "Quit", "Back to the last light", "Start over" asks in a window and keeps a copy that the menu can bring back.
+- [x] VR: one choice for comfort (Calm, Normal, Free), asked once at the first start. On the screen nothing is asked. Not tried in the headset yet.
+- [x] A line with the buttons of the device in use.
+- [ ] One short hint how the menu opens.
+- [ ] A page "Set the brightness" with dark places of the game.
+- [x] Text size (people will play on a TV), help texts as large as the labels.
+- [x] Mouse speed: what was 25 % becomes 100 %, saved values are converted.
+- [x] One line for quality on "Graphics" with the frame rate beside it (weaker PCs count).
+- [ ] What every line on "Graphics" costs, measured, in its help text.
+- [x] Lines that are not at their default are marked, and one can be set back alone.
+- [ ] Languages: English and German.
+- [ ] The name of the game once at the first start, blended into the world.
+- [ ] Check whether anything in the game depends only on a color or only on a sound.
+
 Left over from the night before, it had to stop for the playtest:
 
 - [ ] The look: average 6.40 of 10 from the critic, 6.50 with ray tracing, the goal is 8. How a round works, all scores and what is open: [`LOOK_REVIEW.md`](LOOK_REVIEW.md).
@@ -372,6 +389,7 @@ Editor closed, Git Bash, project root. Everything about building and testing the
 | `Tools/test_level.sh` | One of every control and mechanism with both pawns, about 95 seconds. See `TEST_PLACES.md` |
 | `LOOPFILE=Tools/hold_checks.txt PAWNS=VR JOBS=4 Tools/run_strata.sh <label> loops all` | Hands and walking in the world itself, before a release |
 | `Tools/run_menu_test.sh` | Changes every option of the settings menu |
+| `Tools/run_over_check.sh` | Back to the last light, starting over and bringing the game from before back, over three starts with a save of its own |
 | `Tools/run_sound_check.sh` | Records what can be heard at important places and measures it. Plays quietly through the speakers |
 | `Tools/check_views.sh <label> <recording> ""` | Replays a recording from `Saved/Playtests` and looks for z-fighting and noise at 3840x2160 |
 | `Tools/package.sh`, `Tools/run_packaged.sh` | Packages the game into `Saved/StagedBuilds/Windows`, and walks in it |
@@ -387,4 +405,3 @@ res
 ```
 
 Every round: change, compile, rebuild, test only what the change can break (table in `../../CONTRIBUTING.md`, "What a change needs"), look at the pictures, benchmark in stereo if something new is in view, then a commit (never a push, the user does that), then headset test steps for the user.
-| `Tools/run_over_check.sh` | Back to the last light, starting over and bringing the game from before back, over three starts with a save of its own |

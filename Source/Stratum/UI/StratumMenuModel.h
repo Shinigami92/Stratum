@@ -42,6 +42,22 @@ enum class EStratumMenuKind : uint8
 	Keys
 };
 
+/** What the player holds. Texts only name the buttons of this one. */
+enum class EStratumMenuDevice : uint8
+{
+	/** With the mouse. */
+	Keyboard,
+	Gamepad,
+	Hands
+};
+
+/** A button that does something right now, for the line at the bottom. */
+struct FStratumMenuHint
+{
+	FText Button;
+	FText What;
+};
+
 /** One line of a page. */
 struct FStratumMenuEntry
 {
@@ -50,7 +66,7 @@ struct FStratumMenuEntry
 	FName Name;
 	FText Label;
 	/** Explains the line while it is selected. */
-	FText Help;
+	TAttribute<FText> Help;
 
 	/** Options. All of them are numbers, so every one works the same way. */
 	TFunction<double()> Get;
@@ -76,8 +92,8 @@ struct FStratumMenuEntry
 	double KeyStep = 0.05;
 	double DragStep = 0.01;
 
-	/** Facts: stands to the right of the label. */
-	FText Fact;
+	/** Facts and headings: stands to the right of the label. Can change while it is shown. */
+	TAttribute<FText> Fact;
 
 	/** Keys: names of the mappings, see FStratumKeyBindings. None if there is nothing to choose. */
 	FName Keyboard;
@@ -98,11 +114,15 @@ struct FStratumMenuEntry
 	FText GetHelp() const
 	{
 		const FText Why = IsDimmed() ? WhyIdle.Get() : FText::GetEmpty();
-		return Why.IsEmpty() ? Help : Why;
+		return Why.IsEmpty() ? Help.Get() : Why;
 	}
 	FText GetValueText() const { return IsOption() ? Format(Get()) : FText::GetEmpty(); }
 	/** Choices and toggles: which of the values is set. The closest one, if the config file holds something else. */
 	int32 GetValueIndex() const;
+	/** False if something else is set, which none of the values stands for. */
+	bool HasValue(int32 Index) const { return Values.IsValidIndex(Index) && FMath::IsNearlyEqual(Values[Index], Get(), 0.0001); }
+	/** An option that is not how it was at the first start, and could be. */
+	bool IsChanged() const { return IsOption() && Default.IsSet() && !IsStuck() && !FMath::IsNearlyEqual(Get(), Default.GetValue(), 0.0001); }
 	/** Sliders: 0 at the left end, 1 at the right one. */
 	double GetPart() const { return FMath::Clamp((Get() - Min) / (Max - Min), 0.0, 1.0); }
 };
@@ -134,7 +154,10 @@ struct FStratumMenuQuestion
 struct FStratumMenuActions
 {
 	TFunction<void()> Continue;
+	TFunction<void()> BackToLight;
 	TFunction<void()> StartOver;
+	/** The game from before StartOver, and this one takes its place. */
+	TFunction<void()> BringBack;
 	TFunction<void()> Quit;
 	/** A setting got a new value, or a whole page went back to its defaults. */
 	TFunction<void(const FStratumMenuEntry&)> Changed;
@@ -153,8 +176,15 @@ struct FStratumMenuFacts
 	bool bHands = false;
 	double PlayTime = 0.0;
 	int32 Falls = 0;
+	/** The player has reached a light sphere, so there is somewhere to go back to. */
+	bool bHasLight = false;
+	/** There is a game from before the last time the player started over. */
+	bool bHasEarlierGame = false;
+	double EarlierPlayTime = 0.0;
 	/** Only for the ending: what this place is. */
 	FText Note;
+	/** Milliseconds of work in the last frame. Not the time between two pictures, which a headset fixes. */
+	TFunction<double()> WorkTime;
 	/** Only without hands. */
 	TSharedPtr<FStratumKeyBindings> Keys;
 	TSharedPtr<FStratumVideoMode> Video;
@@ -175,6 +205,8 @@ public:
 
 	/** Has to be called every frame with a clock in seconds. */
 	void Tick(double NewTime);
+	/** How fast the game runs behind the menu. Pictures per second, or with hands how much of the time for one picture is used. */
+	FText GetSpeedText() const { return SpeedText; }
 
 	// --- Pages ---
 	void ShowPage(EStratumMenuPage NewPage);
@@ -203,6 +235,13 @@ public:
 	bool IsOnGamepad() const { return bOnGamepad && GetSelectedEntry() && !GetSelectedEntry()->Gamepad.IsNone(); }
 	/** Explains what is selected. */
 	FText GetHelp() const;
+	/** The buttons that do something right now, and what. */
+	TArray<FStratumMenuHint> GetHints() const;
+	/** The last thing the player pressed or moved. Without effect with hands. */
+	void SetDevice(EStratumMenuDevice NewDevice);
+	EStratumMenuDevice GetDevice() const { return Device; }
+	/** Not how it was at the first start: an option, or a key of this line. */
+	bool IsChanged(int32 Index) const;
 
 	/** While locked, nothing can be selected or run, and everything that could be is shown dimmed. */
 	void SetLocked(bool bNewLocked) { bLocked = bNewLocked; }
@@ -229,6 +268,8 @@ public:
 	void EndDrag();
 	/** Every option and key of this page as it was at the first start. */
 	void SetDefaults();
+	/** The same only for the selected line. */
+	void SetLineDefault();
 	/** Before the menu closes: ends what is still going on. */
 	void Finish();
 
@@ -257,6 +298,12 @@ public:
 	void TryVideoMode();
 	/** Asks before it restarts the game with or without ray tracing. */
 	void AskRayTracing(bool bOn);
+	/** At the first start with a headset. Any answer leads back to the game, and no answer is an answer, too. */
+	void AskHowToMove();
+	void AskStartOver();
+	void AskBringBack();
+	/** As in "1:05 h" or "12 min". */
+	static FText GetTimeText(double Seconds);
 	/** Waits for the new key of this mapping. */
 	void AskForKey(FName Mapping);
 	/** True if a key has to go to TakeKey now and must not do anything else. Also for the rest of the frame after that. */
@@ -271,6 +318,10 @@ private:
 	/** Sets the value if it is another one. */
 	bool SetValue(const FStratumMenuEntry& Entry, double Value) const;
 	void OfferSwap(FName Mapping, FName Other, const FKey& Key);
+	/** The key of this mapping is another one than at the first start. */
+	bool IsKeyChanged(FName Mapping) const;
+	/** The mapping of the selected key. None on any other line. */
+	FName GetSelectedMapping() const;
 
 	TArray<FStratumMenuEntry> Entries;
 	FStratumMenuActions Actions;
@@ -278,6 +329,7 @@ private:
 	TArray<EStratumMenuPage> Tabs;
 	TOptional<FStratumMenuQuestion> Question;
 	EStratumMenuPage Page = EStratumMenuPage::General;
+	EStratumMenuDevice Device = EStratumMenuDevice::Keyboard;
 	int32 Selected = 0;
 	int32 Confirming = INDEX_NONE;
 	/** Slider that was moved since the last EndDrag. */
@@ -291,6 +343,12 @@ private:
 	double HeldAt = 0.0;
 	double HeldRest = 0.0;
 	double Time = 0.0;
+	/** For GetSpeedText: since when, how many frames, how much work, and the shortest time between two pictures so far. */
+	double CountedSince = 0.0;
+	int32 CountedFrames = 0;
+	double CountedWork = 0.0;
+	double ShortestFrame = 0.0;
+	FText SpeedText;
 	bool bOnTabs = false;
 	bool bOnGamepad = false;
 	bool bLocked = false;

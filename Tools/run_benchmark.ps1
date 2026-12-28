@@ -28,6 +28,8 @@ param(
     [string]$Hide = "",
     # Label of a light sphere: the state of the world is as if the player had come this far, blinds open for example
     [string]$Start = "",
+    # Picture settings of the menu, all others as they are at the first start: "(Shadows=Low,Particles=Medium,bDust=False,Distance=Low)"
+    [string]$Picture = "",
     # Turn all cameras by this many degrees
     [int]$Yaw = 0,
     # Write the GPU time of every pass to the log
@@ -88,6 +90,7 @@ if ($OnlyView) { $Arguments += "-StratumBenchView=$OnlyView" }
 if ($Start) { $Arguments += "-StratumStart=$Start" }
 if ($Hide) { $Arguments += "-StratumBenchHide=$Hide" }
 if ($Profile) { $Arguments += "-StratumBenchProfile" }
+if ($Picture) { $Arguments += "-StratumPicture=$Picture" }
 if ($Yaw) { $Arguments += "-StratumBenchYaw=$Yaw" }
 # Quality is always set explicitly. UE saves it on exit, so the settings file is restored after the run.
 $AllCmds = @("sg.ShadowQuality 3", "sg.GlobalIlluminationQuality 3", "sg.ReflectionQuality 3", "r.ScreenPercentage $ScreenPercentage")

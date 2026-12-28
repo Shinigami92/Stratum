@@ -12,11 +12,15 @@
 #include "InputActionValue.h"
 #include "InputCoreTypes.h"
 #include "Interaction/StratumInteractorComponent.h"
+#include "HAL/PlatformTime.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Player/StratumCharacterBase.h"
 #include "Player/StratumInputSet.h"
+#include "RenderCore.h"
+#include "DynamicRHI.h"
 #include "Stratum.h"
 #include "UI/SStratumMenu.h"
 #include "UI/StratumKeyBindings.h"
@@ -34,6 +38,8 @@ namespace StratumMenuInput
 	constexpr double NextRepeat = 0.15;
 	/** Whoever still holds something after this time does it on purpose. */
 	constexpr double ReleaseTime = 1.0;
+	/** A new player first gets a look at the world, then the question how they want to move. */
+	constexpr double AskAfter = 2.0;
 	/** The card at the end ignores everything for this long. */
 	constexpr double CardWaitTime = 3.0;
 }
@@ -73,6 +79,7 @@ void UStratumMenu::Tick(float DeltaTime)
 		return;
 	}
 
+	AskOnce();
 	if (bToggle)
 	{
 		bToggle = false;
@@ -115,11 +122,16 @@ void UStratumMenu::Tick(float DeltaTime)
 	{
 		const EAfter What = After;
 		After = EAfter::Nothing;
-		if (What == EAfter::StartOver)
+		UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
+		if (What == EAfter::BackToLight)
 		{
-			if (UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>())
+			Player->ReturnToLight();
+		}
+		else if (What == EAfter::StartOver || What == EAfter::BringBack)
+		{
+			if (Progress)
 			{
-				Progress->StartOver();
+				What == EAfter::StartOver ? Progress->StartOver() : Progress->BringBackEarlierGame();
 			}
 		}
 		else if (What == EAfter::Quit || StratumRayTracing::StartOther())
@@ -163,7 +175,37 @@ void UStratumMenu::FindPlayer()
 		EscapeInput->RegisterComponent();
 		// This component gets the key before MenuInput and keeps it, because enhanced components have a lower priority.
 		EscapeInput->BindKey(EKeys::Escape, IE_Pressed, this, &UStratumMenu::OnEscape);
+		EscapeInput->BindKey(EKeys::AnyKey, IE_Pressed, this, &UStratumMenu::OnDeviceKey).bConsumeInput = false;
 		PC->PushInputComponent(EscapeInput);
+
+		// Nobody would answer in an automatic test.
+		const bool bTest = FApp::IsUnattended() && !FParse::Param(FCommandLine::Get(), TEXT("StratumAsk"));
+		const bool bNew = !UStratumUserSettings::Get()->bAskedHowToMove || FParse::Param(FCommandLine::Get(), TEXT("StratumAsk"));
+		AskAt = bNew && !bTest && IStratumMenuSurface::Make(*Body)->HasHands() ? GetWorld()->GetRealTimeSeconds() + StratumMenuInput::AskAfter : 0.0;
+	}
+}
+
+void UStratumMenu::AskOnce()
+{
+	if (AskAt <= 0.0)
+	{
+		return;
+	}
+	const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
+	const double Now = GetWorld()->GetRealTimeSeconds();
+	if ((Progress && !Progress->IsReady()) || Player->IsRecovering() || IsOpen())
+	{
+		AskAt = Now + StratumMenuInput::AskAfter;
+	}
+	else if (Now > AskAt)
+	{
+		AskAt = 0.0;
+		if (Open(EStratumMenuPage::Comfort))
+		{
+			UStratumUserSettings::Get()->bAskedHowToMove = true;
+			bChanged = true;
+			Model->AskHowToMove();
+		}
 	}
 }
 
@@ -212,7 +254,9 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 
 	FStratumMenuActions Actions;
 	Actions.Continue = [this] { Toggle(); };
+	Actions.BackToLight = [this] { CloseThen(EAfter::BackToLight); };
 	Actions.StartOver = [this] { CloseThen(EAfter::StartOver); };
+	Actions.BringBack = [this] { CloseThen(EAfter::BringBack); };
 	Actions.Quit = [this] { CloseThen(EAfter::Quit); };
 	Actions.Changed = [this](const FStratumMenuEntry& Entry)
 	{
@@ -236,13 +280,18 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 		Facts.Keys = Keys;
 		Facts.Video = MakeShared<FStratumVideoMode>();
 	}
+	Facts.WorkTime = [] { return FPlatformTime::ToMilliseconds(FMath::Max3(GGameThreadTime, GRenderThreadTime, RHIGetGPUFrameCycles())); };
 	if (const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>())
 	{
 		Facts.PlayTime = Progress->GetPlayTime();
 		Facts.Falls = Progress->GetFalls();
+		Facts.bHasLight = Progress->GetLastSphere() != nullptr;
+		Facts.bHasEarlierGame = Progress->HasEarlierGame();
+		Facts.EarlierPlayTime = Progress->GetEarlierGameTime();
 		Facts.Note = EndingNote;
 	}
 	Model = MakeShared<FStratumMenuModel>(MoveTemp(Actions), Page, Facts);
+	Model->SetDevice(bGamepad ? EStratumMenuDevice::Gamepad : EStratumMenuDevice::Keyboard);
 	Model->Tick(GetWorld()->GetRealTimeSeconds());
 	Model->SetLocked(Page == EStratumMenuPage::Ending);
 	Widget = SNew(SStratumMenu, Model.ToSharedRef());
@@ -280,7 +329,7 @@ bool UStratumMenu::IsInputReleased() const
 	const UEnhancedPlayerInput* Input = Cast<UEnhancedPlayerInput>(Controller->PlayerInput);
 	if (Set && Input)
 	{
-		for (const UInputAction* Action : { Set->Move.Get(), Set->Turn.Get(), Set->Jump.Get(), Set->Interact.Get(), Set->InteractLeft.Get(), Set->InteractRight.Get() })
+		for (const UInputAction* Action : { Set->Move.Get(), Set->Turn.Get(), Set->Jump.Get(), Set->Interact.Get(), Set->InteractLeft.Get(), Set->InteractRight.Get(), Set->Lamp.Get() })
 		{
 			if (Action && Input->GetActionValue(Action).GetMagnitude() > 0.05f)
 			{
@@ -320,6 +369,7 @@ void UStratumMenu::TakeInput()
 	Bind({ EKeys::PageUp, EKeys::Gamepad_LeftShoulder }, &UStratumMenu::OnPreviousTab);
 	Bind({ EKeys::Enter, EKeys::SpaceBar, EKeys::E, EKeys::Gamepad_FaceButton_Bottom }, &UStratumMenu::OnAccept);
 	Bind({ EKeys::Gamepad_FaceButton_Right }, &UStratumMenu::OnMenuKey);
+	Bind({ EKeys::BackSpace, EKeys::Gamepad_FaceButton_Left }, &UStratumMenu::OnLineDefault);
 	// Only listens, so the keys still go to whoever else wants them. Escape never gets here, see OnEscape.
 	KeyInput.BindKey(EKeys::AnyKey, IE_Pressed, this, &UStratumMenu::OnAnyKey).bConsumeInput = false;
 
@@ -335,6 +385,12 @@ void UStratumMenu::TakeInput()
 		if (Set->Menu)
 		{
 			MenuInput->BindAction(Set->Menu, ETriggerEvent::Started, this, &UStratumMenu::OnMenuKey);
+		}
+		if (Surface->HasHands())
+		{
+			// The two buttons of the right hand. On a keyboard these actions are on keys that do something else in here.
+			MenuInput->BindAction(Set->Jump, ETriggerEvent::Started, this, &UStratumMenu::OnLineDefault);
+			MenuInput->BindAction(Set->Lamp, ETriggerEvent::Started, this, &UStratumMenu::OnMenuKey);
 		}
 	}
 	Controller->PushInputComponent(MenuInput);
@@ -461,6 +517,23 @@ void UStratumMenu::OnEscape()
 	else
 	{
 		OnMenuKey();
+	}
+}
+
+void UStratumMenu::OnDeviceKey(FKey Key)
+{
+	bGamepad = Key.IsGamepadKey();
+	if (Model.IsValid())
+	{
+		Model->SetDevice(bGamepad ? EStratumMenuDevice::Gamepad : EStratumMenuDevice::Keyboard);
+	}
+}
+
+void UStratumMenu::OnLineDefault()
+{
+	if (IsForPage())
+	{
+		Model->SetLineDefault();
 	}
 }
 
@@ -600,6 +673,11 @@ void UStratumMenu::UpdateStick()
 		return;
 	}
 
+	if (Controller->GetInputAnalogKeyState(EKeys::Gamepad_LeftX) != 0.f || Controller->GetInputAnalogKeyState(EKeys::Gamepad_LeftY) != 0.f)
+	{
+		// A stick is not a key that was pressed.
+		OnDeviceKey(EKeys::Gamepad_LeftX);
+	}
 	const FIntPoint Direction = Size.X > Size.Y ? FIntPoint(Stick.X > 0.0 ? 1 : -1, 0) : FIntPoint(0, Stick.Y > 0.0 ? 1 : -1);
 	const double Now = GetWorld()->GetRealTimeSeconds();
 	const bool bNew = Direction != StickDirection;

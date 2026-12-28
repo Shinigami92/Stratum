@@ -32,18 +32,26 @@ namespace
 				.Visibility(EVisibility::SelfHitTestInvisible)
 				+ SOverlay::Slot()
 				[
-					SNew(SImage).Image(FCoreStyle::Get().GetBrush("GenericWhiteBox")).ColorAndOpacity_Lambda([Menu] { return FSlateColor(Menu->GetColors().GameShade); }).Visibility(EVisibility::HitTestInvisible)
+					SNew(SImage).Image(FCoreStyle::Get().GetBrush("GenericWhiteBox")).ColorAndOpacity_Lambda([Menu] { return FSlateColor(Menu->NeedsPicture() ? FLinearColor::Transparent : Menu->GetColors().GameShade); }).Visibility(EVisibility::HitTestInvisible)
 				]
 				+ SOverlay::Slot()
 				[
 					SNew(SVerticalBox)
 					.Visibility(EVisibility::SelfHitTestInvisible)
-					+ SVerticalBox::Slot().FillHeight(0.1f)
-					+ SVerticalBox::Slot().FillHeight(0.8f)
+					+ SVerticalBox::Slot().FillHeight(0.05f)
+					+ SVerticalBox::Slot().FillHeight(0.9f)
 					[
-						SNew(SScaleBox).Stretch(EStretch::ScaleToFit).Visibility(EVisibility::SelfHitTestInvisible)[Menu]
+						// At the left edge, always in the same place: beside it one sees what a setting does.
+						SNew(SHorizontalBox)
+						.Visibility(EVisibility::SelfHitTestInvisible)
+						+ SHorizontalBox::Slot().FillWidth(0.03f)
+						+ SHorizontalBox::Slot().FillWidth(0.94f)
+						[
+							SNew(SScaleBox).Stretch(EStretch::ScaleToFit).HAlign(Menu->IsCard() ? HAlign_Center : HAlign_Left).Visibility(EVisibility::SelfHitTestInvisible)[Menu]
+						]
+						+ SHorizontalBox::Slot().FillWidth(0.03f)
 					]
-					+ SVerticalBox::Slot().FillHeight(0.1f)
+					+ SVerticalBox::Slot().FillHeight(0.05f)
 				];
 			Viewport->AddViewportWidgetContent(Content.ToSharedRef(), 100);
 

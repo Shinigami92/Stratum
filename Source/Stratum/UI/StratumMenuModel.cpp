@@ -1,5 +1,6 @@
 #include "UI/StratumMenuModel.h"
 
+#include "Core/StratumUserSettings.h"
 #include "UI/StratumKeyBindings.h"
 #include "UI/StratumMenuPages.h"
 #include "UI/StratumVideoMode.h"
@@ -22,6 +23,8 @@ namespace StratumMenuModel
 	constexpr double FasterTime = 2.0;
 	/** At full speed the whole slider takes this long. */
 	constexpr double CrossTime = 2.0;
+	/** The speed of the game is counted over this time, or nobody could read it. */
+	constexpr double SpeedTime = 0.5;
 	/** No key repeats this slowly, so it is a new one. */
 	constexpr double HoldGap = 1.2;
 }
@@ -43,6 +46,7 @@ int32 FStratumMenuEntry::GetValueIndex() const
 FStratumMenuModel::FStratumMenuModel(FStratumMenuActions InActions, EStratumMenuPage InPage, const FStratumMenuFacts& InFacts)
 	: Actions(MoveTemp(InActions))
 	, Facts(InFacts)
+	, Device(InFacts.bHands ? EStratumMenuDevice::Hands : EStratumMenuDevice::Keyboard)
 {
 	if (InPage != EStratumMenuPage::Ending)
 	{
@@ -65,6 +69,23 @@ void FStratumMenuModel::Tick(double NewTime)
 {
 	Time = NewTime;
 	bKeyTaken = false;
+	CountedWork += Facts.WorkTime ? Facts.WorkTime() : 0.0;
+	if (++CountedFrames > 1 && Time - CountedSince >= StratumMenuModel::SpeedTime)
+	{
+		// The first count begins when the menu opens, which takes a moment itself.
+		const double Frame = (Time - CountedSince) * 1000.0 / CountedFrames;
+		if (CountedSince > 0.0)
+		{
+			FNumberFormattingOptions Options;
+			Options.MinimumFractionalDigits = Options.MaximumFractionalDigits = 1;
+			ShortestFrame = ShortestFrame > 0.0 ? FMath::Min(ShortestFrame, Frame) : Frame;
+			SpeedText = Facts.bHands ? FText::Format(LOCTEXT("SpeedHands", "{0} of {1} ms"), FText::AsNumber(CountedWork / CountedFrames, &Options), FText::AsNumber(ShortestFrame, &Options))
+				: FText::Format(LOCTEXT("SpeedScreen", "{0} fps, {1} ms"), FMath::RoundToInt32(1000.0 / Frame), FText::AsNumber(Frame, &Options));
+		}
+		CountedSince = Time;
+		CountedFrames = 0;
+		CountedWork = 0.0;
+	}
 	if (Question.IsSet() && Question->Until > 0.0 && Time >= Question->Until)
 	{
 		Answer(Question->Fallback);
@@ -124,11 +145,84 @@ FText FStratumMenuModel::GetHelp() const
 	}
 	if (bOnTabs)
 	{
-		return Facts.bHands ? LOCTEXT("TabsHelpHands", "Left and right open the other pages.")
-			: LOCTEXT("TabsHelp", "Left and right open the other pages. Page Up and Page Down, or LB and RB, do that from anywhere.");
+		return LOCTEXT("TabsHelp", "Left and right open the other pages.");
 	}
 	const FStratumMenuEntry* Entry = GetSelectedEntry();
 	return Entry ? Entry->GetHelp() : FText::GetEmpty();
+}
+
+void FStratumMenuModel::SetDevice(EStratumMenuDevice NewDevice)
+{
+	if (!Facts.bHands)
+	{
+		Device = NewDevice;
+	}
+}
+
+TArray<FStratumMenuHint> FStratumMenuModel::GetHints() const
+{
+	const auto Pick = [this](const FText& Keyboard, const FText& Gamepad, const FText& Hands)
+	{
+		return Device == EStratumMenuDevice::Keyboard ? Keyboard : Device == EStratumMenuDevice::Gamepad ? Gamepad : Hands;
+	};
+	const FText Pages = Pick(LOCTEXT("PagesKeys", "Page Up, Page Down"), LOCTEXT("PagesPad", "LB, RB"), FText::GetEmpty());
+	const FText Choose = Pick(LOCTEXT("ChooseKeys", "Enter"), LOCTEXT("ButtonA", "A"), LOCTEXT("ChooseHands", "Trigger"));
+	const FText Reset = Pick(LOCTEXT("ResetKeys", "Backspace"), LOCTEXT("ButtonX", "X"), LOCTEXT("ButtonA", "A"));
+	const FText Back = Pick(LOCTEXT("BackKeys", "Esc"), LOCTEXT("ButtonB", "B"), LOCTEXT("ButtonB", "B"));
+
+	TArray<FStratumMenuHint> Hints;
+	if (bLocked)
+	{
+		return Hints;
+	}
+	if (Question.IsSet() && !Question->KeyFor.IsNone())
+	{
+		// Any other button would be the new one
+		Hints.Add({ LOCTEXT("BackKeys", "Esc"), LOCTEXT("HintCancel", "Cancel") });
+		return Hints;
+	}
+	if (IsWaiting())
+	{
+		Hints.Add({ Choose, LOCTEXT("HintChoose", "Choose") });
+		Hints.Add({ Back, LOCTEXT("HintCancel", "Cancel") });
+		return Hints;
+	}
+	if (!Pages.IsEmpty())
+	{
+		Hints.Add({ Pages, LOCTEXT("HintPages", "Other pages") });
+	}
+	const FStratumMenuEntry* Entry = GetSelectedEntry();
+	if (Entry && !Entry->IsStuck() && Entry->Kind != EStratumMenuKind::Slider && !(Entry->IsAction() && Entry->IsDimmed()))
+	{
+		Hints.Add({ Choose, LOCTEXT("HintChoose", "Choose") });
+	}
+	if (Entry && (Entry->Kind == EStratumMenuKind::Keys ? IsKeyChanged(GetSelectedMapping()) : Entry->IsChanged()))
+	{
+		Hints.Add({ Reset, LOCTEXT("HintDefault", "Default") });
+	}
+	Hints.Add({ Back, LOCTEXT("HintBack", "Back to the game") });
+	return Hints;
+}
+
+bool FStratumMenuModel::IsKeyChanged(FName Mapping) const
+{
+	return !Mapping.IsNone() && Facts.Keys.IsValid() && Facts.Keys->GetKey(Mapping) != Facts.Keys->GetDefaultKey(Mapping);
+}
+
+FName FStratumMenuModel::GetSelectedMapping() const
+{
+	const FStratumMenuEntry* Entry = GetSelectedEntry();
+	return Entry ? (IsOnGamepad() ? Entry->Gamepad : Entry->Keyboard) : FName();
+}
+
+bool FStratumMenuModel::IsChanged(int32 Index) const
+{
+	if (!Entries.IsValidIndex(Index))
+	{
+		return false;
+	}
+	const FStratumMenuEntry& Entry = Entries[Index];
+	return Entry.Kind == EStratumMenuKind::Keys ? IsKeyChanged(Entry.Keyboard) || IsKeyChanged(Entry.Gamepad) : Entry.IsChanged();
 }
 
 // --- Lines -------------------------------------------------------------------
@@ -422,6 +516,43 @@ void FStratumMenuModel::SetDefaults()
 	}
 }
 
+void FStratumMenuModel::SetLineDefault()
+{
+	const FStratumMenuEntry* Entry = GetSelectedEntry();
+	if (bLocked || IsWaiting() || !Entry)
+	{
+		return;
+	}
+	if (Entry->Kind == EStratumMenuKind::Keys)
+	{
+		const FName Mapping = GetSelectedMapping();
+		if (!IsKeyChanged(Mapping))
+		{
+			return;
+		}
+		const FKey Key = Facts.Keys->GetDefaultKey(Mapping);
+		const FName Other = Facts.Keys->FindOther(Key, Mapping);
+		if (!Other.IsNone())
+		{
+			OfferSwap(Mapping, Other, Key);
+			return;
+		}
+		Facts.Keys->SetKey(Mapping, Key);
+		if (Actions.KeysChanged)
+		{
+			Actions.KeysChanged();
+		}
+	}
+	else if (Entry->IsChanged())
+	{
+		EndDrag();
+		if (SetValue(*Entry, Entry->Default.GetValue()) && Actions.Changed)
+		{
+			Actions.Changed(*Entry);
+		}
+	}
+}
+
 void FStratumMenuModel::Finish()
 {
 	EndDrag();
@@ -531,6 +662,71 @@ void FStratumMenuModel::AskRayTracing(bool bOn)
 		Run();
 	} });
 	Ask(MoveTemp(Restart));
+}
+
+FText FStratumMenuModel::GetTimeText(double Seconds)
+{
+	const int32 Minutes = FMath::Max(FMath::RoundToInt32(Seconds / 60.0), 1);
+	return Minutes < 60 ? FText::Format(LOCTEXT("Minutes", "{0} min"), Minutes)
+		: FText::Format(LOCTEXT("Hours", "{0} h {1} min"), Minutes / 60, Minutes % 60);
+}
+
+void FStratumMenuModel::AskHowToMove()
+{
+	FStratumMenuQuestion How;
+	How.Title = LOCTEXT("HowToMoveTitle", "How do you want to move?");
+	How.Text = LOCTEXT("HowToMoveText", "Calm: you teleport and turn in steps, with dark edges. Easiest on the stomach.\nNormal: you walk with the left stick and turn in steps.\nFree: you walk and turn smoothly.\n\nYou can change it at any time in the menu, under Comfort.");
+	const auto Offer = [this, &How](const FText& Label, EStratumMoveStyle Style)
+	{
+		How.Answers.Add({ Label, [this, Style]
+		{
+			UStratumUserSettings::Get()->SetMoveStyle(Style);
+			// Reported like any other setting, so it is saved.
+			const FStratumMenuEntry* Entry = Entries.FindByPredicate([](const FStratumMenuEntry& Line) { return Line.Name == TEXT("MoveStyle"); });
+			if (Entry && Actions.Changed)
+			{
+				Actions.Changed(*Entry);
+			}
+			const TFunction<void()> Run = Actions.Continue;
+			Run();
+		} });
+	};
+	Offer(LOCTEXT("MoveCalm", "Calm"), EStratumMoveStyle::Calm);
+	Offer(LOCTEXT("MoveNormal", "Normal"), EStratumMoveStyle::Normal);
+	Offer(LOCTEXT("MoveFree", "Free"), EStratumMoveStyle::Free);
+	How.Selected = How.Fallback = 1;
+	Ask(MoveTemp(How));
+}
+
+void FStratumMenuModel::AskStartOver()
+{
+	FStratumMenuQuestion Over;
+	Over.Title = LOCTEXT("StartOverTitle", "Start over?");
+	Over.Text = !Facts.bHasLight ? LOCTEXT("StartOverTextNothing", "You begin again at the first corridor. You have not reached a light yet, so there is nothing to keep.")
+		: Facts.bHasEarlierGame ? FText::Format(LOCTEXT("StartOverTextTwice", "You begin again at the first corridor, and everything is closed again. This game is kept, and the menu can bring it back.\n\nThe one from before ({0}) is lost then. Only one can be kept."), GetTimeText(Facts.EarlierPlayTime))
+		: LOCTEXT("StartOverText", "You begin again at the first corridor, and everything is closed again. This game is kept, and the menu can bring it back.");
+	Over.Answers.Add({ LOCTEXT("NotNow", "Not now"), [] {} });
+	Over.Answers.Add({ LOCTEXT("StartOver", "Start over"), [this]
+	{
+		// This may close the menu and with it this model.
+		const TFunction<void()> Run = Actions.StartOver;
+		Run();
+	} });
+	Ask(MoveTemp(Over));
+}
+
+void FStratumMenuModel::AskBringBack()
+{
+	FStratumMenuQuestion Back;
+	Back.Title = LOCTEXT("BringBackTitle", "Bring it back?");
+	Back.Text = FText::Format(LOCTEXT("BringBackText", "You go on in the game from before, {0} long, from the last light you reached there. The game you play now is kept instead, and can be brought back the same way."), GetTimeText(Facts.EarlierPlayTime));
+	Back.Answers.Add({ LOCTEXT("NotNow", "Not now"), [] {} });
+	Back.Answers.Add({ LOCTEXT("BringBackYes", "Bring it back"), [this]
+	{
+		const TFunction<void()> Run = Actions.BringBack;
+		Run();
+	} });
+	Ask(MoveTemp(Back));
 }
 
 void FStratumMenuModel::TryVideoMode()

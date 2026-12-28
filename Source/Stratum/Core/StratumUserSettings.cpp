@@ -18,6 +18,21 @@ void UStratumUserSettings::LoadSettings(bool bForceReload)
 	{
 		FlatVolumes = VRVolumes = Old;
 	}
+	ReadOldMouseSpeed(GGameUserSettingsIni, MouseSpeed);
+}
+
+bool UStratumUserSettings::ReadOldMouseSpeed(const FString& Ini, float& Out)
+{
+	const FString Section = StaticClass()->GetPathName();
+	FString New;
+	float Old = 0.f;
+	if (GConfig->GetString(*Section, GET_MEMBER_NAME_STRING_CHECKED(UStratumUserSettings, MouseSpeed), New, Ini) || !GConfig->GetFloat(*Section, TEXT("LookSensitivity"), Old, Ini))
+	{
+		return false;
+	}
+	// Feels the same as before, up to the end of the slider in the menu
+	Out = FMath::Clamp(Old * 4.f, 0.1f, 5.f);
+	return true;
 }
 
 bool UStratumUserSettings::ReadOldVolumes(const FString& Ini, FStratumVolumes& Out)
@@ -34,6 +49,40 @@ bool UStratumUserSettings::ReadOldVolumes(const FString& Ini, FStratumVolumes& O
 	bFound |= GConfig->GetFloat(*Section, TEXT("SurroundingsVolume"), Out.Surroundings, Ini);
 	bFound |= GConfig->GetFloat(*Section, TEXT("MusicVolume"), Out.Music, Ini);
 	return bFound;
+}
+
+EStratumMoveStyle UStratumUserSettings::GetMoveStyle() const
+{
+	if (bTeleportMovement)
+	{
+		return bSnapTurn && Vignette == EStratumVignette::WhileMoving ? EStratumMoveStyle::Calm : EStratumMoveStyle::Own;
+	}
+	return Vignette != EStratumVignette::Off ? EStratumMoveStyle::Own : bSnapTurn ? EStratumMoveStyle::Normal : EStratumMoveStyle::Free;
+}
+
+void UStratumUserSettings::SetMoveStyle(EStratumMoveStyle Style)
+{
+	if (Style != EStratumMoveStyle::Own)
+	{
+		bTeleportMovement = Style == EStratumMoveStyle::Calm;
+		bSnapTurn = Style != EStratumMoveStyle::Free;
+		Vignette = Style == EStratumMoveStyle::Calm ? EStratumVignette::WhileMoving : EStratumVignette::Off;
+	}
+}
+
+EStratumDetail FStratumPicture::GetLevel() const
+{
+	const bool bTogether = Shadows == Distance && Particles == Distance && bDust == (Distance > EStratumDetail::Low);
+	return bTogether ? Distance : EStratumDetail::VeryHigh;
+}
+
+void FStratumPicture::SetLevel(EStratumDetail Level)
+{
+	if (Level < EStratumDetail::VeryHigh)
+	{
+		Shadows = Particles = Distance = Level;
+		bDust = Level > EStratumDetail::Low;
+	}
 }
 
 void UStratumUserSettings::UseVolumes(FVolumesField Field)

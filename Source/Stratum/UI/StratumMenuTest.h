@@ -65,6 +65,18 @@ private:
 	void PlanAsk(FName Keyboard, bool bGamepad);
 	void PlanHDR();
 	void PlanVideo();
+	/** Every line of the page in turn, with large text, where most of them have to be scrolled to. */
+	void PlanLargeText(EStratumMenuPage Page);
+	/** One line back to how it was at the first start, with every kind of input. */
+	void PlanLineDefault(FName Name);
+	/** An option that stands for several others. */
+	void PlanTogether(FName Name, FName Part);
+	/** Both start in the question and end with the answer that changes nothing. */
+	void PlanStartOver();
+	/** Whether the line at the bottom names the buttons of what was used last. */
+	void PlanHints();
+	/** What a new player with a headset is asked. */
+	void PlanHowToMove();
 	void PlanClose();
 	void PlanCard();
 

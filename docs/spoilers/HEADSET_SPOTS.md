@@ -29,6 +29,11 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 |---|---|---|
 | anywhere | Menu: open a list with the pointer and with the stick, choose something, leave it without choosing. Flip a switch. Pull a slider | Can everything be read from where the menu hangs? Does the pointer hit the lines of a list? Does the stick skip lines? |
 | anywhere | Menu, Sound: change a volume, end the game, start it on the screen | The headset and the screen have volumes of their own now. Neither may change the other |
+| `Tools\play.ps1 -More "-StratumAsk"` | Wait two seconds until the menu asks how you want to move. Choose "Calm", walk a little, then Menu, Comfort, "How to move": "Normal" and "Free" | Can the question be read and answered at once? Is every one of the three what its name says? |
+| anywhere | Menu: right controller A sets the selected line back, B closes the menu. The line at the bottom says so | Do both do what one expects? A stick or a trigger that is still held may not press anything |
+| anywhere | Menu, Comfort, "Menu text": Large, then go through Graphics and Comfort with the stick | Which size do you keep? With the large one the page moves by itself, and nothing may flicker |
+| anywhere | Menu, Graphics: "Overall" from High to Low and back, look at the number at the top right | What does it say at High and at Low? It should stay below the second number |
+| anywhere, after a light | Menu, General, "Back to the last light" | The same fade as after a fall, you look into the right direction, and it does not count as a fall |
 | Sphere_Spiral | Ride with the float, look at the water around it and at the far wall | Small waves while the water rises, calm afterwards. Do they look like water in stereo, or like a moving picture? Do they make the float feel as if it moved? |
 | Sphere_Wheel | Walk through the hall, once with the lamp and once without | It is much darker than before. Is the lamp needed, and is the way still found without searching? |
 | Sphere_Line | Look at the domes outside | Smooth outlines, no jitter at their edges |

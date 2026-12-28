@@ -3,12 +3,10 @@
 #include "Brushes/SlateColorBrush.h"
 #include "CoreMinimal.h"
 #include "UI/StratumMenuColors.h"
+#include "UI/StratumMenuModel.h"
 #include "Widgets/SCompoundWidget.h"
 
-class FStratumMenuModel;
 class SBox;
-enum class EStratumMenuPage : uint8;
-struct FStratumMenuEntry;
 
 /** Draws the menu. The same widget is shown on the screen and in the world. */
 class SStratumMenu : public SCompoundWidget
@@ -17,9 +15,16 @@ public:
 	SLATE_BEGIN_ARGS(SStratumMenu) {}
 	SLATE_END_ARGS()
 
-	/** Size of the layout. Whoever shows the menu scales it. */
+	/** Shape of the layout on a panel. */
 	static constexpr float Width = 1200.f;
 	static constexpr float Height = 920.f;
+
+	/** Size of the layout right now. Whoever shows the menu scales it. With large text there are fewer units on the same area. */
+	FVector2f GetSize() const;
+	/** The card at the end, which is not a menu with pages. */
+	bool IsCard() const;
+	/** On this page the player looks at the game to choose something, so nothing may lie over it. */
+	bool NeedsPicture() const;
 
 	void Construct(const FArguments& InArgs, const TSharedRef<FStratumMenuModel>& InModel);
 
@@ -38,6 +43,8 @@ public:
 	void StopPointing();
 	bool IsDragging() const { return Dragged != INDEX_NONE; }
 
+	/** Whether the line can be seen, or was scrolled away. */
+	bool IsLineSeen(int32 Entry) const;
 	/** Where something is, in the same coordinates. Part goes from the left to the right end of what can be changed. Not set if it is not on the page. */
 	TOptional<FVector2D> FindLine(int32 Entry, double Part) const;
 	TOptional<FVector2D> FindTab(EStratumMenuPage Page) const;
@@ -83,6 +90,9 @@ private:
 	void RebuildQuestion();
 	void RebuildList();
 	TSharedRef<SWidget> MakeLines();
+	/** The lines, of which only a part can be seen if there are too many. */
+	TSharedRef<SWidget> MakeLinesView();
+	TSharedRef<SWidget> MakeHints();
 	TSharedRef<SWidget> MakeTabs();
 	TSharedRef<SWidget> MakeRow(int32 Index);
 	TSharedRef<SWidget> MakeFact(const FStratumMenuEntry& Entry) const;
@@ -111,6 +121,13 @@ private:
 	void ScrollList(int32 By);
 	/** Scrolls when the keys have selected a value that can't be seen. */
 	void KeepValueInView();
+	/** The same for the lines of the page. */
+	void KeepLineInView();
+	void ScrollLines(float By);
+	/** How far the lines can be scrolled. 0 if all of them can be seen. */
+	float GetScrollEnd() const;
+	/** Room for what stands on the right side of a line. */
+	float GetValueWidth() const;
 	FVector2f ToAbsolute(const FVector2D& Position) const;
 	FVector2D ToPosition(const FVector2f& Absolute) const;
 
@@ -121,6 +138,14 @@ private:
 	TSharedPtr<SBox> QuestionBox;
 	TArray<FRow> Rows;
 	TArray<FTab> Tabs;
+	/** What can be seen of the lines, and all of them. */
+	TSharedPtr<SWidget> LinesView;
+	TSharedPtr<SWidget> Lines;
+	float Scroll = 0.f;
+	/** The last selected line that was scrolled to. */
+	int32 LineSeen = INDEX_NONE;
+	/** Asked for once per frame. */
+	TArray<FStratumMenuHint> Hints;
 	TArray<TSharedPtr<SWidget>> Answers;
 	/** The visible values of the open list, all of it, and the arrows to scroll with. */
 	TArray<TSharedPtr<SWidget>> ListSlots;

@@ -1,5 +1,6 @@
 #include "UI/SStratumMenu.h"
 
+#include "Core/StratumUserSettings.h"
 #include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
 #include "Rendering/DrawElements.h"
@@ -20,9 +21,15 @@
 
 namespace StratumMenuStyle
 {
-	/** Room for what stands on the right side of a line. */
-	constexpr float ValueWidth = 520.f;
-	constexpr float RowHeight = 50.f;
+	/** The menu on a screen is narrower and higher than a panel, so the game stays visible beside it. */
+	constexpr float ScreenWidth = 940.f;
+	constexpr float ScreenHeight = 1040.f;
+	/** Large text is larger by this much, and so is everything around it. */
+	constexpr float LargeText = 1.25f;
+	constexpr float RowHeight = 48.f;
+	constexpr float HeadingHeight = 44.f;
+	/** So many hints fit below the page. */
+	constexpr int32 HintSlots = 4;
 	constexpr float CardWidth = 900.f;
 	constexpr float QuestionWidth = 800.f;
 	/** So many values of a list can be seen at once. */
@@ -64,7 +71,9 @@ void SStratumMenu::Construct(const FArguments& InArgs, const TSharedRef<FStratum
 
 	ChildSlot
 	[
-		SNew(SBox).WidthOverride(Width).HeightOverride(Height)
+		SNew(SBox)
+		.WidthOverride_Lambda([this] { return FOptionalSize(GetSize().X); })
+		.HeightOverride_Lambda([this] { return FOptionalSize(GetSize().Y); })
 		[
 			SNew(SOverlay)
 			+ SOverlay::Slot()
@@ -85,12 +94,42 @@ void SStratumMenu::Construct(const FArguments& InArgs, const TSharedRef<FStratum
 	RebuildQuestion();
 }
 
+FVector2f SStratumMenu::GetSize() const
+{
+	using namespace StratumMenuStyle;
+	const UStratumUserSettings* Settings = UStratumUserSettings::Get();
+	if (Model->GetFacts().bHands)
+	{
+		return FVector2f(Width, Height) / (Settings->bLargeTextInVR ? LargeText : 1.f);
+	}
+	const float Larger = Settings->bLargeText ? LargeText : 1.f;
+	// The lines are as wide as before, so with large text the menu gets wider on the screen.
+	return IsCard() ? FVector2f(Width, ScreenHeight) / Larger : FVector2f(ScreenWidth, ScreenHeight / Larger);
+}
+
+float SStratumMenu::GetValueWidth() const
+{
+	return Model->GetFacts().bHands && !UStratumUserSettings::Get()->bLargeTextInVR ? 520.f : 430.f;
+}
+
+bool SStratumMenu::IsCard() const
+{
+	return Model->GetTabs().IsEmpty();
+}
+
+bool SStratumMenu::NeedsPicture() const
+{
+	return Model->GetPage() == EStratumMenuPage::Display || Model->GetPage() == EStratumMenuPage::Graphics;
+}
+
 // --- Colors ------------------------------------------------------------------
 
 void SStratumMenu::Refresh()
 {
 	Colors.Update(FSlateApplication::Get().FindWidgetWindow(AsShared()).Get());
+	Hints = Model->GetHints();
 	KeepValueInView();
+	KeepLineInView();
 }
 
 TAttribute<FSlateColor> SStratumMenu::Tint(FLinearColor FStratumMenuColors::* Which) const
@@ -113,17 +152,115 @@ float SStratumMenu::GetLineWidth() const
 
 TSharedRef<SWidget> SStratumMenu::MakeLines()
 {
-	const TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox);
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	const TArray<FStratumMenuEntry>& Entries = Model->GetEntries();
 	for (int32 Index = 0; Index < Entries.Num(); ++Index)
 	{
 		if (Entries[Index].Kind == EStratumMenuKind::Keys && (Index == 0 || Entries[Index - 1].Kind != EStratumMenuKind::Keys))
 		{
-			Lines->AddSlot().AutoHeight()[MakeKeysHead()];
+			Box->AddSlot().AutoHeight()[MakeKeysHead()];
 		}
-		Lines->AddSlot().AutoHeight()[MakeRow(Index)];
+		Box->AddSlot().AutoHeight()[MakeRow(Index)];
 	}
-	return Lines;
+	return Box;
+}
+
+TSharedRef<SWidget> SStratumMenu::MakeLinesView()
+{
+	const auto Part = [this](TFunction<float()> Share, bool bSeen)
+	{
+		return SNew(SBox).WidthOverride(4.f)
+			.HeightOverride_Lambda([this, Share = MoveTemp(Share)]
+			{
+				const float View = LinesView.IsValid() ? LinesView->GetTickSpaceGeometry().GetLocalSize().Y : 0.f;
+				return FOptionalSize(View * Share() / FMath::Max(View + GetScrollEnd(), 1.f));
+			})
+			[
+				SNew(SImage).Image(&White).ColorAndOpacity(Tint(bSeen ? &FStratumMenuColors::DimText : &FStratumMenuColors::Rule))
+			];
+	};
+	return SAssignNew(LinesView, SOverlay).Clipping(EWidgetClipping::ClipToBounds)
+		+ SOverlay::Slot().Padding(36.f, 0.f).VAlign(VAlign_Top)
+		[
+			// Moved up by the padding, so everything else finds the lines where they are drawn.
+			SNew(SBox).Padding_Lambda([this] { return FMargin(0.f, -Scroll, 0.f, 0.f); })
+			[
+				SAssignNew(Lines, SBox).Padding(FMargin(0.f, 14.f, 0.f, 14.f))[MakeLines()]
+			]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 0.f, 12.f, 0.f)
+		[
+			SNew(SVerticalBox).Visibility_Lambda([this] { return GetScrollEnd() > 0.f ? EVisibility::HitTestInvisible : EVisibility::Hidden; })
+			+ SVerticalBox::Slot().AutoHeight()[Part([this] { return Scroll; }, false)]
+			+ SVerticalBox::Slot().AutoHeight()[Part([this] { return LinesView.IsValid() ? LinesView->GetTickSpaceGeometry().GetLocalSize().Y : 0.f; }, true)]
+			+ SVerticalBox::Slot().AutoHeight()[Part([this] { return GetScrollEnd() - Scroll; }, false)]
+		];
+}
+
+float SStratumMenu::GetScrollEnd() const
+{
+	const float View = LinesView.IsValid() ? LinesView->GetTickSpaceGeometry().GetLocalSize().Y : 0.f;
+	return View > 1.f && Lines.IsValid() ? FMath::Max(Lines->GetDesiredSize().Y - View, 0.f) : 0.f;
+}
+
+void SStratumMenu::ScrollLines(float By)
+{
+	Scroll = FMath::Clamp(Scroll + By, 0.f, GetScrollEnd());
+}
+
+void SStratumMenu::KeepLineInView()
+{
+	using namespace StratumMenuStyle;
+	const float View = LinesView.IsValid() ? LinesView->GetTickSpaceGeometry().GetLocalSize().Y : 0.f;
+	if (View <= 1.f)
+	{
+		// Not drawn yet
+		return;
+	}
+	// Large text can be turned off while the page is open.
+	ScrollLines(0.f);
+	const int32 Now = Model->GetSelectedEntry() ? Model->GetSelected() : INDEX_NONE;
+	if (Now == LineSeen)
+	{
+		return;
+	}
+	LineSeen = Now;
+	const int32 Index = Rows.IndexOfByPredicate([Now](const FRow& Row) { return Row.Entry == Now; });
+	if (Index == INDEX_NONE)
+	{
+		return;
+	}
+	if (Index == 0 || Index == Rows.Num() - 1)
+	{
+		// With what stands above the first line and below the last one
+		ScrollLines(Index == 0 ? -GetScrollEnd() : GetScrollEnd());
+		return;
+	}
+	// One more line in both directions, to see that there is one
+	const FGeometry& Line = Rows[Index].Line->GetTickSpaceGeometry();
+	const float Top = FVector2f(LinesView->GetTickSpaceGeometry().AbsoluteToLocal(Line.LocalToAbsolute(FVector2f::ZeroVector))).Y;
+	ScrollLines(FMath::Min(Top - RowHeight, 0.f) + FMath::Max(Top + 2.f * RowHeight - View, 0.f));
+}
+
+TSharedRef<SWidget> SStratumMenu::MakeHints()
+{
+	using namespace StratumMenuStyle;
+	const TSharedRef<SHorizontalBox> Bar = SNew(SHorizontalBox);
+	for (int32 Index = 0; Index < HintSlots; ++Index)
+	{
+		const auto IsShown = [this, Index] { return Hints.IsValidIndex(Index) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; };
+		Bar->AddSlot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(STextBlock).Font(Font(TEXT("Bold"), 15)).ColorAndOpacity(Tint(&FStratumMenuColors::HelpText)).Visibility_Lambda(IsShown)
+			.Text_Lambda([this, Index] { return Hints.IsValidIndex(Index) ? Hints[Index].Button : FText::GetEmpty(); })
+		];
+		Bar->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(9.f, 0.f, 28.f, 0.f)
+		[
+			SNew(STextBlock).Font(Font(TEXT("Regular"), 15)).ColorAndOpacity(Tint(&FStratumMenuColors::QuietText)).Visibility_Lambda(IsShown)
+			.Text_Lambda([this, Index] { return Hints.IsValidIndex(Index) ? Hints[Index].What : FText::GetEmpty(); })
+		];
+	}
+	return SNew(SBox).HeightOverride(40.f).Padding(FMargin(54.f, 0.f, 24.f, 0.f)).VAlign(VAlign_Center)[Bar];
 }
 
 void SStratumMenu::Rebuild()
@@ -133,8 +270,12 @@ void SStratumMenu::Rebuild()
 	Tabs.Reset();
 	Hovered = FIntPoint(INDEX_NONE, 0);
 	Dragged = INDEX_NONE;
+	LinesView.Reset();
+	Lines.Reset();
+	Scroll = 0.f;
+	LineSeen = INDEX_NONE;
 
-	if (Model->GetTabs().IsEmpty())
+	if (IsCard())
 	{
 		// The card at the end is only as large as its text.
 		PageBox->SetHAlign(HAlign_Center);
@@ -170,16 +311,18 @@ void SStratumMenu::Rebuild()
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[MakeTabs()]
 				+ SVerticalBox::Slot().AutoHeight()[MakeRule()]
-				+ SVerticalBox::Slot().FillHeight(1.f).Padding(36.f, 22.f, 36.f, 0.f)[MakeLines()]
+				+ SVerticalBox::Slot().FillHeight(1.f)[MakeLinesView()]
 				+ SVerticalBox::Slot().AutoHeight().Padding(36.f, 0.f)[MakeRule()]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SNew(SBox).HeightOverride(84.f).VAlign(VAlign_Center).Padding(FMargin(54.f, 0.f))
+					SNew(SBox).HeightOverride_Lambda([this] { return FOptionalSize(GetSize().X > 1100.f ? 84.f : 112.f); }).VAlign(VAlign_Center).Padding(FMargin(54.f, 0.f, 36.f, 0.f))
 					[
-						SNew(STextBlock).Font(Font(TEXT("Regular"), 18)).ColorAndOpacity(Tint(&FStratumMenuColors::QuietText)).AutoWrapText(true)
+						SNew(STextBlock).Font(Font(TEXT("Regular"), 20)).ColorAndOpacity(Tint(&FStratumMenuColors::HelpText)).AutoWrapText(true)
 						.Text_Lambda([Shared] { return Shared->GetHelp(); })
 					]
 				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(36.f, 0.f)[MakeRule()]
+				+ SVerticalBox::Slot().AutoHeight()[MakeHints()]
 			]
 		]);
 }
@@ -202,7 +345,7 @@ TSharedRef<SWidget> SStratumMenu::MakeTabs()
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().FillHeight(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
 				[
-					SNew(STextBlock).Text(FStratumMenuModel::GetPageName(Page)).Font(Font(TEXT("Regular"), 20)).ColorAndOpacity(Tint(bOpen ? &FStratumMenuColors::Text : &FStratumMenuColors::QuietText))
+					SNew(STextBlock).Text(FStratumMenuModel::GetPageName(Page)).Font(Font(TEXT("Regular"), Model->GetFacts().bHands ? 20 : 19)).ColorAndOpacity(Tint(bOpen ? &FStratumMenuColors::Text : &FStratumMenuColors::QuietText))
 				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
@@ -246,9 +389,17 @@ TSharedRef<SWidget> SStratumMenu::MakeRow(int32 Index)
 			SNew(STextBlock).Text(Entry.Label).Font(Font(TEXT("Regular"), 18)).ColorAndOpacity(Tint(&FStratumMenuColors::Text)).AutoWrapText(true)
 		];
 	case EStratumMenuKind::Heading:
-		return SNew(SBox).HeightOverride(Entry.Label.IsEmpty() ? 26.f : 50.f).VAlign(VAlign_Bottom).Padding(FMargin(18.f, 0.f, 0.f, 6.f))
+		return SNew(SBox).HeightOverride(Entry.Label.IsEmpty() ? 26.f : HeadingHeight).VAlign(VAlign_Bottom).Padding(FMargin(18.f, 0.f, 18.f, 6.f))
 		[
-			SNew(STextBlock).Text(Entry.Label).Font(Font(TEXT("Regular"), 16)).ColorAndOpacity(Tint(&FStratumMenuColors::Accent))
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f)
+			[
+				SNew(STextBlock).Text(Entry.Label).Font(Font(TEXT("Regular"), 16)).ColorAndOpacity(Tint(&FStratumMenuColors::Accent))
+			]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(STextBlock).Text(Entry.Fact).Font(Font(TEXT("Regular"), 16)).ColorAndOpacity(Tint(&FStratumMenuColors::QuietText))
+			]
 		];
 	default:
 		break;
@@ -286,7 +437,7 @@ TSharedRef<SWidget> SStratumMenu::MakeRow(int32 Index)
 					.ColorAndOpacity_Lambda([this, Shared, Index] { return FSlateColor(Shared->IsMarked(Index) ? Colors.Accent : FLinearColor::Transparent); })
 				]
 			]
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(12.f, 0.f)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 0.f, 0.f, 0.f)
 			[
 				SNew(STextBlock).Font(Font(TEXT("Regular"), 20))
 				.Text_Lambda([Shared, Index]
@@ -298,6 +449,15 @@ TSharedRef<SWidget> SStratumMenu::MakeRow(int32 Index)
 				{
 					return FSlateColor(Shared->IsConfirming(Index) ? Colors.Accent : Shared->IsLocked() || Shared->GetEntries()[Index].IsDimmed() ? Colors.DimText : Colors.Text);
 				})
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(12.f, 0.f)
+			[
+				// Not how it was at the first start
+				SNew(SBox).WidthOverride(7.f).HeightOverride(7.f)
+				[
+					SNew(SImage).Image(&White).ColorAndOpacity(Tint(&FStratumMenuColors::Accent))
+					.Visibility_Lambda([Shared, Index] { return Shared->IsChanged(Index) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })
+				]
 			]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
@@ -321,7 +481,7 @@ TSharedRef<SWidget> SStratumMenu::MakeToggle(int32 Index) const
 	using namespace StratumMenuStyle;
 	const TSharedPtr<FStratumMenuModel> Shared = Model;
 	const auto IsOn = [Shared, Index] { return Shared->GetEntries()[Index].Get() > 0.0; };
-	return SNew(SBox).WidthOverride(ValueWidth)
+	return SNew(SBox).WidthOverride(GetValueWidth())
 	[
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(SStratumSlider::Margin, 0.f, 16.f, 0.f)
@@ -345,7 +505,7 @@ TSharedRef<SWidget> SStratumMenu::MakeSelect(int32 Index) const
 	using namespace StratumMenuStyle;
 	const TSharedPtr<FStratumMenuModel> Shared = Model;
 	const auto IsChosen = [Shared, Index] { return Shared->IsMarked(Index) && !Shared->GetEntries()[Index].IsStuck(); };
-	return SNew(SBox).WidthOverride(ValueWidth).Padding(FMargin(6.f, 5.f))
+	return SNew(SBox).WidthOverride(GetValueWidth()).Padding(FMargin(6.f, 5.f))
 	[
 		SNew(SBorder).BorderImage(&White).Padding_Lambda([this] { return FMargin(GetLineWidth()); })
 		.BorderBackgroundColor_Lambda([this, IsChosen] { return FSlateColor(IsChosen() ? Colors.Accent : Colors.Rule); })
@@ -381,7 +541,7 @@ TSharedRef<SWidget> SStratumMenu::MakeChoice(int32 Index) const
 			.ColorAndOpacity_Lambda([this, Shared, Index] { return FSlateColor(Shared->IsMarked(Index) ? Colors.Accent : Colors.DimText); })
 		];
 	};
-	return SNew(SBox).WidthOverride(ValueWidth)
+	return SNew(SBox).WidthOverride(GetValueWidth())
 	[
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth()[Arrow(LOCTEXT("Previous", "<"))]
@@ -399,7 +559,7 @@ TSharedRef<SWidget> SStratumMenu::MakeSlider(int32 Index, FRow& Row) const
 {
 	using namespace StratumMenuStyle;
 	const TSharedPtr<FStratumMenuModel> Shared = Model;
-	return SNew(SBox).WidthOverride(ValueWidth)
+	return SNew(SBox).WidthOverride(GetValueWidth())
 	[
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Fill)
@@ -451,7 +611,7 @@ TSharedRef<SWidget> SStratumMenu::MakeKeys(int32 Index, FRow& Row) const
 		];
 		Cells->AddSlot().FillWidth(1.f)[Row.Cells[Column].ToSharedRef()];
 	}
-	return SNew(SBox).WidthOverride(ValueWidth)[Cells];
+	return SNew(SBox).WidthOverride(GetValueWidth())[Cells];
 }
 
 TSharedRef<SWidget> SStratumMenu::MakeKeysHead() const
@@ -463,7 +623,7 @@ TSharedRef<SWidget> SStratumMenu::MakeKeysHead() const
 	};
 	return SNew(SBox).HeightOverride(36.f).HAlign(HAlign_Right)
 	[
-		SNew(SBox).WidthOverride(ValueWidth)
+		SNew(SBox).WidthOverride(GetValueWidth())
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center)[Name(LOCTEXT("KeyboardHead", "Keyboard and mouse"))]
@@ -500,8 +660,8 @@ void SStratumMenu::RebuildList()
 	ListSeen = Model->GetListSelected();
 	ListFirst = FMath::Clamp(ListSeen - Count / 2, 0, Entry->Values.Num() - Count);
 
-	const TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox);
-	const auto AddArrow = [this, Shared, &Lines, Count](bool bUp)
+	const TSharedRef<SVerticalBox> Values = SNew(SVerticalBox);
+	const auto AddArrow = [this, Shared, &Values, Count](bool bUp)
 	{
 		TSharedPtr<SWidget>& Arrow = ListArrows[bUp ? 0 : 1];
 		SAssignNew(Arrow, SBox).HeightOverride(ListArrowHeight).HAlign(HAlign_Center).VAlign(VAlign_Center)
@@ -513,7 +673,7 @@ void SStratumMenu::RebuildList()
 				return FSlateColor(bMore ? Colors.Accent : Colors.Rule);
 			}))
 		];
-		Lines->AddSlot().AutoHeight()[Arrow.ToSharedRef()];
+		Values->AddSlot().AutoHeight()[Arrow.ToSharedRef()];
 	};
 	if (bScrolls)
 	{
@@ -548,12 +708,12 @@ void SStratumMenu::RebuildList()
 					{
 						// The value that is set right now
 						const FStratumMenuEntry* Open = Shared->GetListEntry();
-						return FSlateColor(Open && Open->GetValueIndex() == ListFirst + Slot ? Colors.Accent : Colors.Text);
+						return FSlateColor(Open && Open->HasValue(ListFirst + Slot) ? Colors.Accent : Colors.Text);
 					})
 				]
 			]
 		];
-		Lines->AddSlot().AutoHeight()[Line.ToSharedRef()];
+		Values->AddSlot().AutoHeight()[Line.ToSharedRef()];
 	}
 	if (bScrolls)
 	{
@@ -563,20 +723,21 @@ void SStratumMenu::RebuildList()
 	// Below its line. Where that is too low, as far down as it fits.
 	const FRow* Row = Rows.FindByPredicate([this](const FRow& Other) { return Other.Entry == Model->GetListLine(); });
 	const FGeometry& Mine = GetTickSpaceGeometry();
-	const FVector2f Corner = Row ? FVector2f(Mine.AbsoluteToLocal(Row->Value->GetTickSpaceGeometry().GetAbsolutePosition())) : FVector2f::ZeroVector;
+	const FVector2f Corner = Row ? FVector2f(Mine.AbsoluteToLocal(Row->Value->GetTickSpaceGeometry().LocalToAbsolute(FVector2f::ZeroVector))) : FVector2f::ZeroVector;
 	const float ListHeight = Count * ListRowHeight + (bScrolls ? 2.f * ListArrowHeight : 0.f) + 4.f;
 	constexpr float Edge = 12.f;
+	const FVector2f Size = GetSize();
 	ListBox->SetHAlign(HAlign_Left);
 	ListBox->SetVAlign(VAlign_Top);
-	ListBox->SetPadding(FMargin(FMath::Clamp(Corner.X + 6.f, Edge, Width - ValueWidth), FMath::Clamp(Corner.Y + RowHeight - 5.f, Edge, Height - Edge - ListHeight), 0.f, 0.f));
+	ListBox->SetPadding(FMargin(FMath::Clamp(Corner.X + 6.f, Edge, Size.X - GetValueWidth()), FMath::Clamp(Corner.Y + RowHeight - 5.f, Edge, FMath::Max(Size.Y - Edge - ListHeight, Edge)), 0.f, 0.f));
 	ListBox->SetContent(
-		SAssignNew(ListFrame, SBox).WidthOverride(ValueWidth - 12.f)
+		SAssignNew(ListFrame, SBox).WidthOverride(GetValueWidth() - 12.f)
 		[
 			SNew(SBorder).BorderImage(&White).BorderBackgroundColor(Tint(&FStratumMenuColors::Accent)).Padding_Lambda([this] { return FMargin(GetLineWidth()); })
 			[
 				SNew(SBorder).BorderImage(&White).BorderBackgroundColor(Tint(&FStratumMenuColors::SolidPanel)).Padding(FMargin(0.f))
 				[
-					Lines
+					Values
 				]
 			]
 		]);
@@ -675,6 +836,11 @@ void SStratumMenu::RebuildQuestion()
 
 const SStratumMenu::FRow* SStratumMenu::FindRow(const FVector2f& Absolute) const
 {
+	if (LinesView.IsValid() && !LinesView->GetTickSpaceGeometry().IsUnderLocation(Absolute))
+	{
+		// Lines that are scrolled away still lie somewhere.
+		return nullptr;
+	}
 	return Rows.FindByPredicate([&Absolute](const FRow& Row) { return Row.Line->GetTickSpaceGeometry().IsUnderLocation(Absolute); });
 }
 
@@ -740,6 +906,8 @@ void SStratumMenu::Hover(const FVector2f& Absolute)
 		{
 			Model->Select(Row->Entry);
 			Model->SelectColumn(bGamepad);
+			// What is under the pointer can be seen, so the page stays where it is.
+			LineSeen = Model->GetSelected();
 		}
 	}
 }
@@ -873,6 +1041,13 @@ void SStratumMenu::StopPointing()
 	HoveredSlot = INDEX_NONE;
 }
 
+bool SStratumMenu::IsLineSeen(int32 Entry) const
+{
+	const FRow* Row = Rows.FindByPredicate([Entry](const FRow& Other) { return Other.Entry == Entry; });
+	const auto IsSeen = [this, Row](float Y) { return FindRow(FVector2f(Row->Line->GetTickSpaceGeometry().GetAbsolutePositionAtCoordinates(FVector2f(0.5f, Y)))) == Row; };
+	return Row && IsSeen(0.05f) && IsSeen(0.95f);
+}
+
 TOptional<FVector2D> SStratumMenu::FindLine(int32 Entry, double Part) const
 {
 	const FRow* Row = Rows.FindByPredicate([Entry](const FRow& Other) { return Other.Entry == Entry; });
@@ -942,6 +1117,7 @@ FReply SStratumMenu::OnMouseMove(const FGeometry& MyGeometry, const FPointerEven
 	// Slate also sends moves without a move when a page changes. They must not take the selection away from the keys.
 	if (IsDragging() || !FVector2f(MouseEvent.GetCursorDelta()).IsNearlyZero())
 	{
+		Model->SetDevice(EStratumMenuDevice::Keyboard);
 		Hover(FVector2f(MouseEvent.GetScreenSpacePosition()));
 	}
 	return FReply::Handled();
@@ -955,6 +1131,11 @@ FReply SStratumMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPoint
 	{
 		// A mouse button can be the new key, but "Cancel" can still be clicked.
 		Model->TakeKey(MouseEvent.GetEffectingButton());
+	}
+	else if (MouseEvent.GetEffectingButton() == EKeys::RightMouseButton && FindRow(Place) && !Model->IsWaiting())
+	{
+		Hover(Place);
+		Model->SetLineDefault();
 	}
 	else if (bLeft)
 	{
@@ -1001,6 +1182,12 @@ FReply SStratumMenu::OnMouseWheel(const FGeometry& MyGeometry, const FPointerEve
 		Hover(FVector2f(MouseEvent.GetScreenSpacePosition()));
 		// The list stays where the wheel put it, even if the selected value can't be seen any more.
 		ListSeen = Model->GetListSelected();
+	}
+	else if (!Model->GetQuestion() && !IsDragging())
+	{
+		ScrollLines(MouseEvent.GetWheelDelta() * -2.f * StratumMenuStyle::RowHeight);
+		// Now there is another line under the mouse. It counts once the mouse moves.
+		Hovered = FIntPoint(INDEX_NONE, 0);
 	}
 	return FReply::Handled();
 }

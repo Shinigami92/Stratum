@@ -98,7 +98,8 @@ bool FStratumKeyBindings::CanUse(const FKey& Key, FName Mapping)
 			return false;
 		}
 		return Mapping != StratumKeys::MenuPad || !(Key == EKeys::Gamepad_FaceButton_Bottom || Key == EKeys::Gamepad_DPad_Up || Key == EKeys::Gamepad_DPad_Down
-			|| Key == EKeys::Gamepad_DPad_Left || Key == EKeys::Gamepad_DPad_Right || Key == EKeys::Gamepad_LeftShoulder || Key == EKeys::Gamepad_RightShoulder);
+			|| Key == EKeys::Gamepad_DPad_Left || Key == EKeys::Gamepad_DPad_Right || Key == EKeys::Gamepad_LeftShoulder || Key == EKeys::Gamepad_RightShoulder
+			|| Key == EKeys::Gamepad_FaceButton_Left);
 	}
 
 	// Escape always opens the menu, F11 switches to full screen and the others belong to Windows or the console.
@@ -108,7 +109,7 @@ bool FStratumKeyBindings::CanUse(const FKey& Key, FName Mapping)
 	}
 	// The key for the menu also closes it, so it can't be one that does something in there.
 	return Mapping != StratumKeys::Menu || !(Key.IsMouseButton() || Key == EKeys::Enter || Key == EKeys::SpaceBar || Key == EKeys::E || Key == EKeys::Up || Key == EKeys::Down
-		|| Key == EKeys::Left || Key == EKeys::Right || Key == EKeys::PageUp || Key == EKeys::PageDown);
+		|| Key == EKeys::Left || Key == EKeys::Right || Key == EKeys::PageUp || Key == EKeys::PageDown || Key == EKeys::BackSpace);
 }
 
 bool FStratumKeyBindings::IsAvailable() const

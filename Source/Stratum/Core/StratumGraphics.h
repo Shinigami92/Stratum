@@ -13,7 +13,7 @@ class ULocalLightComponent;
  * Applies the picture settings of the player: brightness, exposure, HDR, shadows, mist and particles, detail in the distance.
  * There is one set for the screen and one for the headset, and the pawn says which one counts.
  * With the default values nothing is touched, so the picture is exactly the one the maps were measured with.
- * Everything goes back when the world ends. Benchmarks (StratumBench=) run without this.
+ * Everything goes back when the world ends. Benchmarks (StratumBench=) run without this, unless they want to measure other settings (StratumPicture=).
  */
 UCLASS()
 class STRATUM_API UStratumGraphics : public UTickableWorldSubsystem
@@ -68,6 +68,8 @@ private:
 	static void SetLampShadows(const ULevel& Level);
 
 	FPictureField Field = nullptr;
+	/** -StratumPicture="(Shadows=Low,Distance=Medium)": counts instead of the settings of the player, for measuring. */
+	TOptional<FStratumPicture> Fixed;
 	/** What is set right now. */
 	FStratumPicture Applied;
 	/** The engine's own value, from before the first change. */

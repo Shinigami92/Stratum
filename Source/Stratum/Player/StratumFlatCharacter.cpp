@@ -159,7 +159,9 @@ FVector2D AStratumFlatCharacter::AdjustLook(const FVector2D& Axis, float Sensiti
 
 void AStratumFlatCharacter::LookDelta(const FInputActionValue& Value)
 {
-	const FVector2D Axis = AdjustLook(Value.Get<FVector2D>(), UStratumUserSettings::Get()->LookSensitivity);
+	// The menu counts from a speed that most people like, and not from that of the engine.
+	constexpr float Normal = 0.25f;
+	const FVector2D Axis = AdjustLook(Value.Get<FVector2D>(), UStratumUserSettings::Get()->MouseSpeed * Normal);
 	AddControllerYawInput(Axis.X);
 	AddControllerPitchInput(Axis.Y);
 }

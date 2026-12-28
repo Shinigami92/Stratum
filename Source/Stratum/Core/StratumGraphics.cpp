@@ -140,15 +140,26 @@ namespace StratumGraphics
 
 bool UStratumGraphics::ShouldCreateSubsystem(UObject* Outer) const
 {
-	FString Bench;
+	FString Value;
 	const UWorld* World = Cast<UWorld>(Outer);
-	return World && World->IsGameWorld() && !FParse::Value(FCommandLine::Get(), TEXT("StratumBench="), Bench) && Super::ShouldCreateSubsystem(Outer);
+	const bool bMeasured = FParse::Value(FCommandLine::Get(), TEXT("StratumBench="), Value) && !FParse::Value(FCommandLine::Get(), TEXT("StratumPicture="), Value);
+	return World && World->IsGameWorld() && !bMeasured && Super::ShouldCreateSubsystem(Outer);
 }
 
 void UStratumGraphics::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	LevelHandle = FWorldDelegates::LevelAddedToWorld.AddUObject(this, &UStratumGraphics::OnLevelAdded);
+#if !UE_BUILD_SHIPPING
+	FString Text;
+	if (FParse::Value(FCommandLine::Get(), TEXT("StratumPicture="), Text, false))
+	{
+		FStratumPicture Picture;
+		const bool bRead = FStratumPicture::StaticStruct()->ImportText(*Text, &Picture, nullptr, PPF_None, GLog, TEXT("StratumPicture")) != nullptr;
+		UE_CLOG(!bRead, LogStratum, Error, TEXT("-StratumPicture: %s can't be read"), *Text);
+		Fixed = Picture;
+	}
+#endif
 }
 
 void UStratumGraphics::Deinitialize()
@@ -187,7 +198,7 @@ float UStratumGraphics::GetGamma(float Brightness, float Normal)
 
 void UStratumGraphics::Tick(float DeltaTime)
 {
-	FStratumPicture Wanted = UStratumUserSettings::Get()->*Field;
+	FStratumPicture Wanted = Fixed.Get(UStratumUserSettings::Get()->*Field);
 	const double Now = GetWorldRef().GetRealTimeSeconds();
 	if (Wanted.HDRPeak != Applied.HDRPeak || Wanted.HDRWhite != Applied.HDRWhite)
 	{

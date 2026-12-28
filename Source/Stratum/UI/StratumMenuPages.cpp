@@ -92,7 +92,7 @@ namespace StratumMenuPages
 		void Note(const FText& Text) { Line(EStratumMenuKind::Note, Text); }
 		void Fact(const FText& Label, const FText& Value) { Line(EStratumMenuKind::Fact, Label).Fact = Value; }
 
-		FStratumMenuEntry& Action(const TCHAR* Name, const FText& Label, const FText& Help, TFunction<void()> Run, const FText& Confirm = FText::GetEmpty())
+		FStratumMenuEntry& Action(const TCHAR* Name, const FText& Label, const TAttribute<FText>& Help, TFunction<void()> Run, const FText& Confirm = FText::GetEmpty())
 		{
 			FStratumMenuEntry& Entry = Line(EStratumMenuKind::Action, Label);
 			Entry.Name = Name;
@@ -165,12 +165,51 @@ namespace StratumMenuPages
 			Action(TEXT("Continue"), LOCTEXT("Continue", "Continue"), LOCTEXT("ContinueHelp", "Back to the game. Settings are saved when the menu closes."), Model.GetActions().Continue);
 		}
 
+		void BackToLight()
+		{
+			FStratumMenuEntry& Entry = Action(TEXT("BackToLight"), LOCTEXT("BackToLight", "Back to the last light"),
+				LOCTEXT("BackToLightHelp", "Brings you back to the last light you reached. Everything you moved stays as it is."),
+				Model.GetActions().BackToLight, LOCTEXT("BackToLightConfirm", "Go back there? Press again"));
+			Entry.IsIdle = [bNone = !Model.GetFacts().bHasLight] { return bNone; };
+			Entry.WhyIdle = LOCTEXT("BackToLightWhy", "You have not reached a light yet.");
+		}
+
 		void StartOverAndQuit()
 		{
-			Action(TEXT("StartOver"), LOCTEXT("StartOver", "Start over"), LOCTEXT("StartOverHelp", "Begins again at the first corridor. The saved progress is lost."),
-				Model.GetActions().StartOver, LOCTEXT("StartOverConfirm", "Lose all progress? Press again"));
-			Action(TEXT("Quit"), LOCTEXT("Quit", "Quit"), LOCTEXT("QuitHelp", "Leaves the game. Progress is saved by itself, and the next start continues here."),
+			Action(TEXT("StartOver"), LOCTEXT("StartOver", "Start over"), LOCTEXT("StartOverHelp", "Begins again at the first corridor. Asks first, and keeps the game you play now."),
+				[Owner = &Model] { Owner->AskStartOver(); });
+			if (Model.GetFacts().bHasEarlierGame)
+			{
+				Action(TEXT("BringBack"), LOCTEXT("BringBack", "Bring back the game from before"),
+					FText::Format(LOCTEXT("BringBackHelp", "You started over. The game from before, {0} long, is still there."), FStratumMenuModel::GetTimeText(Model.GetFacts().EarlierPlayTime)),
+					[Owner = &Model] { Owner->AskBringBack(); });
+			}
+			Action(TEXT("Quit"), LOCTEXT("Quit", "Quit"), Model.GetFacts().bHasLight ? LOCTEXT("QuitHelp", "Leaves the game. Progress is saved by itself. You go on from the last light you reached.")
+				: LOCTEXT("QuitHelpNoLight", "Leaves the game. You have not reached a light yet, so the next start begins at the first corridor."),
 				Model.GetActions().Quit, LOCTEXT("QuitConfirm", "Leave the game? Press again"));
+		}
+
+		void LargeText(bool UStratumUserSettings::* Field)
+		{
+			Connect(Choice(TEXT("MenuText"), LOCTEXT("MenuText", "Menu text"), LOCTEXT("MenuTextHelp", "Large is easier to read from a couch."),
+				{ 0.0, 1.0 }, [](double Value) { return Value > 0.0 ? LOCTEXT("TextLarge", "Large") : LOCTEXT("TextNormal", "Normal"); }), Field, StratumDefaults::bLargeText);
+		}
+
+		/** A few options at once. Stands above them, and shows Own once one of them was changed alone. */
+		template <typename T>
+		FStratumMenuEntry& Together(const TCHAR* Name, const FText& Label, const FText& Help, T Own, T Default, TFunction<FText(double)> Format)
+		{
+			TArray<double> Values;
+			for (int32 Index = 0; Index < static_cast<int32>(Own); ++Index)
+			{
+				Values.Add(Index);
+			}
+			FStratumMenuEntry& Entry = Choice(Name, Label, Help, MoveTemp(Values), [Own, Format = MoveTemp(Format)](double Value)
+			{
+				return FMath::RoundToInt32(Value) == static_cast<int32>(Own) ? LOCTEXT("OwnMix", "Own") : Format(Value);
+			});
+			Entry.Default = static_cast<double>(Default);
+			return Entry;
 		}
 
 		void General();
@@ -191,6 +230,7 @@ namespace StratumMenuPages
 	void FPage::General()
 	{
 		Continue();
+		BackToLight();
 		StartOverAndQuit();
 		Heading(LOCTEXT("SoFar", "So far"));
 		Fact(LOCTEXT("PlayTime", "Time"), Time());
@@ -276,6 +316,7 @@ namespace StratumMenuPages
 		Bright.WhyIdle = LOCTEXT("GammaWhy", "Not used in HDR. There the white level sets how bright everything is.");
 		Bright.bLockedWhileIdle = true;
 		Exposure(Picture);
+		LargeText(&UStratumUserSettings::bLargeText);
 		Heading(LOCTEXT("HDRPart", "HDR"));
 		HDR(Picture);
 		Defaults();
@@ -300,27 +341,28 @@ namespace StratumMenuPages
 		const bool bHands = Model.GetFacts().bHands;
 		FStratumPicture UStratumUserSettings::* const Picture = bHands ? &UStratumUserSettings::VRPicture : &UStratumUserSettings::FlatPicture;
 
-		if (bHands)
-		{
-			Heading(LOCTEXT("PicturePart", "Picture"));
-			Brightness(Picture);
-			Exposure(Picture);
-		}
-		else
-		{
-			Heading(LOCTEXT("RayTracingPart", "Ray tracing"));
-			RayTracing();
-			Heading(LOCTEXT("ViewPart", "View"));
-			Connect(Slider(TEXT("FieldOfView"), LOCTEXT("FieldOfView", "Field of view"), LOCTEXT("FieldOfViewHelp", "How much fits between the left and the right edge of the screen."),
-				StratumDefaults::MinFieldOfView, StratumDefaults::MaxFieldOfView, 1.0, 1.0, &Degrees), &UStratumUserSettings::FieldOfView, StratumDefaults::FieldOfView);
-			FStratumMenuEntry& Edges = Choice(TEXT("Edges"), LOCTEXT("Edges", "Edge smoothing"), LOCTEXT("EdgesHelp", "More samples make outlines smoother and cost speed."),
-				{ 2.0, 4.0, 8.0 }, [](double Value) { return FText::Format(LOCTEXT("Samples", "{0}x"), Whole(Value)); });
-			Connect(Edges, &UStratumUserSettings::FlatEdgeSamples, StratumDefaults::FlatEdgeSamples);
-			Edges.IsIdle = [] { return StratumRayTracing::IsOn(); };
-			Edges.WhyIdle = LOCTEXT("EdgesWhy", "Ray tracing smooths edges in its own way. Use the render resolution to trade sharpness for speed.");
-			Edges.bLockedWhileIdle = true;
-		}
 		Heading(LOCTEXT("DetailPart", "Detail"));
+		Lines.Last().Fact = TAttribute<FText>::CreateLambda([Owner = &Model] { return Owner->GetSpeedText(); });
+		FStratumMenuEntry& All = Together(TEXT("DetailLevel"), LOCTEXT("DetailLevel", "Overall"), bHands ? LOCTEXT("DetailLevelHelpHands", "Sets the four lines below at once. At the top right is how much of the time for one picture is used.")
+			: LOCTEXT("DetailLevelHelp", "Sets the five lines below at once. The speed at the top right shows what it brings."), EStratumDetail::VeryHigh, StratumDefaults::Detail, &Detail);
+		// The edges only count on the screen, and there not with ray tracing.
+		const auto GetEdges = [](EStratumDetail Level) { return Level == EStratumDetail::Low ? 2 : StratumDefaults::FlatEdgeSamples; };
+		All.Get = [Picture, bHands, GetEdges]
+		{
+			const UStratumUserSettings* Settings = UStratumUserSettings::Get();
+			const EStratumDetail Now = (Settings->*Picture).GetLevel();
+			return Level(bHands || StratumRayTracing::IsOn() || Settings->FlatEdgeSamples == GetEdges(Now) ? Now : EStratumDetail::VeryHigh);
+		};
+		All.Set = [Picture, bHands, GetEdges](double Value)
+		{
+			const EStratumDetail Wanted = static_cast<EStratumDetail>(FMath::RoundToInt32(Value));
+			UStratumUserSettings* Settings = UStratumUserSettings::Get();
+			(Settings->*Picture).SetLevel(Wanted);
+			if (!bHands && Wanted < EStratumDetail::VeryHigh)
+			{
+				Settings->FlatEdgeSamples = GetEdges(Wanted);
+			}
+		};
 		Connect(Choice(TEXT("Shadows"), LOCTEXT("Shadows", "Shadows"), StratumRayTracing::IsOn() ? LOCTEXT("ShadowsRaysHelp", "Of every lamp. Medium is coarser and leaves out small things, but only while soft shadows are off.")
 			: LOCTEXT("ShadowsHelp", "Of your lamp and a few big lights. Medium is coarser and leaves out small things."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High) },
@@ -335,6 +377,26 @@ namespace StratumMenuPages
 		Connect(Choice(TEXT("Distance"), LOCTEXT("Distance", "Distant detail"), LOCTEXT("DistanceHelp", "How far away things keep their full shape. Changing it takes a moment."),
 			{ Level(EStratumDetail::Low), Level(EStratumDetail::Medium), Level(EStratumDetail::High), Level(EStratumDetail::VeryHigh) }, &Detail),
 			Picture, &FStratumPicture::Distance, StratumDefaults::Detail);
+		if (bHands)
+		{
+			Heading(LOCTEXT("PicturePart", "Picture"));
+			Brightness(Picture);
+			Exposure(Picture);
+		}
+		else
+		{
+			FStratumMenuEntry& Edges = Choice(TEXT("Edges"), LOCTEXT("Edges", "Edge smoothing"), LOCTEXT("EdgesHelp", "More samples make outlines smoother and cost speed."),
+				{ 2.0, 4.0, 8.0 }, [](double Value) { return FText::Format(LOCTEXT("Samples", "{0}x"), Whole(Value)); });
+			Connect(Edges, &UStratumUserSettings::FlatEdgeSamples, StratumDefaults::FlatEdgeSamples);
+			Edges.IsIdle = [] { return StratumRayTracing::IsOn(); };
+			Edges.WhyIdle = LOCTEXT("EdgesWhy", "Ray tracing smooths edges in its own way. Use the render resolution to trade sharpness for speed.");
+			Edges.bLockedWhileIdle = true;
+			Heading(LOCTEXT("ViewPart", "View"));
+			Connect(Slider(TEXT("FieldOfView"), LOCTEXT("FieldOfView", "Field of view"), LOCTEXT("FieldOfViewHelp", "How much fits between the left and the right edge of the screen."),
+				StratumDefaults::MinFieldOfView, StratumDefaults::MaxFieldOfView, 1.0, 1.0, &Degrees), &UStratumUserSettings::FieldOfView, StratumDefaults::FieldOfView);
+			Heading(LOCTEXT("RayTracingPart", "Ray tracing"));
+			RayTracing();
+		}
 		if (bHands)
 		{
 			// Shown all the same, or players look for them.
@@ -441,7 +503,7 @@ namespace StratumMenuPages
 		else
 		{
 			Connect(Slider(TEXT("MouseSensitivity"), LOCTEXT("MouseSensitivity", "Mouse sensitivity"), LOCTEXT("MouseSensitivityHelp", "How far the view turns when you move the mouse."),
-				5.0, 300.0, 5.0, 1.0, &Percent), &UStratumUserSettings::LookSensitivity, StratumDefaults::LookSensitivity, 100.0);
+				10.0, 500.0, 10.0, 1.0, &Percent), &UStratumUserSettings::MouseSpeed, StratumDefaults::MouseSpeed, 100.0);
 			Connect(Slider(TEXT("StickSensitivity"), LOCTEXT("StickSensitivity", "Stick sensitivity"), LOCTEXT("StickSensitivityHelp", "How fast the view turns with the right stick of the gamepad."),
 				5.0, 300.0, 5.0, 1.0, &Percent), &UStratumUserSettings::StickSensitivity, StratumDefaults::StickSensitivity, 100.0);
 			Connect(Toggle(TEXT("InvertLook"), LOCTEXT("InvertLook", "Invert up and down"), LOCTEXT("InvertLookHelp", "Pulling the mouse or the stick back looks up.")),
@@ -486,7 +548,11 @@ namespace StratumMenuPages
 		{
 			FStratumMenuEntry& Entry = Line(EStratumMenuKind::Keys, Row.Label);
 			Entry.Name = Row.Keyboard;
-			Entry.Help = LOCTEXT("KeysHelp", "Press Enter, A or click to choose another key. Left and right switch between keyboard and gamepad.");
+			Entry.Help = TAttribute<FText>::CreateLambda([Owner = &Model]
+			{
+				return Owner->GetDevice() == EStratumMenuDevice::Gamepad ? LOCTEXT("KeysHelpPad", "Press A to choose another key or button. Left and right switch between keyboard and gamepad.")
+					: LOCTEXT("KeysHelp", "Press Enter or click to choose another key. Left and right switch between keyboard and gamepad.");
+			});
 			Entry.Keyboard = Row.Keyboard;
 			Entry.Gamepad = Row.Gamepad;
 		}
@@ -522,6 +588,19 @@ namespace StratumMenuPages
 
 	void FPage::Comfort()
 	{
+		FStratumMenuEntry& Style = Together(TEXT("MoveStyle"), LOCTEXT("MoveStyle", "How to move"), LOCTEXT("MoveStyleHelp", "Calm: teleport, steps, dark edges. Normal: walking, steps. Free: walking, smooth turning. Own: put together below."),
+			EStratumMoveStyle::Own, EStratumMoveStyle::Normal, [](double Value)
+			{
+				switch (static_cast<EStratumMoveStyle>(FMath::RoundToInt32(Value)))
+				{
+				case EStratumMoveStyle::Calm:	return LOCTEXT("MoveCalm", "Calm");
+				case EStratumMoveStyle::Free:	return LOCTEXT("MoveFree", "Free");
+				default:						return LOCTEXT("MoveNormal", "Normal");
+				}
+			});
+		Style.Get = [] { return static_cast<double>(UStratumUserSettings::Get()->GetMoveStyle()); };
+		Style.Set = [](double Value) { UStratumUserSettings::Get()->SetMoveStyle(static_cast<EStratumMoveStyle>(FMath::RoundToInt32(Value))); };
+
 		Connect(Choice(TEXT("Movement"), LOCTEXT("Movement", "Movement"), LOCTEXT("MovementHelp", "Teleport is easier on the stomach than walking with the stick. Aim with the left stick or hold a trigger."),
 			{ 0.0, 1.0 }, [](double Value) { return Value > 0.0 ? LOCTEXT("Teleport", "Teleport") : LOCTEXT("Smooth", "Smooth"); }),
 			&UStratumUserSettings::bTeleportMovement, StratumDefaults::bTeleportMovement);
@@ -580,6 +659,7 @@ namespace StratumMenuPages
 		Connect(Slider(TEXT("Height"), LOCTEXT("Height", "Height"), LOCTEXT("HeightHelp", "Raises or lowers you, for example to stand in the game while you sit."),
 			-60.0, 60.0, 6.0, 1.0, [](double Value) { return FText::Format(LOCTEXT("Centimeters", "{0} cm"), Signed(Value)); }),
 			&UStratumUserSettings::HeightOffset, StratumDefaults::HeightOffset);
+		LargeText(&UStratumUserSettings::bLargeTextInVR);
 		Defaults();
 	}
 

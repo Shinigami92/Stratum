@@ -34,6 +34,19 @@ enum class EStratumDetail : uint8
 	VeryHigh
 };
 
+/** VR: teleport, turning and dark edges, chosen together. */
+enum class EStratumMoveStyle : uint8
+{
+	/** Teleport, turning in steps, dark edges while moving. */
+	Calm,
+	/** Walking, turning in steps. */
+	Normal,
+	/** Walking, smooth turning. */
+	Free,
+	/** The player has put something else together. */
+	Own
+};
+
 /** What a new player starts with, and what the menu goes back to. */
 namespace StratumDefaults
 {
@@ -51,7 +64,7 @@ namespace StratumDefaults
 	constexpr float HeightOffset = 0.f;
 	constexpr float MasterVolume = 0.8f;
 	constexpr float CategoryVolume = 1.f;
-	constexpr float LookSensitivity = 1.f;
+	constexpr float MouseSpeed = 1.f;
 	constexpr float StickSensitivity = 1.f;
 	constexpr bool bInvertLook = false;
 	constexpr float FieldOfView = 90.f;
@@ -72,6 +85,7 @@ namespace StratumDefaults
 	constexpr bool bVSync = false;
 	/** 0 is no limit. */
 	constexpr float FrameRateLimit = 0.f;
+	constexpr bool bLargeText = false;
 }
 
 /** Picture settings that a screen and a headset each have for themselves. Applied by UStratumGraphics. */
@@ -115,6 +129,10 @@ struct FStratumPicture
 	/** How bright a white sheet of paper is in HDR, in nits. Everything else moves with it. */
 	UPROPERTY(BlueprintReadWrite, Category = "Picture")
 	float HDRWhite = StratumDefaults::HDRWhite;
+
+	/** Everything that costs time, together: Low, Medium or High. VeryHigh stands for anything else that the player has put together. */
+	EStratumDetail GetLevel() const;
+	void SetLevel(EStratumDetail Level);
 
 	bool operator==(const FStratumPicture& Other) const
 	{
@@ -207,9 +225,17 @@ public:
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
 	float HeightOffset = StratumDefaults::HeightOffset;
 
-	/** Flat: multiplies the mouse speed. */
+	/** VR: the player was asked how they want to move. Happens once, at the first start with a headset. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
+	bool bAskedHowToMove = false;
+
+	EStratumMoveStyle GetMoveStyle() const;
+	/** Own changes nothing. */
+	void SetMoveStyle(EStratumMoveStyle Style);
+
+	/** Flat: multiplies the mouse speed. 1 is a quarter of what 1 was in LookSensitivity of older versions, which was far too fast. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
-	float LookSensitivity = StratumDefaults::LookSensitivity;
+	float MouseSpeed = StratumDefaults::MouseSpeed;
 
 	/** Flat: multiplies the speed of the right stick. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
@@ -243,6 +269,13 @@ public:
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
 	bool bInvertLook = StratumDefaults::bInvertLook;
 
+	/** Larger text in the menu, for a TV on the other side of the room. A screen and a headset each have their own. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
+	bool bLargeText = StratumDefaults::bLargeText;
+
+	UPROPERTY(Config, BlueprintReadWrite, Category = "VR")
+	bool bLargeTextInVR = StratumDefaults::bLargeText;
+
 	/** What the picture looks like on a screen. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
 	FStratumPicture FlatPicture;
@@ -266,6 +299,8 @@ public:
 
 	/** Older versions had one set of volumes for screen and headset. Returns false if this file has none of them, or already the new ones. */
 	static bool ReadOldVolumes(const FString& Ini, FStratumVolumes& Out);
+	/** Older versions counted the mouse speed in other steps. Returns false if this file has none of them, or already the new one. */
+	static bool ReadOldMouseSpeed(const FString& Ini, float& Out);
 
 private:
 	FVolumesField Volumes = &UStratumUserSettings::FlatVolumes;

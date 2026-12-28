@@ -37,7 +37,7 @@ void FStratumMenuColors::Update(const SWindow* Window)
 	*this = FStratumMenuColors();
 	Target = NewTarget;
 	White = NewWhite;
-	for (FLinearColor* Color : { &Panel, &SolidPanel, &SelectedLine, &Rule, &Text, &QuietText, &DimText, &Accent, &Shade, &GameShade })
+	for (FLinearColor* Color : { &Panel, &SolidPanel, &SelectedLine, &Rule, &Text, &HelpText, &QuietText, &DimText, &Accent, &Shade, &GameShade })
 	{
 		*Color = Convert(*Color, Target, White);
 	}

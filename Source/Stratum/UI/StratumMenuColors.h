@@ -28,6 +28,8 @@ struct STRATUM_API FStratumMenuColors
 	FLinearColor SelectedLine = FLinearColor(0.055f, 0.050f, 0.045f, 1.f);
 	FLinearColor Rule = FLinearColor(0.10f, 0.095f, 0.085f, 1.f);
 	FLinearColor Text = FLinearColor(0.74f, 0.71f, 0.64f, 1.f);
+	/** What explains the selected line. */
+	FLinearColor HelpText = FLinearColor(0.56f, 0.54f, 0.49f, 1.f);
 	/** Can be read, but does not push itself forward. */
 	FLinearColor QuietText = FLinearColor(0.40f, 0.39f, 0.36f, 1.f);
 	FLinearColor DimText = FLinearColor(0.24f, 0.24f, 0.23f, 1.f);

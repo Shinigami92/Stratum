@@ -66,7 +66,7 @@ private:
 		Open
 	};
 
-	enum class EAfter : uint8 { Nothing, StartOver, Quit, SwitchRayTracing };
+	enum class EAfter : uint8 { Nothing, BackToLight, StartOver, BringBack, Quit, SwitchRayTracing };
 
 	void FindPlayer();
 	bool Open(EStratumMenuPage Page);
@@ -85,11 +85,17 @@ private:
 	bool IsForPage() const;
 	void Click() const;
 	void CloseThen(EAfter What);
+	/** Asks a new player with a headset how they want to move, once they stand in the world. */
+	void AskOnce();
 
 	/** The menu button. */
 	void OnMenuKey();
 	/** Does the same, and always gets the player out of the question for a new key. */
 	void OnEscape();
+	/** Any key at any time: remembers whether the player holds a gamepad. */
+	void OnDeviceKey(FKey Key);
+	/** Only the selected line back to how it was at the first start. */
+	void OnLineDefault();
 	void OnUp();
 	void OnDown();
 	void OnLeft();
@@ -129,6 +135,9 @@ private:
 
 	EState State = EState::Closed;
 	EAfter After = EAfter::Nothing;
+	bool bGamepad = false;
+	/** The player still has to be asked how they want to move, from this time on. 0 for never. */
+	double AskAt = 0.0;
 	bool bToggle = false;
 	bool bChanged = false;
 	bool bKeysChanged = false;

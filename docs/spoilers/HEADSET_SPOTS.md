@@ -100,6 +100,9 @@ New since the critic and the blind comparisons, see "A critic that rates picture
 | any steel door or plate | Go close until it fills the view, with the lamp | Rust as flakes with an edge. Does the pattern repeat too early? |
 | any room with concrete walls | Look along the foot of a wall, then stand next to it and move the head | Dirt that belongs to wall and floor. It must not float, shimmer or end in a straight cut |
 | Sphere_Deep, then into the hall of the weights | The dark walls right and left. Console: `stratum.Bounce 0`, then `1` | Dark places get a little shape. The hall must stay dark, and nothing may flicker or jump when one comes in or goes out |
+| Sphere_Center | Stay in the hall while the blinds open, look at the walls and arches and not outside. Later once more with `stratum.Bounce 0` in the console | The walls get brighter together with the floor, smoothly, without a jump at the start or the end. Dark enough before? |
+| Sphere_Spiral | From the bottom, turn once and look at the walls away from the lamps | They have a shape now, but the tank must stay dark. No steps or spots in the light |
+| new game, first look into the shaft | The far walls: stand still, then move the head slowly from side to side. Menu, Graphics, "Distant detail" on Low and on High | Joints and stains also far away. No shimmer and no flicker, that is what to look for |
 | any concrete wall | The same from 30 cm | Pores and sand. Sharp enough, no shimmer when the head moves |
 
 ## Everything else

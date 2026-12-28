@@ -888,7 +888,7 @@ p.rows('Things', rp.thing('SM_Stones', 4900, 850, BASE, 200))
 # --- 14. What one sees around it: dust that falls, a hall behind the far wall, and the levels the long lift comes through (build_kit_wheel_views.py) --------------
 
 FALLS, MOUTH = d(54.8, 2081), 2300          # where the dust comes down, free of the stairs, the foundation and the wheel, and the height of the hopper
-p.single('Wheel_Fall', 'SM_Wheel_Fall', *FALLS, MOUTH)
+p.single('Wheel_Fall', 'SM_Stream_Sand', *FALLS, MOUTH, data=(1.0, 0.37, 1.0, 1.0, 0.145, 0.086, 0.040, 260.0, 1.0))          # brightness, seed, speed, how much it sways, color, how close it may come in cm, all of it there
 p.add('Dust', 'SM_Wheel_Hopper', *FALLS, MOUTH, yaw=54.8)
 p.add('Dust', 'SM_Wheel_Heap', *FALLS, LOW, yaw=40, collide=True)
 x, y = d(54.8, 2240)                        # the pipe that fills the hopper, from the wall

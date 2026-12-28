@@ -35,8 +35,9 @@ namespace StratumGraphics
 	/** Marks the lamps that got their size here, on the component. */
 	const FName LampTag(TEXT("StratumLamp"));
 
-	/** Built by Tools/Editor/build_effects.py. A new effect has to be added here. */
-	const FName ParticleMeshes[] = { TEXT("SM_Dust"), TEXT("SM_Drops"), TEXT("SM_Steam"), TEXT("SM_Sparks") };
+	/** Built by Tools/Editor/build_effects.py and build_kit_streams.py. A new effect has to be added here. */
+	const FName ParticleMeshes[] = { TEXT("SM_Dust"), TEXT("SM_Drops"), TEXT("SM_Steam"), TEXT("SM_Sparks"),
+		TEXT("SM_Stream_Rise"), TEXT("SM_Stream_Way"), TEXT("SM_Stream_Sand") };
 	/** Built by kit_lib.haze_material. The mist itself always stays, because it hides where the world ends. Only the wisps in it cost much. */
 	const FName MistMaterial(TEXT("M_Haze"));
 	constexpr int32 WispIndex = 4;

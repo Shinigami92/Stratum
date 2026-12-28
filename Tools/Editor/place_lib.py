@@ -869,6 +869,32 @@ class Place(map_lib.Map):
             self.put(a, pause=unreal.Vector2f(*pause))
         return a
 
+    def stream(self, label, radius, points, power=0.8, speed=9.0, wobble=1.0, color=(0.020, 0.028, 0.038), after=None, time=9.0):
+        """A stream of air in a large hall, particles that fly along a bent way. Only to look at, 0 to 2 per place. `radius` and `speed` (per second) in meters.
+        `points`: four (x, y, z) through which it goes, about equally far from each other. Or (x, y, z, yaw) for one that winds upwards around that place, 300 m for a radius of 10 m.
+        `after`: label for a fader, the stream is not there until that gets power, and then grows along its way for `time` seconds."""
+        seed, size = (0.61803 * (len(label) + sum(map(ord, label)))) % 1.0, 100.0 * radius
+        kind = [power, seed, speed / radius, wobble, *color, size, 0.0 if after else 1.0]
+        if isinstance(points[0], (tuple, list)):
+            middle = [sum(q[k] for q in points) / 4 for k in range(3)]
+            near = [[(q[k] - middle[k]) / size for k in range(3)] for q in points]
+            weights = lambda t: (-4.5 * (t - 1 / 3) * (t - 2 / 3) * (t - 1), 13.5 * t * (t - 2 / 3) * (t - 1), -13.5 * t * (t - 1 / 3) * (t - 1), 4.5 * t * (t - 1 / 3) * (t - 2 / 3))
+            line = [[sum(w * q[k] for w, q in zip(weights(i / 60), near)) for k in range(3)] for i in range(61)]
+            long = sum(math.dist(a, b) for a, b in zip(line, line[1:]))
+            a = self.single(label, 'SM_Stream_Way', *middle, scale=(radius, radius, radius), folder='Streams', data=(*kind, long, 0.0, 0.0, *(v for q in near for v in (*q, 0.0))))
+            a.static_mesh_component.set_editor_property('bounds_scale', max(abs(v) for q in line for v in q) / 2.6 + 1.0)
+        else:
+            x, y, z, yaw = points
+            middle = x, y, z
+            a = self.single(label, 'SM_Stream_Rise', x, y, z, yaw, scale=(radius, -radius, radius), data=kind, folder='Streams')
+        if after:
+            f = self.spawn(unreal.StratumFader, after, f'{self.tag}/Mechanisms', *middle)
+            self.put(f, data_index=8, time=float(time), start_sound='None', **{'from': 0.0, 'to': 1.0})
+            self.link(f, target=L(label))
+            if a in self.scenery:
+                self.scenery.remove(a)
+        return a
+
     def relay(self, label, x, y, z, needed, rows, lamps=(), **more):
         """Does its `rows` after `needed` different controls sent it POWER_ON. `lamps`: labels of rows of light, one per signal."""
         a = self.spawn(unreal.StratumRelay, label, f'{self.tag}/Mechanisms', x, y, z)

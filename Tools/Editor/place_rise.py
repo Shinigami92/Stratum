@@ -790,6 +790,7 @@ go('walk', 1980, 320)
 go('walk', 2500, 0)
 go('walk', 3400, 0)
 go('ride', 'Rise_Town', 0.80, '10_ThePlanet', 14, -22)
+go('ride', 'Rise_Town', 0.805, '10b_ToTheSide', -36, -6)
 go('walk', 1980, 320)
 go('walk', 1980, 1240)
 go('ride', 'Rise_Town', 0.968, '11_IntoTheDark', 140, 34)
@@ -866,4 +867,8 @@ blocks[i:i + 1] = [new]
 with open(path, 'w', encoding='utf-8', newline='\n') as f:
     f.write('\n\n'.join(b for b in blocks if b) + '\n')
 p.route = way
+# --- A stream of air, only to look at ---------------------------------------------------------------------
+
+p.stream('Rise_Stream', 7, ((13000, -9000, 2000), (15000, -6500, 14000), (12500, -8500, 26000), (15000, -6000, 38000)), power=1.4, speed=10, color=(0.040, 0.042, 0.046))
+
 RESULT = p.finish()

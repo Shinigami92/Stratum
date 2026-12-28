@@ -217,6 +217,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Chain_Stream_Comes"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 1.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Chain_Car_2A"
       },
       "action": {
@@ -301,6 +313,13 @@
    "Sphere_Hollow",
    "later_views",
    []
+  ],
+  [
+   "Chain_Stream_Comes",
+   "target",
+   {
+    "L": "Chain_Stream_Mouth"
+   }
   ],
   [
    "Area_chain",

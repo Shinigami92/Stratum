@@ -1192,5 +1192,9 @@ p.bench('524_Mist_Roof', 16000, 5190, 165, 42, 3)
 p.bench('525_Mist_Site', 19750, 6300, 165, -30, 6)
 p.bench('526_Mist_Flat', 21660, 4790, FLAT + 165, -20, -7)
 p.bench('527_Mist_Ropeway', *on_line(19000, -ropeway.SIDE, ropeway.floor(19000) + 165), LINE + 180 + 18, -7)
+# --- A stream of air, only to look at ---------------------------------------------------------------------
+
+p.stream('Mist_Stream', 5, ((10500, -8500, -600), (16500, -6500, 800), (23000, -7500, 2300), (29500, -10500, 1800)), power=1.8, color=(0.048, 0.053, 0.057))
+
 RESULT = p.finish()
 builders.paint(p, PAINT)

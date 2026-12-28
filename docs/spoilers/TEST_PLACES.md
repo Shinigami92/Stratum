@@ -70,6 +70,7 @@ A new kind of control or mechanism gets its place in there, together with its li
 | Things that turn close by | `Sphere_Fans`, `Sphere_Axle` | `fans` | blades, `Lever_Wind` |
 | Blinds, music, the planet | `Sphere_Center`, `Sphere_Outside` | `blinds` | `Lever_Blinds`, `Lever_Towers` |
 | Far views | `Sphere_Dawn`, `Sphere_Hub`, `Sphere_Drowned` | `dawn`, `wheel`, `cistern` | list in `WORLD_LOOPS.md` |
+| Streams of air, falling sand | first door, `Sphere_Wheel`, `Sphere_Lake`, `Sphere_Hollow` | `shaft`, `wheel`, `cistern`, `chain` and other large halls | One comes with `Lever_Car`, all others are always there |
 | Many small lamps that come on | `Sphere_Dark`, `Sphere_Ring` | `power`, `ring` | `Lever_Power`, `Lever_Ring` |
 | The end, the card | `Sphere_Ring` | `ring` | `Lift_Home`, home |
 

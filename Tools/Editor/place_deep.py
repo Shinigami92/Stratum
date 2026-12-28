@@ -309,4 +309,8 @@ for a, b, wide in SPANS:
             p.add('Far/Lights', 'SM_LightStrip', *((a[k] + d[k] * t + (side * 26.4 * wide * (-d[1], d[0])[k] / flat if k < 2 else 0)) * M for k in range(3)), yaw=yaw + 90, scale=(9 * size, 1.5 * size, 5 * size))
 p.haze('Deep_Above_Back', -80 * M, -450 * M, 665 * M, 200 * M, 220 * M, 150 * M, [0.6 * v for v in ABOVE])          # behind the gap, so that what goes through it stands in front of something
 
+# --- A stream of air, only to look at ---------------------------------------------------------------------
+
+p.stream('Deep_Stream', 11, [[M * v for v in q] for q in ((94, -212, -160), (194, -172, -120), (324, -152, -60), (484, -202, 20))], power=1.3, speed=14)
+
 RESULT = p.finish()

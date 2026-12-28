@@ -59,7 +59,9 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 - [x] Water and draining in `cistern`: the lake mirrors the lamps of its hall, and foam is drawn into the whirl from the whole lake once the plug is open.
 - [x] Trees and plants in `line`: real leaves on twigs instead of diamonds.
 - [x] Far views of `dawn` and of the ride in `line`: light falls through the openings of the ceiling in wide beams with slow streaks. Quiet on purpose, `BEAM_CODE` in `build_kit_dawn.py` and the power in `Horizon_Beam_*` make it stronger.
-- [ ] Jets of wind. The player body is low priority.
+- [x] Streams of air: soft tubes of moving mist in the big open halls, only to look at (the user on 2026-12-28), `p.stream()` in `place_lib.py`. Two in `shaft` and in `chain`, one in `deep` (seen from `descent` and `board`), `line`, `cistern`, `fans`, `dawn`, `mist`, `stacks`, `rise`. The second one in `chain` comes with `Lever_Car`. None in `cell`, `weights`, `drain`, `spiral`, `builders`, `seam`, `blinds`: no room, or something else is the subject there. The falling sand in `wheel` is made the same way now.
+- [ ] Low priority, an idea: small drafts at slits and flaps, with dust that shoots out and strips of cloth that flutter. Tried on 2026-12-28 in six places, "doesn't look that bad". Code, assets and a patch are in `Saved/Night/day28/old/wind_small` on the PC of the user.
+- [ ] The player body is low priority.
 - [x] Levers looked ordinary (3 of 5): 7 of them now move a mechanism beside them, only those for something really heavy (`LINKED` in `place_lib.py`, decided by the user on 2026-12-26). Lifts, lamps and doors have a plain lever. Bursts of steam where something large is let go. How both look and feel in the headset is still open, see `HEADSET_SPOTS.md`.
 
 **6. Content**

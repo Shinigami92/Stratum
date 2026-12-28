@@ -1535,6 +1535,10 @@ p.bench('533_Stacks_Hollow', WEST + 160, -2400, 2565, -8, 12)
 p.bench('534_Stacks_Roof', 18160, -2100, ROOF_Z + 165, 195, -12)
 p.bench('535_Stacks_Ropeway', *station.at(-560, 60, 165), TOWARDS, -3)
 
+# --- A stream of air, only to look at ---------------------------------------------------------------------
+
+p.stream('Stacks_Stream', 3, ((14300, 1200, -2500), (16000, 2900, 1000), (17000, 1200, 4500), (16000, -500, 8000)), speed=6, color=(0.048, 0.053, 0.057))
+
 RESULT = p.finish()
 RESULT['faces'] = COUNT
 

@@ -37,6 +37,7 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 | anywhere, on a ladder | Press the menu button | The menu does not open there. Both hands pulse shortly instead |
 | Sphere_Hollow, further up at the pull chain | Pull at the right moment, then at a wrong one | Right: a firm pulse and a clunk in the wall. Wrong: a weak one. Can they be told apart without sound? |
 | anywhere | Menu, General, "Menu text": Large, then go through Graphics and Comfort with the stick | Which size do you keep? With the large one the page moves by itself, and nothing may flicker |
+| new game, `Sphere_Wheel` | First door: look around the shaft for half a minute. Great wheel: the falling sand, from the bridge and from the second ledge | Streams of air in the shaft, more of them in other large halls. Do they look round and soft in stereo, or like flat strips? Does anything shimmer or flicker? The same for the sand |
 | anywhere | Menu, Graphics: "Overall" from High to Low and back, look at the number at the top right | What does it say at High and at Low? It should stay below the second number |
 | anywhere, after a light | Menu, General, "Back to the last light" | The same fade as after a fall, you look into the right direction, and it does not count as a fall |
 | Sphere_Spiral | Ride with the float, look at the water around it and at the far wall | Small waves while the water rises, calm afterwards. Do they look like water in stereo, or like a moving picture? Do they make the float feel as if it moved? |

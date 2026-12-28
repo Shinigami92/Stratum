@@ -1500,6 +1500,10 @@ p.bench('517_DawnLight', DUCT, -4920, TOP - 580, 44, 12)
 p.bench('518_DawnCorner', 10840, -5180, TOP - 655, 88, 4)
 p.bench('519_DawnLever', LEVER_X + 240 * LEVER_OUT[0], LEVER_Y + 240 * LEVER_OUT[1], TOP - 715, LEVER_YAW + 180, 12)
 p.bench('528_DawnRopeway', 11820, 1500, TOP + 165, 92, 5)
+# --- A stream of air, only to look at ---------------------------------------------------------------------
+
+p.stream('Dawn_Stream', 6, ((11400, -15000, 5000), (15000, -21000, 6800), (20000, -27500, 7000), (27000, -34000, 6000)), power=5.0, color=(0.034, 0.036, 0.038))
+
 RESULT = p.finish()
 TINTS = {'Hut': '_Ochre', 'H1': '', 'H2': '_Ochre', 'H3': '_Green', 'H4': '', 'H5': '_Ochre', 'H6': '_Green', 'H7': '', 'H8': '_Ochre', 'K1': '_Green', 'K2': '', 'L1': ''}      # of the walls, every house has its own
 KINDS = (('Deck', 'M_Dawn_Felt'), ('Tin', 'M_Dawn_Tin'), ('Cap', 'M_Dawn_Tin'), ('Step', 'M_Dawn_Plate'), ('Pane', 'M_Mist_Pane'), ('Glass', 'M_Mist_Glass'), ('Wood', 'M_Wood'))

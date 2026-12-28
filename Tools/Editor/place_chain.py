@@ -719,7 +719,7 @@ for a, b in zip(wire, wire[1:]):
 p.block('Controls', CAR_3 + 246 - 54, CAR_3 + 246 - 25, 520, 570, D2 + 246, D2 + 300, False)
 for z in (D2 + 20, D2 + 130, D2 + 220):
     p.block('Controls', CAR_3 + 246 - 34, CAR_3 + 246 - 25, 538, 552, z - 3, z + 3, False)
-p.lever('Lever_Car', POST_2, 0, D2 + 125, 180, [(L('Chain_Bar_2'), ACT.MOVE_TO_END, 0.3), (L('Chain_Row_Go_2'), ACT.POWER_ON, 0.4), *[(L(name), ACT.POWER_ON, LEAVES) for name in CARS_2]])
+p.lever('Lever_Car', POST_2, 0, D2 + 125, 180, [(L('Chain_Bar_2'), ACT.MOVE_TO_END, 0.3), (L('Chain_Row_Go_2'), ACT.POWER_ON, 0.4), (L('Chain_Stream_Comes'), ACT.POWER_ON, 1.5), *[(L(name), ACT.POWER_ON, LEAVES) for name in CARS_2]])
 
 # --- Out there ----------------------------------------------------------------------------------------------------------------------------------------
 
@@ -1346,6 +1346,12 @@ p.bench('542_Chain_Tower', CX - 2380, 330, D1 + 165, 8, 14)
 p.bench('543_Chain_Between', *at(BRIDGE, 60), ACROSS + 165, BRIDGE + 90, 24)
 p.bench('544_Chain_Back', 39700, 0, EXIT_Z + 165, 176, 2)
 p.bench('545_Chain_Ahead', 8523, 330, -144, -40, 6)            # the hole in the layer, the tower that grows, all of 4b
+
+# --- A stream of air, only to look at ---------------------------------------------------------------------
+
+p.stream('Chain_Stream', 4, ((8000, -5500, -2500), (11500, -4500, 500), (15000, -5500, 3300), (20000, -8500, 6000)), color=(0.048, 0.053, 0.057))
+# And one that comes up out of the mouth when Lever_Car is pulled
+p.stream('Chain_Stream_Mouth', 4, ((32000, -1800, -3000), (30600, -2600, 500), (31500, -3600, 3800), (35500, -3000, 8000)), power=1.4, color=(0.052, 0.050, 0.048), after='Chain_Stream_Comes', time=14)
 
 RESULT = p.finish()
 RESULT['ride'] = round(RIDE_TIME, 1)

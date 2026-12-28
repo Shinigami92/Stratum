@@ -1093,6 +1093,8 @@ sleep 0.5
 walk 939205 24380 -44900
 train Line_Train 0.7529
 walk 938970 24516 -44900
+train Line_Train 0.784
+shot 11_OnTheBridge 90 6
 train Line_Train 0.8793
 shot 12_TowerBeside 90 6
 train Line_Train 1
@@ -3237,6 +3239,7 @@ walk 1087580 -67480
 walk 1088100 -67800
 walk 1089000 -67800
 ride Rise_Town 0.8 10_ThePlanet 14 -22
+ride Rise_Town 0.805 10b_ToTheSide -36 -6
 walk 1087580 -67480
 walk 1087580 -66560
 ride Rise_Town 0.968 11_IntoTheDark 140 34

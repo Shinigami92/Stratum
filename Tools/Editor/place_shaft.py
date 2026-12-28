@@ -687,5 +687,10 @@ for (group, name, _), rows in p.batches.items():
                 kept.append(row)
         rows[:] = kept
 
+# --- Streams of air: the first one stays clear of the name and of the ring, as seen from the first door --------------------------------------------------
+
+p.stream('Shaft_Stream_Rise', 10, (0, 0, -14000, 261))
+p.stream('Shaft_Stream_Across', 5, ((-8000, -6500, 9500), (-3000, -7500, 7500), (3500, -6500, 8800), (8500, -2000, 12500)), speed=8)
+
 RESULT = p.finish()
 RESULT['panels removed'], RESULT['left out'], RESULT['gone for the foot'] = removed, len(left), len(gone)

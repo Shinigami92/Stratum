@@ -1,7 +1,6 @@
 """Builds what one sees around the great wheel, in /Game/Stratum/Greybox. Units are cm. Safe to run again. Needs build_textures.py, build_kit.py and build_surfaces.py.
 
-  SM_Wheel_Fall         a column of falling dust, origin at its top, 5900 down. Thin at the top and 620 wide at its foot, its edge is torn and everything in it falls
-  SM_Wheel_Hopper       where it comes from, origin at its mouth: a hopper that hangs on four rods, 860 across, 520 tall without the rods
+  SM_Wheel_Hopper       where the falling sand comes from (SM_Stream_Sand of build_kit_streams.py), origin at its mouth: a hopper that hangs on four rods, 860 across, 520 tall without the rods
   SM_Wheel_Heap         and where it lands, origin on the floor, 1300 across
   SM_Wheel_Port         round window of 6 m, faces +X, origin in the middle. Its lining goes 178 back and fills a square opening of 660. What lies behind it is real,
                         see behind_the_port() in place_wheel.py
@@ -35,82 +34,13 @@ import kit_lib
 importlib.reload(kit_lib)       # an open editor would keep the old version
 import round_lib
 importlib.reload(round_lib)
-from kit_lib import custom, existing, lib, material, mel, new_material, report, static_mesh
+from kit_lib import existing, material, report, static_mesh
 from round_lib import Curve, Line, Round, rect, upright
 
-KINDS = unreal.CustomMaterialOutputType
-UNLIT = unreal.MaterialShadingModel.MSM_UNLIT
-FALL, FOOT = 5900.0, 620.0
 meshes = {}
 
 
-# --- Materials ------------------------------------------------------------------------------------------------------------
-
-def linked(source, pin, target, name=''):
-    if not mel.connect_material_expressions(source, pin, target, name):
-        raise RuntimeError(f'{source.get_name()} was not connected to {name or target.get_name()}')
-    return target
-
-
-def finished(name, mat, look):
-    if not mel.connect_material_property(look, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR):
-        raise RuntimeError(f'{name}: the result was not connected')
-    errors = [str(e) for e in mel.recompile_material(mat) or ()]
-    lib.save_loaded_asset(mat)
-    if errors:
-        raise RuntimeError(f'{name}: ' + ' | '.join(errors)[:900])
-    return mat
-
-
-def passed(node, source, y):
-    """From the vertex to the pixel shader."""
-    return linked(source, '', node(unreal.MaterialExpressionVertexInterpolator, -900, y)), ''
-
-
-# Falling dust. It has no light of its own: at its top it gets that of the lamps up there, and 59 m further down the hall is dark, so there only 15% are left. Two layers of noise run down at
-# different speeds and tear its edge, which is soft everywhere. Closer than 16 m the streaks lose their sharp edges and then fade, or one looks at a piece of cloth
-DUST = '''
-const float3 Cam = Parameters.WorldPosition_CamRelative;
-const float dist = length(Cam);
-const float2 way = normalize(Cam.xy);
-const float facing = saturate(-dot(normalize(Local.xy), way));          // 1 in the middle of the column, 0 at its edge
-const float2 px = ddx(Local.xy), py = ddy(Local.xy);
-const float r2 = max(dot(Local.xy, Local.xy), 1.0);
-const float turn = atan2(Local.y, Local.x) / 6.2831853;
-const float2 du = float2(Local.x * px.y - Local.y * px.x, Local.x * py.y - Local.y * py.x) / (6.2831853 * r2);
-const float2 dz = float2(ddx(Local.z), ddy(Local.z));
-const float n1 = Texture2DSampleGrad(Clouds, CloudsSampler, float2(2.0 * turn, Local.z / 3800.0 + 0.17 * Time), float2(2.0 * du.x, dz.x / 3800.0), float2(2.0 * du.y, dz.y / 3800.0)).r;
-const float n2 = Texture2DSampleGrad(Clouds, CloudsSampler, float2(5.0 * turn + 0.37, Local.z / 2400.0 + 0.36 * Time), float2(5.0 * du.x, dz.x / 2400.0), float2(5.0 * du.y, dz.y / 2400.0)).g;
-const float n = 0.55 * n1 + 0.45 * n2;
-const float low = saturate(-Local.z / FALL);
-const float away = saturate((dist - 400.0) / 1200.0);
-const float torn = saturate((facing + lerp(2.4, 3.6, low) * (n - 0.60)) * lerp(0.7, 1.5, away)) * smoothstep(0.0, 0.6, facing);
-const float body = torn * torn * smoothstep(lerp(0.05, 0.32, away), lerp(0.95, 0.62, away), n);
-const float ends = saturate(-Local.z / 60.0) * saturate((Local.z + FALL) / 420.0);
-const float lit = 0.55 * exp(-1.9 * low);                               // 0.55 at the top, 0.08 at the foot
-return COLOR * body * ends * lit * exp(-dist / 14000.0) * away * away;
-'''
-
-
-def fall_material(name, color):
-    mat, node = new_material(name, shading_model=UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, translucency_pass=unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF,
-                             use_translucency_vertex_fog=False)
-    clouds = lib.load_asset('/Game/Stratum/Textures/T_Noise') if lib.does_asset_exist('/Game/Stratum/Textures/T_Noise') else None
-    if not clouds:
-        raise RuntimeError('T_Noise is missing. Run build_textures.py first.')
-    code = DUST.replace('COLOR', 'float3({:.4f}, {:.4f}, {:.4f})'.format(*color)).replace('FALL', f'{FALL:.1f}')
-    return finished(name, mat, custom(node, code, KINDS.CMOT_FLOAT3, Local=passed(node, node(unreal.MaterialExpressionLocalPosition, -1100, 0), 0), Time=(node(unreal.MaterialExpressionTime, -900, 200), ''),
-                                      Clouds=(node(unreal.MaterialExpressionTextureObject, -900, 350, texture=clouds, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR), '')))
-
-
 # --- Shapes ----------------------------------------------------------------------------------------------------------------
-
-def fall():
-    """Wider and wider, and at its foot it runs apart."""
-    n = 26
-    line = [(70 + 210 * (k / n) + 60 * (k / n) ** 2 + (FOOT - 340) * max(0.0, (k / n - 0.72) / 0.28) ** 2.2, -FALL * k / n) for k in range(n + 1)]
-    return Round().lathe(0, 0, 0, line[::-1], sides=28, smooth=True, size=99999)
-
 
 def hopper():
     s = Round()
@@ -454,18 +384,6 @@ def add(name, shape, material=metal, **more):
     meshes[name] = static_mesh(name, shape, material, **{'lod_scale': 1.0, **more})
 
 
-def add_flat(name, shape, material):
-    """Without coarser levels, and not part of the distance map that darkens edges."""
-    add(name, shape, material, lods=False)
-    sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
-    settings = sms.get_lod_build_settings(meshes[name], 0)
-    settings.set_editor_property('distance_field_resolution_scale', 0.0)
-    settings.set_editor_property('bGenerateLightmapUVs', False)
-    sms.set_lod_build_settings(meshes[name], 0, settings)
-    lib.save_loaded_asset(meshes[name])
-
-
-add_flat('SM_Wheel_Fall', fall(), fall_material('M_Wheel_Fall', (0.145, 0.086, 0.040)))
 add('SM_Wheel_Hopper', hopper(), thin=6.0)
 add('SM_Wheel_Heap', heap(), sand)
 add('SM_Wheel_Port', port(), thin=6.0)

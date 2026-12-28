@@ -1153,6 +1153,10 @@ p.bench('476_BasinQuay', 7150, -5610, SUMP + 165, 22, -3)
 p.bench('477_Basin', PIER - 130, PULPIT[1] - 110, SUMP + 165, 16, -3)
 p.bench('478_BasinStage', STAGE_END - 160, SHORE_Y + 400, STAGE + 165, 24, 3)
 p.bench('479_BasinFall', STAGE_END - 160, SHORE_Y + 400, STAGE + 165, 92, 6)
+# --- A stream of air, only to look at ---------------------------------------------------------------------
+
+p.stream('Cistern_Stream_Air', 3, ((10900, 2250, 2350), (7900, 3300, 1700), (4000, 1500, 900), (3900, -1700, 100)), speed=4, color=(0.018, 0.028, 0.034))
+
 RESULT = p.finish()
 
 # The actors with the glow of the lamps only exist now. Drawn before the lake, see the top of this file

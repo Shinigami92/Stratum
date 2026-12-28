@@ -883,6 +883,7 @@ ball = p.sphere('Sphere_Line', ROOM + 130, kit.OUT_Y, 0, -90, view=0)
 behind['B'] += [door, ball]                 # they stand where they are while the vault comes, so they only show once it is there
 p.ending('Ending_2', XB - kit.VAULT_R, EXIT - 60, -kit.VAULT_R, 1000, -40, 400, 'Below, water is still falling.')
 
+moves('B', p.stream('Line_B_Stream', 10, ((871050, 9000, -2200), (885050, 13450, 300), (899050, 11450, 1500), (912050, 9000, 200)), power=1.4, speed=12))          # beside the bridge, only to look at
 for end, mouth in (('A', kit.MOUTH_A), ('B', kit.MOUTH_B)):
     station = unreal.StratumMaglevStation()
     away = [b - a for a, b in zip(TRAIN, PLACES[end])]
@@ -952,7 +953,7 @@ ride = p.zone_box(unreal.StratumZone, 'Line_Zone_Ride', 'Zones', BRIDGE_X, XB + 
 ride.set_editor_property('zone_name', 'ride')
 # The bridge, its two walls and the tower stand in the first horizon of `dawn`, so they only show for somebody in this place
 for a in scenery['B']:
-    if a.get_actor_label().startswith(('Line_B_Chasm', 'Line_B_Bridge', 'Line_B_Tower', 'Haze_Line_Tower')):
+    if a.get_actor_label().startswith(('Line_B_Chasm', 'Line_B_Bridge', 'Line_B_Tower', 'Line_B_Stream', 'Haze_Line_Tower')):
         a.tags = [*a.tags, 'Far_Line']
 hall = p.spawn(unreal.StratumLoadArea, 'Area_line_hall', f'{p.tag}/Mechanisms')
 p.put(hall, far_tag='Far_Line')
@@ -1095,7 +1096,7 @@ p.go('sleep', 0.5)
 p.go('walk', XB + 235, TRAIN_B[1] - 70, TRAIN_B[2])        # in the second cabin now, at the window beside the door
 p.go('train', 'Line_Train', round(BRIDGE_AT + 22000 / LENGTH, 4))
 p.go('walk', XB, TRAIN_B[1] + 66, TRAIN_B[2])
-for name, ahead, yaw in (('12_TowerBeside', 500, 90),):
+for name, ahead, yaw in (('11_OnTheBridge', 25000, 90), ('12_TowerBeside', 500, 90)):
     p.go('train', 'Line_Train', round(BRIDGE_AT + (kit.TOWER - ahead) / LENGTH, 4))
     p.go('shot', name, yaw, 6)
 p.go('train', 'Line_Train', 1)

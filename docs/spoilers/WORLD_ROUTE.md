@@ -221,3 +221,4 @@ PowerShell, project root, editor closed, `$UE` is the folder of the engine. `-ga
 | `MAP=L_World PAWNS=Flat Tools/run_save_check.sh world_save_deep` | Saving below the shaft. `world_save_station`: at the upper station, `world_save_center`: at the planet |
 | `Tools/run_scripts.sh check_leaks` | Looks for holes in closed rooms through which one could see out of the map, about a minute |
 | `Tools/run_scripts.sh check_lamps -Place=dawn` | Which lamps are blocked where they stand, and which views lose their light once every lamp throws a shadow (ray tracing), with the lamp and what is in its way. `-Search=<lamp>:<step>` tries places around a lamp without building. All places take two minutes |
+| `PAWNS=Flat RESX=960 RESY=540 Tools/run_strata.sh Lamp all -StratumRouteLamp`, then `python Tools/lamp_use.py Lamp` | Takes every picture without and with the lamp of the player and lists how much it changes, so one finds halls that are lit too well |

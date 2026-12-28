@@ -218,7 +218,7 @@ Light:
 
 - [x] **`wheel` is too bright, probably because of too many lamps**, not because of the light that bounces. It should be so dark that the own lamp is really needed. In the night before, the exposure of `Hall` and `Entry` was raised to 2.45 because the pictures looked too dark: take that back too. The way on still has to be found, this is where a player was lost before. Done on the same day: exposure as everywhere else, about half of the lamps gone or weaker, the ones that are left show the way or a control. The user still has to judge it.
 - [ ] Exposure -1.0 in the menu is what the user likes, in `wheel`, `weights`, `cistern` and `fans`, always with HDR. They are not sure whether that is only their taste. Before it becomes the default: look at it without HDR and in the headset, and ask the guest player.
-- [ ] Look for other halls with so many lamps that the own lamp has no use.
+- [x] Look for other halls with so many lamps that the own lamp has no use. All 20 places with a lamp were walked with it off and on (`Tools/lamp_use.py`): in none of them. It changes least in `ring`, `cistern` and `chain` (30 % of the middle of the picture), because the halls are larger than its light reaches. The way one stands on gets clearer there as well. It matters most in `descent`, `seam` and `drain` (77 to 94 %). `mist` and `builders` are the brightest places, on purpose.
 
 Ray tracing:
 

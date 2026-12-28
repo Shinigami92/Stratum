@@ -133,6 +133,9 @@ private:
 	bool bShots = true;
 	bool bControlShots = false;
 	bool bFlicker = false;
+	/** -StratumRouteLamp: every picture without and with the lamp of the player, <name>_off and <name>_on. For Tools/lamp_use.py. */
+	bool bLampPairs = false;
+	bool bLampBefore = false;
 	/** -StratumRouteFilm=<seconds>: what the player sees while walking, a picture every so often. Not in the time of the other pictures. */
 	double FilmEvery = 0.0;
 	double NextFilm = 0.0;

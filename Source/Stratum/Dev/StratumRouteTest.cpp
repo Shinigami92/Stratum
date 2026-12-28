@@ -83,6 +83,7 @@ void UStratumRouteTest::OnWorldBeginPlay(UWorld& InWorld)
 	bShots = Shots != 0;
 	bControlShots = FParse::Param(FCommandLine::Get(), TEXT("StratumControlShots"));
 	bFlicker = FParse::Param(FCommandLine::Get(), TEXT("StratumRouteFlicker"));
+	bLampPairs = FParse::Param(FCommandLine::Get(), TEXT("StratumRouteLamp"));
 	FParse::Value(FCommandLine::Get(), TEXT("StratumRouteFilm="), FilmEvery);
 	NearPlane = GNearClippingPlane;
 	bVR = Stratum::IsVRSession();
@@ -1687,6 +1688,40 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		if (!bShots)
 		{
 			Next();
+		}
+		else if (bLampPairs)
+		{
+			// Off, picture, on, picture, and back to what it was
+			constexpr double Step = 0.15;
+			if (Phase == 0)
+			{
+				Phase = 1;
+				bLampBefore = Player->IsLampOn();
+				Player->SetLampOn(false);
+			}
+			else if (Phase == 1 && Elapsed > Step)
+			{
+				Phase = 2;
+				Shot(Args[1] + TEXT("_off"));
+			}
+			else if (Phase == 2 && Elapsed > 2.0 * Step)
+			{
+				Phase = 3;
+				Player->SetLampOn(true);
+			}
+			else if (Phase == 3 && Elapsed > 3.0 * Step)
+			{
+				Phase = 4;
+				if (Player->IsLampOn())
+				{
+					Shot(Args[1] + TEXT("_on"));
+				}
+			}
+			else if (Phase == 4 && Elapsed > 4.0 * Step)
+			{
+				Player->SetLampOn(bLampBefore);
+				Next();
+			}
 		}
 		else if (Phase == 0 && Elapsed > 0.2)
 		{

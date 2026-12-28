@@ -399,6 +399,7 @@ LOOK = {
     'Long': 1.0,                                    # below 1 everything is drawn out along X of the mesh: a pipe, in which all that flows goes one way
     'Cause': 0.0,                                   # above 0 rust needs a reason to be strong: a corner, an edge, dripping water, a floor
     'Even': 0.0,                                    # how much of the texture is gone in large areas between, 2 to 7 m wide: damage comes in groups, spread evenly it looks like leopard skin
+    'HoleColor': (0.0, 0.0, 0.0),                   # only for Plaster: the color of the render in its holes. 0: that of the texture times Tint
     'FloorEven': 0.0,                               # the same on all floors, where feet have worn everything flat
     'Trace': 0.0,                                   # height in the mesh up to which water ran through a pipe for a long time
 }
@@ -542,9 +543,12 @@ BRANCH if (seen > 0.0)
     if (Cause > 0.0 && wall == 0.0) fine.b = saturate(2.0 * fine.b - 1.0);         // rust of a floor or a ceiling is only the spots, runs hang on walls (Runs in build_textures.py)
     fine.b *= lerp(StainLeast, 1.0, smoothstep(0.38, 0.52, 0.5 * (clouds.g + clouds2.r)));
 
+    // Where the coat came off one sees what it was put on, not a darker shade of its paint. The bare render is the only thing in T_Plaster that is as rough
+    if (HoleColor.r > 0.0) fineColor = lerp(fineColor, fineColor / float3(0.69, 0.63, 0.56) * HoleColor / max(Tint, 0.01), smoothstep(0.66, 0.76, fine.g));
     if (Even + FloorEven > 0.0)
     {
-        const float even = saturate(max(FloorEven * top, Even * smoothstep(0.545, 0.455, 0.5 * (clouds.r + clouds2.b) + 0.05 * (fine.b - 0.5))));
+        // A narrow border: a hole that is only half gone has lost its inside, and what is left of its edge looks like scribble
+        const float even = saturate(max(FloorEven * top, Even * smoothstep(0.545, 0.515, 0.5 * (clouds.r + clouds2.b) + 0.05 * (fine.b - 0.5))));
         fineColor = lerp(fineColor, 1.0, even);
         fine.g = lerp(fine.g, Dull, even);
         fine.b *= 1.0 - even;
@@ -818,7 +822,7 @@ MATERIALS = {
         'StainLeast': 0.55, 'Runs': 0.8, 'RunTone': 0.45, 'Dust': 0.5, 'DustColor': (0.095, 0.070, 0.050), 'Cause': 0.7}),
     # 3: the cisterns
     'M_Plaster': dict(textures='Plaster', detail='Detail_Rough', Tint=(0.150, 0.168, 0.165), Dull=0.46, Tile=400.0, Slabs=0.0, StainTone=0.5, StainRough=-0.10, StainUnder=0.8, StainFar=0.04,
-                      Calm=0.25, Even=0.85, Grain=0.35, GritTone=0.06, Chips=0.6, ChipColor=(0.25, 0.26, 0.25), Runs=1.0, RunTone=0.38, RunRough=-0.16, Dust=0.15, Trod=0.4, Water=1.0),
+                      Calm=0.25, Even=0.95, Grain=0.35, GritTone=0.06, Chips=0.6, ChipColor=(0.25, 0.26, 0.25), Runs=1.0, RunTone=0.38, RunRough=-0.16, Dust=0.15, Trod=0.4, Water=1.0),
     # 4: the layer
     'M_Fused': dict(textures='Fused', detail='Detail_Rough', Tint=(0.036, 0.035, 0.037), Dull=0.80, Tile=400.0, Slabs=0.0, StainTone=0.85, StainRough=0.0, StainFloor=0.4, StainFar=0.1,
                     Calm=0.8, Bump=0.65, FloorBump=0.35, FloorEven=0.8, Grain=0.6, Chips=0.2, ChipColor=(0.085, 0.080, 0.078), ChipRough=0.6, Runs=0.3, Dust=0.35, DustColor=(0.050, 0.048, 0.046), Trod=0.5),
@@ -828,13 +832,14 @@ MATERIALS = {
                     Dust=0.4, DustColor=(0.33, 0.32, 0.29)),
     # 6: the planet
     'M_Sand': dict(textures='Plaster', detail='Detail_Rough', Tint=(0.345, 0.285, 0.205), Dull=0.72, Tile=400.0, Slabs=0.0, Broad=0.12, StainTone=0.88, StainRough=0.0, StainUnder=0.8, StainFar=0.04,
-                   Calm=0.85, Even=0.9, Bump=0.7, Grain=0.45, GritTone=0.06, Chips=0.5, ChipColor=(0.42, 0.36, 0.27), Runs=0.25, RunTone=0.75, RunRough=0.0,
+                   Calm=0.85, Even=0.97, Bump=0.7, Grain=0.45, GritTone=0.06, Chips=0.5, ChipColor=(0.42, 0.36, 0.27), Runs=0.25, RunTone=0.75, RunRough=0.0,
                    Dust=0.5, DustColor=(0.34, 0.29, 0.215), Trod=0.6, Damp=0.35),
 }
 # The houses of the hanging town in `rise`: the same plaster under old coats of paint, so that one tells them apart
-for name, tint, under in (('Red', (0.250, 0.098, 0.062), (0.40, 0.33, 0.24)), ('White', (0.470, 0.455, 0.405), (0.27, 0.215, 0.150)), ('Blue', (0.120, 0.168, 0.190), (0.36, 0.31, 0.23)),
-                          ('Grey', (0.120, 0.112, 0.102), (0.19, 0.175, 0.155))):
-    MATERIALS[f'M_Sand_{name}'] = {**MATERIALS['M_Sand'], 'Tint': tint, 'ChipColor': under, 'Chips': 0.75, 'Runs': 0.45, 'RunTone': 0.6, 'Broad': 0.18}
+for name, tint, under, hole in (
+        ('Red', (0.250, 0.098, 0.062), (0.40, 0.33, 0.24), (0.200, 0.155, 0.115)), ('White', (0.470, 0.455, 0.405), (0.27, 0.215, 0.150), (0.330, 0.290, 0.235)),
+        ('Blue', (0.120, 0.168, 0.190), (0.36, 0.31, 0.23), (0.200, 0.175, 0.140)), ('Grey', (0.120, 0.112, 0.102), (0.19, 0.175, 0.155), (0.082, 0.073, 0.063))):
+    MATERIALS[f'M_Sand_{name}'] = {**MATERIALS['M_Sand'], 'Tint': tint, 'ChipColor': under, 'HoleColor': hole, 'Chips': 0.75, 'Runs': 0.45, 'RunTone': 0.6, 'Broad': 0.18}
 WITH_BLOCKS = ('M_Concrete_Fine', 'M_Bar', 'M_Plate', 'M_Plaster', 'M_Fused', 'M_Panel', 'M_Sand')     # these also as <name>_Block
 
 

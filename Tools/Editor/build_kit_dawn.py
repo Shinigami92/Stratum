@@ -1650,9 +1650,9 @@ if __name__ != 'build_kit_dawn':          # place_dawn.py and place_mist.py only
         add(f'SM_Dawn_Drop_{letter}', drop(301 + i, spots, letter in 'AB'))
     add('SM_Dawn_Kite', kite(), existing('M_Cloth'), lods=False)
     # The way over the roofs. The first four are for blocks too, place_dawn.py paints them
-    material('M_Dawn_Wall', (0.150, 0.150, 0.146), 0.86, texture='Plaster', tile=340.0, bump=0.8, world=True)
-    material('M_Dawn_Wall_Ochre', (0.178, 0.148, 0.112), 0.88, texture='Plaster', tile=300.0, bump=0.8, world=True)
-    material('M_Dawn_Wall_Green', (0.112, 0.130, 0.118), 0.86, texture='Plaster', tile=320.0, bump=0.8, world=True)
+    material('M_Dawn_Wall', (0.150, 0.150, 0.146), 0.86, texture='Plaster', tile=340.0, bump=0.35, world=True)
+    material('M_Dawn_Wall_Ochre', (0.178, 0.148, 0.112), 0.88, texture='Plaster', tile=300.0, bump=0.35, world=True)
+    material('M_Dawn_Wall_Green', (0.112, 0.130, 0.118), 0.86, texture='Plaster', tile=320.0, bump=0.35, world=True)
     material('M_Dawn_Felt', (0.058, 0.060, 0.064), 0.84, texture='Plaster', tile=170.0, bump=0.35, world=True)
     tin = material('M_Dawn_Tin', (0.118, 0.126, 0.130), 0.50, 0.45, texture='Metal', tile=200.0, rust=True, world=True)
     primer, brick, line = existing('M_Builders_Primer'), material('M_Dawn_Brick', (0.150, 0.082, 0.060), 0.9, texture='Plaster', tile=90.0, bump=0.6), existing('M_Rope')

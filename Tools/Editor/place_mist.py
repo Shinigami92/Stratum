@@ -620,7 +620,8 @@ def rails(group, z, *points):
         c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         start, end = 82.0 if k else 0.0, long - (82.0 if k < len(points) - 2 else 0.0)
         for u, v in rows(start, end, 500):
-            p.add(f'{group}/Use', 'SM_Mist_Track', a[0] + u * c, a[1] + u * s, z, yaw=yaw, scale=((v - u) / 500, 1, 1))
+            for mesh in ('SM_Mist_Track', 'SM_Mist_Track_Shine'):
+                p.add(f'{group}/Use', mesh, a[0] + u * c, a[1] + u * s, z, yaw=yaw, scale=((v - u) / 500, 1, 1))
         if k:
             p.add(f'{group}/Use', 'SM_Mist_Turntable', *a, z)
 
@@ -692,7 +693,8 @@ puddle(330, 210, 0, 80, 48, 40)
 put(D, 'Covers', 410, -470, 0, 90)
 # On the platform the rails go on
 for i, (u, v) in enumerate(rows(-HX + 6, HX - 6, 600)):
-    p.attach(p.single(f'Mist_Platform_Track_{i}', 'SM_Mist_Track', START + u, 70, 0, scale=((v - u) / 500, 1, 1), folder='Line'), ferry)
+    for name, mesh in (('', 'SM_Mist_Track'), ('Shine_', 'SM_Mist_Track_Shine')):
+        p.attach(p.single(f'Mist_Platform_Track_{name}{i}', mesh, START + u, 70, 0, scale=((v - u) / 500, 1, 1), folder='Line'), ferry)
 
 # The outpost. Its trace is the suitcase, so there is only what was unloaded and never went on
 D = 'Outpost'

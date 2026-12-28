@@ -235,7 +235,7 @@ World:
 
 Left over from the night before, it had to stop for the playtest:
 
-- [ ] The look: average 6.33 of 10 from the critic, the goal is 8. How a round works, all scores and what is open: [`LOOK_REVIEW.md`](LOOK_REVIEW.md).
+- [ ] The look: average 6.40 of 10 from the critic, 6.50 with ray tracing, the goal is 8. How a round works, all scores and what is open: [`LOOK_REVIEW.md`](LOOK_REVIEW.md).
 - [x] Calmer plaster (damage in groups) and floors worn flat, compared in `blinds`, `rise`, `seam`, `dawn`, `cistern`.
 - [x] Walks with ray tracing in all 22 places, 0 failures (2026-12-28).
 - [x] Drop test of `line-Sphere_Yard`: no dead ends. 29 ways to jump down from the walkways into the yard, up to 7 m deep, leave out up to 180 m of the way. Whether that is wanted is for the user to decide.

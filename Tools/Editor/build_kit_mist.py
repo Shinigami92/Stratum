@@ -23,6 +23,7 @@ importlib.reload(kit_lib)               # an open editor would keep the old vers
 importlib.reload(dawn)
 from build_kit_dawn import At, Far
 from kit_lib import Shape, custom, existing, lib, mel, new_material, report, static_mesh
+from round_lib import Round, Station, rect
 
 GIRDER = 1000.0
 PIECE = 2650.0                          # length of a girder piece
@@ -461,6 +462,14 @@ def track():
     return s
 
 
+def track_shine():
+    """What wheels wore smooth on the rails of track(). It mirrors the pale air, so one sees far away where they lead"""
+    s = Shape()
+    for y in (-GAUGE / 2, GAUGE / 2):
+        s.box(250, y, 2.22, 498, 2.6, 0.12, size=20)
+    return s
+
+
 def turntable():
     """Where the rails go around a corner: a round plate"""
     s = Shape().tube(0, 0, 0.7, 78, 1.4, 28, size=100).lathe(0, 0, 0, [(84, 0.4), (84, 1.8), (80, 1.8), (80, 0.4)], 28, size=8)
@@ -491,13 +500,27 @@ def wagon():
 
 def drum():
     """What a cable comes on. Lies on its rim, axis along Y. For M_Wood"""
-    s = Shape()
-    for y in (-37, 37):
-        s.tube(0, y, 58, 58, 5, 32, roll=90, size=100)
-        for i in range(-2, 3):          # its boards
-            s.box(0, y + math.copysign(3.2, y), 58 + 21 * i, 108 - 17 * abs(i) ** 1.6, 1.6, 17, size=12)
-        s.tube(0, y + math.copysign(4.6, y), 58, 8, 1.6, 12, roll=90, size=12)
-    return s.tube(0, 0, 58, 22, 70, 16, roll=90, size=40), Shape().tube(0, 0, 58, 58, 84, 12, roll=90)
+    s, boards = Round(grain=True), 7
+
+    def layer(y, thick, reach, standing=False):
+        """Boards side by side, sawn round. `standing`: they run up instead of along X"""
+        with s.at(0, 0, 58, pitch=90 if standing else 0):
+            for i in range(boards):
+                low, high = -reach + 2 * reach * i / boards + 0.25, -reach + 2 * reach * (i + 1) / boards - 0.25
+                near = 0.0 if low < 0 < high else min(abs(low), abs(high))
+                half = math.sqrt(reach * reach - (near + 0.7) ** 2)             # nearly to a point, so the rim is one round line over all of them
+                ways = [half * math.sin(math.pi * (k / 12 - 0.5)) for k in range(13)]          # closer together where the circle is steep
+
+                def section(t, low=low, high=high, ways=ways):
+                    a = math.sqrt(reach * reach - ways[round(12 * t)] ** 2)
+                    return rect(-thick / 2, thick / 2, max(low, -a), min(high, a))
+                s.loft(lambda error, ways=ways: [Station((w, y, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0)) for w in ways], section, bevel=0.15, size=100)
+
+    for side in (-1, 1):
+        layer(side * 35.6, 2.4, 57.4, True)                 # two layers crosswise, or it would fall apart
+        layer(side * 38.6, 2.6, 58.0)
+        s.box(0, side * 40.6, 58, 20, 1.6, 20, bevel=0.4, size=12)
+    return s.tube(0, 0, 58, 22, 70, 24, roll=90, size=40), Shape().tube(0, 0, 58, 58, 84, 12, roll=90)
 
 
 def drum_cable():
@@ -520,7 +543,7 @@ def drum_cable():
     for side in (-1, 1):
         for i in range(-2, 3):
             for x in (-1, 1):
-                s.tube(x * (46 - 8.5 * abs(i) ** 1.6), side * 41.2, 58 + 21 * i, 1.7, 1.4, 6, roll=90, size=2)
+                s.tube(x * (45 - 7.5 * abs(i) ** 1.6), side * 40.2, 58 + 16.57 * i, 1.7, 1.4, 12, roll=90, size=2)
     return s
 
 
@@ -1244,7 +1267,7 @@ if __name__ != 'build_kit_mist':          # place_mist.py only wants the sizes
     bulb = moves(kit_lib.material('M_Mist_Swing_Glow', (0.0, 0.0, 0.0), 1.0, emissive=(17.0, 9.6, 4.2)), SWINGS)
 
     for name, shape, look, more in (
-            ('Track', track(), metal, {}), ('Turntable', turntable(), metal, {}), ('Wagon', wagon(), paint, {}), ('Drum', drum(), wood, {}), ('Drum_Cable', drum_cable(), cables, {}),
+            ('Track', track(), metal, {}), ('Track_Shine', track_shine(), kit_lib.material('M_Mist_Rail', (0.36, 0.365, 0.37), 0.38, 1.0), {}), ('Turntable', turntable(), metal, {}), ('Wagon', wagon(), paint, {}), ('Drum', drum(), wood, {}), ('Drum_Cable', drum_cable(), cables, {}),
             ('Tarp', tarp(), sail, {}), ('Tarp_Ropes', tarp_ropes(), rope, {}), ('Pipes', pipes(), metal, {}), ('Cable_A', cable(3, 3, 30), cables, {}), ('Cable_B', cable(7, 4, 19), cables, {}),
             ('Cable_Bridge', cable_bridge(), deck, {}), ('Patch', patch(), metal, {}), ('Hopscotch', hopscotch(), red, {}), ('Home_Plan', home_plan(), red, {}),
             ('Lamp_Post', lamp_post(), metal, dict(thin=4.0)), ('Marks', marks(), red, {}), ('Brick', Shape().box(0, 0, 3.9, 24, 12, 7.8, bevel=0.4), brick, {}),

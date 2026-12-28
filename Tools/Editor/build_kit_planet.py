@@ -1499,12 +1499,14 @@ const float3 N = normalize(Normal);
 const float3 Middle = normalize(True - PLANET_AT);      // straight up from the ground
 const float Flat = smoothstep(0.55, 0.8, abs(dot(N, Middle)));     // 1 on steps, 0 on cliffs
 const float Old = 1.0 - smoothstep(0.2, 0.9, Deep);
+// Seen from above a cliff is only a line, and what is painted from there would hang down it in streaks. So its paint goes on outwards with the depth, as if the cliff were folded flat
+const float2 On = At + step(Flat, 0.5) * 0.001 * Deep * float2(dot(N, TO_RIGHT), dot(N, TO_FRONT));
 
-float2 q1 = At * ROCK_SCALE;
-float2 q2 = float2(At.x * 0.281 - At.y * 0.173, At.x * 0.173 + At.y * 0.281) + 0.37;
+float2 q1 = On * ROCK_SCALE;
+float2 q2 = float2(On.x * 0.281 - On.y * 0.173, On.x * 0.173 + On.y * 0.281) + 0.37;
 float3 rock = SAMPLE(Rock, q1, ROCK_SCALE).rgb;
 float3 broad = SAMPLE(Rock, q2, 0.33).rgb;
-float3 fine = SAMPLE(Rock, float2(At.x * 2.71 + At.y * 3.13, At.x * 3.13 - At.y * 2.71) + 0.11, 4.14).rgb;
+float3 fine = SAMPLE(Rock, float2(On.x * 2.71 + On.y * 3.13, On.x * 3.13 - On.y * 2.71) + 0.11, 4.14).rgb;
 float slope = 1.9 * (rock.r - 0.5) + 0.7 * (broad.r - 0.5) + 0.9 * (fine.r - 0.5);
 
 // The old surface: pale dust in the plains, dark rock where it was blown away
@@ -1513,10 +1515,10 @@ float3 color = lerp(DUST_COLOR, SOIL_COLOR, smoothstep(0.05, 0.50, pale));
 color = lerp(color, SALT_COLOR, smoothstep(0.42, 0.85, pale));
 color = lerp(color, float3(0.700, 0.660, 0.580), 0.8 * smoothstep(0.62, 0.95, broad.b + 0.4 * (rock.b - 0.5)) * smoothstep(0.4, 0.8, pale));
 
-float4 plot = SAMPLE(Works, At * WORKS_SCALE, WORKS_SCALE);
-float4 spot = SAMPLE(Works, float2(At.x * 5.9 - At.y * 4.3, At.x * 4.3 + At.y * 5.9) + 0.29, 7.3);
-float2 seam_at = float2((At.x + At.y) * 5.1, Deep * 0.0066);
-float2 thin_at = float2((At.x - At.y) * 17.0, Deep * 0.021 + 0.4);
+float4 plot = SAMPLE(Works, On * WORKS_SCALE, WORKS_SCALE);
+float4 spot = SAMPLE(Works, float2(On.x * 5.9 - On.y * 4.3, On.x * 4.3 + On.y * 5.9) + 0.29, 7.3);
+float2 seam_at = On * 5.1;
+float2 thin_at = float2(On.x - On.y, On.x + On.y) * 12.0 + 0.4;
 GRADIENTS
 BRANCH if (Old < 0.999)
 {
@@ -1560,7 +1562,7 @@ color += (0.05 + color) * (tint * many0 * (0.10 * on0 + 0.55 * flash0) + float3(
 float away = 1.0 - saturate(-dot(Middle, Dir));
 float rim = away * away * away * away * away * away * away * away;
 return lerp(PlanetMist(Dir) + PlanetHaze(True), color, PlanetClear(Dist, Dir) * exp(-Deep / DEEP_MIST)) + PlanetAir(Dir) * rim * rim * Old;
-''', PLANET_AT=CENTER, ROCK_SCALE=1000 / ROCK_TILE, WORKS_SCALE=1000 / WORKS_TILE, SUN_COLOR=SUN, FILL_COLOR=FILL, COUNTER_COLOR=COUNTER_LIGHT, WARM_LIGHTS=LIGHTS_WARM, COLD_LIGHTS=LIGHTS_COLD,
+''', TO_RIGHT=RIGHT, TO_FRONT=FORWARD, PLANET_AT=CENTER, ROCK_SCALE=1000 / ROCK_TILE, WORKS_SCALE=1000 / WORKS_TILE, SUN_COLOR=SUN, FILL_COLOR=FILL, COUNTER_COLOR=COUNTER_LIGHT, WARM_LIGHTS=LIGHTS_WARM, COLD_LIGHTS=LIGHTS_COLD,
     DUST_COLOR=DUST, SOIL_COLOR=SOIL, SALT_COLOR=SALT, RELIEF_DEPTH=RELIEF, DEEP_MIST=HAZE_DEEP, BENCH_TONES=BENCHES, FOOT_GLOW=FOOT_LIGHT)
 
 SKY = '''

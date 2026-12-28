@@ -381,6 +381,8 @@ for y in (7260, 7560, 7830):
     p.block('Ledges/Step', 9520, SX0 - 99, y - 15, y + 15, F1 - 86, F1 - 49, collide=False)
 p.rail('Ledges/Rail', 9560, 7189, 10080, 7189, F1)          # nothing stands between the player and the depth in front
 p.block('Ledges/Step', 9500, 9514, 7180, 7899, F1 - 6, F1 + 7)
+for mesh in ('SM_Mist_Trench', 'SM_Mist_Trench_Pit'):          # where the water of the hall runs off, or the slab one looks down from is a blank sheet
+    p.add('Ledges/Step', mesh, 9580, 7540, F1, yaw=90)
 p.ledge('Ledges/A', '-x', WY, 7899, 8860, F1, 340, rails=[(7905, 8520)])
 p.ledge('Ledges/B', '-x', WY, 9130, 9561, F2, 340, every=200)
 p.ledge('Ledges/C', '-y', WY, 8560, WY + 60, F2, 340, rails=[(8640, 9560)])             # around the corner of the shaft

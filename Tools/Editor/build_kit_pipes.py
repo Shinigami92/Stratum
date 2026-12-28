@@ -69,7 +69,7 @@ def arc(radius, first, last, steps, b=0.0):
 def tube_shell(s, x0, x1, inner, outer, z):
     """A whole ring along X, seen from both sides."""
     def build(out, error):
-        n = 32 if error < 4 else 16 if error < 14 else 8
+        n = (48 if outer > 100 else 32) if error < 4 else 16 if error < 14 else 8
         for r in (outer, inner):
             loft_faces(out, Line((x0, 0, 0), (x1, 0, 0)).stations()(error), lambda t: ngon(0, z, r, n), smooth=True, caps=(False, False), inside=r == inner)
     s.part(ALWAYS, build)

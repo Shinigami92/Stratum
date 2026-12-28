@@ -50,6 +50,11 @@ IRON = dict(color=(0.075, 0.078, 0.082), roughness=0.55, metallic=0.5, texture='
 EVEN = ('float3 color = Tint * bc', 'float3 color = Tint * lerp(0.88, 1.0, Instance) / lerp(0.6, 1.0, Instance) * bc')
 CLEAN = ('color *= 1.0 - 0.6 * m.b * wall;', 'color *= 1.0 - 0.15 * m.b * wall;')
 FRESH = ('* bc, m.b * Rust);', '* bc, 0.4 * m.b * Rust);')
+# Rust that is only a shade in the paint has no relief, or it looks like crumbs pressed into it. And the same spots don't come back on every part of a girder
+SMOOTH = ('* scale * near * Bump + N * t.z', '* scale * near * Bump * (1.0 - 0.85 * smoothstep(0.10, 0.40, m.b)) + N * t.z')
+SELDOM = ('fine.b *= lerp(0.65, 1.0, smoothstep(0.38, 0.52,', 'fine.b *= lerp(0.10, 1.0, smoothstep(0.45, 0.56,')
+MIXED = ('p / 1600.0, dx / 1600.0, dy / 1600.0).b', 'p / 700.0, dx / 700.0, dy / 700.0).b')
+PRIMED = EVEN, FRESH, SMOOTH, SELDOM, MIXED
 # New concrete: joints of the forms, 1 x 2 m, with the holes of what tied them together, and it dries in patches with a pale rim of lime. Thin lines keep their share of a pixel far away
 BOARDS = """BRANCH if (near > 0.0)
 {
@@ -714,9 +719,9 @@ if __name__ != 'build_kit_builders':      # place_builders.py only wants the siz
     metal, rope = existing('M_Metal'), existing('M_Cable')
     raw = own_material('M_Builders_Raw', (EVEN, CLEAN, FORMED), **RAW)
     done = own_material('M_Builders_Done', (EVEN, LIMED), **DONE)
-    primer = own_material('M_Builders_Primer', (EVEN, FRESH), **PRIMER)
+    primer = own_material('M_Builders_Primer', PRIMED, **PRIMER)
     own_material('M_Builders_Track', (EVEN, CLEAN, TRACK), **RAW)
-    for name, changes, look in (('Raw', (EVEN, CLEAN, FORMED), RAW), ('Done', (EVEN, LIMED), DONE), ('Primer', (EVEN, FRESH), PRIMER), ('Iron', (EVEN,), IRON)):      # for SM_Block, which is scaled
+    for name, changes, look in (('Raw', (EVEN, CLEAN, FORMED), RAW), ('Done', (EVEN, LIMED), DONE), ('Primer', PRIMED, PRIMER), ('Iron', (EVEN,), IRON)):      # for SM_Block, which is scaled
         own_material(f'M_Builders_{name}_Box', changes, **look, world=True)
     light = glowing('M_Builders_Beam', BEAM, two_sided=True, Color=(0.115, 0.125, 0.132), Glass=(9.0, 9.8, 10.4))
     arc = glowing('M_Builders_Weld', WELD, Color=(0.62, 0.80, 1.0))

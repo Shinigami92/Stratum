@@ -1367,7 +1367,7 @@ def works():
             wide, tall = 900 * size * r.uniform(0.82, 1.1), r.uniform(2300, 4300) * size
             s.brush(r.uniform(0.40, 0.60))
             round_, thin = (60, 40) if y < 4000 else (32, 32)                               # one sees the front row close, against pale mist
-            cone = ((1.0, 0), (0.915, 130), (0.80, 260), (0.605, 430), (0.34, 620)) if y < 4000 else ((1.0, 0), (0.80, 260), (0.34, 620))        # close up it is a dome
+            cone = (1.0, 0), (0.915, 130), (0.80, 260), (0.605, 430), (0.34, 620)        # close up it is a dome
             s.lathe(at, y, base, [(wide * 0.72, 0), (wide * 0.72, 500), (wide, 900), *((wide * q, tall + z) for q, z in cone), (wide * 0.34, tall + 1100)], round_)
             s.brush(r.uniform(0.32, 0.5))
             for z in (1000, 1000 + (tall - 1000) * 0.5, tall - 80):

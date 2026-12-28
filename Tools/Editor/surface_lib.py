@@ -33,7 +33,10 @@ SKINS = {
 STAGES = {1: 'shaft', 2: 'works', 3: 'cisterns', 4: 'layer', 5: 'mist', 6: 'planet'}
 PLACES = {'ring': 'shaft'}          # places that look like another stratum than their stage says
 
-OURS = {name for table in SKINS.values() for name in table.values()}
+# {(beginning of the name of a mesh, material from SKINS): what it gets instead}
+MESHES = {('SM_Dawn_', 'M_Fused'): 'M_Fused_House'}
+
+OURS = {name for table in SKINS.values() for name in table.values()} | set(MESHES.values())
 # The material works out how far a point is from the edges of these. It has to be a box of 100 x 100 x 100 around its origin
 BOXES = ('SM_Block',)
 # Never seen from close by, so they keep the cheaper material
@@ -70,6 +73,7 @@ def skin(actors, stratum, water=None, keep=(), edges=True, problems=None):
             for i in range(c.get_num_materials()):
                 own, now = mesh.get_material(i), c.get_material(i)
                 name = table.get(own.get_name()) if own and not mesh.get_name().startswith(tuple(keep)) else None
+                name = next((new for (start, old), new in MESHES.items() if old == name and mesh.get_name().startswith(start)), name)
                 wanted = material(name, problems) if name else None
                 if wanted:
                     # Something else than the material of the mesh or a skin was put there on purpose

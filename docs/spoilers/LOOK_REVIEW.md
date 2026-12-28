@@ -36,13 +36,13 @@ Rounds 1 to 5 came from the same agent. Round 6 came from a new one, which rated
 Up: `spiral_1` +0.4, `blinds_2`, `builders_1`, `spiral_2` +0.3, `ring_1`, `rise_2` +0.2, `blinds_1`, `builders_2`, `drain_2`, `line_2` +0.1. Down: `dawn_1` -0.1. All others are the same. What would lift most, in the order of the critic:
 
 - [ ] Holes in the plaster (`rise_1`, `rise_2` upper floors, `fans_1`, `crane_2`, `cistern_2`): most still show only the dark upper edge. Color and height from the same closed mask, fewer and larger holes, a bare inside with a narrow edge.
-- [ ] Walls in `dawn` (`dawn_1`, `dawn_2`): grain and wrinkles of half a metre make houses look like models. Pour seams, tie holes and water streaks instead, pores only up close.
+- [x] Walls in `dawn` (`dawn_1`, `dawn_2`): grain and wrinkles of half a metre made houses look like models. They have a material of their own now (`M_Fused_House`): poured concrete with seams and streaks.
 - [ ] Rust and dirt in spots of one size, evenly spread (`fans_2`, `board_2`, `mist_2`, `wheel_1`): bind them to edges, joints and rivets, leave whole plates clean.
 - [ ] Corners on round things: flange rings of the pipe in `drain_1`, winding and rim of the drum in `power_1`, the weight in `chain_1`.
 - [ ] Plates of random brightness on large far surfaces (`chain_1`, `chain_2`, roofs in `ring_2`): a quarter of the difference per plate, more of it per storey.
 - [ ] Boxes behind the controls (`spiral_1`, `line_1`, `mist_1`) are plain blocks: one housing of folded steel for all.
 - [ ] Empty close to the camera: left wall of `builders_1`, below the grating in `ring_1`, floor in `seam_1`.
-- [ ] A stream of air is nearly opaque in `fans_1`.
+- [x] A stream of air was nearly opaque in `fans_1`. Half the strength.
 
 ## Open after round 6
 

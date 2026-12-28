@@ -842,6 +842,8 @@ for name, tint, under, hole in (
         ('Red', (0.250, 0.098, 0.062), (0.40, 0.33, 0.24), (0.200, 0.155, 0.115)), ('White', (0.470, 0.455, 0.405), (0.27, 0.215, 0.150), (0.330, 0.290, 0.235)),
         ('Blue', (0.120, 0.168, 0.190), (0.36, 0.31, 0.23), (0.200, 0.175, 0.140)), ('Grey', (0.120, 0.112, 0.102), (0.19, 0.175, 0.155), (0.082, 0.073, 0.063))):
     MATERIALS[f'M_Sand_{name}'] = {**MATERIALS['M_Sand'], 'Tint': tint, 'ChipColor': under, 'HoleColor': hole, 'Chips': 0.75, 'Runs': 0.45, 'RunTone': 0.6, 'Broad': 0.18}
+# Houses of the layer, in `dawn`: as dark as M_Fused, but poured in pieces with joints. Its wrinkles are half a meter long, on a house they look like crumpled foil and make it small
+MATERIALS['M_Fused_House'] = {**MATERIALS['M_Fused'], 'textures': 'Concrete', 'Tile': 800.0, 'Slabs': 4.0, 'Bump': 0.8, 'StainTone': 0.6, 'Runs': 0.6}
 WITH_BLOCKS = ('M_Concrete_Fine', 'M_Bar', 'M_Plate', 'M_Plaster', 'M_Fused', 'M_Panel', 'M_Sand')     # these also as <name>_Block
 
 

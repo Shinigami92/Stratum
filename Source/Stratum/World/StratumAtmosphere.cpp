@@ -86,8 +86,8 @@ namespace
 	/** On top of what every place has set, in steps of the exposure: -1 is half as bright. */
 	TAutoConsoleVariable<float> CVarExposure(TEXT("stratum.Exposure"), -0.75f, TEXT("How much darker (below 0) or brighter the whole game is, in steps of the exposure. 0 is how bright it was until 2026-12-27."));
 
-	/** With ray tracing the light from everywhere only reaches what sees the sky, and there is no sky in here. This much of it reaches everything, as without ray tracing. */
-	TAutoConsoleVariable<float> CVarRayAmbient(TEXT("stratum.RayAmbient"), 2.0f, TEXT("Ray tracing: how much of the ambient light reaches every corner of a closed hall. In the open it is never more than 1."));
+	/** With ray tracing the light from everywhere only reaches what sees the sky, and there is no sky in here. This much of it reaches everything. It was 2 until every surface sent light back (LightingMode in Config/Custom/RayTracing). */
+	TAutoConsoleVariable<float> CVarRayAmbient(TEXT("stratum.RayAmbient"), 0.0f, TEXT("Ray tracing: how much of the ambient light reaches every corner of a closed hall. In the open it is never more than 1."));
 	TAutoConsoleVariable<float> CVarRayAmbientDistance(TEXT("stratum.RayAmbientDistance"), 100.0f, TEXT("Ray tracing: how far away the next wall has to be for all of the ambient light, in cm."));
 
 	bool IsDustOff(const UWorld* World)

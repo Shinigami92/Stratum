@@ -24,3 +24,11 @@ sleep 8
 cmd stratum.BounceBake Blinds_After 1077100 -69550 -28260 1082350 -66050 -26500 250
 sleep 60
 done
+# loop Spiral
+# from Sphere_Spiral
+part 971400 19370 -51200
+cmd stratum.Bounce 0
+sleep 6
+cmd stratum.BounceBake Spiral 968700 14300 -51800 974100 19700 -46600 450
+sleep 75
+done

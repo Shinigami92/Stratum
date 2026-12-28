@@ -10,11 +10,11 @@ Light that falls on a floor or a wall also reaches what is around it. The render
 
 The light from everywhere (`ambient_intensity` of the moods) makes shadows flat. Where light bounces, only 35 % of it are left (`Ambient` of the hall). `Strength` 2.5 is the strength the user has chosen. True to scale (1) nothing can be seen, because the surfaces are so dark.
 
-**Halls so far:** the hall of the weights (`Weights`, 5236 points, 245 KB), and since 2026-12-28 the hall in front of the planet (`Blinds`, 2970 points, before and after the lever). There it shows most of all: a bright floor, large pale walls and arches that were black beside the light.
+**Halls so far:** the hall of the weights (`Weights`, 5236 points, 245 KB), and since 2026-12-28 the hall in front of the planet (`Blinds`, 2970 points, before and after the lever). There it shows most of all: a bright floor, large pale walls and arches that were black beside the light. The leaning tank (`Spiral`, 2197 points): the walls away from the lamps have a shape now.
 
-**Tried and left out (2026-12-28):** the hall with the tree in `stacks`. Collected and compared, but nobody would see the difference (PSNR 41 to 42): the lamps shine on dark cables and steel. It needs a hall where strong lamps fall on large, bright floors or walls. `builders` and `line` don't fit either, because their lamps move or are small.
+**Tried and left out (2026-12-28):** the hall with the tree in `stacks`. Collected and compared, but nobody would see the difference (PSNR 41 to 42): the lamps shine on dark cables and steel. The same day the shaft of `fans` (gets darker, because it loses more of the light from everywhere than it gains) and the hall of `board` (hardly visible). It needs a hall where strong lamps fall on large, bright floors or walls. `builders` and `line` don't fit either, because their lamps move or are small.
 
-**Costs** in stereo, 2 x 3040x3040, 2026-12-27: +0.2 ms in the hall (`418_Weights` 8.08 to 8.32 ms), up to +0.05 ms everywhere else. In `blinds` +0.1 ms (2026-12-28, `607_BlindsBack` 8.17 to 8.23 ms). The build with ray tracing leaves it out, there light bounces by itself.
+**Costs** in stereo, 2 x 3040x3040, 2026-12-27: +0.2 ms in the hall (`418_Weights` 8.08 to 8.32 ms), up to +0.05 ms everywhere else. In `blinds` +0.1 ms (2026-12-28, `607_BlindsBack` 8.17 to 8.23 ms). In `spiral` +0.1 to +0.2 ms (`470_SpiralIn` 7.00 to 7.20 ms). The build with ray tracing leaves it out, there light bounces by itself.
 
 ## A new hall
 

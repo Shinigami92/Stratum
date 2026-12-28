@@ -72,3 +72,21 @@ place 1079400 -66900 -27800
 sleep 3
 shot d_level2_1 -20 2
 done
+# loop Spiral
+# from Sphere_Spiral
+part 971400 19370 -51200
+cmd stratum.Bounce 0
+place 971400 19370 -51200
+sleep 3
+shot tank_0 -82 14
+place 971820 17450 -51289
+sleep 3
+shot lean_0 -52 26
+cmd stratum.Bounce 1
+place 971400 19370 -51200
+sleep 3
+shot tank_1 -82 14
+place 971820 17450 -51289
+sleep 3
+shot lean_1 -52 26
+done

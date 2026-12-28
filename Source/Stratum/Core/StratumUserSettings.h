@@ -235,7 +235,7 @@ public:
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
 	EStratumDetail RayDetail = StratumDefaults::RayDetail;
 
-	/** Flat, only with ray tracing: shadows of lamps get softer with the distance. Off is a matter of taste, and faster. Applied by UStratumGraphics. */
+	/** Flat, only with ray tracing: shadows of lamps get softer with the distance. A matter of taste. Applied by UStratumGraphics. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
 	bool bSoftShadows = StratumDefaults::bSoftShadows;
 

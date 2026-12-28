@@ -1,6 +1,7 @@
 #include "UI/StratumMenuTest.h"
 
 #include "Camera/CameraComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumGraphics.h"
 #include "Core/StratumRayTracing.h"
@@ -8,6 +9,7 @@
 #include "Core/StratumUserSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/PointLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
@@ -475,7 +477,14 @@ bool FStratumMenuTest::IsInEffect(const FStratumMenuEntry& Entry) const
 	}
 	if (Entry.Name == TEXT("SoftShadows") && StratumRayTracing::IsOn())
 	{
-		return IsSame(ReadVariable(TEXT("r.MegaLights.Allowed")), Value);
+		for (TActorIterator<APointLight> It(Menu.GetWorld()); It; ++It)
+		{
+			if (!IsSame(It->PointLightComponent->SourceRadius > 0.f ? 1.0 : 0.0, Value))
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 	if (Entry.Name == TEXT("Edges") && !StratumRayTracing::IsOn())
 	{
@@ -484,6 +493,10 @@ bool FStratumMenuTest::IsInEffect(const FStratumMenuEntry& Entry) const
 	if (Entry.Name == TEXT("Shadows"))
 	{
 		const double Quality = ReadVariable(TEXT("r.ShadowQuality"));
+		if (StratumRayTracing::IsOn() && !IsSame(ReadVariable(TEXT("r.MegaLights.Allowed")), Value > 0.0 ? 1.0 : 0.0))
+		{
+			return false;
+		}
 		return Value >= 2.0 ? Quality > 3.0 : IsSame(Quality, Value > 0.0 ? 3.0 : 0.0);
 	}
 	if (Entry.Name == TEXT("Distance"))

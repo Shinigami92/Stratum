@@ -415,7 +415,7 @@ namespace StratumMenuPages
 		Connect(Rays, &UStratumUserSettings::RayDetail, StratumDefaults::RayDetail);
 		OnlyWithRays(Rays);
 
-		FStratumMenuEntry& Soft = Toggle(TEXT("SoftShadows"), LOCTEXT("SoftShadows", "Soft shadows"), LOCTEXT("SoftShadowsHelp", "Edges get softer the farther a shadow falls. Off, they are sharp everywhere, and it is a little faster."));
+		FStratumMenuEntry& Soft = Toggle(TEXT("SoftShadows"), LOCTEXT("SoftShadows", "Soft shadows"), LOCTEXT("SoftShadowsHelp", "Edges get softer the farther a shadow falls. Off, they are sharp everywhere."));
 		Connect(Soft, &UStratumUserSettings::bSoftShadows, StratumDefaults::bSoftShadows);
 		OnlyWithRays(Soft);
 

@@ -78,7 +78,9 @@ private:
 	double HDRLevelsAt = 0.0;
 	float RenderScale = StratumDefaults::RenderScale;
 	EStratumDetail RayDetail = StratumDefaults::RayDetail;
-	bool bSoftShadows = StratumDefaults::bSoftShadows;
+	/** Radius of the lamps in cm, for the edges of their shadows. */
+	float LampSize = 0.f;
+	bool bTracedShadows = true;
 	bool bLampShadows = false;
 	/** How long this world has been shown. */
 	float Shown = 0.f;

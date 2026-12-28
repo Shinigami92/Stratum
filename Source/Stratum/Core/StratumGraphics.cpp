@@ -21,6 +21,7 @@
 #include "RHI.h"
 #include "RHIGlobals.h"
 #include "Stratum.h"
+#include "UObject/UObjectIterator.h"
 #include "Widgets/SWindow.h"
 
 namespace StratumGraphics
@@ -30,7 +31,9 @@ namespace StratumGraphics
 	const FName DistanceTag(TEXT("StratumDistance"));
 	const FName ScaleTag(TEXT("StratumScale"));
 	const FName RayTag(TEXT("StratumRays"));
-	const FName SoftTag(TEXT("StratumSoftShadows"));
+	const FName LampShadowTag(TEXT("StratumLampShadows"));
+	/** Marks the lamps that got their size here, on the component. */
+	const FName LampTag(TEXT("StratumLamp"));
 
 	/** Built by Tools/Editor/build_effects.py. A new effect has to be added here. */
 	const FName ParticleMeshes[] = { TEXT("SM_Dust"), TEXT("SM_Drops"), TEXT("SM_Steam"), TEXT("SM_Sparks") };
@@ -40,7 +43,14 @@ namespace StratumGraphics
 
 	TAutoConsoleVariable<bool> CVarRayLampShadows(TEXT("stratum.RayLampShadows"), true, TEXT("Ray tracing: every lamp throws shadows. Only read until it is on."));
 	/** A lamp is no point, so its shadows get softer with the distance. Lamps are about 24 cm high. */
-	static TAutoConsoleVariable<float> CVarRayLampSize(TEXT("stratum.RayLampSize"), 12.f, TEXT("Ray tracing: radius of a lamp in cm, for soft edges of its shadows. Read when a place is loaded."));
+	static TAutoConsoleVariable<float> CVarRayLampSize(TEXT("stratum.RayLampSize"), 12.f, TEXT("Ray tracing: radius of a lamp in cm, for soft edges of its shadows"));
+
+	/** A lamp without a size has shadows with hard edges. */
+	static float GetLampSize()
+	{
+		return UStratumUserSettings::Get()->bSoftShadows ? CVarRayLampSize.GetValueOnGameThread() : 0.f;
+	}
+
 	/** What a lamp sits in, built by Tools/Editor/build_kit_lamps.py. Its light hangs in front of it, so it would throw huge shadows of itself. */
 	const FString LampPart(TEXT("SM_Lamp_"));
 	/** The same for lamps that have a case of their own, SM_Stacks_Lamp_Case and SM_Shaft_Lamp_Case. */
@@ -265,11 +275,10 @@ void UStratumGraphics::SetUpLamp(ULocalLightComponent& Light)
 		return;
 	}
 	Light.SetCastShadows(true);
-	UPointLightComponent* Point = Cast<UPointLightComponent>(&Light);
-	const float Size = StratumGraphics::CVarRayLampSize.GetValueOnGameThread();
-	if (Point && Point->SourceRadius < Size)
+	if (UPointLightComponent* Point = Cast<UPointLightComponent>(&Light))
 	{
-		Point->SetSourceRadius(Size);
+		Point->ComponentTags.AddUnique(StratumGraphics::LampTag);
+		Point->SetSourceRadius(StratumGraphics::GetLampSize());
 	}
 }
 
@@ -306,18 +315,30 @@ void UStratumGraphics::TickRayTracing(float DeltaTime)
 		RayDetail = WantedDetail;
 		StratumGraphics::SetRays(WantedDetail);
 	}
-	// MegaLights traces the shadows of lamps with rays. Without it they come from shadow maps with hard edges, which take 0.8 to 1.4 ms less at 2560x1440.
-	const bool bWantedSoft = UStratumUserSettings::Get()->bSoftShadows && Applied.Shadows != EStratumDetail::Low;
-	if (bWantedSoft != bSoftShadows)
+	// MegaLights traces the shadows of lamps with rays. It only goes off when shadows are low and there are none at all: shadow maps would only come back once every lamp is made anew.
+	const bool bWantedTraced = Applied.Shadows != EStratumDetail::Low;
+	if (bWantedTraced != bTracedShadows)
 	{
-		bSoftShadows = bWantedSoft;
-		if (bSoftShadows)
+		bTracedShadows = bWantedTraced;
+		if (bTracedShadows)
 		{
-			StratumGraphics::Unset(StratumGraphics::SoftTag);
+			StratumGraphics::Unset(StratumGraphics::LampShadowTag);
 		}
 		else
 		{
-			StratumGraphics::Set({ { TEXT("r.MegaLights.Allowed"), 0.f } }, StratumGraphics::SoftTag);
+			StratumGraphics::Set({ { TEXT("r.MegaLights.Allowed"), 0.f } }, StratumGraphics::LampShadowTag);
+		}
+	}
+	const float WantedSize = StratumGraphics::GetLampSize();
+	if (WantedSize != LampSize)
+	{
+		LampSize = WantedSize;
+		for (UPointLightComponent* Lamp : TObjectRange<UPointLightComponent>())
+		{
+			if (Lamp->GetWorld() == GetWorld() && Lamp->ComponentHasTag(StratumGraphics::LampTag))
+			{
+				SetUpLamp(*Lamp);
+			}
 		}
 	}
 }

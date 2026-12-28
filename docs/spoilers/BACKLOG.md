@@ -237,10 +237,10 @@ Left over from the night before, it had to stop for the playtest:
 
 - [ ] The look: average 6.33 of 10 from the critic, the goal is 8. How a round works, all scores and what is open: [`LOOK_REVIEW.md`](LOOK_REVIEW.md).
 - [x] Calmer plaster (damage in groups) and floors worn flat, compared in `blinds`, `rise`, `seam`, `dawn`, `cistern`.
-- [ ] Walks with ray tracing to the end in `mist` and `chain`, only their pictures were looked at.
+- [x] Walks with ray tracing in all 22 places, 0 failures (2026-12-28).
 - [x] Drop test of `line-Sphere_Yard`: no dead ends. 29 ways to jump down from the walkways into the yard, up to 7 m deep, leave out up to 180 m of the way. Whether that is wanted is for the user to decide.
-- [ ] Flicker check of `chain` and `rim`, build the editor target once.
-- [ ] `ring`, view `RingOriel`: slowest 1 % of the frames 15.3 ms in the benchmark for the headset (9.5 before), the graphics card needs 7.0. Measure again.
+- [x] Flicker check of `chain` and `rim` (2026-12-28): what it marks in `chain` are edges of moving shadows, in `rim` a line one pixel thin on a dark wall edge.
+- [x] `ring`, view `RingOriel`: slowest 1 % of the frames 15.3 ms once in the benchmark for the headset. Measured again on 2026-12-28: 9.1 ms, so that was an outlier. 44 views, also of all places with moved lamps and of `line`: 3.8 to 8.7 ms on average.
 - [x] Switching ray tracing in the menu forgot the place of `-Start`, now it is handed on (`StartOther` in `StratumRayTracing.cpp`).
 
 **8. Ideas after the night of 2026-12-26**

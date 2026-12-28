@@ -251,8 +251,10 @@ The first playtest on a 4K screen showed noisy walls in the distance. Texture fi
 
 | | High | Medium | Low |
 |---|---|---|---|
-| 2560x1440 | 6.3 to 8.4 ms (7.2 to 9.3) | 5.3 to 6.5 (6.0 to 7.4) | 4.7 to 5.7 (5.6 to 6.5) |
-| 3840x2160 | 11.7 to 16.1 (12.7 to 17.4) | 9.0 to 12.1 (10.0 to 13.2) | 7.8 to 10.1 (8.8 to 11.2) |
+| 2560x1440 | 8.0 to 10.8 ms (9.0 to 11.6) | 6.8 to 9.0 (7.5 to 10.1) | 5.8 to 7.6 (6.6 to 8.5) |
+| 3840x2160 | 14.0 to 19.9 (14.5 to 20.4) | 11.6 to 15.8 (12.2 to 16.4) | 10.2 to 13.5 (10.6 to 14.3) |
+
+Measured on 2026-12-28 with soft shadows from every lamp and light from every surface, which costs 0.7 to 1.0 ms of it on High, 0.5 to 0.8 on Medium and 0.2 to 0.3 on Low at 2560x1440. 60 fps at 3840x2160 need Medium, or High with a lower render resolution.
 
 - More than one bounce in reflections (`r.Lumen.Reflections.MaxBounces`) brings nothing: 1 against 4 differs as much as 1 against 1 a few seconds later, in `cistern`, `fans` and `weights`. It costs 0.3 to 0.4 ms in halls and 1.1 to 2.1 ms over water at 2560x1440. 4 costs the same as 2.
 - **Every lamp throws a shadow** (`stratum.RayLampShadows`), decided by the user on 2026-12-28 from pictures. MegaLights traces them with rays, so an edge gets softer the farther the shadow falls (`stratum.RayLampSize`, 12 cm). "Soft shadows" in the menu switches that off, as a matter of taste: then a lamp has no size, and every edge is sharp. Shadow maps are no good way to get hard shadows: after turning MegaLights off in the running game there are none in `fans` until every lamp is made anew, and also then some are missing in `weights`.

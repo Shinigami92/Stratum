@@ -27,6 +27,7 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 
 | Start at | Try | Look for |
 |---|---|---|
+| anywhere, seated | Menu, Graphics, Benchmark, twice on Start. Then the same with "Keep the headset dark", and once more with the menu button in the middle of it | Is the warning clear enough before it starts? The picture has to stay in front of the eyes, whatever the head does, without shaking or double edges, and without hands or body. Black with the switch, with about the same result? Afterwards the head leads the view again and the menu hangs where you look. Do the numbers fit to what SteamVR shows? "Back to the game" leads to your last light |
 | anywhere | Menu: open a list with the pointer and with the stick, choose something, leave it without choosing. Flip a switch. Pull a slider | Can everything be read from where the menu hangs? Does the pointer hit the lines of a list? Does the stick skip lines? |
 | anywhere | Menu, Sound: change a volume, end the game, start it on the screen | The headset and the screen have volumes of their own now. Neither may change the other |
 | `Tools\play.ps1 -More "-StratumAsk"` | Wait two seconds until the menu asks how you want to move. Choose "Calm", walk a little, then Menu, Comfort, "How to move": "Normal" and "Free" | Can the question be read and answered at once? Is every one of the three what its name says? |

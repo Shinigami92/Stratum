@@ -1,6 +1,7 @@
 #include "UI/StratumMenuTest.h"
 
 #include "Camera/CameraComponent.h"
+#include "Core/StratumBenchmarkRun.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumGraphics.h"
@@ -61,6 +62,9 @@ namespace StratumMenuTest
 		return FIntPoint(GSystemResolution.ResX, GSystemResolution.ResY);
 	}
 
+	/** Outlives the map. */
+	static bool bCameFromBenchmark = false;
+
 	/** Keeps the real mouse, keyboard and gamepad out. The test hands its own input to the menu directly, so whatever comes through here is somebody else. */
 	class FKeepOut : public IInputProcessor
 	{
@@ -115,7 +119,18 @@ FStratumMenuTest::FStratumMenuTest(UStratumMenu& InMenu)
 	, KeepOut(MakeShared<StratumMenuTest::FKeepOut>())
 {
 	FSlateApplication::Get().RegisterInputPreProcessor(KeepOut);
-	PlanOpen();
+	if (UStratumBenchmarkRun::IsHere(Menu.GetWorld()))
+	{
+		PlanRun();
+	}
+	else if (StratumMenuTest::bCameFromBenchmark)
+	{
+		Then([this] { UE_LOG(LogStratum, Display, TEXT("MenuTest: back from the benchmark in %s, OK"), *Menu.GetWorld()->GetName()); });
+	}
+	else
+	{
+		PlanOpen();
+	}
 }
 
 FStratumMenuTest::~FStratumMenuTest()
@@ -699,6 +714,7 @@ void FStratumMenuTest::PlanPage(EStratumMenuPage Page, int32 Way)
 		if (Page == EStratumMenuPage::Graphics)
 		{
 			PlanTogether(TEXT("DetailLevel"), TEXT("Particles"));
+			PlanBenchmark();
 			UE_LOG(LogStratum, Display, TEXT("MenuTest: the speed stands above it: '%s', %s"), *Menu.Model->GetSpeedText().ToString(), Check(!Menu.Model->GetSpeedText().IsEmpty()));
 		}
 		if (Page == EStratumMenuPage::Comfort)
@@ -1336,6 +1352,171 @@ void FStratumMenuTest::PlanPictures()
 		UE_LOG(LogStratum, Display, TEXT("MenuTest: from the pictures Page Down opens the next tab, %s"), Check(Menu.Model->GetPage() == EStratumMenuPage::Graphics));
 		Menu.Model->ShowPage(EStratumMenuPage::Display);
 	}, 0.3);
+}
+
+void FStratumMenuTest::PlanBenchmark()
+{
+	const auto Open = [this]
+	{
+		Then([this]
+		{
+			Menu.Model->ShowPage(EStratumMenuPage::Graphics);
+			Menu.Model->Select(FindLine(TEXT("Benchmark")));
+			PressKey(EKeys::Enter);
+		}, 0.5);
+	};
+	const auto SetResult = [this](bool bResult)
+	{
+		UStratumUserSettings* Settings = UStratumUserSettings::Get();
+		FStratumBenchmarks& Runs = Menu.Surface->HasHands() ? Settings->VRBenchmarks : Settings->FlatBenchmarks;
+		Runs = FStratumBenchmarks();
+		if (bResult)
+		{
+			for (const TCHAR* Name : { TEXT("Lamps"), TEXT("Water"), TEXT("View"), TEXT("Corridor") })
+			{
+				FStratumBenchmarkPart& Room = Runs.Last.Rooms.AddDefaulted_GetRef();
+				Room.Room = Name;
+				Room.Pictures = 1500;
+				Room.Average = 8.f;
+				Room.Most = 10.f;
+				Room.Nearly = 12.f;
+				Room.Card = 7.f;
+				Room.Processor = 3.f;
+			}
+			Runs.Last.All = Runs.Last.Rooms[0];
+			Runs.Last.Width = 2560;
+			Runs.Last.Height = 1440;
+			Runs.Last.Detail = static_cast<int32>(EStratumDetail::High);
+			Runs.Last.Missed = 12;
+			Runs.Before = Runs.Last;
+		}
+	};
+	const TSharedRef<TPair<FStratumBenchmarks, FStratumBenchmarks>> Mine = MakeShared<TPair<FStratumBenchmarks, FStratumBenchmarks>>(UStratumUserSettings::Get()->FlatBenchmarks, UStratumUserSettings::Get()->VRBenchmarks);
+	Then([SetResult] { SetResult(false); });
+	Open();
+	Then([this]
+	{
+		const FStratumMenuEntry* Entry = Menu.Model->GetSelectedEntry();
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: the benchmark opens and nothing was measured yet, %s"),
+			Check(Menu.Model->GetPage() == EStratumMenuPage::Benchmark && Menu.Model->GetTab() == EStratumMenuPage::Graphics && Entry && Entry->Name == TEXT("RunBenchmark")));
+		TakePicture(TEXT("BenchmarkEmpty"));
+		// The first press only asks, because it leads out of the game
+		PressKey(EKeys::Enter);
+	}, StratumMenuTest::PictureTime);
+	Then([this]
+	{
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: it asks before it leaves the game, %s"), Check(Menu.IsOpen() && Menu.Model->IsConfirming(FindLine(TEXT("RunBenchmark")))));
+		PressKey(EKeys::Escape);
+	}, 0.3);
+	Then([this, SetResult]
+	{
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: Escape leads back from the benchmark, %s"),
+			Check(Menu.IsOpen() && Menu.Model->GetPage() == EStratumMenuPage::Graphics && Menu.Model->GetSelected() == FindLine(TEXT("Benchmark"))));
+		SetResult(true);
+	}, 0.3);
+	Open();
+	Then([this] { TakePicture(TEXT("Benchmark")); }, StratumMenuTest::PictureTime);
+	Then([this]
+	{
+		// The slowest 1 in 100 took 12 ms, 5 in 100 took 10, and on average it was 8
+		const TPair<double, const TCHAR*> Goals[] = { { 72.0, TEXT("Reached") }, { 90.0, TEXT("Reached, with short dips") }, { 120.0, TEXT("Only on average") }, { 144.0, TEXT("Not reached") } };
+		const FStratumMenuEntry* const Verdict = Menu.Model->GetEntries().FindByPredicate([](const FStratumMenuEntry& Entry) { return Entry.Kind == EStratumMenuKind::Fact; });
+		FStratumBenchmarks& Runs = Menu.Surface->HasHands() ? UStratumUserSettings::Get()->VRBenchmarks : UStratumUserSettings::Get()->FlatBenchmarks;
+		for (const TPair<double, const TCHAR*>& Goal : Goals)
+		{
+			Runs.Goal = FMath::RoundToInt32(Goal.Key);
+			const FString Says = Verdict ? Verdict->Fact.Get().BuildSourceString() : FString();
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: %d fps are '%s', %s"), Runs.Goal, *Says, Check(Says == Goal.Value));
+		}
+		Menu.Model->Select(FindLine(TEXT("BenchmarkGoal")));
+		PlanOption(FindLine(TEXT("BenchmarkGoal")));
+	});
+	Then([this]
+	{
+		// A headset has to be warned before its view flies away, and only a headset
+		const int32 Dark = FindLine(TEXT("DarkBenchmark"));
+		const bool bWarns = Menu.Model->GetEntries().ContainsByPredicate([](const FStratumMenuEntry& Entry) { return Entry.Kind == EStratumMenuKind::Note && Entry.Label.BuildSourceString().Contains(TEXT("does not follow your head")); });
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: the page %s of the flight, %s"), bWarns ? TEXT("warns") : TEXT("does not warn"), Check(bWarns == Menu.Surface->HasHands() && bWarns == (Dark != INDEX_NONE)));
+		if (Dark != INDEX_NONE)
+		{
+			Menu.Model->Select(Dark);
+			PlanFlip(Dark);
+		}
+	});
+	Then([this, Mine]
+	{
+		UStratumUserSettings::Get()->FlatBenchmarks = Mine->Key;
+		UStratumUserSettings::Get()->VRBenchmarks = Mine->Value;
+		Menu.Model->ShowPage(EStratumMenuPage::Graphics);
+	}, 0.3);
+}
+
+void FStratumMenuTest::PlanRun()
+{
+	const auto IsFlying = [this]
+	{
+		const UStratumBenchmarkRun* Run = Menu.GetWorld()->GetSubsystem<UStratumBenchmarkRun>();
+		return Run && Run->IsRunning() && !Menu.IsOpen() && Menu.Player->IsHidden() && Menu.Controller->GetViewTarget() != Menu.Player.Get();
+	};
+	const auto IsBack = [this]
+	{
+		const UStratumBenchmarkRun* Run = Menu.GetWorld()->GetSubsystem<UStratumBenchmarkRun>();
+		return Run && !Run->IsRunning() && Menu.IsOpen() && Menu.Model->GetPage() == EStratumMenuPage::Benchmark && !Menu.Player->IsHidden() && Menu.Controller->GetViewTarget() == Menu.Player.Get();
+	};
+	const TSharedRef<double> Before = MakeShared<double>(0.0);
+	WaitFor(IsFlying, 60.0);
+	Then([this, IsFlying]
+	{
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: the benchmark flies without a body, %s"), Check(IsFlying()));
+	}, 2.5);
+	Then([this]
+	{
+		TakePicture(TEXT("BenchmarkFlight"));
+	}, StratumMenuTest::PictureTime);
+	Then([this]
+	{
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: the key for the menu works on the flight, %s"), Check(Menu.Player->InputEnabled()));
+		Menu.Player->OnMenu.Broadcast();
+	}, 1.5);
+	Then([this, IsBack]
+	{
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: it stops the benchmark and opens the page, t.MaxFPS is %.0f, %s"), ReadVariable(TEXT("t.MaxFPS")), Check(IsBack()));
+		TakePicture(TEXT("BenchmarkStopped"));
+	}, StratumMenuTest::PictureTime);
+	Then([this, Before]
+	{
+		*Before = FPlatformTime::Seconds();
+		Menu.Model->Select(FindLine(TEXT("RunBenchmark")));
+		PressKey(EKeys::Enter);
+	}, 0.5);
+	Then([this]
+	{
+		// A headset asks once more
+		if (Menu.IsOpen() && Menu.Model->IsConfirming(FindLine(TEXT("RunBenchmark"))))
+		{
+			PressKey(EKeys::Enter);
+		}
+	}, 1.5);
+	Then([this, IsFlying]
+	{
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: it starts again from the page, %s"), Check(IsFlying()));
+	});
+	WaitFor(IsBack, 180.0);
+	Then([this, IsBack, Before]
+	{
+		const UStratumUserSettings* Settings = UStratumUserSettings::Get();
+		const FStratumBenchmarkResult& Last = (Menu.Player->HasFixedPace() ? Settings->VRBenchmarks : Settings->FlatBenchmarks).Last;
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: the result came after %.0f s with %d rooms and %d pictures, %s"), FPlatformTime::Seconds() - *Before, Last.Rooms.Num(), Last.All.Pictures,
+			Check(IsBack() && Last.IsSet() && Last.Rooms.Num() == 4));
+	}, 1.5);
+	Then([this] { TakePicture(TEXT("BenchmarkDone")); }, StratumMenuTest::PictureTime);
+	Then([this]
+	{
+		StratumMenuTest::bCameFromBenchmark = true;
+		Menu.Model->Select(FindLine(TEXT("LeaveBenchmark")));
+		PressKey(EKeys::Enter);
+	}, 60.0);
+	Then([this] { Fail(TEXT("the way back to the game does not work")); });
 }
 
 void FStratumMenuTest::PlanHints()

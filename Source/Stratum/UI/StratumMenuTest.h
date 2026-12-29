@@ -75,6 +75,9 @@ private:
 	void PlanStartOver();
 	/** The page with two dark pictures, and every way back from it. */
 	void PlanPictures();
+	void PlanBenchmark();
+	/** In the map of the benchmark: stop it, start it again, wait for the result and go back to the game. */
+	void PlanRun();
 	/** Whether the line at the bottom names the buttons of what was used last. */
 	void PlanHints();
 	/** What a new player with a headset is asked. */

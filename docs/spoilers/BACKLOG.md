@@ -85,6 +85,8 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
   - [ ] The user judges it in a playtest, on the screen and in the headset: "Darker" in `HEADSET_SPOTS.md`. On the screen on 2026-12-28 with HDR they liked it even darker, -1.0 in the menu, see section 14. The headset is still open.
 - [x] **HDR on the flat screen**, optional in the menu, off by default. Never in the headset.
   - [x] Look at it on a real HDR monitor: works and looks good (user, 2026-12-28), only the menu has wrong colors, see section 14.
+- [x] **A benchmark for players** in the menu, with a map of its own (idea of the user, 2026-12-28), about 5 fps harder than the hardest spot of the game and without spoilers. See "The benchmark for players" in `DESIGN.md`.
+  - [ ] In the headset: `HEADSET_SPOTS.md`. The same fixed flight without following the head, with a warning before (the user, 2026-12-29).
 - [x] Options that this PC can't use stay in the menu, dimmed, with the reason (wish of the user).
 
 **9. First stratum again, 2026-12-26** (VR, 19 minutes, up to `Sphere_Deep`)
@@ -290,6 +292,7 @@ From Claude, checked against the recording of the first playthrough. The user wa
 
 - [ ] The zip file stays below 2 GiB, the most that GitHub takes per file of a release. 0.1.0 has 0.86 GiB. `Tools/release.sh` prints the size and fails above the limit. If it gets larger, the download has to be split into several parts, which makes it harder for players. The older maps are out of the package since 2026-12-26, which saved 76 MB.
 - [ ] The round in the headset, first table of `HEADSET_SPOTS.md`.
+- [ ] Benchmark for players: compare it with the hardest spots again (`DESIGN.md`), and run it once in the Shipping build. Does its page still name the limit there?
 - [ ] Everything the automatic player can test: all places with both pawns, all loops, saving, menu, stray, then the packaged game.
 - [ ] `README.md`: the comfort settings now include the direction of walking and the dead zone of the stick. Left out until then, because the download does not have them yet.
 

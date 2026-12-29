@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Core/StratumBenchmarkResult.h"
 #include "GameFramework/GameUserSettings.h"
 #include "StratumUserSettings.generated.h"
 
@@ -294,6 +295,17 @@ public:
 	/** What it looks like in a headset. Less time per pixel, so it is chosen separately. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR")
 	FStratumPicture VRPicture;
+
+	/** How fast this PC is on a screen, see UStratumBenchmarkRun. */
+	UPROPERTY(Config)
+	FStratumBenchmarks FlatBenchmarks;
+
+	UPROPERTY(Config)
+	FStratumBenchmarks VRBenchmarks;
+
+	/** The headset stays black during the benchmark, for whoever gets sick from a view that moves by itself. The pictures are drawn all the same. */
+	UPROPERTY(Config)
+	bool bDarkBenchmark = false;
 
 	/** How loud it is on the speakers of the PC. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")

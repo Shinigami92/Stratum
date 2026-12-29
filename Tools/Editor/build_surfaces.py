@@ -844,6 +844,8 @@ for name, tint, under, hole in (
     MATERIALS[f'M_Sand_{name}'] = {**MATERIALS['M_Sand'], 'Tint': tint, 'ChipColor': under, 'HoleColor': hole, 'Chips': 0.75, 'Runs': 0.45, 'RunTone': 0.6, 'Broad': 0.18}
 # Houses of the layer, in `dawn`: as dark as M_Fused, but poured in pieces with joints. Its wrinkles are half a meter long, on a house they look like crumpled foil and make it small
 MATERIALS['M_Fused_House'] = {**MATERIALS['M_Fused'], 'textures': 'Concrete', 'Tile': 800.0, 'Slabs': 4.0, 'Bump': 0.8, 'StainTone': 0.6, 'Runs': 0.6}
+# Only in L_Benchmark: so wet that it mirrors everywhere. With ray tracing that is the most expensive thing in the game, there on grates and at the edge of water
+MATERIALS['M_Plaster_Wet_Block'] = {**MATERIALS['M_Plaster'], 'blocks': True, 'Dull': 0.24, 'StainRough': 0.0, 'Calm': 0.85, 'RunRough': -0.04, 'Dust': 0.0}
 WITH_BLOCKS = ('M_Concrete_Fine', 'M_Bar', 'M_Plate', 'M_Plaster', 'M_Fused', 'M_Panel', 'M_Sand')     # these also as <name>_Block
 
 

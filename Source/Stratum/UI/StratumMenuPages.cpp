@@ -1,5 +1,6 @@
 #include "UI/StratumMenuPages.h"
 
+#include "Core/StratumBenchmarkRun.h"
 #include "Core/StratumGraphics.h"
 #include "Core/StratumRayTracing.h"
 #include "Core/StratumUserSettings.h"
@@ -223,6 +224,7 @@ namespace StratumMenuPages
 		void HDRLevels(FStratumPicture UStratumUserSettings::* Picture);
 		void TestPictures();
 		void RayTracing();
+		void Benchmark();
 		void Gameplay();
 		void Controls();
 		void Sound();
@@ -461,6 +463,9 @@ namespace StratumMenuPages
 			Without(TEXT("RayTracing"), LOCTEXT("RayTracing", "Ray tracing"), LOCTEXT("RayTracingOnScreen", "Only on the screen. In a headset every picture has to be ready in 11 milliseconds, that leaves no time for it."));
 			Note(LOCTEXT("HeadsetResolution", "Resolution and refresh rate of the headset are set in SteamVR."));
 		}
+		Heading(LOCTEXT("SpeedPart", "Speed of this PC"));
+		Action(TEXT("Benchmark"), FStratumMenuModel::GetPageName(EStratumMenuPage::Benchmark), LOCTEXT("BenchmarkHelp", "Measures how fast the game runs with these settings, in rooms made for it."),
+			[Owner = &Model] { Owner->ShowPage(EStratumMenuPage::Benchmark); });
 		Defaults();
 	}
 
@@ -541,6 +546,102 @@ namespace StratumMenuPages
 			50.0, 100.0, 5.0, 1.0, &Percent);
 		Connect(Scale, &UStratumUserSettings::RenderScale, StratumDefaults::RenderScale);
 		OnlyWithRays(Scale);
+	}
+
+	// --- Benchmark ---
+
+	static FText Decimal(double Value)
+	{
+		FNumberFormattingOptions Options;
+		Options.MinimumFractionalDigits = Options.MaximumFractionalDigits = 1;
+		return FText::AsNumber(Value, &Options);
+	}
+
+	static FText Rate(double Milliseconds) { return Whole(1000.0 / FMath::Max(Milliseconds, 0.01)); }
+
+	/** The value, and behind it the one of the run before. */
+	static FText WithBefore(const FStratumBenchmarks& Runs, TFunction<FText(const FStratumBenchmarkResult&)> Format)
+	{
+		return Runs.Before.IsSet() ? FText::Format(LOCTEXT("WithBefore", "{0}   (before: {1})"), Format(Runs.Last), Format(Runs.Before)) : Format(Runs.Last);
+	}
+
+	/** In every room, or it would not say much about the slowest place of the game. */
+	static FText GetVerdict(const FStratumBenchmarks& Runs)
+	{
+		const float Goal = 1000.f / FMath::Max(Runs.Goal, 1);
+		return Runs.Last.GetSlowest(&FStratumBenchmarkPart::Nearly) <= Goal ? LOCTEXT("GoalReached", "Reached")
+			: Runs.Last.GetSlowest(&FStratumBenchmarkPart::Most) <= Goal ? LOCTEXT("GoalNearly", "Reached, with short dips")
+			: Runs.Last.GetSlowest(&FStratumBenchmarkPart::Average) <= Goal ? LOCTEXT("GoalAverage", "Only on average")
+			: LOCTEXT("GoalMissed", "Not reached");
+	}
+
+	void FPage::Benchmark()
+	{
+		const bool bHands = Model.GetFacts().bHands;
+		const bool bHere = Model.GetFacts().bBenchmark;
+		FStratumBenchmarks UStratumUserSettings::* const Field = bHands ? &UStratumUserSettings::VRBenchmarks : &UStratumUserSettings::FlatBenchmarks;
+		const FStratumBenchmarks& Runs = UStratumUserSettings::Get()->*Field;
+
+		Action(TEXT("RunBenchmark"), Runs.Last.IsSet() ? LOCTEXT("BenchmarkAgain", "Measure again") : LOCTEXT("BenchmarkStart", "Start"),
+			bHere ? LOCTEXT("BenchmarkRunHelp", "About a minute. Change something on the other pages before, and the result shows what it brings.")
+				: LOCTEXT("BenchmarkStartHelp", "About a minute on a flight through four rooms. The game goes on from your last light afterwards."),
+			Model.GetActions().Benchmark, bHands ? LOCTEXT("BenchmarkConfirmHands", "The view will not follow your head. Press again")
+				: bHere ? FText::GetEmpty() : LOCTEXT("BenchmarkConfirm", "Leave this place for it? Press again"));
+		if (bHands)
+		{
+			// Nowhere else does the view of a headset move by itself, so it has to be read before, and not only by whoever looks for help
+			Note(LOCTEXT("BenchmarkWarning", "Careful: the view flies along a fixed path and does not follow your head. Turning around does nothing until it is over. That can make you feel sick, so sit down or keep the headset dark. The menu button stops it."));
+			Connect(Toggle(TEXT("DarkBenchmark"), LOCTEXT("DarkBenchmark", "Keep the headset dark"), LOCTEXT("DarkBenchmarkHelp", "Shows nothing while it measures. The pictures are drawn all the same, so the result does not change.")),
+				&UStratumUserSettings::bDarkBenchmark, false);
+		}
+		if (bHere)
+		{
+			Action(TEXT("LeaveBenchmark"), LOCTEXT("LeaveBenchmark", "Back to the game"), LOCTEXT("LeaveBenchmarkHelp", "Goes on from the last light you reached."), Model.GetActions().Continue);
+		}
+		Connect(Choice(TEXT("BenchmarkGoal"), LOCTEXT("BenchmarkGoal", "Goal"), bHands ? LOCTEXT("BenchmarkGoalHands", "The refresh rate of your headset. Below it, pictures are missing and everything seems to shake.")
+			: LOCTEXT("BenchmarkGoalHelp", "How many pictures per second you would like to have. Only for the result, it limits nothing."),
+			bHands ? TArray<double>{ 72.0, 80.0, 90.0, 120.0, 144.0 } : TArray<double>{ 30.0, 60.0, 90.0, 120.0, 144.0, 165.0, 240.0 },
+			[](double Value) { return FText::Format(LOCTEXT("Rate", "{0} fps"), Whole(Value)); }), Field, &FStratumBenchmarks::Goal, FStratumBenchmarks::DefaultGoal);
+
+		Heading(LOCTEXT("BenchmarkResult", "Result"));
+		if (!Runs.Last.IsSet())
+		{
+			Note(LOCTEXT("BenchmarkNone", "Not measured yet. The heaviest of the rooms is a little more work than the hardest place of the game, so whoever reaches the goal here has some headroom. The result stays on this PC."));
+			return;
+		}
+		const FStratumBenchmarkResult& Last = Runs.Last;
+		const EStratumDetail Level = static_cast<EStratumDetail>(Last.Detail);
+		Lines.Last().Fact = FText::Format(Last.bRayTracing ? LOCTEXT("BenchmarkRays", "{0} x {1}, {2}, ray tracing") : LOCTEXT("BenchmarkSettings", "{0} x {1}, {2}"),
+			FText::AsNumber(Last.Width, &FNumberFormattingOptions::DefaultNoGrouping()), FText::AsNumber(Last.Height, &FNumberFormattingOptions::DefaultNoGrouping()),
+			Level == EStratumDetail::VeryHigh ? LOCTEXT("OwnMix", "Own") : Detail(Last.Detail));
+		Line(EStratumMenuKind::Fact, LOCTEXT("BenchmarkVerdict", "Goal in the slowest room")).Fact = TAttribute<FText>::CreateLambda([Field] { return GetVerdict(UStratumUserSettings::Get()->*Field); });
+		if (bHands)
+		{
+			Fact(LOCTEXT("BenchmarkWork", "Work for one picture"), WithBefore(Runs, [](const FStratumBenchmarkResult& Run) { return FText::Format(LOCTEXT("Milliseconds", "{0} ms"), Decimal(Run.All.Average)); }));
+			Fact(LOCTEXT("BenchmarkMissed", "Missed pictures"), WithBefore(Runs, [](const FStratumBenchmarkResult& Run) { return FText::Format(LOCTEXT("MissedOf", "{0} of {1}"), Run.Missed, Run.All.Pictures + Run.Missed); }));
+		}
+		else
+		{
+			Fact(LOCTEXT("BenchmarkAverage", "Average"), WithBefore(Runs, [](const FStratumBenchmarkResult& Run) { return FText::Format(LOCTEXT("Rate", "{0} fps"), Rate(Run.All.Average)); }));
+		}
+		// In words, because not everybody knows what p95 is, and with the short form, because the others look for it
+		Fact(LOCTEXT("BenchmarkMost", "95 of 100 pictures (p95)"), WithBefore(Runs, [](const FStratumBenchmarkResult& Run) { return FText::Format(LOCTEXT("Below", "below {0} ms"), Decimal(Run.All.Most)); }));
+		Fact(LOCTEXT("BenchmarkNearly", "99 of 100 pictures (p99)"), WithBefore(Runs, [](const FStratumBenchmarkResult& Run) { return FText::Format(LOCTEXT("Below", "below {0} ms"), Decimal(Run.All.Nearly)); }));
+		const bool bCard = Last.All.Card >= Last.All.Processor;
+		// Not every build and driver tells both
+		if (Last.All.Card > 0.f && Last.All.Processor > 0.f)
+		{
+			Fact(LOCTEXT("BenchmarkLimit", "Limit"), FText::Format(bCard ? LOCTEXT("LimitCard", "Graphics card, {0} ms (processor: {1})") : LOCTEXT("LimitProcessor", "Processor, {1} ms (graphics card: {0})"),
+				Decimal(Last.All.Card), Decimal(Last.All.Processor)));
+		}
+
+		Heading(LOCTEXT("BenchmarkRooms", "Rooms"));
+		Lines.Last().Fact = LOCTEXT("BenchmarkRoomsWhat", "average, p99");
+		for (const FStratumBenchmarkPart& Room : Last.Rooms)
+		{
+			Fact(UStratumBenchmarkRun::GetRoomName(Room.Room), bHands ? FText::Format(LOCTEXT("RoomWork", "{0} ms, {1} ms"), Decimal(Room.Average), Decimal(Room.Nearly))
+				: FText::Format(LOCTEXT("RoomRate", "{0} fps, {1} ms"), Rate(Room.Average), Decimal(Room.Nearly)));
+		}
 	}
 
 	void FPage::Gameplay()
@@ -764,6 +865,7 @@ namespace StratumMenuPages
 		case EStratumMenuPage::Comfort:		Content.Comfort(); break;
 		case EStratumMenuPage::About:		Content.About(); break;
 		case EStratumMenuPage::Brightness:	Content.TestPictures(); break;
+		case EStratumMenuPage::Benchmark:	Content.Benchmark(); break;
 		case EStratumMenuPage::Ending:		Content.Ending(); break;
 		default:							Content.General(); break;
 		}

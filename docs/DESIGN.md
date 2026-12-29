@@ -86,6 +86,7 @@ The player must be able to judge how far they can jump and how deep they can dro
 
 - Smooth and teleport movement, snap and smooth turning, vignette (off, while moving, always; off by default). All are player settings. "While moving" includes rides faster than 1.5 m/s.
 - Pushing the stick forward leads to where the player looks (default), to where the left hand points, or to where the player looked when the walk began. "Stick dead zone" in the menu is the angle around straight ahead that still counts as straight, 0 to 15 degrees, 0 by default.
+- The benchmark is the only place where the view does not follow the head: it flies the same path as on a screen, so that results can be compared (the user on 2026-12-29). The page warns of it before, a second press is needed, a switch keeps the headset black meanwhile, and the menu button stops it. No body and no hands are drawn.
 - The game never moves or rotates the camera on its own. Lifts are the exception: they move the player at constant speed, with a visible fixed frame around them, and solid sides where a wall passes closer than about 2.5 m. The long one speeds up and slows down softly, at most 1.6 m/s².
 - Walls are solid for the body, but nothing can stop the player's head. When the head gets into something solid the view fades to black within 0.12 s and comes back outside. The camera is never pushed back. Teleport does not work through walls.
 - Teleport is aimed with the stick, or by holding the trigger of a hand that has nothing to use. Letting go teleports. The marker only shows places where the whole body fits, so it never promises what does not work.
@@ -327,6 +328,30 @@ Two surfaces at exactly the same place flicker, because rounding decides which o
 `Tools/check_views.sh` finds it in pictures along a recorded playthrough at full size: each view is drawn twice with different near clipping planes. That moves nothing in the picture, but it changes the rounding, so only fighting surfaces look different. Edges very close to the camera can give a false alarm. Along the path of the first playtest it went from 128 of 251 views to 6. Causes were panel ends in one plane, cut pipes in the plane of floors, and 45 degree bevels where the material could not decide for a texture direction. `Tools/find_flicker.py` is the older, coarser check of fixed places.
 
 After the first playthrough of `L_Strata` (2026-12-25) the replay of all three recordings found 200 views with a few flickering cells. Most came from two kits that drew the same side twice: the side strip of every wall in `stacks`, and the sides of every recess in the water and iron walls. Fixed there, the marked cells went from 3274 to 1493, and half of the rest lies in haze or on moving parts. Two checks name the pair of surfaces: `check_coplanar` at the places that `check_views.sh` marked, `check_lods` within single meshes. `check_lods` also lists pairs that look the same, those do no harm.
+
+### The benchmark for players (2026-12-29)
+
+In the menu under "Graphics". About a minute in `L_Benchmark`, a small map of its own: a flight through four rooms, first once for the shaders, which does not count, then once more to measure it. The result says whether the goal is reached (30 to 240 fps, 90 at first), average, p95, p99, whether the graphics card or the processor is the limit, and all of it again for the run before. It stays on the PC: in the settings, and as a table in `Saved/Benchmarks`.
+
+- **It gives nothing away:** no controls, no machines, no lamp to find, no room that looks like a place of the game. Whoever has never played can use it.
+- **Honest means a little too heavy.** The hardest room costs 5 to 6 fps more than the hardest spot of the game, on a screen with ray tracing as well as in a headset (the user on 2026-12-29), so whoever reaches their goal here has some headroom everywhere. "Goal" goes by the slowest room, not by the average of all.
+- **Four rooms, so that the result says what is slow:** many lamps with shadows, water between wet walls, a view of 600 m through haze, and a narrow corridor as the easy case.
+- **The same flight in a headset.** The view does not follow the head there, see the comfort rules. A headset sets the pace, so what counts is the work for a picture, and how many came too late.
+- It uses the settings of the player and only takes V-Sync and the limit of the frame rate away. It does not replace the measurements in `L_Strata`: those say which place of the game got slower.
+
+Compared in the same hour on the PC above, ms per frame:
+
+| | Ray tracing, 2560x1440, High | Headset, 2 x 3040x3040, High |
+|---|---|---|
+| Hardest spot of the game | 14.1, 71 fps (`464_Lookout`) | 9.3, 107 fps (`403_FirstView`) |
+| Many lamps | 9.3 | 9.8, 102 fps |
+| Water | 15.4, 65 fps | 9.8, 102 fps |
+| Wide view | 8.7 | 8.0 |
+| Narrow corridor | 8.3 | 4.6 |
+
+The rooms with ray tracing are averages of the whole flight, those for the headset averages of the views along it, measured without a headset. The same spot differs by up to 1 ms from run to run, so compare more than once.
+
+**Compare again before a release, and when the hardest spot of the game has changed:** `Tools/run_benchmark.ps1` with those views, `RAYS=1 Tools/run_game_benchmark.sh <label>`, and the views of `L_Benchmark` with `-Option A -View Stereo`. The rooms are made in `Tools/Editor/build_benchmark.py`. What makes them heavier: wet surfaces only cost something with ray tracing, clear water and layers of haze mostly in a headset, the reach of the lamps both.
 
 ### Repeat the measurement
 

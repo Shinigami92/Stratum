@@ -92,6 +92,8 @@ The flat version with ray tracing is a second build with settings of its own (`C
 | One place, one mesh | `PAWNS="Flat VR" Tools/run_strata.sh <label> <place+place>` |
 | Hands, controls, walking, doors, lifts | `Tools/test_level.sh`, a level with one of every kind. Try it yourself with `Tools\play.ps1 -Test`, `-Flat` for the screen |
 | Settings, menu | `Tools/run_menu_test.sh` |
+| Something that costs time to draw: materials, lamps, haze, renderer settings | `Tools/run_benchmark.ps1` on the views of that place, before and after. If the hardest spot of the game changes, the benchmark for players has to follow, see "The benchmark for players" in [`DESIGN.md`](docs/DESIGN.md) |
+| The benchmark for players, its rooms | `Tools/run_game_benchmark.sh <label>`, also with `PAWN=VR` and `RAYS=1` |
 | Texts | `Tools/build_texts.sh`, translate what it lists in `Content/Localization/Game/de/Game.po` and run it again. Then `CULTURE=de Tools/run_menu_test.sh`, and look at the pictures: German is longer |
 | Starting over, bringing the game from before back, a save that can't be written | `Tools/run_over_check.sh`, and with `PAWNS=VR` |
 | Hands that touch things | `PAWNS=VR LOOPFILE=Tools/touch_checks.txt Tools/run_strata.sh <label> loops` |
@@ -102,4 +104,4 @@ The flat version with ray tracing is a second build with settings of its own (`C
 | Walls, large scenery | `Tools/check_holes.sh <label> <recording>`: looks for holes in the world along a recorded playthrough |
 | Code that all places share | `Tools/test_level.sh`, then one place of every kind that uses it, see [`TEST_PLACES.md`](docs/spoilers/TEST_PLACES.md) (spoilers) |
 | Saving, loading, what a mechanism remembers | `MAP=L_Strata Tools/run_save_check.sh <name> -StratumNoEnding` with the files `Tools/strata_save_*` |
-| Before a release | All of it, then the packaged game |
+| Before a release | All of it, then the packaged game. Also compare the benchmark for players with the hardest spots of the game again |

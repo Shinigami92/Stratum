@@ -55,6 +55,9 @@ public:
 	/** Opens the card at the end of the demo. Returns false if that is not possible right now. */
 	bool ShowEnding(const FText& Note);
 
+	/** Opens the page with the result of the benchmark. Returns false if that is not possible right now. */
+	bool ShowBenchmark();
+
 private:
 	/** Presses keys, moves the pointer and looks at what happens in here. */
 	friend class FStratumMenuTest;
@@ -67,7 +70,7 @@ private:
 		Open
 	};
 
-	enum class EAfter : uint8 { Nothing, BackToLight, StartOver, BringBack, Quit, SwitchRayTracing };
+	enum class EAfter : uint8 { Nothing, BackToLight, StartOver, BringBack, Quit, SwitchRayTracing, Benchmark, LeaveBenchmark };
 
 	void FindPlayer();
 	/** The two dark pictures beside the page that needs them. */
@@ -92,6 +95,8 @@ private:
 	void WelcomeOnce();
 	void ShowHint();
 	void HideHint();
+	/** While the benchmark runs: how far it is, and how one gets out of it. */
+	void ShowRun();
 
 	/** The menu button. */
 	void OnMenuKey();

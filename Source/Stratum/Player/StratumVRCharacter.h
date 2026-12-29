@@ -74,6 +74,7 @@ protected:
 	virtual void JumpFromLadder() override;
 	virtual void Rumble(float Strength, float Seconds) override;
 	virtual void TakeLamp(const USceneComponent* Source) override;
+	virtual bool HasFixedPace() const override { return true; }
 
 	/** Tracking space. Its floor is the bottom of the capsule. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")

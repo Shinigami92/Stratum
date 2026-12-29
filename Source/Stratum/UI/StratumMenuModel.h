@@ -6,7 +6,7 @@
 class FStratumKeyBindings;
 class FStratumVideoMode;
 
-/** All but the last two are tabs. */
+/** All but the last three are tabs. */
 enum class EStratumMenuPage : uint8
 {
 	General,
@@ -22,6 +22,8 @@ enum class EStratumMenuPage : uint8
 	About,
 	/** Two dark pictures of the game to set the brightness with. Opened from Display, and goes back there. */
 	Brightness,
+	/** How fast this PC is. Opened from Graphics, and goes back there. */
+	Benchmark,
 	/** The card at the end of the demo. */
 	Ending
 };
@@ -169,6 +171,8 @@ struct FStratumMenuActions
 	TFunction<void()> VideoKept;
 	/** Leave this game and go on in the one with or without ray tracing. */
 	TFunction<void()> SwitchRayTracing;
+	/** To the map of the benchmark, or once more if this is it. */
+	TFunction<void()> Benchmark;
 };
 
 /** What the menu shows but does not know itself. */
@@ -176,6 +180,8 @@ struct FStratumMenuFacts
 {
 	/** The player has hands. Decides which settings and controls there are. */
 	bool bHands = false;
+	/** On the map of the benchmark. There is no game, so only the pages that change the speed are there, and leaving the menu leads back to the game. */
+	bool bBenchmark = false;
 	double PlayTime = 0.0;
 	int32 Falls = 0;
 	/** The player has reached a light sphere, so there is somewhere to go back to. */
@@ -217,9 +223,9 @@ public:
 	void ShowPage(EStratumMenuPage NewPage);
 	EStratumMenuPage GetPage() const { return Page; }
 	/** True on a page that belongs to a tab but is none. Leaving it leads back to the tab. */
-	bool IsInside() const { return Page == EStratumMenuPage::Brightness; }
+	bool IsInside() const { return Page == EStratumMenuPage::Brightness || Page == EStratumMenuPage::Benchmark; }
 	/** The tab that is open. */
-	EStratumMenuPage GetTab() const { return IsInside() ? EStratumMenuPage::Display : Page; }
+	EStratumMenuPage GetTab() const { return Page == EStratumMenuPage::Brightness ? EStratumMenuPage::Display : Page == EStratumMenuPage::Benchmark ? EStratumMenuPage::Graphics : Page; }
 	/** The tabs from left to right. Empty on the card at the end. */
 	const TArray<EStratumMenuPage>& GetTabs() const { return Tabs; }
 	static FText GetPageName(EStratumMenuPage Which);

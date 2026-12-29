@@ -1,6 +1,7 @@
 #include "Dev/StratumPlaytest.h"
 
 #include "Async/Async.h"
+#include "Core/StratumBenchmarkRun.h"
 #include "Core/StratumSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -155,6 +156,11 @@ void UStratumPlaytest::Tick(float DeltaTime)
 
 void UStratumPlaytest::FindZones()
 {
+	if (UStratumBenchmarkRun::IsHere(GetWorld()))
+	{
+		// Nobody plays there
+		return;
+	}
 	for (TActorIterator<AStratumZone> It(GetWorld()); It; ++It)
 	{
 		Zones.Add({ *It, It->ZoneName.IsNone() ? It->GetName() : It->ZoneName.ToString() });

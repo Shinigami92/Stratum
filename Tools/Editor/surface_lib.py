@@ -29,6 +29,7 @@ SKINS = {
     'layer': {**SHARP, 'M_Concrete': 'M_Fused', 'M_Concrete_Block': 'M_Fused_Block'},           # one dark mass that melted together
     'mist': {**SHARP, 'M_Concrete': 'M_Panel', 'M_Concrete_Block': 'M_Panel_Block'},            # white-grey panels, slightly yellowed
     'planet': {**SHARP, 'M_Concrete': 'M_Sand', 'M_Concrete_Block': 'M_Sand_Block'},            # plain, sand-colored
+    'wet': {**SHARP, 'M_Concrete': 'M_Plaster', 'M_Concrete_Block': 'M_Plaster_Wet_Block'},      # no stratum, a room of the benchmark
 }
 STAGES = {1: 'shaft', 2: 'works', 3: 'cisterns', 4: 'layer', 5: 'mist', 6: 'planet'}
 PLACES = {'ring': 'shaft'}          # places that look like another stratum than their stage says

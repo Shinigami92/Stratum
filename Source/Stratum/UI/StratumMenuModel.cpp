@@ -48,7 +48,15 @@ FStratumMenuModel::FStratumMenuModel(FStratumMenuActions InActions, EStratumMenu
 	, Facts(InFacts)
 	, Device(InFacts.bHands ? EStratumMenuDevice::Hands : EStratumMenuDevice::Keyboard)
 {
-	if (InPage != EStratumMenuPage::Ending)
+	if (Facts.bBenchmark)
+	{
+		if (!Facts.bHands)
+		{
+			Tabs.Add(EStratumMenuPage::Display);
+		}
+		Tabs.Add(EStratumMenuPage::Graphics);
+	}
+	else if (InPage != EStratumMenuPage::Ending)
 	{
 		Tabs = { EStratumMenuPage::General };
 		if (!Facts.bHands)
@@ -122,6 +130,7 @@ FText FStratumMenuModel::GetPageName(EStratumMenuPage Which)
 	case EStratumMenuPage::Comfort:		return LOCTEXT("Comfort", "Comfort");
 	case EStratumMenuPage::About:		return LOCTEXT("About", "About");
 	case EStratumMenuPage::Brightness:	return LOCTEXT("SetBrightness", "Set the brightness");
+	case EStratumMenuPage::Benchmark:	return LOCTEXT("Benchmark", "Benchmark");
 	case EStratumMenuPage::Ending:		return LOCTEXT("EndingTitle", "Home again");
 	default:							return LOCTEXT("General", "General");
 	}

@@ -2,6 +2,7 @@
 
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/StratumBenchmarkRun.h"
 #include "Core/StratumProgress.h"
 #include "Dev/StratumPlaytest.h"
 #include "EngineUtils.h"
@@ -49,6 +50,11 @@ void AStratumLampPickup::BeginPlay()
 
 bool AStratumLampPickup::HasPlayerLamp(const UWorld* World)
 {
+	if (UStratumBenchmarkRun::IsHere(World))
+	{
+		// Whoever measures before they play must not see what there is to find
+		return false;
+	}
 	bool bAny = false;
 	for (TActorIterator<AStratumLampPickup> It(World); It; ++It)
 	{

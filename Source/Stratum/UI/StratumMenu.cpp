@@ -1,5 +1,6 @@
 #include "UI/StratumMenu.h"
 
+#include "Core/StratumBenchmarkRun.h"
 #include "Core/StratumGraphics.h"
 #include "Core/StratumProgress.h"
 #include "Core/StratumRayTracing.h"
@@ -83,7 +84,8 @@ void UStratumMenu::Tick(float DeltaTime)
 		return;
 	}
 
-	WelcomeOnce();
+	UStratumBenchmarkRun* Run = GetWorld()->GetSubsystem<UStratumBenchmarkRun>();
+	Run ? ShowRun() : WelcomeOnce();
 	if (Hint.IsValid())
 	{
 		Hint->Refresh(DeltaTime);
@@ -93,11 +95,16 @@ void UStratumMenu::Tick(float DeltaTime)
 		bToggle = false;
 		if (!IsOpen())
 		{
-			Open(EStratumMenuPage::General);
+			if (Run)
+			{
+				Run->Stop();
+			}
+			Open(Run ? EStratumMenuPage::Benchmark : EStratumMenuPage::General);
 		}
 		else if (!IsTooEarly())
 		{
-			Close();
+			// There is nothing to do on the map of the benchmark without the menu
+			Run ? CloseThen(EAfter::LeaveBenchmark) : Close();
 		}
 	}
 
@@ -141,6 +148,17 @@ void UStratumMenu::Tick(float DeltaTime)
 			if (Progress)
 			{
 				What == EAfter::StartOver ? Progress->StartOver() : Progress->BringBackEarlierGame();
+			}
+		}
+		else if (What == EAfter::Benchmark)
+		{
+			Run ? Run->Start() : UStratumBenchmarkRun::Go(this);
+		}
+		else if (What == EAfter::LeaveBenchmark)
+		{
+			if (Run)
+			{
+				Run->Leave();
 			}
 		}
 		else if (What == EAfter::Quit || StratumRayTracing::StartOther())
@@ -245,6 +263,25 @@ void UStratumMenu::ShowHint()
 	Viewport->AddViewportWidgetContent(Hint.ToSharedRef(), 50);
 }
 
+void UStratumMenu::ShowRun()
+{
+	UStratumBenchmarkRun* Run = GetWorld()->GetSubsystem<UStratumBenchmarkRun>();
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	const bool bShow = Run && Run->IsRunning() && !IsOpen();
+	if (!bShow)
+	{
+		HideHint();
+	}
+	else if (!Hint.IsValid() && Viewport && !IStratumMenuSurface::Make(*Player)->HasHands())
+	{
+		const TSharedRef<FStratumKeyBindings> Bindings = MakeShared<FStratumKeyBindings>(*Controller);
+		Hint = SNew(SStratumMenuHint).Stays(true)
+			.Key(TAttribute<FText>::CreateWeakLambda(this, [this, Bindings] { return FStratumKeyBindings::GetKeyText(bGamepad ? Bindings->GetMenuKeyOfPad() : EKeys::Escape); }))
+			.Text(TAttribute<FText>::CreateWeakLambda(Run, [Run] { return Run->GetProgress(); }));
+		Viewport->AddViewportWidgetContent(Hint.ToSharedRef(), 50);
+	}
+}
+
 void UStratumMenu::HideHint()
 {
 	if (UGameViewportClient* Viewport = Hint.IsValid() ? GetWorld()->GetGameViewport() : nullptr)
@@ -283,12 +320,17 @@ bool UStratumMenu::ShowEnding(const FText& Note)
 	return Player.IsValid() && Controller.IsValid() && !IsOpen() && Open(EStratumMenuPage::Ending);
 }
 
+bool UStratumMenu::ShowBenchmark()
+{
+	return Player.IsValid() && Controller.IsValid() && (IsOpen() || Open(EStratumMenuPage::Benchmark));
+}
+
 bool UStratumMenu::Open(EStratumMenuPage Page)
 {
 	const TSharedRef<IStratumMenuSurface> NewSurface = IStratumMenuSurface::Make(*Player);
 	if (Player->IsRecovering() || !NewSurface->CanOpen(*Player))
 	{
-		if (Page != EStratumMenuPage::Ending)
+		if (Page != EStratumMenuPage::Ending && Page != EStratumMenuPage::Benchmark)
 		{
 			// Also in the hands, for whoever plays without sound
 			Player->Rumble(0.4f, 0.1f);
@@ -320,8 +362,10 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 	};
 	Actions.VideoKept = [this] { bChanged = true; };
 	Actions.SwitchRayTracing = [this] { CloseThen(EAfter::SwitchRayTracing); };
+	Actions.Benchmark = [this] { CloseThen(EAfter::Benchmark); };
 	FStratumMenuFacts Facts;
 	Facts.bHands = NewSurface->HasHands();
+	Facts.bBenchmark = UStratumBenchmarkRun::IsHere(GetWorld());
 	if (!Facts.bHands)
 	{
 		Keys = MakeShared<FStratumKeyBindings>(*Controller);
@@ -362,7 +406,7 @@ bool UStratumMenu::Open(EStratumMenuPage Page)
 		Interactor->EndInteract();
 	}
 
-	Surface->Open(*Controller, *Player, Widget.ToSharedRef(), Page == EStratumMenuPage::Ending);
+	Surface->Open(*Controller, *Player, Widget.ToSharedRef(), Page == EStratumMenuPage::Ending || Page == EStratumMenuPage::Benchmark);
 	Widget->Refresh();
 	if (Model->IsLocked())
 	{
@@ -516,7 +560,7 @@ void UStratumMenu::GiveInputBack()
 
 void UStratumMenu::CloseThen(EAfter What)
 {
-	if (Test.IsValid())
+	if (Test.IsValid() && !UStratumBenchmarkRun::IsHere(GetWorld()))
 	{
 		Test->Fail(TEXT("an action was run that must not run in the test"));
 		return;

@@ -82,6 +82,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Lamp")
 	void SetLampOn(bool bOn);
 
+	/** True if a device decides when the next picture is shown, as a headset does. The time from one picture to the next says little about the work then. */
+	virtual bool HasFixedPace() const { return false; }
+
 	/** The player just took a lamp, with the given hand or, on flat, the camera. */
 	virtual void TakeLamp(const USceneComponent* Source) { SetLampOn(true); }
 

@@ -15,6 +15,7 @@
 void SStratumMenuHint::Construct(const FArguments& InArgs)
 {
 	SetCanTick(false);
+	bStays = InArgs._Stays;
 	SetVisibility(EVisibility::HitTestInvisible);
 	SetRenderOpacity(0.f);
 	const auto Tint = [this](FLinearColor FStratumMenuColors::* Which) { return TAttribute<FSlateColor>::CreateLambda([this, Which] { return FSlateColor(Colors.*Which); }); };
@@ -57,7 +58,7 @@ void SStratumMenuHint::Construct(const FArguments& InArgs)
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 0.f, 0.f, 0.f)
 				[
-					SNew(STextBlock).Font(StratumMenuFont::Get(StratumMenuFont::Normal)).ColorAndOpacity(Tint(&FStratumMenuColors::HelpText)).Text(LOCTEXT("MenuHint", "opens the menu"))
+					SNew(STextBlock).Font(StratumMenuFont::Get(StratumMenuFont::Normal)).ColorAndOpacity(Tint(&FStratumMenuColors::HelpText)).Text(InArgs._Text.IsSet() ? InArgs._Text : TAttribute<FText>(LOCTEXT("MenuHint", "opens the menu")))
 				]
 			]
 		]
@@ -70,7 +71,7 @@ void SStratumMenuHint::Refresh(float DeltaTime)
 	constexpr float FadeOut = 1.5f;
 	// The first frames after a start can take long
 	Shown += FMath::Min(DeltaTime, 0.1f);
-	SetRenderOpacity(FMath::Clamp(FMath::Min(Shown / FadeIn, (ShowTime - Shown) / FadeOut), 0.f, 1.f));
+	SetRenderOpacity(FMath::Clamp(bStays ? Shown / FadeIn : FMath::Min(Shown / FadeIn, (ShowTime - Shown) / FadeOut), 0.f, 1.f));
 	Scale = FMath::Max(GetTickSpaceGeometry().GetLocalSize().Y / 1080.f, 0.1f) * (UStratumUserSettings::Get()->bLargeText ? 1.25f : 1.f);
 	Colors.Update(FSlateApplication::Get().FindWidgetWindow(AsShared()).Get());
 }

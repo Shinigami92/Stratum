@@ -11,6 +11,36 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#. Key:	RoomLamps
+msgctxt "StratumBenchmark,RoomLamps"
+msgid "Many lamps"
+msgstr "Viele Lampen"
+
+#. Key:	RoomWater
+msgctxt "StratumBenchmark,RoomWater"
+msgid "Water"
+msgstr "Wasser"
+
+#. Key:	RoomView
+msgctxt "StratumBenchmark,RoomView"
+msgid "Wide view"
+msgstr "Weite Sicht"
+
+#. Key:	RoomCorridor
+msgctxt "StratumBenchmark,RoomCorridor"
+msgid "Narrow corridor"
+msgstr "Enger Gang"
+
+#. Key:	WarmUp
+msgctxt "StratumBenchmark,WarmUp"
+msgid "stops the benchmark. It is warming up"
+msgstr "bricht den Benchmark ab. Er läuft sich warm"
+
+#. Key:	Progress
+msgctxt "StratumBenchmark,Progress"
+msgid "stops the benchmark. Room {0} of {1}: {2}"
+msgstr "bricht den Benchmark ab. Raum {0} von {1}: {2}"
+
 #. Key:	InEditor
 msgctxt "StratumRayTracing,InEditor"
 msgid "Not in the editor, only in the game itself."
@@ -246,6 +276,11 @@ msgctxt "StratumMenu,SetBrightness"
 msgid "Set the brightness"
 msgstr "Helligkeit einstellen"
 
+#. Key:	Benchmark
+msgctxt "StratumMenu,Benchmark"
+msgid "Benchmark"
+msgstr "Benchmark"
+
 #. Key:	EndingTitle
 msgctxt "StratumMenu,EndingTitle"
 msgid "Home again"
@@ -466,16 +501,6 @@ msgctxt "StratumMenu,CantUse"
 msgid "{0} can't be used for this. Press another one."
 msgstr "{0} geht dafür nicht. Drück eine andere Taste."
 
-#. Key:	SpeedHands
-msgctxt "StratumMenu,SpeedHands"
-msgid "{0} of {1} ms"
-msgstr "{0} von {1} ms"
-
-#. Key:	SpeedScreen
-msgctxt "StratumMenu,SpeedScreen"
-msgid "{0} fps, {1} ms"
-msgstr "{0} fps, {1} ms"
-
 #. Key:	SwapTitle
 msgctxt "StratumMenu,SwapTitle"
 msgid "This key is already in use"
@@ -495,6 +520,16 @@ msgstr "Tauschen"
 msgctxt "StratumMenu,NoSwapText"
 msgid "{0} is the key for \"{1}\", which can't use {2} instead."
 msgstr "{0} ist die Taste für „{1}“, und dafür geht {2} nicht."
+
+#. Key:	SpeedHands
+msgctxt "StratumMenu,SpeedHands"
+msgid "{0} of {1} ms"
+msgstr "{0} von {1} ms"
+
+#. Key:	SpeedScreen
+msgctxt "StratumMenu,SpeedScreen"
+msgid "{0} fps, {1} ms"
+msgstr "{0} fps, {1} ms"
 
 #. Key:	Off
 msgctxt "StratumMenu,Off"
@@ -846,11 +881,6 @@ msgctxt "StratumMenu,ParticlesHelp"
 msgid "Medium has still mist. Low also leaves out dust, steam, drops and sparks. Hardly changes the speed."
 msgstr "Bei Mittel steht der Nebel still. Bei Niedrig fehlen auch Staub, Dampf, Tropfen und Funken. Ändert die Geschwindigkeit kaum."
 
-#. Key:	Degrees
-msgctxt "StratumMenu,Degrees"
-msgid "{0}°"
-msgstr "{0}°"
-
 #. Key:	Dust
 msgctxt "StratumMenu,Dust"
 msgid "Dust in the air"
@@ -875,6 +905,11 @@ msgstr "Details in der Ferne"
 msgctxt "StratumMenu,DistanceHelp"
 msgid "How far away things keep their full shape, and walls their joints and stains. Low is only a little faster, very high a little slower. Changing it takes a moment."
 msgstr "Wie weit entfernt Dinge noch ihre volle Form haben und Wände ihre Fugen und Flecken. Niedrig ist nur wenig schneller, sehr hoch etwas langsamer. Das Umstellen dauert einen Moment."
+
+#. Key:	Degrees
+msgctxt "StratumMenu,Degrees"
+msgid "{0}°"
+msgstr "{0}°"
 
 #. Key:	Edges
 msgctxt "StratumMenu,Edges"
@@ -946,6 +981,16 @@ msgctxt "StratumMenu,HeadsetResolution"
 msgid "Resolution and refresh rate of the headset are set in SteamVR."
 msgstr "Auflösung und Bildrate des Headsets stellst du in SteamVR ein."
 
+#. Key:	SpeedPart
+msgctxt "StratumMenu,SpeedPart"
+msgid "Speed of this PC"
+msgstr "Tempo dieses PCs"
+
+#. Key:	BenchmarkHelp
+msgctxt "StratumMenu,BenchmarkHelp"
+msgid "Measures how fast the game runs with these settings, in rooms made for it."
+msgstr "Misst, wie schnell das Spiel mit diesen Einstellungen läuft, in eigens dafür gebauten Räumen."
+
 #. Key:	HDRNotInEditor
 msgctxt "StratumMenu,HDRNotInEditor"
 msgid "Not in the editor, only in the game itself."
@@ -976,11 +1021,6 @@ msgctxt "StratumMenu,HDROff"
 msgid "Only used in HDR. Turn HDR on first."
 msgstr "Nur in HDR benutzt. Schalte zuerst HDR ein."
 
-#. Key:	DetailMedium
-msgctxt "StratumMenu,DetailMedium"
-msgid "Medium"
-msgstr "Mittel"
-
 #. Key:	HDRWhite
 msgctxt "StratumMenu,HDRWhite"
 msgid "White level"
@@ -991,10 +1031,10 @@ msgctxt "StratumMenu,HDRWhiteHelp"
 msgid "How bright a white sheet of paper is, and with it the whole picture. Dark rooms need less, bright ones more."
 msgstr "Wie hell ein weißes Blatt Papier ist, und damit das ganze Bild. Dunkle Zimmer brauchen weniger, helle mehr."
 
-#. Key:	DetailVeryHigh
-msgctxt "StratumMenu,DetailVeryHigh"
-msgid "Very high"
-msgstr "Sehr hoch"
+#. Key:	DetailMedium
+msgctxt "StratumMenu,DetailMedium"
+msgid "Medium"
+msgstr "Mittel"
 
 #. Key:	HDRPeak
 msgctxt "StratumMenu,HDRPeak"
@@ -1010,6 +1050,11 @@ msgstr "So hell dürfen Lampen höchstens werden. Überlass das dem Monitor, au�
 msgctxt "StratumMenu,HDRPeakOwn"
 msgid "Monitor"
 msgstr "Monitor"
+
+#. Key:	DetailVeryHigh
+msgctxt "StratumMenu,DetailVeryHigh"
+msgid "Very high"
+msgstr "Sehr hoch"
 
 #. Key:	DetailHigh
 msgctxt "StratumMenu,DetailHigh"
@@ -1070,6 +1115,206 @@ msgstr "Render-Auflösung"
 msgctxt "StratumMenu,RenderScaleHelp"
 msgid "Less is much faster and a little softer. The missing pixels are made up from earlier pictures."
 msgstr "Weniger ist viel schneller und etwas weicher. Die fehlenden Punkte werden aus früheren Bildern ergänzt."
+
+#. Key:	WithBefore
+msgctxt "StratumMenu,WithBefore"
+msgid "{0}   (before: {1})"
+msgstr "{0}   (vorher: {1})"
+
+#. Key:	GoalReached
+msgctxt "StratumMenu,GoalReached"
+msgid "Reached"
+msgstr "Erreicht"
+
+#. Key:	GoalNearly
+msgctxt "StratumMenu,GoalNearly"
+msgid "Reached, with short dips"
+msgstr "Erreicht, mit kurzen Einbrüchen"
+
+#. Key:	GoalAverage
+msgctxt "StratumMenu,GoalAverage"
+msgid "Only on average"
+msgstr "Nur im Durchschnitt"
+
+#. Key:	GoalMissed
+msgctxt "StratumMenu,GoalMissed"
+msgid "Not reached"
+msgstr "Nicht erreicht"
+
+#. Key:	BenchmarkAgain
+msgctxt "StratumMenu,BenchmarkAgain"
+msgid "Measure again"
+msgstr "Noch einmal messen"
+
+#. Key:	BenchmarkStart
+msgctxt "StratumMenu,BenchmarkStart"
+msgid "Start"
+msgstr "Starten"
+
+#. Key:	BenchmarkRunHelp
+msgctxt "StratumMenu,BenchmarkRunHelp"
+msgid "About a minute. Change something on the other pages before, and the result shows what it brings."
+msgstr "Etwa eine Minute. Ändere vorher etwas auf den anderen Seiten, dann zeigt das Ergebnis, was es bringt."
+
+#. Key:	BenchmarkStartHelp
+msgctxt "StratumMenu,BenchmarkStartHelp"
+msgid "About a minute on a flight through four rooms. The game goes on from your last light afterwards."
+msgstr "Etwa eine Minute Flug durch vier Räume. Danach geht das Spiel bei deinem letzten Licht weiter."
+
+#. Key:	BenchmarkConfirmHands
+msgctxt "StratumMenu,BenchmarkConfirmHands"
+msgid "The view will not follow your head. Press again"
+msgstr "Die Sicht folgt deinem Kopf nicht. Noch einmal drücken"
+
+#. Key:	BenchmarkConfirm
+msgctxt "StratumMenu,BenchmarkConfirm"
+msgid "Leave this place for it? Press again"
+msgstr "Diesen Ort dafür verlassen? Noch einmal drücken"
+
+#. Key:	BenchmarkWarning
+msgctxt "StratumMenu,BenchmarkWarning"
+msgid "Careful: the view flies along a fixed path and does not follow your head. Turning around does nothing until it is over. That can make you feel sick, so sit down or keep the headset dark. The menu button stops it."
+msgstr "Vorsicht: Die Sicht fliegt auf einem festen Weg und folgt deinem Kopf nicht. Umsehen bewirkt nichts, bis es vorbei ist. Davon kann dir schlecht werden, also setz dich hin oder lass das Headset dunkel. Die Menütaste bricht ab."
+
+#. Key:	DarkBenchmark
+msgctxt "StratumMenu,DarkBenchmark"
+msgid "Keep the headset dark"
+msgstr "Headset dunkel lassen"
+
+#. Key:	DarkBenchmarkHelp
+msgctxt "StratumMenu,DarkBenchmarkHelp"
+msgid "Shows nothing while it measures. The pictures are drawn all the same, so the result does not change."
+msgstr "Zeigt nichts, solange gemessen wird. Die Bilder werden trotzdem berechnet, das Ergebnis bleibt also gleich."
+
+#. Key:	LeaveBenchmark
+msgctxt "StratumMenu,LeaveBenchmark"
+msgid "Back to the game"
+msgstr "Zurück ins Spiel"
+
+#. Key:	LeaveBenchmarkHelp
+msgctxt "StratumMenu,LeaveBenchmarkHelp"
+msgid "Goes on from the last light you reached."
+msgstr "Geht bei deinem letzten Licht weiter."
+
+#. Key:	BenchmarkGoal
+msgctxt "StratumMenu,BenchmarkGoal"
+msgid "Goal"
+msgstr "Ziel"
+
+#. Key:	BenchmarkGoalHands
+msgctxt "StratumMenu,BenchmarkGoalHands"
+msgid "The refresh rate of your headset. Below it, pictures are missing and everything seems to shake."
+msgstr "Die Bildrate deines Headsets. Darunter fehlen Bilder, und alles scheint zu zittern."
+
+#. Key:	BenchmarkGoalHelp
+msgctxt "StratumMenu,BenchmarkGoalHelp"
+msgid "How many pictures per second you would like to have. Only for the result, it limits nothing."
+msgstr "So viele Bilder pro Sekunde hättest du gern. Nur für das Ergebnis, es begrenzt nichts."
+
+#. Key:	Rate
+msgctxt "StratumMenu,Rate"
+msgid "{0} fps"
+msgstr "{0} fps"
+
+#. Key:	BenchmarkResult
+msgctxt "StratumMenu,BenchmarkResult"
+msgid "Result"
+msgstr "Ergebnis"
+
+#. Key:	BenchmarkNone
+msgctxt "StratumMenu,BenchmarkNone"
+msgid "Not measured yet. The heaviest of the rooms is a little more work than the hardest place of the game, so whoever reaches the goal here has some headroom. The result stays on this PC."
+msgstr "Noch nicht gemessen. Der schwerste der Räume macht etwas mehr Arbeit als der härteste Ort des Spiels. Wer das Ziel hier erreicht, hat also etwas Luft. Das Ergebnis bleibt auf diesem PC."
+
+#. Key:	BenchmarkRays
+msgctxt "StratumMenu,BenchmarkRays"
+msgid "{0} x {1}, {2}, ray tracing"
+msgstr "{0} x {1}, {2}, Raytracing"
+
+#. Key:	BenchmarkSettings
+msgctxt "StratumMenu,BenchmarkSettings"
+msgid "{0} x {1}, {2}"
+msgstr "{0} x {1}, {2}"
+
+#. Key:	BenchmarkVerdict
+msgctxt "StratumMenu,BenchmarkVerdict"
+msgid "Goal in the slowest room"
+msgstr "Ziel im langsamsten Raum"
+
+#. Key:	BenchmarkWork
+msgctxt "StratumMenu,BenchmarkWork"
+msgid "Work for one picture"
+msgstr "Arbeit für ein Bild"
+
+#. Key:	Milliseconds
+msgctxt "StratumMenu,Milliseconds"
+msgid "{0} ms"
+msgstr "{0} ms"
+
+#. Key:	BenchmarkMissed
+msgctxt "StratumMenu,BenchmarkMissed"
+msgid "Missed pictures"
+msgstr "Verpasste Bilder"
+
+#. Key:	MissedOf
+msgctxt "StratumMenu,MissedOf"
+msgid "{0} of {1}"
+msgstr "{0} von {1}"
+
+#. Key:	BenchmarkAverage
+msgctxt "StratumMenu,BenchmarkAverage"
+msgid "Average"
+msgstr "Durchschnitt"
+
+#. Key:	Below
+msgctxt "StratumMenu,Below"
+msgid "below {0} ms"
+msgstr "unter {0} ms"
+
+#. Key:	BenchmarkMost
+msgctxt "StratumMenu,BenchmarkMost"
+msgid "95 of 100 pictures (p95)"
+msgstr "95 von 100 Bildern (p95)"
+
+#. Key:	BenchmarkNearly
+msgctxt "StratumMenu,BenchmarkNearly"
+msgid "99 of 100 pictures (p99)"
+msgstr "99 von 100 Bildern (p99)"
+
+#. Key:	BenchmarkLimit
+msgctxt "StratumMenu,BenchmarkLimit"
+msgid "Limit"
+msgstr "Grenze"
+
+#. Key:	LimitCard
+msgctxt "StratumMenu,LimitCard"
+msgid "Graphics card, {0} ms (processor: {1})"
+msgstr "Grafikkarte, {0} ms (Prozessor: {1})"
+
+#. Key:	LimitProcessor
+msgctxt "StratumMenu,LimitProcessor"
+msgid "Processor, {1} ms (graphics card: {0})"
+msgstr "Prozessor, {1} ms (Grafikkarte: {0})"
+
+#. Key:	BenchmarkRooms
+msgctxt "StratumMenu,BenchmarkRooms"
+msgid "Rooms"
+msgstr "Räume"
+
+#. Key:	BenchmarkRoomsWhat
+msgctxt "StratumMenu,BenchmarkRoomsWhat"
+msgid "average, p99"
+msgstr "Durchschnitt, p99"
+
+#. Key:	RoomWork
+msgctxt "StratumMenu,RoomWork"
+msgid "{0} ms, {1} ms"
+msgstr "{0} ms, {1} ms"
+
+#. Key:	RoomRate
+msgctxt "StratumMenu,RoomRate"
+msgid "{0} fps, {1} ms"
+msgstr "{0} fps, {1} ms"
 
 #. Key:	LampHand
 msgctxt "StratumMenu,LampHand"

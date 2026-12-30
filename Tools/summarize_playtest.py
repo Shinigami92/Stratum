@@ -158,7 +158,7 @@ def report_places(samples, events):
     at = []                                                         # (time, place), to find the place of an event
     for a, b in zip(samples, samples[1:]):
         dt = b['time'] - a['time']
-        first = b['zone'].split(' ')[0]
+        first = b['zone'].split(' ')[0].lower()      # `mist`, `chain` and `descent` have a zone with the title of the place
         place = PLACE_OF.get(first, first) if PLACE_OF.get(first, first) in strata_minutes.plan else place
         if dt <= 0.0 or place is None:
             continue

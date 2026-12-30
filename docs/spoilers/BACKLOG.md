@@ -269,6 +269,43 @@ Left over from the night before, it had to stop for the playtest:
 - [x] `ring`, view `RingOriel`: slowest 1 % of the frames 15.3 ms once in the benchmark for the headset. Measured again on 2026-12-28: 9.1 ms, so that was an outlier. 44 views, also of all places with moved lamps and of `line`: 3.8 to 8.7 ms on average.
 - [x] Switching ray tracing in the menu forgot the place of `-Start`, now it is handed on (`StartOther` in `StratumRayTracing.cpp`).
 
+**15. Full playthrough on the screen with ray tracing and HDR, 2026-12-29** (89:30 minutes, 161 marks and 20 questions, all answered by the user on 2026-12-30). The numbers are those of the marks. Right as it is, don't touch: how dark it is as a whole, HDR, the menu, the streams of air, the beams of light, the length, little music, the loose things, and the planet ("the most epic moment of the game"). Strong places: `rim`, `weights`, `wheel`, `line`, `drain`, `cistern`, `fans`, `blinds`. Weak ones: `crane`, `descent`, `spiral`, `mist`, `chain`, `rise` (also a bit too bright). The user wants first: far views, light where it is too dark, more detail close by, then the next release.
+
+Rules that came out of it:
+
+- [ ] **Orange lamps are the trail of the player, white ones light rooms.** An orange lamp is dark until the player comes near, then it stays on, so there is a trail of them behind the player that nobody ever explains. In a view of a place where the player has not been, no orange lamp is lit (9). White lamps are on from the start, or all go on at once when a room is entered for the first time. This is also the answer to the places that are too dark to walk (4, 12, 13, 15, 16, 17, 20, 38). First in `cell` and `rim`, look at it, then everywhere.
+- [ ] **One pull is one answer.** Nothing in the game needs more than one pull at the same control. The riddle in the tower of `chain` broke that: the user did not see that the first pull was right, went all the way back to look for another trigger and was frustrated. It gets another riddle, best on the bridge between the two weights, where they expected one (122).
+- [ ] **Buttons, levers, wheels and chains show that they can be used** on the screen: a glowing outline and the key to press (1, 5, 10, 44). Maybe not needed in VR.
+- [ ] A jump down to solid ground does not send the player back, also not down a whole flight of stairs (18).
+
+Things to do and use:
+
+- [ ] The cord of the lamp at the start answers when it is pulled too early, and looks like a cord (1).
+- [ ] The own body throws a shadow of the lamps in the world (2, 3).
+- [ ] Telescopes can be looked through, on the screen and in VR, and get a better model (141, 148). There are more of them in other places.
+- [ ] All small things that look loose can be taken, like the tools in `weights`. Throwing with the mouse gets better. The small tower of scrap falls apart when the hammer hits it (47, 48). The light on a thing in reach is much weaker, the bucket looked like glass (43).
+- [ ] Short music when the title appears in the shaft (7).
+- [ ] The water that drains needs a better sound, and one should see it without turning around (65, 66).
+- [ ] The ropes of the crane move with the machine, from the drum to the lift (32, 33, 34, 40), and its wheels turn (35).
+- [ ] The lever in `weights` stands more to the right and shows what it is connected to (41).
+- [ ] A sphere at the right wall at the foot of the leaning wall in `wheel` (49).
+- [ ] The crane in `dawn` lays the plate faster (96).
+- [ ] The unfinished house in `mist` has a lift and a button, but no purpose (105).
+- [ ] The pipe one lands on after the station is hard to hit: wider, and no cable in front of it (19).
+- [ ] The end: the user was not sure whether it is over.
+- [ ] Crane puzzles like the one in `builders` may be harder elsewhere. There it is right.
+
+Far views, the most frequent wish. They are liked, but look like stacked boxes:
+
+- [ ] `wheel`: cranes with more detail, and buildings like gothic cathedrals, some hanging upside down (51).
+- [ ] `dawn`: like modern, futuristic cities instead (95, 97). Hanging houses must not end in the air (98).
+- [ ] `line`: more shapes close to the ride and round cables (56, 57, 58), tunnels with things that rush past (55, 151), the vessels become ladles full of molten metal (54).
+- [ ] The rest: `drain` (63, 64), `fans` (89), `stacks` and `chain` (106, 109, 111, 112, 113, 116, 120, 121, 123, 127, 128, 129), `blinds` and `rise` (137, 147, 149).
+
+Too simple close by: the big wheel in `rim` (14), cable and drum (21), insulators (22), hose of the crane (31), rope on drums (32, 150, 158), train from outside (59), walls and puddles after the lake (67, 68, 71), lamp (77), washing on the line (79), blades (83, 86, 87), cloth (88), kite (93), lever of `mist` (99), terrace (100), sacks (132), bench (131), basin (143), plant (146), doors of the train (152), bag (156), lamp housings (157), shutter (160).
+
+Broken, all causes were found in the scripts (`Saved/Night/marks_page_3/PROVEN.md` on the PC of the user): 20, 23 to 30, 36, 37, 39, 42, 45, 46, 50, 52, 53, 60 to 62, 69, 70, 72 to 76, 78, 80 to 82, 84, 85, 90 to 92, 94, 101 to 104, 107, 108, 110, 114, 115, 117 to 119, 124 to 126, 130, 133 to 136, 138 to 140, 142, 144, 145, 153 to 155, 159, 161. In the last train something at the other side of the corridor moved along with it (152).
+
 **8. Ideas after the night of 2026-12-26**
 
 From Claude, checked against the recording of the first playthrough. The user wants them kept here (2026-12-26), none is decided yet. The world must not get longer because of them.

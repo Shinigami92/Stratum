@@ -273,33 +273,33 @@ Left over from the night before, it had to stop for the playtest:
 
 Rules that came out of it:
 
-- [ ] **Orange lamps are the trail of the player, white ones light rooms.** An orange lamp is dark until the player comes near, then it stays on, so there is a trail of them behind the player that nobody ever explains. In a view of a place where the player has not been, no orange lamp is lit (9). White lamps are on from the start, or all go on at once when a room is entered for the first time. This is also the answer to the places that are too dark to walk (4, 12, 13, 15, 16, 17, 20, 38). First in `cell` and `rim`, look at it, then everywhere.
-- [ ] **One pull is one answer.** Nothing in the game needs more than one pull at the same control. The riddle in the tower of `chain` broke that: the user did not see that the first pull was right, went all the way back to look for another trigger and was frustrated. It gets another riddle, best on the bridge between the two weights, where they expected one (122).
-- [ ] **Buttons, levers, wheels and chains show that they can be used** on the screen: a glowing outline and the key to press (1, 5, 10, 44). Maybe not needed in VR.
-- [ ] A jump down to solid ground does not send the player back, also not down a whole flight of stairs (18).
+- [x] **Orange lamps are the trail of the player, white ones light rooms.** An orange lamp is dark until the player comes near, then it stays on, so there is a trail of them behind the player that nobody ever explains. In a view of a place where the player has not been, no orange lamp is lit (9). White lamps are on from the start, or all go on at once when a room is entered for the first time. This is also the answer to the places that are too dark to walk (4, 12, 13, 15, 16, 17, 20, 38). First in `cell` and `rim`, look at it, then everywhere. Built in all 20 places on 2026-12-31 (`AStratumTrail`), 307 lamps, compared from 169 entrances and spheres.
+- [x] **One pull is one answer.** Nothing in the game needs more than one pull at the same control. The riddle in the tower of `chain` broke that: the user did not see that the first pull was right, went all the way back to look for another trigger and was frustrated. It gets another riddle, best on the bridge between the two weights, where they expected one (122). Built: the scale in `chain`, one pull at the end.
+- [x] **Buttons, levers, wheels and chains show that they can be used** on the screen: a glowing outline and the key to press (1, 5, 10, 44). Maybe not needed in VR. Built: key hint for all, outline for buttons and levers only. On wheels and loose things its lines were not clean, see "After 0.2.0".
+- [x] A jump down to solid ground does not send the player back, also not down a whole flight of stairs (18). Built, see 16.
 
 Things to do and use:
 
-- [ ] The cord of the lamp at the start answers when it is pulled too early, and looks like a cord (1).
-- [ ] The own body throws a shadow of the lamps in the world (2, 3).
+- [x] The cord of the lamp at the start answers when it is pulled too early, and looks like a cord (1). Built on 2026-12-31.
+- [x] The own body throws a shadow of the lamps in the world (2, 3). Built on 2026-12-31. On the screen only.
 - [ ] Telescopes can be looked through, on the screen and in VR, and get a better model (141, 148). There are more of them in other places.
 - [ ] All small things that look loose can be taken, like the tools in `weights`. Throwing with the mouse gets better. The small tower of scrap falls apart when the hammer hits it (47, 48). The light on a thing in reach is much weaker, the bucket looked like glass (43).
-- [ ] Short music when the title appears in the shaft (7).
-- [ ] The water that drains needs a better sound, and one should see it without turning around (65, 66).
-- [ ] The ropes of the crane move with the machine, from the drum to the lift (32, 33, 34, 40), and its wheels turn (35).
-- [ ] The lever in `weights` stands more to the right and shows what it is connected to (41).
-- [ ] A sphere at the right wall at the foot of the leaning wall in `wheel` (49).
-- [ ] The crane in `dawn` lays the plate faster (96).
-- [ ] The unfinished house in `mist` has a lift and a button, but no purpose (105).
-- [ ] The pipe one lands on after the station is hard to hit: wider, and no cable in front of it (19).
-- [ ] The end: the user was not sure whether it is over.
+- [x] Short music when the title appears in the shaft (7). Built on 2026-12-31.
+- [x] The water that drains needs a better sound, and one should see it without turning around (65, 66). Built on 2026-12-31.
+- [x] The ropes of the crane move with the machine, from the drum to the lift (32, 33, 34, 40), and its wheels turn (35). Built on 2026-12-31. The wheels under the gantry were not seen turning yet, beams hide them.
+- [x] The lever in `weights` stands more to the right and shows what it is connected to (41). Built on 2026-12-31.
+- [x] A sphere at the right wall at the foot of the leaning wall in `wheel` (49). Built.
+- [x] The crane in `dawn` lays the plate faster (96). 24 instead of 46 s.
+- [x] The unfinished house in `mist` has a lift and a button, but no purpose (105). Built on 2026-12-31. It has one now, the way is not longer.
+- [x] The pipe one lands on after the station is hard to hit: wider, and no cable in front of it (19). Built on 2026-12-31.
+- [x] The end: the user was not sure whether it is over. Built on 2026-12-31. One pull, the card "Home again", and something to look at on the way home.
 - [ ] Crane puzzles like the one in `builders` may be harder elsewhere. There it is right.
 
 Far views, the most frequent wish. They are liked, but look like stacked boxes:
 
-- [ ] `wheel`: cranes with more detail, and buildings like gothic cathedrals, some hanging upside down (51).
-- [ ] `dawn`: like modern, futuristic cities instead (95, 97). Hanging houses must not end in the air (98).
-- [ ] `line`: more shapes close to the ride and round cables (56, 57, 58), tunnels with things that rush past (55, 151), the vessels become ladles full of molten metal (54).
+- [x] `wheel`: cranes with more detail, and buildings like gothic cathedrals, some hanging upside down (51). Built.
+- [x] `dawn`: like modern, futuristic cities instead (95, 97). Hanging houses must not end in the air (98). Built.
+- [x] `line`: more shapes close to the ride and round cables (56, 57, 58), tunnels with things that rush past (55, 151), the vessels become ladles full of molten metal (54). Built.
 - [ ] The rest: `drain` (63, 64), `fans` (89), `stacks` and `chain` (106, 109, 111, 112, 113, 116, 120, 121, 123, 127, 128, 129), `blinds` and `rise` (137, 147, 149).
 
 Too simple close by: the big wheel in `rim` (14), cable and drum (21), insulators (22), hose of the crane (31), rope on drums (32, 150, 158), train from outside (59), walls and puddles after the lake (67, 68, 71), lamp (77), washing on the line (79), blades (83, 86, 87), cloth (88), kite (93), lever of `mist` (99), terrace (100), sacks (132), bench (131), basin (143), plant (146), doors of the train (152), bag (156), lamp housings (157), shutter (160).
@@ -312,22 +312,22 @@ He needed no help and was as fast as expected (45:47 instead of 48:02 minutes). 
 
 Defects, seen in his pictures
 
-- [ ] 19, 20 `spiral`: the drums below the float turn into slivers from 7 m on (LOD).
-- [ ] 16 `cistern`: the pale lines of the old water stand off from the pipe like torn paper.
-- [ ] 1 `weights`: the red sleeves of the ropes float above the weight.
-- [ ] 2 `weights`: the rope ends free in the air just above its lamp box, after `Lever_Weights`.
-- [ ] 7 `board`: two thick ropes end cut off in the air at the ledge in front of the closed door.
+- [x] 19, 20 `spiral`: the drums below the float turn into slivers from 7 m on (LOD). Repaired.
+- [x] 16 `cistern`: the pale lines of the old water stand off from the pipe like torn paper. Repaired.
+- [x] 1 `weights`: the red sleeves of the ropes float above the weight. Repaired.
+- [x] 2 `weights`: the rope ends free in the air just above its lamp box, after `Lever_Weights`. It goes into the slab of `descent`, without a collar.
+- [x] 7 `board`: two thick ropes end cut off in the air at the ledge in front of the closed door. Repaired.
 
 From the recording and from the user, who watched him. Decided by the user on 2026-12-31
 
-- [ ] A fall leads to the last VISITED checkpoint, and a checkpoint that is visited again counts again, with its sound. Reason: `board` after `Lever_Supply`, 3:30 minutes. He jumped on towards the start instead of turning around below the window, and was put back to the START of the hall three times. From there he went back into `wheel` and rode the paternoster.
-- [ ] `board`: he jumped off the lift too early and lost track, here he needed a little help. The lift comes back by itself.
-- [ ] `Weights_Hoist` without power: pressed 13 times in 11 seconds, although it clicks and flickers. Its buttons get a cover until it has power.
-- [ ] The water is too loud, said by himself.
-- [ ] Setting "Always run". He pressed the stick 245 times.
-- [ ] 4, 5 `wheel`: he wanted to make the small tower on the table collapse with his hands. Marks 47 and 48 of the user: with a thrown hammer. 3: the mug in the niche can't be taken. Wave of small things.
-- [ ] 9 `line`: ladder at a wagon. Climbable only if the riddle of the wagon levers can't be skipped over the roofs, otherwise no rungs.
-- [ ] The end of the game: one pull at the cord, not two. A lamp that has to be turned off again would confuse people.
+- [x] A fall leads to the last VISITED checkpoint, and a checkpoint that is visited again counts again, with its sound. Reason: `board` after `Lever_Supply`, 3:30 minutes. He jumped on towards the start instead of turning around below the window, and was put back to the START of the hall three times. From there he went back into `wheel` and rode the paternoster. Built (`FStratumWayBack`), with ten new spheres.
+- [x] `board`: he jumped off the lift too early and lost track, here he needed a little help. The lift comes back by itself. Built.
+- [x] `Weights_Hoist` without power: pressed 13 times in 11 seconds, although it clicks and flickers. Its buttons get a cover until it has power. Built.
+- [x] The water is too loud, said by himself. 11 to 16 dB quieter, as loud as steps or quieter. At the lever of the plug something else is loud, probably the winch.
+- [x] Setting "Always run". He pressed the stick 245 times. Built.
+- [x] 4, 5 `wheel`: he wanted to make the small tower on the table collapse with his hands. Marks 47 and 48 of the user: with a thrown hammer. 3: the mug in the niche can't be taken. Wave of small things. Built (`AStratumLooseStack`), also the small things of `wheel` and `outside`.
+- [x] 9 `line`: ladder at a wagon. Climbable only if the riddle of the wagon levers can't be skipped over the roofs, otherwise no rungs. No ladders any more: over the roofs every lever could be skipped.
+- [x] The end of the game: one pull at the cord, not two. A lamp that has to be turned off again would confuse people. Built.
 
 At nearly every far view he said "wow", with some points of criticism that he wants to write into the survey. Nothing about anything being too bright.
 
@@ -339,13 +339,26 @@ After two resets at the first stairs of `cistern` (one there was a jump from the
 
 Survey, answered on 2026-12-31 (https://claude.ai/artifact/XrQ9iebj44T4Z7uoerHFe2, collection `answers`, copy in `Saved/Guests/nxtman/survey_1231.json`). First run against second run: fun 4 and 4, picture 3 and 4, sound 2 and 2, finding the way 3 and 2. Best place: the city behind the window of `wheel`. Planet 3 of 5, taking and throwing things 3 of 5. Not answered: what he would like to do at the planet, what to change first, whether he plays on.
 
-- [ ] 6 Being put back: "I got teleported randomly and was mega confused. That happened a couple times and I hated the experience every time." He did not understand that he had fallen. Stairs, last visited checkpoint, and a fall gets clear without text (decided by the user): one drops into the dark a bit longer, with an impact, then the checkpoint beside one lights up and sounds.
-- [ ] Water "way too loud", in the pipes and at the lake, also after the lake is empty (18).
-- [ ] The planet: "wow, a tiny planet", because it looks far too close in VR. Without the headset, on the flat screen, it looks better to him, so it is the stereo effect. Decided by the user: find the wrong depth, nobody may be able to count the polygons of something so far away, finer textures on the metal construction around the planet, and its ribs form a sphere around it instead of a cylinder. The moment itself, colours and the place in the picture stay.
-- [ ] 15 `drain`: the own lamp was on but gave no light until he turned it off and on. The recording proves it.
-- [ ] A held bucket has a fixed turn that feels weird. Things are held as they were grabbed. He wanted to take many more things, also the parts of the small tower.
-- [ ] Ride through the tunnel: a bit uncomfortable. Decided by the user: it starts and brakes more gently, and there is a comfort setting "Calm rides", off by default.
-- [ ] 8 lamps on the small wagons look wrong. 9 ladder. 11 the heap in front of the wagon can't be recognised. 12 `line`: hole above the stairs of the station with a view into the empty world. 13 a pipe floats across the tracks, the same view as mark 56 of the user. 14 `drain`: the lamp sticks through its cage. 17 `cistern`: gaps at the pillars.
+- [x] 6 Being put back: "I got teleported randomly and was mega confused. That happened a couple times and I hated the experience every time." He did not understand that he had fallen. Stairs, last visited checkpoint, and a fall gets clear without text (decided by the user): one drops into the dark a bit longer, with an impact, then the checkpoint beside one lights up and sounds. Built.
+- [x] Water "way too loud", in the pipes and at the lake, also after the lake is empty (18). See above.
+- [x] The planet: "wow, a tiny planet", because it looks far too close in VR. Without the headset, on the flat screen, it looks better to him, so it is the stereo effect. Decided by the user: find the wrong depth, nobody may be able to count the polygons of something so far away, finer textures on the metal construction around the planet, and its ribs form a sphere around it instead of a cylinder. The moment itself, colours and the place in the picture stay. Built. The depth for both eyes was right before, measured with the eyes 6.4 m apart. So it must have been corners, coarse plates and large lamps. Only a headset can tell.
+- [x] 15 `drain`: the own lamp was on but gave no light until he turned it off and on. The recording proves it. Repaired: it shared a shadow channel with another lamp (`UStratumLampLink::KeepApart`).
+- [x] A held bucket has a fixed turn that feels weird. Things are held as they were grabbed. He wanted to take many more things, also the parts of the small tower. Built.
+- [x] Ride through the tunnel: a bit uncomfortable. Decided by the user: it starts and brakes more gently, and there is a comfort setting "Calm rides", off by default. Built.
+- [x] 8 lamps on the small wagons look wrong. 9 ladder. 11 the heap in front of the wagon can't be recognised. 12 `line`: hole above the stairs of the station with a view into the empty world. 13 a pipe floats across the tracks, the same view as mark 56 of the user. 14 `drain`: the lamp sticks through its cage. 17 `cistern`: gaps at the pillars. All repaired.
+
+**17. After 0.2.0** (what was left on 2026-12-31)
+
+- [ ] What the user says after the full run in the headset, list in `HEADSET_SPOTS.md`.
+- [ ] Measure the frame times in stereo again (skipped before 0.2.0, decided by the user). With the whole trail lit, 20 views needed 4.3 to 9.7 ms on 2026-12-31, the slowest 1 % was 12.0 ms in `403_FirstView`. Not measured: `descent` (437, 438), the last version of the planet, `chain` (542, 543), street and roof of `rise`, 627. The rooms of the benchmark for players (9.8 ms before) have to stay harder than the hardest spot.
+- [ ] Telescopes one can look through (141, 148), decided for after 0.2.0.
+- [ ] Throwing with the mouse: a tap takes, a tap puts down, holding winds up and throws. More small things that can be taken in the other places.
+- [ ] Outline on wheels, chains and loose things. The inner ring on the button of the works, the small white spot at the handle of levers.
+- [ ] Far views: 106 (`stacks`, still almost only mist), 112 and 116 (`chain`, pale block with a regular grid of windows), 56, 127, 147 (only a little better). 89 and 151 were not seen in a picture.
+- [ ] `rise`: slight flicker on the far walls (`Outside_Front`) and at `Drums_Exit`. 131: small dark wedges at the foot of the pillar.
+- [ ] Things that stick into each other: umbrella and suitcase in `mist`, two baskets each in `stacks` and `dawn`, suitcases and a cart in `chain`, kettle and stove in the room behind the window of `wheel`, where a plant also hovers 12 cm above its bucket.
+- [ ] Walls of the shaft and of iron have the same open ends at pillars that `cistern` had (17). The repair in `wall_lib.py` works there once their kits are built again.
+- [ ] `fans`: one dead end after a jump of 3.6 m, from (971868, 3904, -47254) down to (971648, 3995, -47618), since 2026-12-28. A ladder or a fall zone.
 
 **8. Ideas after the night of 2026-12-26**
 

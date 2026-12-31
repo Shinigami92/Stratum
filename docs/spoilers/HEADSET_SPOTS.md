@@ -23,6 +23,35 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 | anywhere | Menu, Comfort, "Walk towards": view, left hand, first look, one minute each. Look to the side while walking, turn with the right stick | Which one do you keep? With the left hand and the first look, looking around must not bend the way |
 | anywhere | "Stick dead zone" at 0 and at 10 degrees. Walk straight ahead with a careless thumb | At 0 every small push to the side counts, at 10 the way stays straight. No movement while the thumb only rests on the stick |
 
+## The full run with 0.2.0
+
+New since the second guest and the flat playthrough of 2026-12-29, in the order of the way. Nobody has seen any of it in a headset. A mark in the recording is enough, answers can wait until the end.
+
+| Where | Look for |
+|---|---|
+| everywhere | The orange lamps come on when you get close and stay on. Is the way found where they are still dark? |
+| everywhere | Jump down stairs, fast: never put back. Fall into a hole on purpose, and into the lake: is it clear what happened? Is the place where you go on the right one? |
+| everywhere | Ten new light spheres in `weights`, `board`, `cistern`, `fans`, `dawn`, `stacks`. Are they noticed, does one stand in the way? |
+| everywhere | Menu, Comfort: "Always run", also with a tap on the stick. "Calm rides" in the trains and lifts: do the dark edges help or bother? |
+| `rim` | The pipe after the station: easier to land on? |
+| `power` | Small lamps in the cable boxes of the passage, after the lit ring |
+| `crane` | Ropes, drum and wheels while the machine runs: speed, flicker |
+| `descent` | The four openings the lift passes. Do small windows far away shimmer? |
+| `weights` | The covers of the lift buttons: shut without power, a hand must not get through |
+| `wheel` | The small tower on the table: push it with the hand, hit it, throw at it, take one piece out with care and put it back. Does a held hammer reach it without slipping out of the hand? Bucket and kettle by the handle, hammer, mug and book at different spots: do they stay as they were grabbed? |
+| `wheel`, window | The cathedrals. Do they look large and far away? |
+| `board` | Jump off the lift too early: it comes back. Stand below its edge when it comes down |
+| `line` | Start and braking of the train, the rings that rush past, the change of cabins, how bright the foundry is. The heap in the open wagon: a load of lamps? |
+| `drain` | How loud the water is. The pipe with the torn lamp: the own lamp has to light the wall without turning it off and on |
+| `cistern` | How loud the lake is when it sinks, at the chain and at the lever of the plug |
+| `seam` | Does one still feel a wall in front of the columns (91)? |
+| `dawn` | The crane lays the plate twice as fast. Still heavy? The city: do its small windows shimmer? |
+| `mist` | The plate of the lever in the light of the own lamp, cloth and kites up close, what comes after the lever, the unfinished house |
+| `chain` | The new riddle: is every answer seen or heard? The wind chimes |
+| `blinds` | Is the planet huge and far away now? Corners, flicker, spots that differ between the eyes, above all 30 degrees to the side. Are the ribs a ball around it? |
+| `rise`, `ring` | Moving ropes, door and passage of the train, the mended bridge |
+| the end | The way home, the cord in the hand, one pull |
+
 ## New on 2026-12-28, about 10 minutes
 
 | Start at | Try | Look for |
@@ -36,7 +65,7 @@ New since the first playthrough. Turn once with the lamp in the hand that grabs,
 | anywhere | Menu, General, "Language": Deutsch, look through all pages, then back | No text runs out of its line or gets cut off |
 | new game | Walk through the first door and wait until the light behind it is out. Don't open the menu before | The name of the game appears in the shaft. Is it large enough, is it seen at all, and does it stand still in stereo? A hint in front of you says how the menu opens. Does it bother? |
 | anywhere, on a ladder | Press the menu button | The menu does not open there. Both hands pulse shortly instead |
-| Sphere_Hollow, further up at the pull chain | Pull at the right moment, then at a wrong one | Right: a firm pulse and a clunk in the wall. Wrong: a weak one. Can they be told apart without sound? |
+| Sphere_Hollow, the balcony one ledge back up | Move a hand through the wind chimes, slowly and fast, then walk into them | Do they ring when the hand touches them, and louder when it is faster? Does it look right that they swing against the hand? |
 | anywhere | Menu, General, "Menu text": Large, then go through Graphics and Comfort with the stick | Which size do you keep? With the large one the page moves by itself, and nothing may flicker |
 | new game, `Sphere_Wheel` | First door: look around the shaft for half a minute. Great wheel: the falling sand, from the bridge and from the second ledge | Streams of air in the shaft, more of them in other large halls. Do they look round and soft in stereo, or like flat strips? Does anything shimmer or flicker? The same for the sand |
 | anywhere | Menu, Graphics: "Overall" from High to Low and back, look at the number at the top right | What does it say at High and at Low? It should stay below the second number |
@@ -129,6 +158,11 @@ New since the critic and the blind comparisons, see "A critic that rates picture
 | Sphere_Wheel | The way over the broken ledge, the red clamp | Does the light lead to the door instead of to the edge? |
 | Sphere_Spiral | Pull the lever on the float, ride up with it, look at the wall and over the open side. Then once stay on the ramp instead | Comfort: the wall passes by at 2 m, that side of the float is closed. Is it clear before the ride that one should be on board? Does the water look like water from close by, in stereo? |
 | Sphere_Spiral | Leaning walls, platforms | Does the leaning room make one dizzy |
+| Sphere_Lake | Turn the wheel of the first valve, look only at the wall behind it | Is it clear that the water goes? Rod and window at arm's length: do the bands or the rushing water flicker, is it uneasy so close to the eyes? |
+| Sphere_Lake, further on at the chain | Pull the chain and stay there | Something large comes out of the lake: is that the big moment it should be? By ear: the water in both places |
+| Sphere_Spiral | From the floor, then from every turn, look at the plumb bob | How large does it feel? Does it help against dizziness, or does it make it worse? |
+| Sphere_Lookout, on to the platform at the opening of the hall | Try to reach the buttons under the hoods with both hands, from the front, from the sides and from below. Then the lever further up, and back | Can a finger get to a button? Is it clear that there is nothing to press yet, and afterwards that there is? |
+| Sphere_Board | Ride up with the lift, step off on the way and fall. Then stand still | Does one notice that the lift comes back, and is it clear what to do next? |
 | Sphere_Fans | Fan 3, the axle | Turning blades close to the head |
 | Sphere_Rift | Rides on blocks through narrow gaps | Comfort, fear of hitting the head |
 | Sphere_Site | Build the way across with the three buttons: crane to the left, hook down, crane to the right. Three stones, then cross. Look up while the house comes down | Are all three buttons in reach from one spot, also seated? Can one look over them at the seats? Is it clear without a word what to do? The house beside the stairs: impressive or too much? |
@@ -137,7 +171,7 @@ New since the critic and the blind comparisons, see "A critic that rates picture
 | Sphere_Hub | Outer wall: turn the crank of the cradle with both hands, one after the other | Two hands on one wheel are new |
 | Sphere_Roof | The lever 30 m behind the sphere, then the cable car home to the roofs of `dawn` (about 90 s, open on all sides) | Comfort at the mast, and when the other car passes 3.5 m away. If it is too much, one car alone would do |
 | Sphere_Chain | Both cable cars | Soft start and stop |
-| Sphere_Hollow | Up to the gap, pull the chain until the bridge comes down | Is it clear without help that the moment counts? How many pulls did it take (good is 4 or 5)? Is the weight frightening when it comes close, and does the bridge land heavily enough? Can the chain be reached seated? |
+| Sphere_Hollow | The four levers at the edge, until one can go on | Is it clear without help what they do and what is missing? How long did it take, and what was tried first? Is it uneasy to look up and down at things this large while they move (nothing you stand on moves)? Can all four levers be reached seated? Is the first step onto the bridge safe? |
 | Sphere_Fans, Sphere_Roofs, Sphere_Mist | The gap on the crossing at the end of `fans`, the second gap between the roofs of `dawn`, the pair of gaps on the girder of `mist` | Is it clear before that the plate is loose? Did it frighten in a good way or feel like a trap? Is the plate felt as a step (6 cm high)? |
 | Sphere_Dark | Pull `Lever_Power` slowly by hand and look at what moves beside it | Does it feel as if the hand moved the weight? Is it in the way of the hand or the elbow? |
 | Sphere_Engine | `Lever_Brake`, look up at the drum | Steam: does it look flat in stereo? Is the hiss too loud? |

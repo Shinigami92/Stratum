@@ -16,7 +16,7 @@ Units are meters in the map, +X is north, +Y is east. The middle of the shaft is
 | | `descent` | -112 / -40 / -48 | The long lift, 452 m, with four openings and views into the depth | `Deep` |
 | **2** | `weights` | -126 / -40 / -500 | Weights that move by themselves, `Lever_Weights` stops them | `Pit` `Weights` |
 | | `wheel` | -146 / 28 / -468 | `Crank_Wheel` starts a wheel of 50 m, its cabins carry the player up, a cradle wound by hand goes along the outer wall | `Wheel` `Hub` `Lookout` |
-| | `board` | -146 / 102 / -430 | What has power and what has not: `Lever_A`, `Lever_B`, `Lever_Supply`. The shutter in front of the endless space opens | `Board` `Supply` |
+| | `board` | -146 / 102 / -430 | What has power and what has not: `Lever_A`, `Lever_B`, `Lever_Supply`. The shutter in front of the endless space opens | `Leaning` `Board` `Supply` |
 | | `line` | -116 / 220 / -452 | Wagons are moved until they are a way, then a train over 10 km, past a lit tower and over a bridge | `Yard` `Line` |
 | **3** | `drain` | 9414 / 220 / -452 | Inside a pipe, a room that needs the own lamp, a crack with a view, a chain to pull | `Drain` |
 | | `cistern` | 9644 / 260 / -464 | A lake is drained (`Crank_Valve_1`, `Chain_Valve_2`, `Lever_Plug`), below it is the way. A ledge under it shows where the water went: a flooded hall without end (`basin`, scenery) | `Lake` `Tower` `Drowned` |
@@ -65,9 +65,10 @@ A control answers at once with something small and with something big that can b
 | `Lever_Plug` | The lake sinks, its lamps are still burning below |
 | `Lever_Wind` | The third fan starts, wind for the whole stratum, the flap in the pipe opens |
 | `Lever_Plate` | The crane over the first horizon lifts the last roof plate, turns and lays it into the broken bridge |
-| `Lever_Beacons` | Lamps along the girders, the giant train leaves for good, at the horizon the building goes on |
+| `Lever_Beacons` | The line on the horizon wakes up, the giant train leaves for good, at the horizon the building goes on. After 15 s the lamps along the girder come on, from the outpost towards the docks, and the same row on the desk |
+| `Lever_House` | Not needed to go on. In the flat of the unfinished house in `mist`, up with `Mist_Hoist`: the floors light up one after another down to the closed door of the front, and that opens. Behind it a small train goes round a town of blocks and lamps come on along its line, the large one in small. The house stays lit and can be seen again from the last roof |
 | `Lever_Column` | A column of cells moves and becomes a stair |
-| `Chain_Pull` | A weight in the hollow tower swings, higher with every pull at the right moment, until it knocks away what holds the bridge |
+| `Lever_Scale_1` to `Lever_Scale_4` | Each lets one plate down onto a giant weight in the hollow tower, or takes it up again. The weights hang on one rope, half of the bridge hangs on the right one. Way over the bridge: 2 and 4 down, or 1, 3 and 4 |
 | `Lever_Cable` | Lamps at both ends of the ropeway, the hut on the roof of `dawn` opens, both cars go |
 | `Button_Site_On`, `Button_Site_Back`, `Button_Site_Hook` | The crane goes on by one step, back by one step, and lowers what hangs on it or takes it up. Every order works. With the way built, a house of four storeys comes down beside it |
 | `Lever_Blinds`, `Lever_Towers` | The view opens. Then the hall, the towers, the lights of the planet, and a town rises |

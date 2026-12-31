@@ -56,7 +56,7 @@ Why here: `weights` and `wheel` are 14 minutes long, had loops only inside their
 
 - **Before:** high in the wall of the hall of counterweights is a hole with pale cold light in it, 19 m above the last platform. Nobody gets there.
 - **On the way:** the second ledge of the wheel hall has broken off. A round door leads out through the wall, onto the outer face of the structure, in front of the space of V1. `Crank_Outside` winds a cradle 27 m across, with the player on it. On the other side somebody lived in that window. They counted what is built out there, and built a model of the tower that stands in line with the real one.
-- **`Lever_Outside`** opens `Door_Outside` back into the wheel hall, behind the break. `Lever_Wheel_Gate` at the top of that hall then gives power to `Weights_Hoist` (until 2026-12-25 it was `Lever_Outside`, and the first player took it for the way on), a platform on a slanted rope down into the hall of counterweights. That is the loop: the pounding is over, the weights hang still, and one comes out of the hole one saw from below.
+- **`Lever_Outside`** opens `Door_Outside` back into the wheel hall, behind the break. `Lever_Wheel_Gate` at the top of that hall then gives power to `Weights_Hoist` (until 2026-12-25 it was `Lever_Outside`, and the first player took it for the way on), a platform on a slanted rope down into the hall of counterweights. Until then hoods cover its three buttons (`Weights_Hoist_Cover_0` to `2`): the first guest pressed them again and again. That is the loop: the pounding is over, the weights hang still, and one comes out of the hole one saw from below.
 - **Nobody is locked out:** whoever falls off the cradle comes back to the balcony. `Trigger_Cradle_Back` gives the cradle power and brings it there too.
 - **Test:** `L6` from `Sphere_Lookout`, the way out is part of the route of `wheel` (shots `14_LedgeGone` to `21_SecondLedge`).
 
@@ -106,6 +106,18 @@ Since 2026-12-25 the far views of strata 3 to 6 show one country. Everything lar
 | great wall | x = 10850 | no end to any side, a lit window high up: the gate of `rise` | `dawn` to `chain` |
 | crack | 9845 / -276 | white dust, three gantries, a block that goes down: `builders` from outside | `dawn`, `mist`, `stacks`, `rise` |
 | shaft | 0 / 0 | one cold light, 10 km away. Drawn closer and smaller, but in the true direction | `dawn` to `chain`, `rise` |
+
+### What they are made of
+
+Since 2026-12-31 (the user: "they look like stacked boxes"). Positions stay in `country.py` and the place files, the shapes come from three families, all built by `build_kit_deep.py` with one unlit material per look (`FAR_SHADE_FINE` in `build_kit_far.py`):
+
+| Family | Script | Where |
+|---|---|---|
+| works: pointed windows, buttresses, viaducts with houses, keeps that hang upside down, cranes with cabins | `far_gothic.py` | `wheel`, `outside`, `board`, `deep`, below `drain`, `fans`, `chain` |
+| city: slender towers with bands of light, needles, twin towers, hanging high-rises that disappear in the mist | `far_city.py` | `dawn`, `mist`, `stacks`, seen from `chain` and `rise` |
+| foundry: ladles, molds, a pour with sparks | `line_works.py` | first ride of `line` |
+
+The material decides which windows are lit: whole stretches of a tower are dark, few are lively, some lights are cold, and here and there a single large hall is lit. Every copy of a mesh decides anew. `build_kit_deep.py` leaves out meshes that are newer than the three shape scripts (`ALL = True` builds all of them, 25 minutes).
 
 Rules: behind the farthest thing there is always one more, faint shapes inside every glow, no rows, loads hang on ropes, few warm lamps and only where somebody could stand. A block that takes less than 40 s looks like a toy.
 

@@ -68,9 +68,9 @@ powershell -ExecutionPolicy Bypass -File Tools\play.ps1           # in VR, with 
 
 ### The download for players
 
-`Tools/release.sh 0.1.0` after `Tools/package.sh` makes `Saved/Release/Stratum-0.1.0.zip`: a Shipping build without debug files, with one file to start on the screen and one for VR. It stops if the package contains engine plugins that Epic does not allow to give away, or if the zip file has 2 GiB or more, which GitHub does not take as one file of a release. Then it would have to be split into several parts. 0.1.0 has 0.86 GiB.
+`Tools/release.sh 0.1.0` after `Tools/package.sh` makes `Saved/Release/Stratum-0.1.0.zip`: a Shipping build without debug files, with one file to start on the screen and one for VR. It stops if the package contains engine plugins that Epic does not allow to give away, or if a zip file has 2 GiB or more, which GitHub does not take as one file of a release. Then it would have to be split into several parts. 0.1.0 has 0.86 GiB.
 
-The flat version with ray tracing is a second build with settings of its own (`Config/Custom/RayTracing`). `Tools/package_rays.sh` after `Tools/package.sh` puts it into the package, `Tools/release.sh` includes it if it is there. Without it the menu says that the files are missing.
+The flat version with ray tracing is a second build with settings of its own (`Config/Custom/RayTracing`). `Tools/package_rays.sh` after `Tools/package.sh` puts it into the package, `Tools/release.sh` makes a zip file of its own from it, `Stratum-0.1.0-ray-tracing.zip`, because both together are too large for GitHub. Without it the menu says that the files are missing.
 
 ## Rules for files
 
@@ -97,7 +97,7 @@ The flat version with ray tracing is a second build with settings of its own (`C
 | Texts | `Tools/build_texts.sh`, translate what it lists in `Content/Localization/Game/de/Game.po` and run it again. Then `CULTURE=de Tools/run_menu_test.sh`, and look at the pictures: German is longer |
 | Starting over, bringing the game from before back, a save that can't be written | `Tools/run_over_check.sh`, and with `PAWNS=VR` |
 | Hands that touch things | `PAWNS=VR LOOPFILE=Tools/touch_checks.txt Tools/run_strata.sh <label> loops` |
-| Things to take and throw | `Tools/test_level.sh Loose+Throw` |
+| Things to take and throw, the small tower | `Tools/test_level.sh Loose+Small+Stack+Throw` |
 | Teleport up steps | `MAP=L_Strata PAWNS=VR PARTS=1 Tools/run_route.sh <label> Tools/teleport_checks.txt` |
 | Marks in the recording | `LOOPFILE=Tools/mark_checks.txt Tools/run_strata.sh <label> loops` |
 | Floors, edges, fall zones | `Tools/run_drops.sh <label> <place+place>`: every drop up to 7 m needs a way on. Also lists what one can walk through |

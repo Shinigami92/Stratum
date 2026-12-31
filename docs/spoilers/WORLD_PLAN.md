@@ -143,13 +143,13 @@ Together 11.8 km, 1,075 s in rides, 1,160 s for finding out: **about 123 minutes
 - *Big moment:* the wheel turns, and with it the paternoster in the wall. Its cabins have no doors, they stop 4.5 s at every ledge, their back wall is open towards the wheel. The top ledge is a stop too. One cabin that goes down has a burning lamp and a chair in it.
 - *Seen:* the opening of the long lift, from the other side.
 
-**8 `board`** · 650 m, ride 30 s · S `Sphere_Board`, `Sphere_Supply`
+**8 `board`** · 650 m, ride 30 s · S `Sphere_Leaning`, `Sphere_Board`, `Sphere_Supply`
 - *Shape:* a long hall with walls that lean by 30 degrees, held by buttresses. Three cables as thick as a person run from one plate to a bridge, a lift and a round gate. All three are seen from the plate.
-- *Does:* there is power for one thing only. `Lever_A` moves the bridge, `Lever_B` the lift, one goes up when the other comes down. Over the bridge one gets to a ledge from which the lift can be reached, but not with the lift dead. The way: bridge first, across, and there a second handle for B. The lift leads up to `Lever_Supply`. After it both stay on and the gate opens. The cables light up where the power is.
+- *Does:* there is power for one thing only. `Lever_A` moves the bridge, `Lever_B` the lift, one goes up when the other comes down. Over the bridge one gets to a ledge from which the lift can be reached, but not with the lift dead. The way: bridge first, across, and there a second handle for B. The lift leads up to `Lever_Supply`. After it both stay on and the gate opens. The cables light up where the power is. The lift comes back down by itself when somebody steps onto the lower floor (`Board_Lift_Return`): the first guest jumped off on the way up and lost track.
 - *Loop:* `Door_Loop` opens to the hall below the long lift.
 
-**9 `line`** · 600 m, ride 150 s · S `Sphere_Yard`, `Sphere_Line`
-- *New: the yard.* Three rows of wagons between the entrance and the station. `Lever_Wagon_1` to `3` stand on platforms between the tracks and each moves more than its row: a garden rolls on and a home opens, the crane comes along, a leaning wagon is pushed out over the depth. The way back leads through the inside of a row. `Lever_Wagon_4`, opened by 1 and 3, takes the player along and drops a train into the haze. No order locks anybody in or out.
+**9 `line`** · 600 m, ride 160 s · S `Sphere_Yard`, `Sphere_Line`
+- *New: the yard.* Three rows of wagons between the entrance and the station. `Lever_Wagon_1` to `3` stand on platforms between the tracks and each moves more than its row: a garden rolls on and a home opens, the crane comes along, a leaning wagon is pushed out over the depth. The way back leads through the inside of a row. `Lever_Wagon_4`, opened by 1 and 3, takes the player along and drops a train into the haze. No order locks anybody in or out. No ladder and no rungs on any wagon: over the roofs one would reach the way out without a single lever, in every position of the rows.
 - The dark station wakes up along the player's way. `Lever_Train` in the cabin. 9.5 km of tunnel, twice an opening: a hall of the works, then slowly over a bridge above nothing with a single lit tower. Arrives in a round vault where water drips.
 
 ### Stratum 3: the cisterns
@@ -162,6 +162,7 @@ Together 11.8 km, 1,075 s in rides, 1,160 s for finding out: **about 123 minutes
 - *Shape:* a cylinder 120 m across with a dome. In the middle a slim tower with a vertical row of lamps, most of them below the surface.
 - *The water:* drops and rings near the edge, a railing with one gap. Who steps in stands on the ledge again after a short fade.
 - *Does:* `Crank_Valve_1` lowers the lake by 5 m: a stair and a lower ring come free, one lamp of the tower after another comes out of the water. `Chain_Valve_2`, hanging above that ring, by 7 m: a bridge to the tower. `Lever_Plug` on the tower takes the plug out.
+- *Seen from the controls (since 2026-12-30):* beside the wheel of the first valve a painted rod sinks with the lake, and water rushes past the window of a pipe until it draws air. In front of the chain a drowned mast with burning lamps comes out of the lake and sheds its water.
 - *Big moment:* 28 m in 45 seconds, a roar that gets deeper. Lamps below the water, faint before, are lamps of a drowned hall. The way goes down to it, through its rooms and out at its bottom.
 - *Loop:* the drowned stair leads up to the first ledge.
 - *Seen (added on 2026-12-25):* where the water went. From a ledge below the lake one looks into a flooded hall without end (`basin`).
@@ -169,7 +170,7 @@ Together 11.8 km, 1,075 s in rides, 1,160 s for finding out: **about 123 minutes
 **12 `spiral`** · 500 m, rides 60 s · S `Sphere_Spiral`
 - *Shape:* a second tank, 50 m across, empty, leaning by 12 degrees. A ramp winds up its wall, 24 m per two turns, with parts broken out.
 - *Does:* at the lower gap a float lies on the last of the water. Its lever shuts the entrance and lets the water of the lake come out of the pipe under the roof: it rises by 9 m and carries the player to where the ramp goes on (until 2026-12-27 there were ladders). At the upper two, platforms on straight tracks go to and fro past the gap and wait at both ends.
-- *Seen:* a window looks down into the drained lake.
+- *Seen:* a window looks down into the drained lake. Since 2026-12-30 a plumb bob of 13 m hangs from the dome: it is seen from every turn, first its tip from below, then its belt with the scale, and shows how much all else leans. It is the giant brother of the one in `board`.
 
 **13 `fans`** · 450 m · S `Sphere_Fans`, `Sphere_Axle`
 - *Shape:* a hexagonal shaft, 26 m wide, lying. Three fans in it, blades like bridges. The air stands still.
@@ -200,6 +201,7 @@ Together 11.8 km, 1,075 s in rides, 1,160 s for finding out: **about 123 minutes
 **17 `mist`** · 600 m, rides 120 s · S `Sphere_Mist`, `Sphere_Outpost`
 - The giant platform comes and goes, 240 m through the mist. The girder it hangs from can be walked too: a narrow way with gaps, for those who don't want to wait or fell off.
 - At the outpost `Lever_Beacons`, facing the far train: it starts, gets faster and faster, loud, and is gone for good. The platform then also stops at the third dock, the way on.
+- It never rains here, so the people of these roofs took their water out of the mist: tall cloths in frames with a gutter and a barrel, and a tank on legs above their house.
 
 **18 `stacks`** · 600 m · S `Sphere_Stacks`, `Sphere_Roof`
 - *Shape:* thousands of equal empty cells, 3 m wide, stacked to a mountain, cut open at places. White light inside. Three parts, each with its landmark: a cut through the whole mountain, a cell with a tree of cables, a hanging stair.
@@ -210,7 +212,7 @@ Together 11.8 km, 1,075 s in rides, 1,160 s for finding out: **about 123 minutes
 
 **19 `chain`** · 450 m, rides 90 s · S `Sphere_Chain`, `Sphere_Hollow`
 - A cable car over the mist. `Crank_Car` pushes it off. It ends in the middle of a hollow tower: around its inside down, across and up to the second car on the other side. A real cable, a carriage above it, soft start and stop. The shaft on the horizon once more.
-- *Does:* on the way up two sides of the ledge are gone. The bridge that belongs there stands upright on the far side, held by a rope that is tied to a beam. A weight of 30 tons hangs next to it on 29 m of rope, and `Chain_Pull` pulls at it: like a swing, it goes higher with every pull at the right moment (once in 11 s), until it takes the beam with it and the bridge comes down. Four or five good pulls, about 45 s. Whoever pulls without looking needs about twice as long, nobody can fail.
+- *Does:* the tower is a scale. Two weights as high as a house hang on one rope over a wheel of 15 m, and the first half of the bridge hangs on the right one. It stands two steps too high, because two slabs lie on the left one. Above them hang four plates of 2, 1, 1 and 3 slabs, and four levers at the ledge stand in the same order: down lays a plate on its weight, up takes it off again. Every slab is one step of 1.8 m, and posts at the ledge have a tooth for each. Level is 2 and 4, or 1, 3 and 4. Every pull shows its whole effect, every one can be undone, the order never matters, and all four in a row are not the answer. Until 2026-12-30 one had to pull a chain here in the rhythm of a swinging weight: nobody understood that one pull is not enough.
 
 ### Stratum 6: the planet
 

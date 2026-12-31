@@ -61,7 +61,8 @@ A new kind of control or mechanism gets its place in there, together with its li
 | Platforms that go to and fro | `Sphere_Weights`, `Sphere_Mist` | `weights`, `mist` | weights, the giant platform |
 | Carriers on a closed way | `Sphere_Wheel`, `Sphere_Rift` | `wheel`, `builders` | cabins, blocks |
 | Cable cars | `Sphere_Chain`, `Sphere_Roof` | `chain`, `stacks` | `Crank_Car`, `Lever_Cable` |
-| Weight that swings, chain that can be pulled again and again | `Sphere_Hollow` | `chain` | `Chain_Pull`, `AStratumPendulum` |
+| Scale with two giant weights, plates that levers put on them and take off again | `Sphere_Hollow` | `chain` | `Lever_Scale_1` to `4`, `AStratumBalance` |
+| Wind chimes that ring when touched, walked into or used | `Sphere_Hollow`, one ledge back up | `chain` | `Chain_Chimes`, `AStratumChimes` |
 | Lamp that goes out in steps, cord of a lamp, control that is dead until another one was used | new game, `Sphere_Ring` | `cell`, also in `L_Test` | `Cell_Home`, `Cell_Cord`, `Cell_Chalk` |
 | Lamps that go out one after another | new game | `cell`, seen from the first door | `Shaft_Last`, `AStratumLastLamps` |
 | Train | `Sphere_Line`, `Sphere_Rise` | `line`, `rise` | `AStratumMaglev`, both rides |

@@ -318,14 +318,34 @@ Defects, seen in his pictures
 - [ ] 2 `weights`: the rope ends free in the air just above its lamp box, after `Lever_Weights`.
 - [ ] 7 `board`: two thick ropes end cut off in the air at the ledge in front of the closed door.
 
-From the recording, to be decided by the user
+From the recording and from the user, who watched him. Decided by the user on 2026-12-31
 
-- [ ] `board`, way back after `Lever_Supply`: 3:30 minutes. He jumped on towards the start instead of turning around below the window, fell three times and was put back to the ledge at the START each time. From there he went back into `wheel` and rode the paternoster.
-- [ ] `Weights_Hoist` without power: pressed 13 times in 11 seconds, although it clicks and flickers. The right lever came 20 seconds later.
-- [ ] 3 `wheel`: he reaches for the mug in the niche, it can't be taken. 4, 5: hammer against the small tower, the same wish as marks 47 and 48 of the user. Both belong to the wave of small things.
-- [ ] 9 `line`: ladder at a wagon that can't be climbed.
+- [ ] A fall leads to the last VISITED checkpoint, and a checkpoint that is visited again counts again, with its sound. Reason: `board` after `Lever_Supply`, 3:30 minutes. He jumped on towards the start instead of turning around below the window, and was put back to the START of the hall three times. From there he went back into `wheel` and rode the paternoster.
+- [ ] `board`: he jumped off the lift too early and lost track, here he needed a little help. The lift comes back by itself.
+- [ ] `Weights_Hoist` without power: pressed 13 times in 11 seconds, although it clicks and flickers. Its buttons get a cover until it has power.
+- [ ] The water is too loud, said by himself.
+- [ ] Setting "Always run". He pressed the stick 245 times.
+- [ ] 4, 5 `wheel`: he wanted to make the small tower on the table collapse with his hands. Marks 47 and 48 of the user: with a thrown hammer. 3: the mug in the niche can't be taken. Wave of small things.
+- [ ] 9 `line`: ladder at a wagon. Climbable only if the riddle of the wagon levers can't be skipped over the roofs, otherwise no rungs.
+- [ ] The end of the game: one pull at the cord, not two. A lamp that has to be turned off again would confuse people.
 
-Deliberate, most likely: six jumps into the lake of `cistern` within 31 seconds, four more after the plug. Unclear until he answers: 6, 8, 10 to 15, 17, 18. Mark 13 is the same view from the train as mark 56 of the user.
+At nearly every far view he said "wow", with some points of criticism that he wants to write into the survey. Nothing about anything being too bright.
+
+Highest priority, said by the user after his run: jumping down stairs put him back, and that frustrated him
+
+- [x] Eight of his 20 falls were jumps down stairs or steps (`wheel` 1, `board` 3, `cistern` 4). In a fall zone a fall counted from the height of the jump, 2.5 m, and did not see the steps below. It now counts from the last ground below the flight (`FollowWayBelow` in `StratumCharacterBase`). All eight were replayed from his recording with both pawns, he lands and goes on. Real holes beside stairs still lead back. Tests: `Tools/strata_stairs.txt` and the loop `Stairs` of the test level.
+
+After two resets at the first stairs of `cistern` (one there was a jump from the rim of a basin, that is a hole) he jumped into the lake four times within 14 seconds, maybe out of anger. Real holes were `board` 19:03, 20:53, 21:12 and 21:16 and `cistern` 42:07 and 42:24.
+
+Survey, answered on 2026-12-31 (https://claude.ai/artifact/XrQ9iebj44T4Z7uoerHFe2, collection `answers`, copy in `Saved/Guests/nxtman/survey_1231.json`). First run against second run: fun 4 and 4, picture 3 and 4, sound 2 and 2, finding the way 3 and 2. Best place: the city behind the window of `wheel`. Planet 3 of 5, taking and throwing things 3 of 5. Not answered: what he would like to do at the planet, what to change first, whether he plays on.
+
+- [ ] 6 Being put back: "I got teleported randomly and was mega confused. That happened a couple times and I hated the experience every time." He did not understand that he had fallen. Stairs, last visited checkpoint, and a fall gets clear without text (decided by the user): one drops into the dark a bit longer, with an impact, then the checkpoint beside one lights up and sounds.
+- [ ] Water "way too loud", in the pipes and at the lake, also after the lake is empty (18).
+- [ ] The planet: "wow, a tiny planet", because it looks far too close in VR. Without the headset, on the flat screen, it looks better to him, so it is the stereo effect. Decided by the user: find the wrong depth, nobody may be able to count the polygons of something so far away, finer textures on the metal construction around the planet, and its ribs form a sphere around it instead of a cylinder. The moment itself, colours and the place in the picture stay.
+- [ ] 15 `drain`: the own lamp was on but gave no light until he turned it off and on. The recording proves it.
+- [ ] A held bucket has a fixed turn that feels weird. Things are held as they were grabbed. He wanted to take many more things, also the parts of the small tower.
+- [ ] Ride through the tunnel: a bit uncomfortable. Decided by the user: it starts and brakes more gently, and there is a comfort setting "Calm rides", off by default.
+- [ ] 8 lamps on the small wagons look wrong. 9 ladder. 11 the heap in front of the wagon can't be recognised. 12 `line`: hole above the stairs of the station with a view into the empty world. 13 a pipe floats across the tracks, the same view as mark 56 of the user. 14 `drain`: the lamp sticks through its cage. 17 `cistern`: gaps at the pillars.
 
 **8. Ideas after the night of 2026-12-26**
 
@@ -334,7 +354,7 @@ From Claude, checked against the recording of the first playthrough. The user wa
 - [x] **`spiral` gets something to do.** Built on 2026-12-27: `Lever_Float` lets the drained water in through the sluice, it lifts a float with the player about 9 m up along the wall, and the ring of ramp below it is under water for good. It replaces most of one turn of the climb. Whoever stays below or falls in later comes back on the ramp above (`StratumWaterZone`). Not seen in the headset yet, see `HEADSET_SPOTS.md`.
 - [x] **The own lamp is needed once.** Built on 2026-12-27: below the well stair of `drain` lies a round room without any light where five small pipes begin. Only the old paint tells which one goes on, the others end after a few meters. Who has no lamp gets through by trying. To judge in the headset: `HEADSET_SPOTS.md`.
 - [ ] **Levers with weight.** The handle of a heavy lever follows the hand more slowly and pulses harder, on the flat screen the button is held longer. In the headset first: the glove must not come off the handle, and light levers stay as they are.
-- [ ] **The stretch before the planet.** From `Sphere_Hollow` to the first crank in `blinds` it took about 8 minutes in the first playthrough, maybe with a pause after loading. The puzzle in `chain` adds 1 to 2. Look at the next recording. If it drags, shorten the second cable car ride, not the puzzle.
+- [ ] **The stretch before the planet.** From `Sphere_Hollow` to the first crank in `blinds` it took about 8 minutes in the first playthrough, maybe with a pause after loading. The puzzle in `chain` adds 1 to 3 (a new one since 2026-12-30, the scale). Look at the next recording. If it drags, shorten the second cable car ride, not the puzzle.
 - [x] **Somebody else plays the first 30 minutes**: done on 2026-12-26, see 13.
 
 **Keep:** the planet with music and lights (6 of 5), the big wheel, the window that opens onto a far view (probably the shutter in `board`), the stamping machine in `weights`, paint that only the own lamp shows, its arrows and the small views as a reward on wrong ways, `fans`, the first hour as a tutorial. No need was seen for the ways back, though all four unused ones were noticed.

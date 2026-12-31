@@ -18,6 +18,31 @@ import round_place as rp
 
 ALWAYS = 5000.0             # `size` of what stays in every LOD
 
+# Where the lake of `cistern` stood for long: one pale line and two thin ones below it, HLSL. Painted, so they follow every fold of the wall and end softly. LAKE in place_cistern.py.
+# Reads World, pixel and Clouds, p with dx and dy along the surface (p.x level), and says in `chalk` how much lime there is
+LAKE_LINES = -60.0, -560.0, -1260.0
+
+
+def lake_lines(origin):
+    """`origin`: height of the place in the map"""
+    return '''
+float chalk = 0.0;
+{
+    const float up = World.z - (%.1f);
+    const float level = up > -260.0 ? %.1f : up > -900.0 ? %.1f : %.1f;
+    BRANCH if (abs(up - level + 45.0) < 85.0)
+    {
+        const float3 n1 = Texture2DSampleGrad(Clouds, CloudsSampler, p / 310.0, dx / 310.0, dy / 310.0).rgb;
+        const float3 n2 = Texture2DSampleGrad(Clouds, CloudsSampler, p / 74.0, dx / 74.0, dy / 74.0).rgb;
+        const float h = up - level + 3.0 * sin(World.x / 61.0 + 1.3 * sin(World.y / 83.0)) + 2.0 * sin(World.y / 47.0 + World.x / 131.0) + 13.0 * (n1.r - 0.5) + 7.0 * (n2.g - 0.5);
+        const float thin = 0.7 * pixel, there = smoothstep(0.30, 0.56, 0.6 * n1.g + 0.4 * n2.r);
+        const float band = saturate((5.0 - h) / (4.0 + pixel) + 0.5) * smoothstep(-34.0 - 16.0 * n1.b, -8.0, h);
+        const float line1 = exp(-pow((h + 56.0) / (3.2 + thin), 2.0)) * 3.2 / (3.2 + thin), line2 = exp(-pow((h + 89.0) / (2.0 + thin), 2.0)) * 2.0 / (2.0 + thin);
+        chalk = saturate(band * lerp(0.30, 1.0, there) * lerp(0.75, 1.15, n2.b) + (0.60 * line1 + 0.45 * line2) * lerp(0.15, 1.0, there));
+    }
+}
+''' % (origin, *LAKE_LINES)
+
 
 def linear(value):
     """Vertex colors are stored as sRGB and the shader reads them as they are stored. `value` is what it shall read."""
@@ -259,6 +284,8 @@ class Wall:
 
         def build(out, error):
             b = min(bevel, 0.3 * (u1 - u0), 0.3 * (z1 - z0)) if error == 0 and kit_lib.BEVELS else 0.0
+            # Where something goes on above or below there is no bevel either, or one looks into the open end between the two
+            low_b, high_b = 0.0 if DOWN in skip else b, 0.0 if UP in skip else b
 
             def color(d):
                 return low + (high - low) * min(max((d - base) / max(d1 - base, 0.5), 0.0), 1.0) ** 0.7, tone, deep, stain
@@ -272,7 +299,7 @@ class Wall:
                     for i in range(len(us) - 1):
                         out.quad(r[i], r[i + 1], s[i + 1], s[i])
             if front:
-                strip([(z0 + b, d1, OUT), (z1 - b, d1, OUT)], inner)
+                strip([(z0 + low_b, d1, OUT), (z1 - high_b, d1, OUT)], inner)
             for z, inside, n in ((z0, z0 + b, DOWN), (z1, z1 - b, UP)):
                 if n not in skip:
                     if b:
@@ -281,10 +308,10 @@ class Wall:
             for u, inside, n in ((u0, u0 + b, LEFT), (u1, u1 - b, RIGHT)):
                 if n in skip:
                     continue
-                q = [out.vertex(u, z, d, n, color(d)) for z, d in ((z0 + b, d1 - b), (z1 - b, d1 - b), (z1 - b, d0), (z0 + b, d0))]
+                q = [out.vertex(u, z, d, n, color(d)) for z, d in ((z0 + low_b, d1 - b), (z1 - high_b, d1 - b), (z1 - high_b, d0), (z0 + low_b, d0))]
                 out.quad(*q)
                 if b:
-                    e = [out.vertex(inside, z, d1, OUT, color(d1)) for z in (z0 + b, z1 - b)]
+                    e = [out.vertex(inside, z, d1, OUT, color(d1)) for z in (z0 + low_b, z1 - high_b)]
                     out.quad(e[0], e[1], q[1], q[0])
                     for z, m, i, j in ((z0, DOWN, 0, 3), (z1, UP, 1, 2)):
                         if m not in skip:

@@ -808,8 +808,8 @@ def fallen():
     return s, Shape().box(FALLEN / 2, 0, -M / 2, FALLEN, M, M)
 
 
-def tree():
-    """Black, olive and rusty: returns three shapes. The last one also has the clamps."""
+def tree(ends=None):
+    """Black, olive and rusty: returns three shapes. The last one also has the clamps. `ends`: a list that gets the last three points and the radius of every cable that goes into a wall"""
     r = random.Random(9)
     more = random.Random(10)
     black, olive, rust = Shape(), Shape(), Shape()
@@ -893,6 +893,8 @@ def tree():
                           max(0.16 * thick, 0.8), 5, size=9)
         else:                                           # on to the back wall of its cell
             points.append((nx * (HALF_HALL + DEEP - 6) - ny * u, ny * (HALF_HALL + DEEP - 6) + nx * u, z // M * M + max(z % M - more.uniform(30, 120), 40)))
+            if ends is not None:
+                ends.append((points[-3:], thick))
         s = olive if n % 5 == 2 else rust if n % 11 == 4 else black
         s.path(points, thick, 12 if thick >= 9 else 8, size=max(2.2 * thick, 12))
         if thick >= 7:
@@ -903,6 +905,23 @@ def tree():
     for h in (-420, 420, 1010, 1300):
         rust.lathe(0, 0, h, [(60, 0), (118, 0), (118, 9), (60, 9)], 16, size=30)
     return black, olive, rust
+
+
+def gland():
+    """A ring around a cable that goes into a wall, for a cable with a radius of 10. The wall is x = 0, +X points out of it"""
+    s = Shape().tube(1.0, 0, 0, 23, 3.0, 20, pitch=90, size=30)
+    n = 20
+    for radius, thick, x in ((15.4, 1.8, 3.0), (21.6, 0.9, 2.4)):
+        s.path([(x, radius * math.cos(math.tau * i / n), radius * math.sin(math.tau * i / n)) for i in range(n + 1)], thick, 6, size=14)
+    for i in range(6):
+        a = math.tau * (i + 0.5) / 6
+        s.tube(3.2, 18.6 * math.cos(a), 18.6 * math.sin(a), 1.5, 2.2, 6, pitch=90, size=4)
+    return s
+
+
+def gland_dark():
+    """The dark between that ring and the cable"""
+    return Shape().tube(2.4, 0, 0, 15, 0.8, 18, pitch=90, size=30)
 
 
 def corbel():
@@ -1119,6 +1138,8 @@ if __name__ != 'build_kit_stacks':          # place_stacks.py only wants the siz
     add('SM_Stacks_Fallen', *(lambda s, c: (s, concrete, c))(*fallen()))
     for part, shape, mat in zip(('', '_Olive', '_Rust'), tree(), (cable, existing('M_Paint_Olive'), existing('M_Door'))):
         add(f'SM_Stacks_Tree{part}', shape, mat, thin=6.0)
+    add('SM_Stacks_Gland', gland(), metal)
+    add('SM_Stacks_Gland_Dark', gland_dark(), material('M_Stacks_Gland_Dark', (0.004, 0.004, 0.005), 0.95))
     add('SM_Stacks_Corbel', corbel(), concrete)
     add('SM_Stacks_Lamp', lamp(), trail, lods=False)
     add('SM_Stacks_Lamp_Case', lamp_case(), metal)

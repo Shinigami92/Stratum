@@ -258,19 +258,26 @@ NORMAL = unreal.TextureCompressionSettings.TC_NORMALMAP
 COLOR = unreal.TextureCompressionSettings.TC_BC7
 
 
-def painter(name, functions, body):
-    """A temporary material that shows the result of some HLSL."""
+def painter(name, functions, body, textures=None):
+    """A temporary material that shows the result of some HLSL. `textures`: name in the code -> a texture without sRGB that it reads."""
     mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
         f'M_Temp_{name}', FOLDER, unreal.Material, unreal.MaterialFactoryNew())
     mat.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
     code = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -300, 0)
-    pin = unreal.CustomInput()
-    pin.set_editor_property('input_name', 'UV')
-    code.set_editor_property('inputs', [pin])
+    pins = []
+    for key in ('UV', *(textures or ())):
+        pins.append(unreal.CustomInput())
+        pins[-1].set_editor_property('input_name', key)
+    code.set_editor_property('inputs', pins)
     code.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     code.set_editor_property('preamble', NOISE + functions)
     code.set_editor_property('code', body)
     mel.connect_material_expressions(mel.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -600, 0), '', code, 'UV')
+    for i, (key, texture) in enumerate((textures or {}).items()):
+        source = mel.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -600, 200 + 200 * i)
+        source.set_editor_property('texture', texture)
+        source.set_editor_property('sampler_type', unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+        mel.connect_material_expressions(source, '', code, key)
     mel.connect_material_property(code, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(mat)
     # Waits for the shaders. Without it the default material would be drawn.
@@ -285,9 +292,9 @@ def draw(mat, size, texture_format):
     return target
 
 
-def build(name, size, functions, body, compression=COLOR, srgb=False):
+def build(name, size, functions, body, compression=COLOR, srgb=False, textures=None):
     path = f'{FOLDER}/{name}'
-    mat = painter(name, functions, body)
+    mat = painter(name, functions, body, textures)
     # 8 bits are enough and keep the assets small
     formats = unreal.TextureRenderTargetFormat
     target = draw(mat, size, formats.RTF_RGBA8_SRGB if srgb else formats.RTF_RGBA8)

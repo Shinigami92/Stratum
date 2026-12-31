@@ -7,10 +7,17 @@ A strut has 8 triangles and no ends, so its ends have to stick in something.
 import math
 import random
 
-from kit_lib import Shape, append_buffers, cross, dot, sub, unit
+import unreal
+
+from kit_lib import QUERIES, Shape, append_buffers, cross, dot, sub, unit
 
 TALL = 40000                            # of a segment of a tower, as in build_kit_far.py
 CHORD, BRACE, ROPE = 460, 330, 270      # how thick the parts of a lattice are
+
+# What a part is made of, for the material (vertex color B, see `Kind` in build_kit_far.py). HOUSE gets rows of small windows from the material. It needs flat sides, and it must not
+# move, because the pattern belongs to the world. GLASS is a window with light behind it, LEAD a dark roof or a window without light, LIGHT a line of light
+STONE, HOUSE, GLASS, GLASS_COLD, LEAD, LIGHT = range(6)
+FACADE = 2600                           # a box at least this thick is a HOUSE
 
 
 def mix(a, b, t):
@@ -23,10 +30,45 @@ def spun(x, y, yaw):
 
 
 class Far(Shape):
-    """Every call adds one part, which gets one random shade, see `Part` in build_kit_far.py."""
+    """Every call adds one part, which gets one random shade, see `Part` in build_kit_far.py, and is made of the current `look`."""
 
-    def __init__(self, relief=True):
+    def __init__(self, relief=True, facades=True):
         super().__init__(relief=relief)
+        self.since = {0: STONE}         # number of the first part -> what it and the ones after it are made of
+        self.facades = facades          # off for everything that moves
+        self.least = 0.0                # parts smaller than this are left out everywhere, in cm. 80 is 1.5 pixels in the headset at 640 m
+        self.open = None                # (x, y, z) in cm -> 0 deep inside to 1 outside: how much light gets there
+
+    @property
+    def look(self):
+        return self.since[max(self.since)]
+
+    @look.setter
+    def look(self, value):
+        self.since[len(self.parts)] = value
+
+    def box(self, x, y, z, sx, sy, sz, pitch=0.0, yaw=0.0, roll=0.0, size=None, bevel=0.0):
+        old = self.look
+        if self.facades and old == STONE and min(sx, sy, sz) >= FACADE and not pitch and not roll:
+            self.look = HOUSE
+        super().box(x, y, z, sx, sy, sz, pitch, yaw, roll, size, bevel)
+        self.look = old
+        return self
+
+    def mesh(self, error=0.0, meters=False):
+        """As in kit_lib.py, but the colors are: how much light gets there, random per part, what it is made of"""
+        m = unreal.new_object(unreal.DynamicMesh)
+        colors, look = [], STONE
+        for i, (size, build) in enumerate(self.parts):
+            look = self.since.get(i, look)
+            if i == 0 or size >= max(error, self.least):
+                build(m, error)
+                part = random.Random(i).random()        # the same in every LOD
+                for v in range(len(colors), QUERIES.get_vertex_count(m)):
+                    q = QUERIES.get_vertex_position(m, v)[0] if self.open else None
+                    colors.append(unreal.LinearColor(max(0.0, min(1.0, self.open(q.x, q.y, q.z))) if q else 1.0, part, look / 8, 1))
+        unreal.GeometryScript_VertexColors.set_mesh_per_vertex_colors(m, unreal.GeometryScript_List.convert_array_to_color_list(colors))
+        return m
 
     def faces(self, polygons, size=1000.0):
         """`polygons`: (points, normal), flat and convex"""
@@ -547,7 +589,7 @@ def frame(seed):
 
 def brick():
     """What a machine places: 80 x 80 x 50 m, origin at the middle of the bottom. Two floors on pillars with ties between them, and a core that steps back."""
-    s = Far().taper(0, 0, 60, 4900, (5900, 5700), (5100, 5000))
+    s = Far(facades=False).taper(0, 0, 60, 4900, (5900, 5700), (5100, 5000))
     s.box(0, 0, 430, 8000, 8000, 700).box(0, 0, 4560, 7700, 7600, 780)
     corners = [(-3500, -3450), (3500, -3450), (3500, 3450), (-3500, 3450)]
     rows = [((x, y, 100), (x, y, 4900), 980) for x, y in corners]
@@ -560,7 +602,7 @@ def brick():
 
 def climber():
     """Rides on a post along Z, origin in its axis. 80 m wide, 130 m tall."""
-    s = Far().column(octagon(5600, 5300), 9400, 13600)
+    s = Far(facades=False).column(octagon(5600, 5300), 9400, 13600)
     for z, w, high, grow in ((700, 5200, 1500, 1.24), (6000, 4300, 1400, 1.0), (16300, 5400, 1300, 1.28)):
         s.column(octagon(w, 0.92 * w), z, z + high, grow=grow)
     s.box(0, 0, 17900, 7100, 6700, 650).box(0, 0, 2400, 6700, 6300, 420)
@@ -571,12 +613,22 @@ def climber():
             rows.append(((ax, ay, z0), (bx, by, z1), 400) if k % 2 else ((bx, by, z0), (ax, ay, z1), 400))
     s.struts(rows)
     s.box(-4300, 300, 12700, 4600, 3400, 3300)                          # the lamp shines out of its front
+    for z, w, d in ((14700, 7300, 6900), (7000, 6200, 5800)):           # a walk around it with a railing, and a row of windows below
+        for (ax, ay), (bx, by) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+            s.rail((ax * w / 2, ay * d / 2, z), (bx * w / 2, by * d / 2, z), 900, 5)
+    s.look = GLASS
+    for x in (-1700, 0, 1700):
+        s.box(x, 0, 11900, 900, 10700, 800)
+    s.look = GLASS_COLD
+    s.box(-4300, 300, 13100, 4700, 2300, 700).box(0, 0, 17300, 7200, 4600, 330)
+    s.look = STONE
+    s.struts([((2500, k * 2100, 17800), (900, k * 500, 23500), 330) for k in (-1, 1)] + [((-2500, k * 2100, 17800), (-300, k * 500, 23500), 330) for k in (-1, 1)])
     return s.taper(3900, -400, 13400, 15300, (2700, 3000), (1500, 2200))
 
 
 def arm():
     """Origin where the machine holds the block: the middle of its bottom. A crane that reaches back along -X, with a lattice, a mast, stays, a cab and a weight."""
-    s = Far()
+    s = Far(facades=False)
     n = 8
     low = [[(-25000 + 28200 * k / n, side * (1900 - 700 * k / n), 11800) for k in range(n + 1)] for side in (-1, 1)]
     top = [(-24200 + 27600 * k / n, 0, 17400 - 4000 * (k / n) ** 1.3) for k in range(n + 1)]
@@ -593,6 +645,13 @@ def arm():
     for x, h in ((-28600, 5200), (-27300, 4600)):                       # weights on the other side
         s.taper(x, 0, 12400 - 0.55 * h, 12400 + 0.4 * h, (1000, 4600), (1100, 5600))
     s.taper(-19800, 2500, 8900, 11700, (2000, 1700), (3000, 2500))      # the cab
+    s.look = GLASS
+    s.box(-19800, 2500, 10300, 2720, 1500, 700)
+    s.look = GLASS_COLD
+    for x in (-15000, -8000, -1500):                                    # lamps under the boom
+        s.box(x, 0, 11450, 700, 700, 350)
+    s.look = STONE
+    s.rail((-24000, 1950, 12000), (-4000, 1450, 12000), 800, 9).rail((-24000, -1950, 12000), (-4000, -1450, 12000), 800, 9)
     s.box(-24300, 0, 12700, 3000, 3000, 2300)
     s.box(0, 0, 11300, 5200, 4600, 900)                                 # what runs along it, four ropes and the claw
     s.box(0, 0, 8300, 6000, 1100, 900).box(0, 0, 8310, 1100, 5700, 880)
@@ -612,3 +671,10 @@ def fine(name):
     """The shape for SM_<Look>_Far_<name>, or None if only the plain one exists."""
     build, *seed = SHAPES.get(name, (None,))
     return build(*seed) if build else None
+
+
+def plain(shape):
+    """A shape of build_kit_far.py with the vertex colors of this file. All of it is STONE"""
+    s = Far()
+    s.parts, s.boxes = shape.parts, shape.boxes
+    return s

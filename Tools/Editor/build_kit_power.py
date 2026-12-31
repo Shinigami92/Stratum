@@ -12,6 +12,9 @@
   SM_Power_Rim          15 degrees of a raised rim of steel around the hole in the floor. Origin: middle of the circle, on the floor, middle at +X
   SM_Power_Hatch        a hatch of steel that is shut, 104 x 136, 38 above the floor. Origin on the wall and on the floor, faces +X
   SM_Power_Hatch_Frame  the reveal around it, cast with the wall: it stands 11 out, so the hatch lies in the wall and not on it. Same origin
+  SM_Power_Strand_0..2  the three strands of cables from the bundle through the whole passage, see power_way.py. Origin: axis of the pillar, on the floor of the passage
+  SM_Power_Insulator    glazed discs between two caps of iron, 95 high, origin at the foot. Two caps and five rims: M_Power_Glaze finds them by their height
+  SM_Power_Tread        a walkway of 160 x 140 on top of the thick pipe in the third gap, SM_Power_Chest where that pipe turns down. Origin: middle of what one stands on, see tread() and chest()
   SM_Power_Pier_End     the end of the pier, cut to fit the ledge around the pillar, see pier_end(). Origin: where the last SM_Walkway ends, +X along the way
 """
 import importlib
@@ -30,6 +33,15 @@ import round_place as rp
 importlib.reload(rp)
 import round_lib
 importlib.reload(round_lib)
+import rope_lib
+importlib.reload(rope_lib)
+import tube_lib
+importlib.reload(tube_lib)
+import power_way
+importlib.reload(power_way)
+import fine_lib
+importlib.reload(fine_lib)
+from fine_lib import ALWAYS, Fine
 from kit_lib import Shape, append_buffers, cross, existing, report, static_mesh, sub, unit
 from round_lib import ABOVE, LEFT, Hull, Line, Round, ngon, rect, wall
 
@@ -103,13 +115,23 @@ def board(seed, alive):
 
 
 def insulator():
-    """Stack of discs that carries a cable. Origin at its foot, 95 high. Closed below as well: some lie on the floor."""
-    profile = [(0.3, 0), (14, 0), (14, 6), (7, 8)]
+    """Glazed discs with a rim that drips, between two caps of iron. Origin at its foot, 95 high. Closed below as well: some lie on the floor. Its material finds the caps by their height."""
+    caps = [(0.3, 0), (13.2, 0), (14, 0.8), (14, 4.6), (12.6, 6), (8.4, 6.4), (7.6, 7.6)]
+    profile = [(6.4, 7.6)]
     for i in range(5):
-        z = 12 + 14 * i
-        profile += [(6, z), (15 - i, z + 3), (15 - i, z + 5), (6, z + 9)]
-    profile += [(5, 84), (8, 86), (8, 95), (0.3, 95.1)]
-    return Shape().lathe(0, 0, 0, profile, 16, smooth=False)
+        z, reach = 12 + 14 * i, 15 - i
+        profile += [(5.6, z - 1.4), (5.9, z + 1.2), (reach - 4.6, z + 1.5), (reach - 2.4, z + 0.2), (reach - 1.3, z - 1.5), (reach - 0.4, z - 1.2), (reach, z + 0.3), (reach - 0.5, z + 1.9), (reach - 2.6, z + 3.4), (7.6, z + 6.4), (5.8, z + 9.6)]
+    profile += [(5.6, 85.0)]
+    top = [(7.4, 85.0), (8, 86), (8, 93.8), (7, 95), (0.3, 95.1)]
+    rims = [(15 - i, 12 + 14 * i) for i in range(5)]
+
+    def thin(x, y, z):
+        r = math.hypot(x, y)
+        return max((1.0 - min((reach - r) / 1.7, 1.0) for reach, height in rims if abs(z - height) < 2.4), default=0.0)
+    s = Fine(thin)
+    s.lathe(0, 0, 0, caps, 20, size=30)
+    s.lathe(0, 0, 0, profile, 28, smooth=True, size=40)
+    return s.lathe(0, 0, 0, top, 20, size=20)
 
 
 def bundle():
@@ -242,13 +264,14 @@ def pier_end():
 PIER_END = 428.0
 
 
-STRANDS = ((46, 0.86), (59, 0.72), (71, 0.80))      # as in place_power.py: height and thickness of the strands
+STRANDS = power_way.STRANDS                         # height and thickness
 
 
 def clamp():
     """A plate at the wall, a strap around each strand, and the box of the small lamp above them"""
     s = Shape().box(-6.8, 0, 61, 1.6, 15, 58, bevel=0.4, size=40)
     for z in (35, 87):
+        s.box(-11, 0, z, 9, 9, 4, size=9)               # it stands off the wall
         for y in (-4.5, 4.5):
             s.tube(-5.6, y, z, 1.3, 1.6, 6, pitch=90, size=3)
     for z, thick in STRANDS:
@@ -257,10 +280,74 @@ def clamp():
             s.box((k - 6) / 2, 0, z + side * (k + 0.4), k + 7, 4.6, 0.9, bevel=0.2, size=12)
         s.box(k + 0.4, 0, z, 0.9, 4.6, 2 * k + 1.6, bevel=0.2, size=12)
         s.tube(k + 1.2, 0, z, 1.1, 1.6, 6, pitch=90, size=3)
-    s.box(0.5, 0, 81.5, 15, 11, 1.4, bevel=0.3, size=14).box(0.5, 0, 88.5, 15, 11, 1.4, bevel=0.3, size=14)
-    for y in (-5, 5):
+    # As wide as the lamp in it, which is 20
+    s.box(0.5, 0, 81.5, 15, 24, 1.4, bevel=0.3, size=14).box(0.5, 0, 88.5, 15, 24, 1.4, bevel=0.3, size=14)
+    for y in (-11.4, 11.4):
         s.box(0.5, y, 85, 15, 1.2, 6.5, bevel=0.2, size=14)
-    return s.box(-4, 0, 85, 5, 9.5, 6, size=8)
+    return s.box(-4, 0, 85, 5, 22.4, 6, size=8)
+
+
+# --- The pipe one lands on ---------------------------------------------------------------------------------------------------------------
+
+LAND_PIPE, LAND_AXIS = 84.0, 91.0           # as in place_power.py: radius of the pipe, and how far its middle lies below the tread
+
+
+def studs(s, x0, x1, half, z, step=16.0):
+    """Short raised bars on steel one walks on, in turned pairs"""
+    n = max(1, round((x1 - x0) / step))
+    m = max(1, round(2 * half / 17.0))
+    for i in range(n):
+        for k in range(m):
+            s.box(x0 + (x1 - x0) * (i + 0.5) / n, -half + 2 * half * (k + 0.5) / m, z, 2.2, 11, 1.2, yaw=40 if (i + k) % 2 else -40, size=2.6)
+
+
+def tread():
+    """A walkway of steel plate that rides on a thick pipe. 160 along X, 140 wide, its top at 0."""
+    s, c = Shape(), Shape().box(0, 0, -5, 160, 140, 10)
+    s.box(0, 0, -1.6, 159, 130, 3.2, bevel=0.5, size=80)
+    for y in (-67.5, 67.5):
+        s.box(0, y, -3.4, 159.4, 5, 9.6, bevel=0.7, size=40)
+    for x in (-54, 54):
+        s.box(x, 0, -6.4, 9, 128, 6.6, bevel=0.6, size=30)
+        for y in (-52, 52):                 # feet down to the round of the pipe
+            low = -LAND_AXIS + math.sqrt(LAND_PIPE ** 2 - (abs(y) + 5) ** 2) - 2
+            s.box(x, y, (low - 8) / 2, 8, 10, -8 - low, bevel=0.5, size=20)
+        s.tube(x, 0, -LAND_AXIS, LAND_PIPE + 1.6, 10, 28, pitch=90, size=30)        # a band around the pipe, with an ear and a bolt on each side
+        for side in (-1, 1):
+            s.box(x, side * (LAND_PIPE + 5), -LAND_AXIS, 10, 10, 13, bevel=0.6, size=12)
+            s.tube(x, side * (LAND_PIPE + 5), -LAND_AXIS, 2.0, 19, 6, size=5)
+        for y in (-40, 40):
+            s.tube(x, y, 0.6, 2.2, 1.6, 6, size=3)
+    return s, c
+
+
+def chest():
+    """Where the thick pipe turns down: a cast box with a lid one can stand on, 150 along X, 190 wide, 200 high, its top at 0. The pipe comes in at +X."""
+    s, c = Shape(), Shape().box(0, 0, -100, 150, 190, 200)
+    s.box(0, 0, -103, 136, 172, 186, bevel=5, size=ALWAYS)
+    s.box(0, 0, -4, 150, 190, 8, bevel=1.4, size=80).box(0, 0, -12.5, 146, 184, 7, bevel=1.2, size=60)
+    studs(s, -60, 60, 70, 0.3, 17.0)
+    spots = [(x, side * 89) for side in (-1, 1) for x in (-68, -34, 0, 34, 68)] + [(side * 69, y) for side in (-1, 1) for y in (-53, -18, 18, 53)]
+    for x, y in spots:
+        s.tube(x, y, 0.9, 3.0, 2.6, 6, size=4)
+        s.tube(x, y, -17.4, 2.6, 3.0, 6, size=4)
+    for y in (-1, 1):                       # ribs on both sides, and a foot all around
+        for x in (-46, 0, 46):
+            s.box(x, y * 89, -104, 7, 9, 172, bevel=0.8, size=30)
+    s.box(0, 0, -194, 146, 184, 12, bevel=1.4, size=60)
+    s.tube(71, 0, -LAND_AXIS - 13, LAND_PIPE + 10, 9, 32, pitch=90, size=60)            # the ring in which the pipe ends
+    s.tube(78, 0, -LAND_AXIS - 13, LAND_PIPE + 3.5, 9, 32, pitch=90, size=40)
+    for k in range(16):
+        a = math.tau * (k + 0.5) / 16
+        y, z = (LAND_PIPE + 6.6) * math.cos(a), -LAND_AXIS - 13 + (LAND_PIPE + 6.6) * math.sin(a)
+        s.tube(76.4, y, z, 2.3, 2.6, 6, pitch=90, size=4)
+    # The other side: a lid over a hand hole, with a bar across
+    s.tube(-70, 0, -100, 58, 6, 28, pitch=90, size=40).tube(-74, 0, -100, 46, 4, 28, pitch=90, size=30)
+    for k in range(10):
+        a = math.tau * k / 10
+        s.tube(-74, 52 * math.cos(a), -100 + 52 * math.sin(a), 2.6, 3.0, 6, pitch=90, size=4)
+    s.box(-79, 0, -100, 8, 70, 9, bevel=1.0, size=20).tube(-85, 0, -100, 5.2, 8, 6, pitch=90, size=8)
+    return s, c
 
 
 def hatch_frame():
@@ -511,7 +598,15 @@ shape, hull = lid()
 add('SM_Power_Lid', shape, metal, hull, thin=4.0)
 add('SM_Power_Board_A', board(3, True), metal, Shape().box(25, 0, 165, 50, 244, 330), thin=2.0)
 add('SM_Power_Board_B', board(8, False), metal, Shape().box(25, 0, 165, 50, 244, 330), thin=2.0)
-add('SM_Power_Insulator', insulator(), existing('M_Power_Ceramic'), Shape().tube(0, 0, 47.5, 14, 95, 8), thin=3.0)
+add('SM_Power_Insulator', insulator(), tube_lib.glaze('M_Power_Glaze'), Shape().tube(0, 0, 47.5, 14, 95, 8), thin=3.0)
+shape, hull = tread()
+add('SM_Power_Tread', shape, deck, hull, thin=6.0, meters=True)
+shape, hull = chest()
+add('SM_Power_Chest', shape, metal, hull, thin=6.0)
+laid = tube_lib.rubber('M_Power_Strand', 5.0, lobes=3, turn=16.0, step=0.55, groove=0.9, threads=12, weave=0.22)
+for i, (_, thick) in enumerate(power_way.STRANDS):
+    add(f'SM_Power_Strand_{i}', tube_lib.Tubes([tube_lib.laid(power_way.strand(i), 6.0 * thick)], 12), laid, lod_scale=1.0)
+    tube_lib.exact(meshes[f'SM_Power_Strand_{i}'])
 shape, hull = plain_ledge()
 add('SM_Power_Ledge_Plain', shape, concrete, hull)
 shape, hull = pier_end()

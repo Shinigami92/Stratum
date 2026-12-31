@@ -92,11 +92,11 @@ def lay(p):
         p.add('Contact', ('SM_Contact_Joint', 'SM_Contact_Joint_Out', 'SM_Contact_Joint_In')[kind], *at, yaw=yaw, pitch=pitch, scale=(long / 100, 1, 1))
 
     def corner(q, side):
-        """Where the wall ends at another one, within 70 cm, or None."""
+        """Where the wall ends at another one, within 70 cm, or None. What is lower than that is no wall: at a bench the strip would end as if it were cut off."""
         s = side * math.sin(q[3]), -side * math.cos(q[3])
         a = q[0] + 10 * math.cos(q[3]), q[1] + 10 * math.sin(q[3])
-        hit = ray((*a, q[2] + 30), (a[0] + 70 * s[0], a[1] + 70 * s[1], q[2] + 30))
-        return (q[0] + s[0] * hit[0], q[1] + s[1] * hit[0], q[2]) if hit else None
+        hit, high = (ray((*a, q[2] + up), (a[0] + 70 * s[0], a[1] + 70 * s[1], q[2] + up)) for up in (30, 120))
+        return (q[0] + s[0] * hit[0], q[1] + s[1] * hit[0], q[2]) if hit and high and abs(hit[0] - high[0]) < 15 else None
 
     def put(line):
         nonlocal meters

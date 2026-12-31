@@ -158,7 +158,8 @@ if (Relief.b < 0.8)
     float pixel = 2.0 * length(WorldPos) * ResolvedView.ViewSizeAndInvSize.z / ResolvedView.ViewToClip[0][0];      // in cm
     flatten = FlattenMost * smoothstep(FlattenFrom, FlattenTo, pixel / max(200.0 * pow(abs(Relief.b), 2.2), 1.0));       // stored as sRGB
     // `Outward` comes from the vertex shader. Derivatives are wrong in the pixels at an edge, and here nearly all pixels are at one.
-    N = normalize(lerp(N, normalize(Outward), flatten));
+    // The side towards the viewer: something thin with parts on both sides would be black from behind.
+    N = normalize(lerp(N, normalize(dot(Outward, WorldPos) > 0.0 ? -Outward : Outward), flatten));
 }
 // Whole numbers, because the last digits differ between pixels
 float2 seed = floor(float2(Instance, Part) * 255.0 + 0.5);
@@ -803,6 +804,7 @@ class Shape:
         high = [[c[k] + s[k] / 2 for k in range(3)] for c, s in self.boxes]
         for axis in range(3):
             u, v = (k for k in range(3) if k != axis)
+            through = {}                    # height of a plane: the boxes that reach through it. Without it a shape of 7000 boxes takes an hour
             for sign, side in ((-1, low), (1, high)):
                 order = sorted(range(len(self.boxes)), key=lambda i: side[i][axis])
                 for n, i in enumerate(order):
@@ -812,12 +814,16 @@ class Shape:
                         area = [(max(low[i][k], low[j][k]), min(high[i][k], high[j][k])) for k in (u, v)]
                         if any(b - a < 0.5 for a, b in area):
                             continue
+                        at, ((u0, u1), (v0, v1)) = side[j if sign > 0 else i][axis] + sign * 0.3, area
+                        if at not in through:
+                            through[at] = [b for b in range(len(self.boxes)) if low[b][axis] < at < high[b][axis]]
+                        near = [b for b in through[at] if low[b][u] < u1 and high[b][u] > u0 and low[b][v] < v1 and high[b][v] > v0]
                         # Hidden if every tried point in front of the shared area is inside another box
                         for p, q in ((p, q) for p in (0.03, 0.27, 0.5, 0.73, 0.97) for q in (0.03, 0.27, 0.5, 0.73, 0.97)):
                             point = [0.0] * 3
-                            point[axis] = side[j if sign > 0 else i][axis] + sign * 0.3
+                            point[axis] = at
                             point[u], point[v] = (a + (b - a) * t for (a, b), t in zip(area, (p, q)))
-                            if not any(all(low[b][k] < point[k] < high[b][k] for k in range(3)) for b in range(len(self.boxes))):
+                            if not any(all(low[b][k] < point[k] < high[b][k] for k in range(3)) for b in near):
                                 found.append(([round(c, 1) for c in point], axis, sign, i, j))
                                 break
         return found

@@ -6,12 +6,17 @@ All of them are placed by name in hundreds of places, scaled and turned, so size
   SM_Pipe               10 m along +Z, radius 60, flanges of 78 at both ends, a clamp in the middle, brackets towards -X
   SM_Coat               hangs at a hook at x 3.4, the wall at x 0, its hem 107 below
   SM_Shaft_Gear         24 teeth, 1380 across, turns around Z
-  SM_Hoist_Wheel        40 teeth that SM_Hoist_Pinion of build_kit_shaft3.py fits into, one broken off, a counterweight between two spokes, turns around Z
   SM_Loft_Wheel         rope wheel with bent spokes and a ring of teeth beside its groove, turns around Z
   SM_Crane_Gears        two gears on one axle, 968 apart, SM_Crane_Drum_Rims the teeth of the drum they turn, both around Z. MESH_AT: see build_kit_crane.py
   SM_Weight_Wheel       rope wheel of 8 m with its bearings, turns around X
   SM_Crane_Sheave       small rope wheel, radius of the rope 90, turns around Y
   SM_Wheel_Pinion       8 teeth between the pins of the large wheel, with its shaft, turns around Z
+Ropes that run, see rope_lib.py. Their material M_Rope_Run moves the strands, everything of steel that turns with them turns around Y:
+  SM_Rope_Winch_0 to 5, SM_Rope_Loft, SM_Rope_Weights, SM_Rope_Rise_0 and 1, SM_Rope_Ring_A and B, SM_Crane_Drum_Rope
+  SM_Rope_Wheel         for a rope of 40, whose middle lies 120 from its own. SM_Rope_Roller carries the rope from below, radius 15
+  SM_Rope_Arm, _Short, _Long    from a wall along +X, holds the axle of a wheel 140, 45 or 209 before it. SM_Rope_Boom: the axle goes on towards +Y into a wall 324 away
+  SM_Rope_End           two ropes of 1.3 times SM_Cable end in it, below a beam
+  SM_Crane_Wheels       the two wheels at one place of the carriage of the gantry, radius 17
 """
 import importlib
 import math
@@ -26,8 +31,13 @@ import kit_lib
 importlib.reload(kit_lib)   # an open editor would keep the old version
 import round_lib
 importlib.reload(round_lib)
+import fine_lib
+importlib.reload(fine_lib)
+import rope_lib
+importlib.reload(rope_lib)
 from kit_lib import Shape, cross, custom, dot, existing, lib, mel, new_material, report, static_mesh, sub, unit
-from round_lib import Faces, Line, Round, Station, moved, ngon, rect
+from round_lib import Line, moved, ngon, rect
+from fine_lib import Fine, cast, greased, mix, smooth
 
 ALWAYS = 5000.0             # `size` of parts that stay in every LOD
 
@@ -160,123 +170,115 @@ def wire_material(name, radius, length, lay=0.42, wires=7):
     return mat
 
 
-# --- Shapes ------------------------------------------------------------------------------------------------------
+# --- A rope that runs --------------------------------------------------------------------------------------------
 
-class Fine(Round):
-    """`tone(x, y, z)`: how bright a point is, 0 to 1, for materials of material() in kit_lib: the grease between teeth."""
+# As WIRE, for a tube along any way: UV.x is how far along it in radii, UV.y once around it. `Way` is how far the steel has come, in radii too. All lengths below are those of a rope
+# with a radius of 20 cm, and each of them fits into PERIOD of rope_lib.py a whole number of times. Marks of paint tell that it moves: strands alone could as well only turn.
+RUN = '''
+const float3 N = normalize(Parameters.TangentToWorld[2]);
+const float3 X = normalize(Parameters.TangentToWorld[0]);
+const float3 Y = cross(X, N);
+const float Strands = 12.0, Turns = 0.04, Back = 1568.0 / 8800.0, Wires = 7.0;
+const float around = UV.y, along = 20.0 * (UV.x - Way);
+const float2 px = float2(20.0 * ddx(UV.x), 125.66 * ddx(UV.y)), py = float2(20.0 * ddy(UV.x), 125.66 * ddy(UV.y));       // one pixel: cm along and around
 
-    def __init__(self, tone=None):
-        super().__init__()
-        self.tone = tone
+const float3 large = Texture2DSample(Clouds, CloudsSampler, float2(along / 110.0, around + along * 13.0 / 8800.0)).rgb;
+const float3 fine = Texture2DSample(Clouds, CloudsSampler, float2(along / 11.0, 11.0 * around + along * 3.0 / 8800.0)).rgb;
+
+const float2 growS = float2(-Turns, Strands / 125.66);
+const float s = Strands * around - Turns * along;
+const float u = 2.0 * frac(s) - 1.0;                                        // across one strand
+const float pixelS = abs(dot(growS, px)) + abs(dot(growS, py));
+const float showS = saturate(1.6 - 4.0 * pixelS);
+const float bow = sqrt(1.0 - 0.9025 * u * u);
+const float2 growW = Wires / 3.14159265 * 1.9 * growS / bow + float2(Back, 0.0);
+const float w = 2.0 * frac(Wires / 3.14159265 * asin(0.95 * u) + Back * along) - 1.0;       // across one wire
+const float pixelW = abs(dot(growW, px)) + abs(dot(growW, py));
+const float showW = saturate(1.6 - 4.0 * pixelW) * showS;
+
+const float grooveS = smoothstep(0.55, 1.0, abs(u)), grooveW = smoothstep(0.5, 1.0, abs(w));
+const float cavity = lerp(0.62, 1.0 - 0.93 * grooveS, showS) * lerp(0.80, 1.0 - 0.62 * grooveW, showW);
+const float crown = lerp(0.4, saturate(1.0 - 1.2 * u * u), showS) * lerp(0.7, 1.0 - 0.6 * w * w, showW);
+
+const float grease = saturate(smoothstep(0.50, 0.64, large.r + 0.22 * (fine.g - 0.5)) + 0.7 * grooveS * showS);
+const float rust = smoothstep(0.50, 0.66, large.g + 0.35 * (fine.r - 0.5)) * (1.0 - 0.75 * grease);
+float3 color = lerp(float3(0.078, 0.073, 0.065), float3(0.255, 0.243, 0.222), crown * crown);
+color = lerp(color, float3(0.130, 0.060, 0.027) * lerp(0.6, 1.4, fine.b), 0.75 * rust);
+color = lerp(color, float3(0.028, 0.025, 0.021), 0.80 * grease);
+Rough = lerp(lerp(0.46, 0.34, crown), 0.85, rust);
+Rough = lerp(Rough, 0.42 + 0.3 * (fine.g - 0.5), grease);
+Rough = lerp(0.72, Rough, lerp(0.35, 1.0, showS));
+Metal = 0.75 * (1.0 - 0.9 * rust) * (1.0 - 0.7 * grease) * lerp(0.5, 1.0, showS);
+// A band of paint every 22 m, by which whoever stood at the brake counted the rope. Worn off on top of the strands
+const float mark = abs(frac(along / 2200.0) - 0.5) * 2200.0 + 7.0 * (fine.b - 0.5) + 16.0 * (large.r - 0.5);
+const float paint = smoothstep(15.0, 11.0, mark) * smoothstep(0.46, 0.66, fine.r + 0.35 * large.b - 0.20 * crown * showW);
+color = lerp(color, float3(0.27, 0.235, 0.170), 0.80 * paint);
+Rough = lerp(Rough, 0.62, paint);
+Metal *= 1.0 - paint;
+
+const float turnS = saturate((1.0 - abs(u)) / (2.0 * pixelS + 1e-4)), turnW = saturate((1.0 - abs(w)) / (2.0 * pixelW + 1e-4));
+float2 tilt = normalize(growS) * 0.78 * u * showS * turnS + normalize(growW) * 0.42 * w * showW * turnW;
+tilt *= min(1.0, 0.9 / max(length(tilt), 1e-4));
+Normal = normalize(N * sqrt(1.0 - dot(tilt, tilt)) + X * tilt.x + Y * tilt.y);
+return color * cavity;
+'''
+
+
+def running_material(name):
+    mat, node = new_material(name, used_with_instanced_static_meshes=True, tangent_space_normal=False)
+    kinds = unreal.CustomMaterialOutputType
+    outputs = []
+    for key, kind in (('Rough', kinds.CMOT_FLOAT1), ('Metal', kinds.CMOT_FLOAT1), ('Normal', kinds.CMOT_FLOAT3)):
+        o = unreal.CustomOutput()
+        o.set_editor_property('output_name', key)
+        o.set_editor_property('output_type', kind)
+        outputs.append(o)
+    clouds = lib.load_asset(f'{kit_lib.TEXTURES}/T_Noise')
+    look = custom(node, RUN, kinds.CMOT_FLOAT3, outputs, UV=(node(unreal.MaterialExpressionTextureCoordinate, -900, 0), ''),
+                  Way=(node(unreal.MaterialExpressionScalarParameter, -900, 200, parameter_name='Way', default_value=0.0, use_custom_primitive_data=True, primitive_data_index=0), ''),
+                  Clouds=(node(unreal.MaterialExpressionTextureObject, -900, 400, texture=clouds, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR), ''))
+    kind = unreal.MaterialProperty
+    for source, pin, prop in ((look, '', kind.MP_BASE_COLOR), (node(unreal.MaterialExpressionConstant, -200, 300, r=0.45), '', kind.MP_SPECULAR), (look, 'Rough', kind.MP_ROUGHNESS),
+                              (look, 'Metal', kind.MP_METALLIC), (look, 'Normal', kind.MP_NORMAL)):
+        if not mel.connect_material_property(source, pin, prop):
+            raise RuntimeError(f'{name}: {pin or "color"} was not connected')
+    mel.recompile_material(mat)
+    lib.save_loaded_asset(mat)
+    return mat
+
+
+class Running:
+    """The mesh of one part of a rope_lib.Way, for static_mesh(). Its origin is the first point."""
+
+    def __init__(self, way, part=0):
+        self.radius, self.points = way.radius, way.parts[part]
 
     def separate(self):
-        return []       # made for buildings, here it would move small parts. Nothing below lies in the plane of something else
+        return []
 
     def mesh(self, error=0.0, meters=False):
-        out = Faces()
-        for i, (size, build) in enumerate(self.parts):
-            if i == 0 or size >= error:
-                build(out, error)
+        n = 16 if error < 1.5 else 10 if error < 5 else 6
+        points = [q for i, q in enumerate(self.points) if q[4] or error < 1.0 or i in (0, len(self.points) - 1)]
+        origin, start = self.points[0][0], self.points[0][3] % (rope_lib.PERIOD * self.radius) - self.points[0][3]
+        vertices, normals, uvs, triangles = [], [], [], []
+        for k, (p, t, side, gone, _) in enumerate(points):
+            other = cross(t, side)
+            for i in range(n + 1):
+                a = math.tau * i / n
+                out = tuple(math.cos(a) * u + math.sin(a) * v for u, v in zip(side, other))
+                vertices.append(tuple(p[j] - origin[j] + self.radius * out[j] for j in range(3)))
+                normals.append(out)
+                uvs.append(((gone + start) / self.radius, i / n))
+            if k:
+                b = k * (n + 1)
+                a = b - n - 1
+                triangles += [t for i in range(n) for t in ((a + i, b + i, b + i + 1), (a + i, b + i + 1, a + i + 1))]
         m = unreal.new_object(unreal.DynamicMesh)
-        kit_lib.append_buffers(m, out.vertices, out.normals, out.triangles)
-        if self.tone:
-            colors = [unreal.LinearColor(min(max(self.tone(*p), 0.0), 1.0), 1.0, 1.0, 1.0) for p in out.vertices]
-            unreal.GeometryScript_VertexColors.set_mesh_per_vertex_colors(m, unreal.GeometryScript_List.convert_array_to_color_list(colors))
+        kit_lib.append_buffers(m, vertices, normals, triangles, uvs)
         return m
 
-    def ring(self, profile, sides, size, smooth=False, far=None):
-        """Turned around the Z axis. `profile`: (radius, z), once around, up on the outside. `far`: how many sides are enough in all other LODs."""
-        self.lathe(0, 0, 0, profile + profile[:1], sides, size=size, smooth=smooth)
-        if far:
-            _, near = self.parts.pop()
-            self.grains.pop()
-            self.lathe(0, 0, 0, profile + profile[:1], far, size=size, smooth=smooth)
-            wide, rough = self.parts.pop()
-            self.parts.append((wide, lambda out, error: (rough if error else near)(out, error)))
-        return self
 
-    def nut(self, x, y, z, radius, high, sides=6, turn=0.0, size=10):
-        """Stands on z, or hangs below it if `high` is negative. Its hidden end is left out."""
-        with self.at(x, y, z):
-            return self.loft(Line((0, 0, 0), (0, 0, high), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)).stations(), ngon(0, 0, radius, sides, turn), caps=(False, True), size=size)
-
-    def nuts(self, count, radius, z, wide, high, start=0.0, size=10):
-        for i in range(count):
-            a = math.tau * (i + start) / count
-            self.nut(radius * math.cos(a), radius * math.sin(a), z, wide, high, turn=0.5, size=size)
-        return self
-
-    def tooth(self, flank, z0, z1, angle, size, chamfer=0.0):
-        """One tooth of a wheel around Z. `flank`: (radius, half its width) from the root to the tip."""
-        c, q = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-
-        def turned(r, y, z):
-            return c * r - q * y, q * r + c * y, z
-
-        def build(out, error):
-            b = self.chamfer(chamfer, error)
-            line = flank if error < 1.0 else [flank[0], flank[len(flank) // 2], flank[-1]] if error < 4.0 else [flank[0], flank[-1]]
-            slopes = [unit((p[1] - o[1], o[0] - p[0], 0.0)) for p, o in zip(line, line[1:])]
-            soft = [unit(moved(slopes[max(i - 1, 0)], (slopes[min(i, len(slopes) - 1)], 1.0))) for i in range(len(line))]
-            tip = len(line) - 1
-            for side in (-1, 1):
-                for i in range(tip):
-                    ends = [(line[k], turned(soft[k][0], side * soft[k][1], 0.0)) for k in (i, i + 1)]
-                    (p, n), (o, m) = ends
-                    out.face([turned(p[0], side * p[1], z0 + b), turned(o[0], side * o[1], z0 + b), turned(o[0], side * o[1], z1 - b), turned(p[0], side * p[1], z1 - b)], [n, m, m, n])
-            r, h = line[-1]
-            up = turned(1.0, 0.0, 0.0)
-            out.face([turned(r, -h, z0 + b), turned(r, h, z0 + b), turned(r, h, z1 - b), turned(r, -h, z1 - b)], [up] * 4)
-            for z, way in ((z0, 1), (z1, -1)):
-                flat = (0.0, 0.0, -float(way))
-                inner = [(p[0] - (b if i == tip else 0.0), max(p[1] - b, 0.5)) for i, p in enumerate(line)]
-                for i in range(tip):
-                    (r0, h0), (r1, h1) = inner[i], inner[i + 1]
-                    out.face([turned(r0, -h0, z), turned(r1, -h1, z), turned(r1, h1, z), turned(r0, h0, z)], [flat] * 4)
-                    if b:
-                        for side in (-1, 1):
-                            n, m = (turned(soft[k][0], side * soft[k][1], 0.0) for k in (i, i + 1))
-                            out.face([turned(line[i][0], side * line[i][1], z + way * b), turned(line[i + 1][0], side * line[i + 1][1], z + way * b), turned(r1, side * h1, z), turned(r0, side * h0, z)], [n, m, flat, flat])
-                if b:
-                    r1, h1 = inner[-1]
-                    out.face([turned(r, -h, z + way * b), turned(r, h, z + way * b), turned(r1, h1, z), turned(r1, -h1, z)], [up, up, flat, flat])
-        return self.part(size, build)
-
-    def arm(self, middle, wide, deep, cuts, size, bevel=0.0):
-        """A spoke. `middle(t)`: (radius, angle, z) for t from 0 at the hub to 1 at the rim. `wide(t)` lies in the plane of the wheel, `deep(t)` along its axis."""
-        def place(t):
-            r, a, z = middle(t)
-            return r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z
-
-        def stations(error):
-            n = cuts if error < 2.0 else max(cuts // 2, 1) if error < 6.0 else max(cuts // 4, 1)
-            found = []
-            for i in range(n + 1):
-                t = i / n
-                along = unit(sub(place(min(t + 0.01, 1.0)), place(max(t - 0.01, 0.0))))
-                found.append(Station(place(t), unit((-along[1], along[0], 0.0)), (0.0, 0.0, 1.0), along))
-            return found
-        return self.loft(stations, lambda t: rect(-wide(t) / 2, wide(t) / 2, -deep(t) / 2, deep(t) / 2), bevel, caps=(False, False), size=size)
-
-
-def mix(a, b, t):
-    return a + (b - a) * t
-
-
-def smooth(t):
-    t = min(1.0, max(0.0, t))
-    return t * t * (3 - 2 * t)
-
-
-def cast(a, b, flare):
-    """Width of a cast spoke: from `a` to `b`, and wider where it runs into hub and rim."""
-    return lambda t: mix(a, b, t) + flare * (max(0.0, 1 - t / 0.16) ** 2 + max(0.0, 1 - (1 - t) / 0.16) ** 2)
-
-
-def greased(root, tip, dark=0.24):
-    """Tone of a gear around Z: dark at the feet of its teeth, bare at their tips."""
-    return lambda x, y, z: mix(dark, 1.0, smooth(abs(math.hypot(x, y) - root) / (0.8 * (tip - root))))
-
+# --- Shapes ------------------------------------------------------------------------------------------------------
 
 # --- Rope and pipe ------------------------------------------------------------------------------------------------
 
@@ -323,37 +325,6 @@ def shaft_gear():
     for side in (-1, 1):
         s.nuts(8, 88, side * 107.5, 11, side * 13, 0.5, 22)
         s.box(58, 0, side * 117, 16, 20, 18, size=16)                                        # key
-    return s
-
-
-def hoist_wheel():
-    s = Fine()
-    s.ring([(546, -36), (562, -36), (567, -14), (600, -14), (606, -76), (610, -82), (629, -82), (629, 82), (610, 82), (606, 76), (600, 14), (567, 14), (562, 36), (546, 36)], 96, ALWAYS, far=48)
-    for i in range(40):
-        a = 9 * i
-        if i == 17:                                     # one broke off
-            s.tooth([(622, 30), (634, 27), (641, 23)], -78, 60, a, 90, 4)
-            continue
-        s.tooth([(622, 31), (642, 27), (668, 19), (690, 10)], -80, 80, a, 200, 5)
-    for i in range(8):                                  # spokes: a web between two flanges
-        a = 45 * i + 8
-        s.arm(lambda t, a=a: (mix(150, 552, t), a, 0), cast(112, 60, 34), lambda t: 24, 5, ALWAYS)
-        for side in (-1, 1):
-            half = cast(112, 60, 34)
-            s.arm(lambda t, a=a, side=side: (math.hypot(mix(150, 552, t), half(t) / 2), a + side * math.degrees(math.atan2(half(t) / 2, mix(150, 552, t))), 0), lambda t: 10, cast(80, 64, 10), 5, 200)
-        for x in (250, 420):                            # ribs across the web
-            s.box(x * math.cos(math.radians(a)), x * math.sin(math.radians(a)), 0, 10, 2 * (62 - (x - 150) * 28 / 410) - 14, 56, yaw=a, size=60, skip=('-y', '+y'))
-    for r0, r1, w0, w1, high in ((420, 540, 126, 160, 58), (436, 526, 106, 134, 70)):       # the counterweight between two of the spokes
-        with s.at(yaw=30.5):
-            s.loft(Line((r0, 0, 0), (r1, 0, 0)).stations(), lambda t, w0=w0, w1=w1, high=high: rect(-mix(w0, w1, t), mix(w0, w1, t), -high, high), 5, size=200)
-    for y in (-60, 0, 60):
-        for side in (-1, 1):
-            q = math.radians(30.5)
-            s.nut(481 * math.cos(q) - y * math.sin(q), 481 * math.sin(q) + y * math.cos(q), side * 69.5, 12, side * 10, size=24)
-    s.lathe(0, 0, 0, [(0, -130), (64, -130), (70, -124), (70, -107), (106, -107), (113, -100), (116, -80), (152, -75), (159, -68), (159, 68), (152, 75), (116, 80), (113, 100), (106, 107), (70, 107), (70, 124), (64, 130), (0, 130)], 30, size=ALWAYS)
-    for side in (-1, 1):
-        s.nuts(10, 135, side * 76, 10, side * 13, size=20)
-        s.box(72, 0, side * 116, 18, 24, 18, size=18)                                        # key
     return s
 
 
@@ -450,6 +421,149 @@ def sheave():
         s.lathe(0, 0, 0, [(0, -30), (12, -30), (14, -28), (14, -15), (24, -15), (27, -11), (27, 11), (24, 15), (14, 15), (14, 28), (12, 30), (0, 30)], 24, size=60)
         for side in (-1, 1):
             s.nuts(5, 20, side * 14.5, 2.6, side * 3.5, 0.5, 5)
+    return s
+
+
+def rope_wheel():
+    """For the rope of the winch: 40 thick, so its groove is deep and its rim heavy. Turns around Y."""
+    s = Fine(lambda x, y, z: 0.3 if math.hypot(x, z) > 97 and abs(y) < 21 else 1.0)
+    with s.at(roll=90):
+        s.ring([(86, -25), (124, -31), (128, -29), (129, -25), (117, -20.4), (107, -15.2), (101.5, -8), (99.6, 0), (101.5, 8), (107, 15.2), (117, 20.4), (129, 25), (128, 29), (124, 31), (86, 25), (82, 20), (82, -20)], 48, ALWAYS)
+        for i in range(6):
+            s.arm(lambda t, i=i: (mix(28, 85, t), 60 * i, 0), cast(30, 20, 13), lambda t: 12, 6, ALWAYS, 1.0)
+            s.arm(lambda t, i=i: (mix(28, 85, t), 60 * i, 0), lambda t: 8, cast(38, 28, 0), 1, 30)
+        s.lathe(0, 0, 0, [(0, -48), (13, -48), (15, -46), (15, -27), (30, -27), (34, -22), (34, 22), (30, 27), (15, 27), (15, 46), (13, 48), (0, 48)], 28, size=ALWAYS)
+        for side in (-1, 1):
+            s.nuts(6, 25, side * 26.5, 3.4, side * 4.5, 0.5, 8)
+            s.nuts(12, 105, side * 28.0, 2.6, side * 4, 0.5, 6)
+        s.box(15, 0, 38, 6, 7, 16, size=7)          # key
+    return s
+
+
+def rope_roller():
+    """A spool that carries a rope from below. Turns around Y."""
+    s = Fine(lambda x, y, z: 0.4 if math.hypot(x, z) < 17 and abs(y) < 27 else 1.0)
+    with s.at(roll=90):
+        s.lathe(0, 0, 0, [(0, -46), (6, -46), (6, -34), (25, -34), (26, -33), (26, -31), (19, -25), (15, -18), (15, 18), (19, 25), (26, 31), (26, 33), (25, 34), (6, 34), (6, 46), (0, 46)], 24, size=ALWAYS)
+        for side in (-1, 1):
+            s.nuts(5, 17, side * 33.5, 3.4, side * 4, 0.5, 8)
+    return s
+
+
+def crane_wheels():
+    """Two wheels with a flange, on one axle. 44 apart, turn around Y."""
+    s = Fine(lambda x, y, z: 0.5 if math.hypot(x, z) > 16.5 else 1.0)
+    with s.at(roll=90):
+        for w in (-1, 1):
+            s.ring([(12, 22 * w - 4), (17, 22 * w - 4.5), (17, 22 * w + 4.5), (12, 22 * w + 4)], 28, ALWAYS)
+            s.ring([(12, 22 * w + w * 4.5 - 1.5), (20.5, 22 * w + w * 4.5 - 1.5), (20.5, 22 * w + w * 4.5 + 1.5), (12, 22 * w + w * 4.5 + 1.5)], 28, 30)
+            for i in range(5):
+                s.arm(lambda t, i=i, w=w: (mix(4, 13, t), 72 * i, 22 * w), cast(7, 5, 2), lambda t: 6, 1, 6)
+            s.nuts(5, 14.6, 22 * w + w * 5.8, 1.5, w * 1.8, 0.5, 3)
+        s.tube(0, 0, 0, 4.6, 74, 12, size=30, closed=True)
+    return s
+
+
+def arm_parts(s, at, high):
+    """A beam from the wall to an axle, and a tie from its end up to the wall. `high`: where that one is held, 0 for none."""
+    s.box((at + 8) / 2, 0, 0, at + 8, 5, 26, size=ALWAYS, bevel=0.8)
+    for z in (-13.5, 13.5):
+        s.box((at + 8) / 2, 0, z, at + 8, 15, 3.5, size=60, bevel=0.6)
+    for z in (0, *((high,) if high else ())):       # plates on the wall
+        s.box(1.8, 0, z, 3.6, 34, 62 if not z else 44, size=60, bevel=0.6)
+        for y in (-12, 12):
+            for q in ((-23, 23) if not z else (-15, 15)):
+                with s.at(3.6, y, z + q, pitch=-90):
+                    s.nut(0, 0, 0, 2.8, 3.4, size=7)
+    if high:
+        s.bar((at - 34, 0, 13), (2, 0, high), 9, 9, size=80, bevel=0.6)
+        for x, z in ((at - 38, 18), (10, high - 6)):
+            s.box(x, 0, z, 20, 3, 18, size=18)
+    # The bearing: a block with a lid that is bolted on
+    s.box(at, 0, -4, 44, 18, 40, size=40, bevel=1.5)
+    s.box(at, 0, 22, 32, 16, 14, size=30, bevel=1.5)
+    for x in (-18, 18):
+        s.nut(at + x, 0, 16, 3.4, 8, size=8)
+    with s.at(at, 0, 0, roll=90):
+        s.lathe(0, 0, 0, [(0, -12), (15, -12), (17, -10), (17, 10), (15, 12), (0, 12)], 20, size=40)
+    return s
+
+
+def rope_arm(at, high):
+    return arm_parts(Fine(), at, high)
+
+
+def rope_end():
+    """Two ropes of 8 cm end in it, 20 apart along X. Origin at the beam it is bolted to, it hangs down 44."""
+    s = Fine()
+    s.box(0, 0, -1.6, 62, 46, 3.2, size=60, bevel=0.6)
+    for x in (-25, 25):
+        for y in (-17, 17):
+            s.nut(x, y, -3.0, 3.0, -4, size=8)
+    for x in (-10, 10):
+        for y in (-7, 7):
+            s.box(x, y, -10, 9, 2.4, 17, size=20, bevel=0.4)
+        s.tube(x, 0, -12, 2.6, 21, 10, roll=90, size=12, closed=True)
+        s.lathe(x, 0, 0, [(0, -46), (8.6, -46), (9.4, -44), (11.5, -26), (10, -22), (4.5, -20), (4.5, -8), (0, -8)], 14, size=30)
+        for z in (-54, -66):                        # clamps on the rope
+            s.lathe(x, 0, 0, [(7.6, z - 3), (9.6, z - 3), (9.6, z + 3), (7.6, z + 3)], 12, size=14)
+            s.nut(x, 9, z, 1.6, 0.1, size=3)
+            s.box(x, 10, z, 7, 4, 5, size=7, bevel=0.4)
+    return s
+
+
+def stair_landing():
+    """One plate between two flights of the round stairs in `wheel`, from their feet to the wall: its inner side straight, its outer one round. Origin in the middle between the flights, on top, +X towards
+    the wall. The numbers are those of place_wheel.py."""
+    middle, wall, rest = 2780.0, 2996.0, 5.5
+    turn = math.radians(rest / 2 + math.degrees(math.asin(400 / 2780)))         # from here to the direction of the first step
+    half = math.radians(rest / 2)
+
+    def edge(side, back, inner, outer):
+        """The line along a foot of the stairs: its inner end, and where it meets a circle of `outer`."""
+        x, y = middle * math.cos(half) - middle, side * (middle * math.sin(half) + back)
+        c, s = math.cos(turn), side * math.sin(turn)
+        k = 0.0
+        while math.hypot(middle + x + c * k, y + s * k) < outer:
+            k += 0.5
+        return (x - c * inner, y - s * inner), (x + c * k, y + s * k)
+
+    def outline(back, inner, outer, n=8):
+        (a, b), (c, e) = edge(-1, back, inner, outer), edge(1, back, inner, outer)
+        first, last = math.atan2(b[1], middle + b[0]), math.atan2(e[1], middle + e[0])
+        around = [(outer * math.cos(first + (last - first) * i / n) - middle, outer * math.sin(first + (last - first) * i / n)) for i in range(n + 1)]
+        return [a, *around, c]
+    s, hull = Fine(), round_lib.Hull()
+    up = lambda z0, z1: Line((0, 0, z0), (0, 0, z1), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)).stations()
+    s.loft(up(-22, 0), outline(2, 162, wall), 1.5, size=ALWAYS)
+    s.loft(up(-31, -21.4), outline(-6, 150, wall - 14), 1.2, size=60)
+    hull.prism(outline(2, 162, wall, 3), -31, 0)          # coarser, the engine takes only few triangles in one body
+    return s, hull
+
+
+def rope_boom(wall):
+    """Where the wheel stands across the wall: its axle goes on into the wall, on two bearings on a girder. The wheel hangs over at the end."""
+    s = Fine()
+    s.tube(0, (44 + wall) / 2, 0, 13, wall - 44, 20, roll=90, size=ALWAYS)
+    s.box(0, (52 + wall) / 2, -47, 6, wall - 52, 46, size=ALWAYS)
+    for z in (-72, -22):
+        s.box(0, (52 + wall) / 2, z, 34, wall - 52, 5, size=ALWAYS, bevel=0.8)
+    for y in range(100, int(wall) - 20, 70):        # stiffeners
+        s.box(0, y, -47, 30, 3, 46, size=20)
+    for y in (84, wall - 78):
+        s.box(0, y, -4, 48, 26, 32, size=40, bevel=1.5)
+        s.box(0, y, 18, 36, 22, 16, size=30, bevel=1.5)
+        for x in (-20, 20):
+            s.nut(x, y, 12, 3.6, 9, size=8)
+    for y, r in ((58, 19), (120, 17), (wall - 40, 17)):     # collars with a key each, by which one sees it turn if it does
+        s.tube(0, y, 0, r, 9, 20, roll=90, size=30, closed=True, bevel=0.8)
+    s.bar((0, 130, -74), (0, wall, -250), 20, 20, size=ALWAYS, bevel=1.0)
+    s.box(0, wall - 3, -40, 92, 6, 130, size=100, bevel=0.8)
+    s.box(0, wall - 3, -250, 60, 6, 70, size=60, bevel=0.8)
+    for x in (-36, 36):
+        for z in (-92, -40, 12):
+            with s.at(x, wall - 6, z, roll=90):
+                s.nut(0, 0, 0, 4.2, 5, size=9)
     return s
 
 
@@ -644,12 +758,34 @@ add('SM_Cable', rope(), wire_material('M_Cable_Wire', 6.0, 1000.0), lod_scale=1.
 add('SM_Pipe', pipe(), metal, Shape().box(0, 0, 500, 120, 120, 1000))
 add('SM_Coat', coat(), existing('M_Cloth_Worn'), lod_scale=1.0)
 add('SM_Shaft_Gear', shaft_gear(), metal, lod_scale=1.0)
-add('SM_Hoist_Wheel', hoist_wheel(), existing('M_Hoist_Wheel'), lod_scale=1.0)
 add('SM_Loft_Wheel', loft_wheel(), existing('M_Loft_Wheel'), lod_scale=1.0)
 add('SM_Crane_Gears', crane_gears(), red, thin=8.0)
 add('SM_Crane_Drum_Rims', drum_rims(), red, thin=8.0)
 add('SM_Crane_Sheave', sheave(), red)
 add('SM_Weight_Wheel', weight_wheel(), metal)
 add('SM_Wheel_Pinion', wheel_pinion(), metal, lod_scale=1.0)
+add('SM_Rope_Wheel', rope_wheel(), red, lod_scale=1.0)
+add('SM_Rope_Roller', rope_roller(), red, lod_scale=1.0)
+add('SM_Crane_Wheels', crane_wheels(), red, lod_scale=1.0)
+for name, at, high in (('', 140, 112), ('_Short', 45, 0), ('_Long', 209, 150)):
+    add(f'SM_Rope_Arm{name}', rope_arm(at, high), metal, lod_scale=1.0)
+add('SM_Rope_Boom', rope_boom(324), metal, lod_scale=1.0)
+add('SM_Rope_End', rope_end(), metal)
+shape, bodies = stair_landing()
+add('SM_Stair_Landing', shape, existing('M_Concrete'), bodies)
+
+run = running_material('M_Rope_Run')
+SOUTH, TOP_BOX = -6700.0, 5800.0 - 170.0            # of `weights`: the wall to the next hall, and the box below its ceiling
+ways = {f'SM_Rope_Winch_{i}': Running(rope_lib.winch()[0], i) for i in range(6)}
+ways |= {'SM_Rope_Rise_0': Running(rope_lib.rise(0)), 'SM_Rope_Rise_1': Running(rope_lib.rise(1)), 'SM_Rope_Ring_A': Running(rope_lib.ring(True)), 'SM_Rope_Ring_B': Running(rope_lib.ring(False))}
+ways |= {'SM_Crane_Drum_Rope': Running(rope_lib.drum()), 'SM_Rope_Loft': Running(rope_lib.loft()), 'SM_Rope_Weights': Running(rope_lib.weights(SOUTH - 100, TOP_BOX))}
+sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+for name, shape in ways.items():
+    add(name, shape, run, lod_scale=1.0)
+    for lod in range(meshes[name].get_num_lods()):  # hundreds of radii along, with strands of a tenth of one
+        settings = sms.get_lod_build_settings(meshes[name], lod)
+        settings.set_editor_property('use_full_precision_u_vs', True)
+        sms.set_lod_build_settings(meshes[name], lod, settings)
+    lib.save_loaded_asset(meshes[name])
 
 RESULT = report(meshes)

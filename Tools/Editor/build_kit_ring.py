@@ -1,17 +1,19 @@
 """Builds the meshes for the place `ring` in /Game/Stratum/Greybox: the dark tunnel, the pier at the end, what answers from the depth. Units are cm. Safe to run again.
-Needs build_textures.py, build_kit.py, build_kit_demo.py (cloth), build_kit_maglev.py (the cabin). place_ring.py puts everything into the map and takes the numbers from here.
+Needs build_textures.py, build_kit.py, build_kit_maglev.py (the cabin) and the file build_kit_player.py (its cloth). place_ring.py puts everything into the map and takes the numbers from here.
 
   In the coordinates of a standing train (middle of its cabin floor, +X is the way to station B, doors at -Y), see build_kit_maglev.py:
   SM_Ring_Tunnel      120 m of tunnel without openings, nearly dark. Unlit, a small warm lamp every 23 to 38 m
-  SM_Ring_Tunnel_Fast the same where the train is so fast that the lamps are one line
+  SM_Ring_Tunnel_Fast the same where the train is at its fastest: a rib and a lamp every 20 m
   SM_Ring_Stub        the 52 m of it around a standing train, with the opening at its door
   SM_Ring_Station     the short passage from that opening to the door of the place. Solid, lit by lamps
+  SM_Maglev_Door_B    the other half of the door of the train, with rust in other places than on SM_Maglev_Door
   SM_Ring_Caps        two black plates that stand still in front of and behind the cabin: the tunnel is gone before it gets there
 
   SM_Ring_Gate        closes the hole of a panel that is left out in the pipe of the ring, with an opening for a door. Origin: middle of the opening, on the floor. Front at -Y
   SM_Ring_Deck_Pier   the pier into the shaft along +X. Its last part is narrow and has no railing: one looks down from it. Origin: its beginning, on the deck
   SM_Ring_Look        a grating that sticks out over a hole along +X, with thin railings. Origin: middle of the edge, on the floor
   SM_Ring_Bars        the thin bars of the oriel: low along +Y in front, higher along +X. Origin: their corner, on the floor
+  SM_Ring_Shutter     riveted plates, 494 (X) x 364 up from its origin, 12 thick
   SM_Ring_Pack        a backpack with a mat on it, stands on z 0 and leans towards -X. The first trace of a person
   SM_Ring_Scarf       a scarf tied to a railing along X, its top at z 0. The second one
   SM_Ring_Lamp_Teal, _Pale   large lamps like SM_Shaft_Lamp, in the colors of other strata
@@ -23,6 +25,7 @@ Needs build_textures.py, build_kit.py, build_kit_demo.py (cloth), build_kit_magl
   SM_Ring_Mast_Arm    what holds the mast to a wall at +Y. SM_Ring_Mast_Foot, _Head: the lower and the upper end, each with a railing on the side where nothing is. Origin as the platform
   SM_Ring_Round_A, _B   the new way from the bridge down around the tank, straight and in an arc. Origin: the middle of the tank, z 0
   SM_Ring_Plank_60, _52   a gangplank along +X that rises 60 over 220 and 52 over 240. Origin: the lower edge
+  SM_Ring_Mend        what closes the gap in the bridge of `rim`: two beams, gratings on them, plates over the torn edges and a railing. Origin and axes as SM_Walkway_Curve_80 there. MEND: its numbers
   SM_Ring_Lamp_Post   a post for one light strip on the left side of a way along +X
   SM_Ring_Flame       of a candle, z 0 is the top of the wick
 """
@@ -41,6 +44,10 @@ importlib.reload(kit)
 from build_kit_maglev import Boxes, Painted, custom, existing, lib, line_lit_material, material, mel, new_material, report, static_mesh
 import kit_lib
 from kit_lib import Shape
+import build_kit_player as soft
+importlib.reload(soft)
+import round_lib
+importlib.reload(round_lib)
 
 # --- The train ------------------------------------------------------------------------------------------
 
@@ -49,10 +56,15 @@ WIDE, LOW, HIGH, SKIN = 250, -300, 380, 18      # the tunnel inside: half width,
 STUB = 2600                                     # half of the part around a standing train
 DOOR = (125, 262)                               # its opening: half width, height
 HALL = (150, -268, -700, 272)                   # the passage behind it: half width, from y, to y (there stands the wall of the place), height
+REVEAL = 118                                    # half width of the opening in its end wall, 1.6 less than that of the walls it stands in front of
 CAPS = (-2200, 2450)                            # x of the black plates. The one behind stands closer: in the ring there is the wall of the shaft
 # x and side of the lamps in a piece, and one more that only the stub has. The first and the last one are as far from the ends as from each other, more or less
 LAMPS = ((1500, 1), (5300, -1), (8200, 1), (10500, -1))
 STUB_LAMP = (-1900, -1)
+FAST_STEP = 2000                                # the same where the train is fast: from rib to rib, and the lamps between them
+FAST_RIBS = tuple(range(300, PIECE, FAST_STEP))
+FAST_LAMPS = tuple((x + 1000, 1 if i % 2 == 0 else -1) for i, x in enumerate(FAST_RIBS))
+FAST_ROOM = (4500, 5150, 140)                   # a dark opening at +Y: x0, x1, height. The one at -Y mirrors it
 LAMP_Y, LAMP_Z, LAMP_LIGHT = 236, 268, 26000
 
 # --- The pier --------------------------------------------------------------------------------------------
@@ -165,17 +177,52 @@ def tunnel():
 
 
 def tunnel_fast():
-    """Nothing begins or ends along X, so nothing shows the speed. The lamps are a thin line, as dark as all of them together."""
-    s = Painted()
+    """The part where the train is at its fastest. All of it comes again after 20 or 120 m: a rib and a lamp every 20 m, on one side and then on the other, cables that sink between the ribs, two
+    dark openings. That is 1.25 per second, a flicker would begin at 3. Until 2026-12-30 nothing in here showed any speed, and it looked like a stretched picture."""
+    s, r = Painted(), random.Random(37)
+    low, (x0, x1, top) = LOW + 118, FAST_ROOM
     for side in (-1, 1):
-        s.brush(0.60).span(0, PIECE, side * WIDE, side * (WIDE + SKIN), LOW - SKIN, HIGH + SKIN)
-        s.brush(0.52).box(PIECE / 2, side * (WIDE - 34), HIGH - 34, PIECE, 124, 16, roll=side * 45)
-        s.brush(0.42).span(0, PIECE, side * 196, side * (WIDE + 1), LOW - 1, LOW + 118)
-        s.brush(0.0, 1.0).span(0, PIECE, side * (LAMP_Y + 2), side * (WIDE - 3), LAMP_Z - 1, LAMP_Z + 1)
-    s.brush(0.52).span(0, PIECE, -WIDE - 1, WIDE + 1, HIGH, HIGH + SKIN + 2)
+        s.brush(0.60, Painted.LINING)
+        a = x0 if side > 0 else PIECE - x1                                                  # the opening: once on each side
+        b = a + x1 - x0
+        s.span(0, a, side * WIDE, side * (WIDE + SKIN), LOW - SKIN, HIGH + SKIN).span(b, PIECE, side * WIDE, side * (WIDE + SKIN), LOW - SKIN, HIGH + SKIN)
+        s.span(a - 1, b + 1, side * (WIDE + 0.5), side * (WIDE + SKIN), top, HIGH + SKIN).span(a - 1, b + 1, side * (WIDE + 0.5), side * (WIDE + SKIN), LOW - SKIN, low)
+        s.brush(0.52, Painted.LINING).box(PIECE / 2, side * (WIDE - 34), HIGH - 34, PIECE, 124, 16, roll=side * 45)
+        s.brush(0.42).span(0, PIECE, side * 196, side * (WIDE + 1), LOW - 1, low)
+        for x in range(0, PIECE, 500):
+            if r.random() < 0.75:
+                s.brush(r.uniform(0.36, 0.50)).span(x + 4, x + 496, side * 200, side * (WIDE - 6), low - 2, low + r.uniform(5, 9))
+        # A room behind the opening, with a lamp far back in it
+        deep, y = 1500, WIDE + SKIN - 2
+        s.brush(0.40).span(a - 40, a + 0.5, side * y, side * (y + deep), low - 1, top + 1).span(b - 0.5, b + 40, side * y, side * (y + deep), low - 1, top + 1).span(a - 40, b + 40, side * (y + deep), side * (y + deep + 20), low - 2, top + 2)
+        s.brush(0.34).span(a - 40, b + 40, side * y, side * (y + deep + 19), low - 20, low - 1.5).span(a - 40, b + 40, side * y, side * (y + deep + 19), top, top + 20)
+        s.brush(1.0, 1.0).span(a + 300, a + 420, side * (y + deep - 12), side * (y + deep + 1), top - 60, top - 50)
+        s.brush(0.62)
+        for u, v in ((a - 24, a + 3), (b - 3, b + 24)):
+            s.span(u, v, side * (WIDE - 14), side * (WIDE + 24), low, top + 14)
+        s.span(a, b, side * (WIDE - 10), side * (WIDE + 24), top - 8, top + 13)
+        for y, z, sag, radius, shade in ((WIDE - 15, 120, 26, 5.5, 0.34), (WIDE - 11, 98, 40, 3.6, 0.28), (WIDE - 14, 330 - 60, 20, 5.0, 0.32)) if side > 0 else ((WIDE - 14, 330 - 60, 24, 5.0, 0.34), (WIDE - 12, 140, 34, 4.0, 0.28)):
+            points = []
+            for x in (FAST_RIBS[0] - FAST_STEP, *FAST_RIBS):
+                points += [(x + FAST_STEP * k / 10, side * y, z + 0.51 * sag - sag * 4 * (k / 10) * (1 - k / 10)) for k in range(10)]
+            s.brush(shade).path([(0, side * y, z), *(q for q in points if 0 < q[0] < PIECE), (PIECE, side * y, z)], radius, 8)
+            for x in FAST_RIBS:
+                s.brush(0.56).span(x - 6, x + 6, side * (y - 8), side * (WIDE - 4), z + 0.51 * sag - 9, z + 0.51 * sag + 9)
+    s.brush(0.52, Painted.LINING).span(0, PIECE, -WIDE - 1, WIDE + 1, HIGH, HIGH + SKIN + 2)
     s.brush(0.36).span(0, PIECE, -WIDE - 1, WIDE + 1, LOW - SKIN - 2, LOW)
     s.brush(0.46).beam(0, PIECE)
-    lines_through(s, 0, PIECE)
+    s.brush(0.40).path([(0, -WIDE + 24, LOW + 150), (PIECE, -WIDE + 24, LOW + 150)], 13, 8)
+    for x in FAST_RIBS:
+        s.brush(0.44).tube(x + 80, -WIDE + 24, LOW + 150, 17, 9, 10, pitch=90)
+    ribs(s, FAST_RIBS)
+    for x in FAST_RIBS:                                                                    # a flange on each side of a rib, and the slants between wall and ceiling
+        for side in (-1, 1):
+            s.brush(0.42).span(x - 50, x + 50, side * (WIDE - 9), side * (WIDE + 2), LOW + 117, HIGH - 62).brush(0.50).box(x, side * (WIDE - 44), HIGH - 44, 64, 116, 18, roll=side * 45)
+    for x, side in FAST_LAMPS:
+        lamp_box(s, x, side)
+    for x, z, w, h in ((1700, 20, 90, 120), (7900, -30, 130, 150), (9100, 40, 70, 90), (3500, 10, 110, 110)):
+        side = 1 if x < 9000 else -1
+        s.brush(0.42).span(x, x + w, side * (WIDE - 20), side * (WIDE + 1), z - 60, z - 60 + h).brush(0.30).span(x + 6, x + w - 6, side * (WIDE - 22), side * (WIDE - 18), z - 52, z - 68 + h)
     return s
 
 
@@ -201,7 +248,8 @@ def caps():
 
 
 def station():
-    """The passage between the train and the place. The wall with the door belongs to the place, it begins at HALL[2]."""
+    """The passage between the train and the place. Its end wall covers the wall of the place, which begins at HALL[2]: that one stands still while the passage goes by, and through the
+    windows it looked like a part that moves together with the train."""
     half, y0, y1, high = HALL
     s, hull = Boxes(), Boxes()
     for t in (s, hull):
@@ -212,6 +260,17 @@ def station():
             t.span(side * DOOR[0], side * (half + 1), y0 - 22, y0 - 1, -1, high + 1)
         t.span(-half - 30, half + 30, y1, y0 - 1.5, high, high + 30)
         t.span(-DOOR[0] - 1, DOOR[0] + 1, y0 - 21.5, y0 - 1.2, DOOR[1], high + 1)
+        for side in (-1, 1):
+            t.span(side * REVEAL, side * (half + 1), y1 + 0.4, y1 + 15, -1, high + 1)
+            t.span(side * REVEAL, side * (REVEAL + 1.4), y1 - 44, y1 + 1, -1, 259)           # and up to the door, which goes by together with it
+        t.span(-REVEAL - 1, REVEAL + 1, y1 + 0.8, y1 + 14.6, 258, high + 1)
+        t.span(-REVEAL - 1.2, REVEAL + 1.2, y1 - 44, y1 + 1, 258, 259.4)
+        t.span(-REVEAL - 1.2, REVEAL + 1.2, y1 - 44, y1 + 1, -3, 0.15)
+    for side in (-1, 1):                                                                    # its frame, with bolts
+        s.span(side * (REVEAL - 0.6), side * (half - 6), y1 + 14, y1 + 19, -1, 276)
+        for z in (24, 92, 160, 228):
+            s.tube(side * (half - 16), y1 + 20, z, 1.8, 2.4, 6, roll=90, size=5)
+    s.span(-half + 6.5, half - 6.5, y1 + 14.4, y1 + 19.4, 257.4, 271)
     for y in (-392, -560):                                                                  # ribs
         for side in (-1, 1):
             s.span(side * (half - 13), side * (half + 1), y - 17, y + 17, -1, high + 1)
@@ -236,14 +295,14 @@ def gate():
         span(t, -121, 121, 0.6, 99.4, 260, top - 1, size=400)
         span(t, -121, 121, 0.6, 99.4, low + 1, -0.4, size=400)
     for side in (-1, 1):
-        span(s, side * 119.2, side * 152, -26, 128, -1, 292, size=60)                        # frame
+        span(s, side * 119.2, side * 152, -26, 99, -1, 292, size=60)                         # frame. Behind it the passage of the train goes by
         for x, wide, deep in ((236, 26, 30), (372, 34, 44), (488, 26, 34)):                  # ribs
             span(s, side * (x - wide / 2), side * (x + wide / 2), -deep, 6, low + 1, top - 2, size=60)
         for z, tall in ((66, 130), (222, 150), (404, 170)):                                  # plates between them
             span(s, side * 254, side * 350, -9 - (z % 5), 4, z - tall / 2 + 6, z + tall / 2 - 6, size=16)
         span(s, side * 394, side * 470, -12, 4, 30, 350, size=16)
         s.box(side * 304, -16, 520, 14, 34, 40, size=12)
-    span(s, -153, 153, -27, 129, 259.2, 294, size=60)
+    span(s, -153, 153, -27, 99.3, 259.2, 294, size=60)
     span(s, -168, 168, -44, 5, 306, 330, size=40)                                            # hood above the door, a lamp fits below
     span(s, -w + 1, w - 1, -20, 6, 446, 470, size=40)
     for x0, x1, z, r in ((-w + 4, w - 4, 566, 9), (-w + 4, w - 4, 541, 6)):
@@ -328,6 +387,152 @@ def look():
     return s, hull
 
 
+def shutter():
+    """Six rows of plates that overlap like slates, riveted, on both sides of a sheet. One has been replaced, one has been hit from outside."""
+    s, r = round_lib.Round(), random.Random(41)
+    wide, high = 247.0, 364.0
+    s.box(0, 0, high / 2, 2 * wide - 6, 4, high - 4, size=5000)
+    rows = [0, 58, 121, 180, 243, 302, high]
+    for side in (-1, 1):
+        for i, (z0, z1) in enumerate(zip(rows, rows[1:])):
+            splits = [-wide + 5, r.uniform(-110, -60), r.uniform(40, 110), wide - 5] if i % 2 else [-wide + 5, r.uniform(-30, 40), wide - 5]
+            for k, (a, b) in enumerate(zip(splits, splits[1:])):
+                deep = 3.4 + 2.4 * (i % 2) + 0.6 * r.random()
+                hit = side > 0 and (i, k) == (2, 1)
+                s.box((a + b) / 2, side * deep, (z0 + z1) / 2, b - a - 1.2, 2.4, z1 - z0 + 7, roll=side * (r.uniform(-0.5, 0.1) - (1.6 if hit else 0.0)), yaw=0.5 if hit else 0.0, size=200, bevel=0.7)
+                for u in range(int(a) + 12, int(b) - 5, 26):
+                    for z in (z0 + 6, z1 - 5):
+                        if r.random() > 0.05:           # some have fallen out
+                            s.tube(u, side * (deep + 1.6), z, 2.1, 2.2, 6, roll=90, size=7)
+    for x in (-wide + 1, wide - 1):                     # its border runs in the guides
+        s.box(x, 0, high / 2, 8, 22, high, size=5000, bevel=1)
+    s.box(0, 0, 7, 2 * wide - 10, 21, 14, size=5000, bevel=1.4).box(0, 0, high - 6, 2 * wide - 10, 20, 12, size=5000, bevel=1)
+    for x in (-150, 150):                               # what the chains hold it by, and a brace across each side
+        s.box(x, 0, high - 24, 16, 24, 34, size=60, bevel=1)
+    for side in (-1, 1):
+        s.box(0, side * 9.4, 150, 2 * wide - 60, 3, 13, size=200, bevel=0.7)
+        for x in (-200, -100, 0, 100, 200):
+            s.tube(x, side * 11.4, 150, 3.0, 2.2, 6, roll=90, size=8)
+    return s
+
+
+# --- The bridge of `rim`, mended ----------------------------------------------------------------------------------------------------
+
+MEND = dict(radius=8000.0, long=8000 * math.radians(10), rods=((862.7, 112.8), (859.3, -55.2), (583.7, 113.6), (586.1, -54.3)), torn=(896.0, 989.0))       # where the ropes of the piece that hangs in the gap go through, and
+                                                                                                                                                         # from where to where the torn floor has only single slats
+
+
+def mend():
+    """Somebody has closed the gap, and with nothing but new steel: the torn floor, the ladder and the piece on its ropes are all still there, one sees them through the gratings."""
+    s, hull = round_lib.Round(), Boxes()
+    big, whole, (t0, t1) = MEND['radius'], MEND['long'], MEND['torn']
+
+    def at(u, y, z):
+        a = u / big
+        return (big - y) * math.sin(a), big - (big - y) * math.cos(a), z
+
+    def run(u0, u1, y0, y1, z0, z1, size=60.0, to=s, bevel=0.0):
+        """A bar along the way"""
+        n = max(1, round((u1 - u0) / 175))
+
+        def stations(error):
+            found = []
+            for i in range(n + 1):
+                a = (u0 + (u1 - u0) * i / n) / big
+                found.append(round_lib.Station((big * math.sin(a), big - big * math.cos(a), 0.0), (-math.sin(a), math.cos(a), 0.0), (0.0, 0.0, 1.0), (math.cos(a), math.sin(a), 0.0)))
+            return found
+        to.loft(stations, round_lib.rect(min(y0, y1), max(y0, y1), z0, z1), bevel, size=size)
+
+    def across(u, y0, y1, long, z0, z1, size=60.0, bevel=0.0):
+        x, y, _ = at(u, (y0 + y1) / 2, 0)
+        s.box(x, y, (z0 + z1) / 2, long, y1 - y0, z1 - z0, yaw=math.degrees(u / big), size=size, bevel=bevel)
+    # Two beams from one torn end to the other, and what holds them there: a plate on each side of the old steel, with bolts
+    for y in (-150, 150):
+        for z0, z1, w in ((-16.5, -12.5, 12), (-54, -50, 12), (-51, -15, 1.6)):
+            run(-30, t1 + 60, y - w, y + w, z0, z1, size=5000)
+        for u0, u1 in ((-70, 46), (t1 - 60, t1 + 96)):
+            for q in (-14, 14):
+                run(u0, u1, y + q - 1, y + q + 1, -58, -10, size=100)
+            for u in range(int(u0) + 12, int(u1), 23):
+                for z in (-46, -22):
+                    for q in (-1, 1):
+                        x, yy, _ = at(u, y + q * 16.5, 0)
+                        s.tube(x, yy, z, 2.4, 3.4, 6, roll=90, yaw=math.degrees(u / big), size=6)
+        # It carries itself: two posts below it and a rod around them
+        for u in (300, 660):
+            x, yy, _ = at(u, y, 0)
+            s.box(x, yy, -118, 9, 9, 132, yaw=math.degrees(u / big), size=60, bevel=0.6).box(x, yy, -186, 26, 16, 5, yaw=math.degrees(u / big), size=20)
+        s.path([at(20, y, -52), at(300, y, -188), at(480, y, -189), at(660, y, -188), at(t1 - 20, y, -52)], 2.1, 8, size=5000)
+    for u in range(60, int(t1) + 1, 116):
+        across(u, -190, 190, 8, -12.5, -4.6, size=300)
+    for u in (300, 660):                                                                # and it can't tip over
+        across(u, -146, 146, 7, -180, -173)
+        a, b = at(u, -150, -170), at(u, 150, -60)
+        s.path([a, b], 1.6, 6, size=20).path([at(u, 150, -170), at(u, -150, -60)], 1.6, 6, size=20)
+    # Gratings: bars on edge, 7 apart. Five panels, each with its own frame
+    edges = [24, 206, 388, 570, 752, t0 + 4]
+    for u0, u1 in zip(edges, edges[1:]):
+        for y0, y1 in ((-196, -1), (1, 196)):
+            for y in (y0 + 1.2, y1 - 1.2):
+                run(u0 + 0.6, u1 - 0.6, y - 1.2, y + 1.2, -4.6, 1.0, size=5000)
+            for u in (u0 + 1.8, u1 - 1.8):
+                across(u, y0 + 2, y1 - 2, 2.4, -4.6, 0.9, size=5000)
+            count = 26
+            for k in range(1, count):
+                y = y0 + 2 + (y1 - y0 - 4) * k / count
+                run(u0 + 2, u1 - 2, y - 0.7, y + 0.7, -4.2, 0.8, size=14)
+            for k in range(1, 6):
+                across(u0 + (u1 - u0) * k / 6, y0 + 2, y1 - 2, 1.0, -1.6, 0.2, size=9)
+    # Plates over both ends: a step of 1.6
+    run(-46, 28, -192, 192, 0.25, 1.6, size=5000)
+    run(t0 - 6, t1 + 34, -192, 192, 0.25, 1.6, size=5000)
+    for u in (-36, t1 + 24):
+        for k in range(9):
+            x, y, _ = at(u, -172 + 43 * k, 0)
+            s.tube(x, y, 2.0, 2.3, 1.2, 8, size=6)
+    # The ropes of the old piece go through: a plate with a collar around each
+    for u, y in MEND['rods']:
+        across(u, y - 21, y + 21, 42, 0.3, 1.7, size=100)
+        x, yy, _ = at(u, y, 0)
+        s.lathe(x, yy, 0, [(5.4, 0), (8.6, 0), (8.6, 5), (7.8, 6), (5.4, 6)], 16, size=20)
+    # The railing goes on at the height of the old one, in straight lengths with sleeves over the old ends
+    for y in (-194, 194):
+        for z in (38, 74, 110):
+            points = [at(u, y, z) for u in range(-14, int(whole) + 15, 158)]
+            s.path(points, 2.6, 10, size=5000)
+            for u in (-14, whole + 14):
+                a, b = at(u - 13, y, z), at(u + 13, y, z)
+                s.path([a, b], 3.7, 10, size=20)
+        for i in range(13):
+            u = 36 + (whole - 72) * i / 12
+            foot = 0.0 if u > t0 else -12.0
+            across(u, y - 2.6, y + 2.6, 5.2, foot, 111, size=60)
+            across(u, y - 7, y + 7, 16, 0.6, 2.4, size=20)
+            for k in (-1, 1):
+                x, yy, _ = at(u + 5.6 * k, y, 0)
+                s.tube(x, yy, 3.0, 1.5, 1.6, 6, size=5)
+        for u0, u1 in ((40, t0),):                                                       # and nothing rolls off
+            run(u0, u1, y - 1.2 + (4 if y < 0 else -4), y + 1.2 + (4 if y < 0 else -4), 1.2, 11, size=60)
+    for i in range(8):                                                                   # as SM_Walkway_Curve_80: whoever walked over that one walks over this one
+        u0, u1 = whole * i / 8, whole * (i + 1) / 8
+        for y0, y1, z0, z1 in ((-200, 200, -40, 1.2), (-199, -189, 1, 110), (189, 199, 1, 110)):
+            hull.solid([at(u0, y0, z0), at(u0, y1, z0), at(u0, y1, z1), at(u0, y0, z1)], [at(u1, y0, z0), at(u1, y1, z0), at(u1, y1, z1), at(u1, y0, z1)])
+    return s, hull
+
+
+def unlike(shape, part):
+    """The same shape, but its material shows another place of all textures: `Part` of SURFACE in kit_lib.py."""
+    plain = shape.mesh
+
+    def mesh(error=0.0, meters=False):
+        m = plain(error, meters)
+        count = unreal.GeometryScript_MeshQueries.get_vertex_count(m)
+        unreal.GeometryScript_VertexColors.set_mesh_per_vertex_colors(m, unreal.GeometryScript_List.convert_array_to_color_list([unreal.LinearColor(1.0, part, 1.0, 1.0)] * count))
+        return m
+    shape.mesh = mesh
+    return shape
+
+
 def oriel_bars():
     x1, y1 = BARS
     s, hull = Boxes(), Boxes()
@@ -339,21 +544,92 @@ def oriel_bars():
     return s, hull
 
 
+CANVAS, HIDE, BRASS, MAT, YARN = range(5)                          # what M_Ring_Soft knows
+SOFT = [        # color, roughness, metallic, the same three where it is worn, and (depth of threads, grain, creases, scratches)
+    ((0.058, 0.062, 0.036), 0.95, 0.0, (0.112, 0.112, 0.078), 0.94, 0.0, (0.022, 0.06, 0.010, 0.0)),
+    ((0.070, 0.036, 0.018), 0.66, 0.0, (0.140, 0.088, 0.052), 0.58, 0.0, (0.0, 0.08, 0.03, 0.0)),
+    ((0.120, 0.105, 0.075), 0.50, 0.7, (0.300, 0.265, 0.190), 0.36, 0.9, (0.0, 0.02, 0.0, 1.0)),
+    ((0.120, 0.050, 0.028), 0.97, 0.0, (0.170, 0.092, 0.062), 0.97, 0.0, (0.030, 0.08, 0.0, 0.0)),
+    ((0.200, 0.180, 0.130), 0.92, 0.0, (0.230, 0.210, 0.160), 0.92, 0.0, (0.0, 0.03, 0.0, 0.0)),
+]
+
+
 def pack():
-    """A backpack against a wall at -X, with a mat rolled up on it."""
-    s = Boxes()
-    s.box(15, 0, 25, 22, 34, 47, pitch=6, bevel=5)
-    s.box(28, 0, 17, 9, 27, 24, pitch=6, bevel=3)                                             # pocket
-    s.box(16, 0, 49, 25, 35, 7, pitch=9, bevel=3).box(29, 0, 43, 3, 33, 13, pitch=10, bevel=1)      # flap
-    for y in (-9, 9):
-        s.path([(30.4, y, 47), (31.4, y, 38), (33.5, y, 28), (34.4, y, 17), (33.5, y, 7)], 1.1, 5, size=2)
-        s.path([(4, y, 46), (-2, y * 1.25, 40), (-3, y * 1.5, 26), (2, y * 1.6, 9)], 1.6, 6, size=3)
+    """A backpack against a wall at -X, with a mat rolled up on it. Full below, slack above, and used for a long time."""
+    table = [(0.2, 15.6, 0.0, 6.0, 11.0), (0.9, 15.5, 0.0, 9.6, 15.6), (3.5, 15.4, 0.0, 11.4, 17.8), (12.0, 14.9, 0.0, 12.3, 18.6), (24.0, 13.8, 0.0, 11.9, 18.0), (36.0, 12.6, 0.0, 10.7, 17.0),
+             (45.0, 11.7, 0.0, 9.6, 16.0), (49.5, 11.2, 0.0, 7.6, 13.6), (51.0, 11.0, 0.0, 3.5, 8.0)]
+    c = soft.Cover(table, 'z', 3.3, 1.5, [(9.0, 9.0, 0.5, 4.2), (30.0, 12.0, 0.75, 5.2), (43.0, 7.0, 0.7, 3.4)], 1.7, 0.30)
+
+    def dirt(x, y, z):
+        return 0.12 + 0.62 * max(1 - z / 11.0, 0.0)
+    s = soft.Parts().look(CANVAS, c.tone(0.95), c.rubbed(0.25), dirt).cover(c, 30)
+    s.outward = lambda x, y, z: (x - 14.0, 0.5 * y, 0.15 * (z - 25.0))
+
+    # A pocket, wide and full, with a lid of its own
+    z, half, high, deep = 15.5, 11.8, 10.5, 5.2
+    x = c.at(z, 0.0)[0]
+    s.look(CANVAS, lambda px, py, pz: 0.60 + 0.35 * min(max((px - x) / 3.0, 0.0), 1.0), 0.35, dirt)
+    s.pad((x + 0.6, 0.0, z), (0.0, half, 0.0), (-0.1 * high, 0.0, high), (deep, 0.0, 0.0), 3.4, 20)
+    s.look(CANVAS, 0.88, 0.5, 0.1).pad((x + 0.8, 0.0, z + 7.6), (0.0, half + 0.7, 0.0), (-0.5, 0.0, 3.9), (deep + 0.5, 0.0, 0.0), 4.0, 20)
+    s.look(YARN, 0.9, 0.2, 0.2).stitches([(x + deep + 1.4, half * (0.164 * k - 0.82), z + 4.9) for k in range(11)], 0.45, 0.32, 0.06)
+    # The lid over its mouth: it hangs down in front and on both sides
+
+    def lid(u, v, out):
+        """u from the back to the lower edge in front, v from side to side."""
+        a = -0.35 + 2.0 * u                                                     # over the top
+        rx, rz = 12.6 + out, 9.0 + out
+        x, z = 11.4 + rx * math.sin(a), 42.6 + rz * math.cos(a) + (0.0 if a < math.pi / 2 else -(a - math.pi / 2) * 14.0)
+        side = abs(v)
+        z -= 3.4 * side ** 5 + 1.1 * math.sin(2.6 * v + 0.7) * u ** 2
+        x += 0.35 * math.sin(7.0 * v + 3.0 * u) - 1.0 * side ** 4
+        return x, 18.4 * v * (1.0 - 0.10 * side ** 6), z + 0.25 * math.sin(5.0 * v - 4.0 * u)
+    s.look(CANVAS, 1.0, 0.45, 0.06).patch(lid, (0.0, 1.0), (-1.0, 1.0), 0.85, (14, 16), size=20)
+    s.look(YARN, 0.9, 0.2, 0.15).outline(lid, (0.0, 1.0), (-1.0, 1.0), 0.95, (0.05, 0.06), length=0.5, gap=0.35, radius=0.065)
+    # Two straps of leather hold it down, each with a buckle
+    for y in (-8.6, 8.6):
+        v = y / 18.4
+        s.look(HIDE, 0.95, 0.6, 0.15)
+        edge = lid(1.0, v, 1.1)
+        line = [lid(u, v, 1.25) for u in (0.30, 0.45, 0.6, 0.75, 0.88, 0.97)] + [(edge[0] + 0.7, y, edge[2] - 1.6), (edge[0] + 1.3, y, edge[2] - 5.0), (edge[0] + 1.6, y * 1.02, edge[2] - 10.0), (edge[0] + 1.2, y * 1.05, edge[2] - 16.0)]
+        frames = []
+        for i, p in enumerate(line):
+            along = soft.unit(soft.sub(line[min(i + 1, len(line) - 1)], line[max(i - 1, 0)]))
+            out = soft.unit(soft.cross(along, (0.0, 1.0, 0.0)))
+            out = out if out[0] + out[2] > 0 else soft.scaled(out, -1.0)
+            frames.append((p, (0.0, 1.35, 0.0), soft.scaled(out, 0.26)))
+        s.sweep(frames, 8, 4.0, size=2.7)
+        q = line[7]
+        s.look(BRASS, 0.9, 0.7, 0.1)
+        s.cord([(q[0] + 0.55, y + dy, q[2] + dz) for dy, dz in ((-1.9, -1.5), (-1.9, 1.5), (-1.5, 1.9), (1.5, 1.9), (1.9, 1.5), (1.9, -1.5), (1.5, -1.9), (-1.5, -1.9))], 0.24, 6, closed=True)
+        s.cord([(q[0] + 0.75, y, q[2] + 1.8), (q[0] + 0.85, y, q[2] - 1.4)], 0.18, 5)
+    # Straps for the shoulders, one has slipped out and lies on the floor
+    s.look(HIDE, 0.8, 0.5, 0.25)
     for side in (-1, 1):
-        s.box(15, side * 19, 15, 15, 8, 24, pitch=6, bevel=2.5)
-    s.path([(12, -31, 60), (12, 31, 60)], 8.5, 14, size=17)
-    for y in (-13, 13):
-        s.path([(12 + 9.2 * math.cos(a), y, 60 + 9.2 * math.sin(a)) for a in (math.tau * i / 10 for i in range(11))], 0.9, 5, size=2)
-    s.path([(31, 14, 47), (36, 16, 46), (40, 17, 38), (43, 15, 20), (46, 18, 1.2), (52, 20, 0.9)], 0.8, 5, size=1.6)       # an open strap that lies on the floor
+        s.sweep([((x, side * y, z), (0.0, 2.3, 0.0), (0.5, 0.0, 0.12)) for x, y, z in ((3.4, 6.0, 46.0), (0.6, 8.0, 40.0), (-0.2, 10.0, 30.0), (0.2, 12.0, 18.0), (2.8, 13.5, 7.0))], 8, 4.0, size=4.0)
+    s.sweep([(p, u, v) for p, u, v in (((18.0, 18.2, 12.0), (1.4, 0.0, 0.3), (0.0, 0.3, 0.0)), ((20.5, 20.6, 7.0), (1.4, 0.2, 0.2), (0.0, 0.3, 0.1)), ((24.0, 22.4, 1.4), (1.2, -0.5, 0.1), (0.1, 0.1, 0.3)),
+                                       ((30.0, 24.2, 0.5), (0.5, -1.4, 0.0), (0.0, 0.0, 0.3)), ((37.0, 23.0, 0.45), (-0.4, -1.4, 0.0), (0.0, 0.0, 0.3)), ((43.0, 25.5, 0.5), (0.8, -1.2, 0.0), (0.0, 0.0, 0.3)))], 8, 4.0, size=2.8)
+    # Side pockets, one holds a tin cup by its handle
+    for side in (-1, 1):
+        s.look(CANVAS, 0.72, 0.35, dirt).pad((15.0, side * 18.6, 12.5), (7.6, 0.0, 0.0), (0.0, 0.0, 9.4), (0.0, side * 3.4, 0.0), 3.2, 16)
+        s.look(YARN, 0.8, 0.2, 0.3).stitches([(8.6 + 12.8 * k / 8, side * 21.75, 19.4) for k in range(9)], 0.45, 0.32, 0.06)
+    # The mat
+    radius, half = 8.3, 32.0
+
+    def around(y, a, r):
+        return 12.4 + r * math.cos(a), y, 59.6 + r * math.sin(a) - 0.9 * abs(y / half) ** 2.5
+    rings = []
+    for k in range(25):
+        y = half * (k / 12 - 1)
+        squeeze = 0.13 * math.exp(-((abs(y) - 13.0) / 1.7) ** 2)
+        r = radius * (1 - squeeze) * (0.94 if k in (0, 24) else 1.0)
+        rings.append([around(y, a, r * (1 + 0.02 * math.sin(2 * a + 0.2 * y) + 0.018 * math.sin(3 * a - 0.33 * y) + 0.10 * max(0.0, 1 - ((a - 2.2) % math.tau) / 0.5))) for a in (math.tau * j / 28 for j in range(28))])
+    s.look(MAT, 1.0, 0.4, 0.12).rings(rings, [around(half * (k / 12 - 1), 0.0, 0.0) for k in range(25)], 16.0)
+    for side in (-1, 1):
+        s.look(MAT, 0.30, 0.0, 0.2).cord([around(side * (half + 0.12), 2.2 + math.tau * 3.4 * i / 55, radius * (0.86 - 0.72 * i / 55)) for i in range(56)], 0.26, 4)
+        s.look(HIDE, 0.95, 0.6, 0.1).rings([[around(side * 13.0 + e, math.tau * j / 22, radius * 0.875 + h) for j in range(22)] for e, h in ((-1.3, -0.3), (-1.1, 0.35), (1.1, 0.35), (1.3, -0.3))],
+                                           [around(side * 13.0 + e, 0.0, 0.0) for e in (-1.3, -1.1, 1.1, 1.3)], 2.6)
+        q = around(side * 13.0, 0.35, radius + 0.35)
+        s.look(BRASS, 0.9, 0.7, 0.1).cord([(q[0] + dz * 0.3, q[1] + dy, q[2] + dz) for dy, dz in ((-1.8, -1.3), (-1.8, 1.3), (1.8, 1.3), (1.8, -1.3))], 0.22, 5, closed=True)
     return s
 
 
@@ -641,25 +917,23 @@ def flame():
 GLOWS = {'Teal': (0.022, 0.125, 0.122), 'Pale': (0.150, 0.146, 0.132), 'Arc': (0.105, 0.135, 0.190)}       # light of the lamps on the wall, also in build_wall_lights.py
 
 
-def nearest_lamp():
+def nearest_lamp(lamps=(STUB_LAMP, *LAMPS), light=LAMP_LIGHT):
     """HLSL for the closest lamp. Its border lies in the middle between two of them, where hardly any light is left."""
-    lamps = [STUB_LAMP, *LAMPS]
     code = ''
     for (a, side), (b, _) in zip(lamps, lamps[1:]):
-        code += f'Pos.x < {(a + b) / 2:.1f} ? float4({a}.0, {side * (LAMP_Y - 12)}.0, {LAMP_Z}.0, {LAMP_LIGHT}.0) : '
+        code += f'Pos.x < {(a + b) / 2:.1f} ? float4({a}.0, {side * (LAMP_Y - 12)}.0, {LAMP_Z}.0, {light}.0) : '
     a, side = lamps[-1]
-    return f'({code}float4({a}.0, {side * (LAMP_Y - 12)}.0, {LAMP_Z}.0, {LAMP_LIGHT}.0))'
+    return f'({code}float4({a}.0, {side * (LAMP_Y - 12)}.0, {LAMP_Z}.0, {light}.0))'
 
 
 def build():
-    concrete, metal, deck, cloth = (existing(name) for name in ('M_Concrete', 'M_Metal', 'M_Deck', 'M_Cloth'))
-    # No air at all: a lamp comes out of the black, passes, and is gone again
-    dark = line_lit_material('M_Ring_Tunnel', [], 0.0, 1.0, (0.0016, 0.0021, 0.0030), (0.0, 0.0, 0.0), 640.0, nearest_lamp(), segment=(PIECE / 12, 12), row=(100000.0, 96.0),
-                             run='saturate((Pos.z - lerp(-60.0, 200.0, zones.g)) / 120.0)', grime=f'lerp(0.55, 1.0, saturate((Pos.z - ({LOW + 118}.0)) / 90.0))')
-    # As bright as the lamps are on average: one of them every 30 m, seen from the wall below it
-    fast = line_lit_material('M_Ring_Tunnel_Fast', [], 0.0, 1.0, (0.0016, 0.0021, 0.0030), (0.0, 0.0, 0.0), 640.0,
-                             f'float4(Pos.x, Pos.y > 0.0 ? {LAMP_Y - 12}.0 : {12 - LAMP_Y}.0, {LAMP_Z}.0, {LAMP_LIGHT * 0.13:.0f}.0)', run='0.0',
-                             grime=f'lerp(0.55, 1.0, saturate((Pos.z - ({LOW + 118}.0)) / 90.0))', still=True)
+    concrete, metal, deck = (existing(name) for name in ('M_Concrete', 'M_Metal', 'M_Deck'))
+    # No air at all: a lamp comes out of the black, passes, and is gone again. Between the lamps a little cold light from above, or one would see nothing pass there
+    FILL = [(0, HIGH - 50)]
+    dark = line_lit_material('M_Ring_Tunnel', FILL, 1.3, 90.0, (0.0016, 0.0021, 0.0030), (0.0, 0.0, 0.0), 900.0, nearest_lamp(), segment=(PIECE / 12, 12), row=(100000.0, 96.0),
+                             run='saturate((Pos.z - lerp(-60.0, 200.0, zones.g)) / 120.0)', grime=f'lerp(0.55, 1.0, saturate((Pos.z - ({LOW + 118}.0)) / 90.0))', gone=CAPS[1] - 260.0)
+    fast = line_lit_material('M_Ring_Tunnel_Fast', FILL, 2.6, 90.0, (0.0024, 0.0031, 0.0043), (0.0, 0.0, 0.0), 1100.0, nearest_lamp(FAST_LAMPS, 2 * LAMP_LIGHT), segment=(PIECE / 12, 12), row=(100000.0, 96.0),
+                             run='saturate((Pos.z - lerp(-60.0, 200.0, zones.g)) / 120.0)', grime=f'lerp(0.55, 1.0, saturate((Pos.z - ({LOW + 118}.0)) / 90.0))', gone=CAPS[1] - 260.0)
     wool = material('M_Ring_Scarf', (0.20, 0.030, 0.022), 0.95)
     teal = material('M_Ring_Lamp_Teal', (0.0, 0.0, 0.0), 1.0, emissive=(1.6, 8.4, 8.0))
     pale = material('M_Ring_Lamp_Pale', (0.0, 0.0, 0.0), 1.0, emissive=(12.0, 11.2, 9.6))
@@ -676,13 +950,17 @@ def build():
     add('SM_Ring_Station', shape, concrete, hull, lods=False)
     shape, hull = gate()
     add('SM_Ring_Gate', shape, concrete, hull)
+    add('SM_Maglev_Door_B', unlike(kit.door_leaf(), 0.37), existing('M_Maglev_Paint'), Boxes().span(-81, 0, -3, 3, 1.5, kit.DOOR_HIGH + 1))
+    add('SM_Ring_Shutter', shutter(), material('M_Ring_Shutter', (0.092, 0.060, 0.040), 0.55, 0.3, texture='Paint', tile=200.0, rust=True), Boxes().span(-247, 247, -11, 11, 0, 364), lod_scale=1.0)
+    shape, hull = mend()
+    add('SM_Ring_Mend', shape, material('M_Ring_New', (0.300, 0.305, 0.300), 0.42, 0.75, texture='Metal', tile=200.0), hull, thin=4.0, lod_scale=1.0)
     shape, hull = pier()
     add('SM_Ring_Deck_Pier', shape, deck, hull, thin=6.0, lod_scale=1.0)
     shape, hull = look()
     add('SM_Ring_Look', shape, deck, hull, thin=4.0, lod_scale=1.0)
     shape, hull = oriel_bars()
     add('SM_Ring_Bars', shape, deck, hull, thin=4.0, lod_scale=1.0)
-    add('SM_Ring_Pack', pack(), cloth, Boxes().span(2, 34, -23, 23, 0, 68), lod_scale=1.0)
+    add('SM_Ring_Pack', pack(), soft.player_material('M_Ring_Soft', SOFT, 0.0, used_with_instanced_static_meshes=True), Boxes().span(2, 34, -23, 23, 0, 68), lod_scale=1.0)
     add('SM_Ring_Scarf', scarf(), wool, lod_scale=1.0)
     # The way home
     shape, hull = home_lift()

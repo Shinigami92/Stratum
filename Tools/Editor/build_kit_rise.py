@@ -16,11 +16,15 @@ mapped by the mesh and not by the world, and there are few meshes instead of man
   SM_Rise_Panes         lit windows, with rooms behind them, see window_lib.py
   SM_Rise_Lamps         the glass of the lamps
   SM_Rise_Ropes         four bundles that go up 470 m from the corners
-  SM_Rise_Drum_Rope     the rope on SM_Crane_Drum in the hall of the drums, turn beside turn, as thin as the ropes that leave it. Same origin and axis (Z)
   SM_Rise_Front, SM_Rise_Front_Panes, SM_Rise_Front_Dim    20 x 20 m of the towers along the way, their lit slits and those that are nearly dark. Origin: middle of the lower edge, on the wall. Sticks out along +X
   SM_Rise_Lantern, SM_Rise_Lantern_Glass     a lamp of the town on a post of 250 that stands on its origin, for the quay
   SM_Rise_Cage          a bird cage with an open door, hangs from its origin. The first trace of a person
-  SM_Rise_Plant         leaves of a plant, stands on its origin. Its tin is part of SM_Rise_Wood. The second one
+  SM_Rise_Plant         leaves of a plant, stands on its origin and moves in the wind. Its tin is part of SM_Rise_Deck_Iron. The second one
+  SM_Rise_Basin         the basin on the square: edge stones and the foot of the lamp. _Basin_Dirt, _Basin_Water: what has gathered in it. SM_Rise_Leaves_Dry lie around in it
+  SM_Rise_Tree          a small tree that grows in that dirt, right below the lamp. All four: origin in the middle of the basin, on the ground
+  SM_Rise_Bench         180 (Y) of planks on two iron feet, origin on the floor below its middle
+  SM_Rise_Washing       all cloth of the town: what hangs on the lines over the street and on the first roof, a curtain in the window with the cage, the blanket of the bed. Origin as the town
+  SM_Rise_Socket        what a wire rope of radius 6 ends in, along +X. Origin: the middle of the pin, which lies along Y. The rope begins at x 40
 """
 import importlib
 import math
@@ -37,7 +41,13 @@ importlib.reload(kit)
 import window_lib
 importlib.reload(window_lib)
 from build_kit_maglev import Boxes, existing, material, report, static_mesh
-from kit_lib import Shape
+import build_kit_player as soft
+importlib.reload(soft)
+import round_lib
+importlib.reload(round_lib)
+import kit_lib
+from kit_lib import Shape, custom, lib, mel, new_material
+from round_lib import Round, axis
 
 # --- The town ---------------------------------------------------------------------------------------------
 
@@ -56,14 +66,16 @@ WIDE = 130
 LEVER = (2800, -632, 1318)                  # on a post beside the view, looks towards -X
 ROPES = ((150, -1300), (150, 1300), (3600, -1300), (3600, 1300))
 ROPE_LONG = 47000
-TURN = 10.6                                 # from one turn on the drums to the next, before they are scaled
 CAGE = (1008, 34, 640)                      # it hangs in the window above the street
 PLANT = (1163, 838, 104)                    # on the sill beside the chair
+MORE_PLANTS = ((935, -92, 486.7), (2616, -912, 1212.2))         # on the table above the street, and below the shelter
+BASIN = (1560, -60)                         # its middle, below the lamp of the square
+WASHING = (((1062, -505, 566), (2058, -505, 584), 46), ((1050, 556, 1002), (1010, 200, 1004), 7))          # lines: over the street, and on the first roof between its mast and a post
 CHAIR = (1262, 915, 0, 188)                 # x, y, floor, yaw
 # name, x, y, z of the glass, intensity, radius. Everything on the platform moves, so there are not many
-LAMPS = (('Passage', 650, 0, 282, 9, 950), ('Upstairs', 700, 60, 712, 7, 950), ('Stair', 905, 712, 672, 7, 900), ('Row', 1905, -690, 1040, 10, 1100), ('Room', 2420, -800, 1112, 9, 1000),
-         ('Shelter', 2705, -760, 1446, 9, 1100), ('Bridge', 2205, 470, 1056, 11, 1200), ('Low', 1480, 930, 318, 9, 950), ('Square', 1560, -60, 436, 22, 1700), ('Quay', 1912, 1330, 300, 11, 1100),
-         ('Front', 3120, 560, 356, 15, 1500))
+LAMPS = (('Passage', 650, 0, 282, 6.5, 850), ('Upstairs', 700, 60, 712, 3.4, 850), ('Stair', 905, 712, 672, 4.5, 800), ('Row', 1905, -690, 1040, 6.5, 1000), ('Room', 2420, -800, 1112, 2.4, 900),
+         ('Shelter', 2705, -760, 1446, 5, 950), ('Bridge', 2205, 470, 1056, 7, 1050), ('Low', 1480, 930, 318, 4.6, 850), ('Square', 1560, -60, 436, 14, 1400), ('Quay', 1912, 1330, 300, 7.5, 1000),
+         ('Front', 3120, 560, 356, 8, 1200))
 
 SIDES = {'+x': (0, 1), '-x': (0, -1), '+y': (1, 1), '-y': (1, -1)}
 
@@ -148,8 +160,14 @@ def stair(s, h, x, y, z, way, solid=False, rise=400, wide=WIDE, sides=(1, 1)):
             ramp(b, 4, 4, 88)
 
 
-def inside(s, x0, x1, y0, y1, z0, z1, free=(), beams='y', step=118):
-    """What makes a room out of a box: a foot along the walls, a bar at hand height, posts in the wall, beams. `free`: (side of the room, from, to) for doors, windows and what stands there"""
+def around(a, b, hole):
+    """What is left of the part from a to b beside `hole` (from, to)"""
+    return [q for q in ((a, min(b, hole[0])), (max(a, hole[1]), b)) if q[1] - q[0] > 8] if hole else [(a, b)]
+
+
+def inside(s, x0, x1, y0, y1, z0, z1, free=(), beams='y', step=118, hole=None):
+    """What makes a room out of a box: a foot along the walls, a bar at hand height, posts in the wall, beams. `free`: (side of the room, from, to) for doors, windows and what stands there.
+    `hole`: (x0, x1, y0, y1) of a stair that goes up through the ceiling, and where one needs room above the head: beams end there"""
     for side, plane, u0, u1 in (('+x', x0, y0, y1), ('-x', x1, y0, y1), ('+y', y0, x0, x1), ('-y', y1, x0, x1)):
         holes = sorted((max(a, u0), min(b, u1)) for w, a, b in free if w == side)
         at, parts = u0 + 0.5, []
@@ -170,7 +188,9 @@ def inside(s, x0, x1, y0, y1, z0, z1, free=(), beams='y', step=118):
     n = max(1, round(long / 150))
     for i in range(n):
         q = (x0 if beams == 'y' else y0) + long * (i + 0.5) / n
-        s.span(*((q - 8, q + 8, y0, y1) if beams == 'y' else (x0, x1, q - 8, q + 8)), z1 - 24, z1 + 0.7)
+        along, other = (hole[2:], hole[:2]) if hole and beams == 'y' else (hole[:2], hole[2:]) if hole else (None, None)
+        for a, b in around(*((y0, y1) if beams == 'y' else (x0, x1)), along if hole and other[0] - 8 < q < other[1] + 8 else None):
+            s.span(*((q - 8, q + 8, a, b) if beams == 'y' else (a, b, q - 8, q + 8)), z1 - 24, z1 + 0.7)
 
 
 def paint(s, x0, x1, y0, y1, z0, z1, holes):
@@ -179,19 +199,39 @@ def paint(s, x0, x1, y0, y1, z0, z1, holes):
         wall(s, Boxes(), side, plane + SIDES[side][1] * 1.6, u0, u1, z0, z1, [(a - 1, b + 1, c - 1, d + 1) for a, b, c, d in holes.get(side, ())], 2.4)
 
 
-def roof(t, s, box, z, free=()):
-    """Plates with raised seams, and small things that nobody took down. `free`: boxes (x0, x1, y0, y1) one walks through"""
+def roof(t, s, box, z, free=(), hole=None):
+    """Plates with raised seams, and small things that nobody took down. `free`: boxes (x0, x1, y0, y1) one walks through, `hole`: of a stair, no seam goes over it"""
     x0, x1, y0, y1 = box
     for axis, a, b in ((0, x0, x1), (1, y0, y1)):
         n = max(2, round((b - a) / 170))
         for i in range(1, n):
             q = a + (b - a) * i / n
-            s.span(*((q - 3, q + 3, y0 + 21, y1 - 21) if axis == 0 else (x0 + 21, x1 - 21, q - 3, q + 3)), z - 1, z + 2.2 + 0.5 * axis, size=5)
+            along, other = ((hole[2] - 9, hole[3] + 9), hole[:2]) if hole and axis == 0 else ((hole[0] - 9, hole[1] + 9), hole[2:]) if hole else (None, None)
+            for c, d in around(*((y0 + 21, y1 - 21) if axis == 0 else (x0 + 21, x1 - 21)), along if hole and other[0] - 12 < q < other[1] + 12 else None):
+                s.span(*((q - 3, q + 3, c, d) if axis == 0 else (c, d, q - 3, q + 3)), z - 1, z + 2.2 + 0.5 * axis, size=5)
     r = t.r
     for _ in range(int((x1 - x0) * (y1 - y0) / 52000)):
         w, d, high, x, y = r.uniform(16, 60), r.uniform(16, 60), r.uniform(8, 44), r.uniform(x0 + 60, x1 - 60), r.uniform(y0 + 60, y1 - 60)
         if all(x + w / 2 <= q[0] or x - w / 2 >= q[1] or y + d / 2 <= q[2] or y - d / 2 >= q[3] for q in free):
             (vent if high > 25 else chest if high > 14 else hatch)(t, s if r.random() < 0.6 else t.iron, (x - w / 2, x + w / 2, y - d / 2, y + d / 2, z - 1, z + high))
+
+
+def stair_frame(t, s, hole, z0, z1, wall_side, low):
+    """Around the hole of a stair in a ceiling (z0 to z1): steel along the three cut edges, with a lip above and below, and a beam under the long edge that carries what was cut off.
+    `wall_side`: 1 if the wall is at its upper y, else -1. `low`: x of the end where the stair is still far below"""
+    x0, x1, y0, y1 = hole
+    edge, way = (y0, -1) if wall_side > 0 else (y1, 1)                  # the long edge, and which way the ceiling goes on
+    inner = (y0 + 0.2, y1) if wall_side > 0 else (y0, y1 - 0.2)
+    t.iron.span(x0 - 7, x1 + 7, edge - way * 1.8, edge + way * 0.4, z0 - 1.4, z1 + 1.2, size=20)
+    t.iron.span(x0 - 7, x1 + 7, edge, edge + way * 8, z1 - 0.5, z1 + 1.3, size=20).span(x0 - 7, x1 + 7, edge, edge + way * 8, z0 - 1.6, z0 + 0.5, size=20)
+    for x, out in ((x0, -1), (x1, 1)):
+        t.iron.span(x - out * 1.8, x + out * 0.4, *inner, z0 - 1.2, z1 + (1.0 if x == low else -1.4), size=20)
+        t.iron.span(x, x + out * 7.2, *inner, z1 - 0.5, z1 + 1.0, size=20).span(x, x + out * 7.2, *inner, z0 - 1.2, z0 + 0.5, size=20)
+    s.span(x0 - 40, x1 + 40, edge + way * 8.2, edge + way * 22, z0 - 26, z0 + 0.8, size=20)
+    for x in (x0 - 30, x0 + (x1 - x0) / 3, x1 - (x1 - x0) / 3, x1 + 24):              # shoes under it, bolts on the lip
+        t.iron.span(x, x + 7, edge + way * 7, edge + way * 23.4, z0 - 28, z0 - 25.4, size=6)
+    for k in range(int((x1 - x0) / 46) + 1):
+        t.iron.tube(x0 + 6 + 46 * k, edge + way * 4.6, z1 + 1.6, 1.3, 1.4, 6, size=3)
 
 
 # What stands on roofs: x0, x1, y0, y1, z0, z1 is the space it takes, and that is also its collision where it has one
@@ -496,9 +536,9 @@ def ground(t):
         for t_ in (s, h):
             t_.span(x - 62, x + 62, y - 62, y + 62, -176, 74)
         s.span(x - 74, x + 74, y - 74, y + 74, -1, 20).span(x - 48, x + 48, y - 48, y + 48, 73, 96)
-    # The square: a round basin that has been dry for long, the lamp stands in it
-    x, y = LAMPS[8][1:3]
-    s.lathe(x, y, 0, [(150, -2), (150, 40), (126, 40), (122, 10), (40, 6), (40, 34), (18, 40), (18, -2)], 20, size=60)
+    # The square: a round basin that has been dry for long, the lamp stands in it. What one sees of it is SM_Rise_Basin
+    x, y = BASIN
+    s.lathe(x, y, 0, [(147, -2), (147, 31), (126, 31), (122, 10), (38, 6)], 48, size=60)
     for k in range(10):
         a = math.tau * k / 10
         h.box(x + 138 * math.cos(a), y + 138 * math.sin(a), 19, 26, 92, 42, yaw=math.degrees(a) + 0.01)
@@ -686,10 +726,12 @@ def house_high(t):
     t.facade(s, '+y', y1, x0, x1, (*floors, 1200), [(2050, 2870, 760, 1200)], lit=0.45)
     t.facade(s, '+x', x1, y0, y1, (*floors, 1200), [(-1030, -570, 850, 1110)], lit=0.35)
     t.facade(s, '-y', y0, x0, x1, (*floors, 1200), lit=0.3)
+    hole = (2360, 2710, j0, j0 + WIDE)
+    stair_frame(t, s, hole, 1160, 1200, -1, 2360)
     for x in (2230, 2420, 2610):                                            # beams below the ceiling
-        s.span(x - 11, x + 11, j0 + WIDE + 14 if x > 2350 else j0, j1, 1134, 1161)
-    inside(s, i0, i1, j0, j1, 800, 1160, [('+x', -962, -818), ('-x', -1002, -598), ('+y', 2100, i1), ('-y', 2270, 2360), ('+x', -646, -440), ('+x', j0, -1130), ('-x', j0, -1130)], step=132)
-    roof(t, s, C, 1200, [(2340, 2860, -1300, -1120), (2520, 2860, -1130, -420), (2060, 2860, -680, -420)])
+        s.span(x - 11, x + 11, j0 + WIDE + 21 if x > 2350 else j0, j1, 1134, 1161)
+    inside(s, i0, i1, j0, j1, 800, 1160, [('+x', -962, -818), ('-x', -1002, -598), ('+y', 2100, i1), ('-y', 2270, 2360), ('+x', -646, -440), ('+x', j0, -1130), ('-x', j0, -1130)], step=132, hole=(2290, 2726, j0, j0 + WIDE + 21))
+    roof(t, s, C, 1200, [(2340, 2860, -1300, -1120), (2520, 2860, -1130, -420), (2060, 2860, -680, -420)], hole)
     # The room: this is where the ropes are looked after
     for t_ in (t.wood, t.wood_hull):
         t_.span(2520, 2700, -520, -450, 870, 875)
@@ -795,8 +837,10 @@ def house_low(t):
     t.facade(s, '-y', y0, x0, x1, (0, 400), [(1270, 1590, 0, 260), (1560, 1790, 80, 240)], lit=0.0)
     t.facade(s, '+y', y1, x0, x1, (0, 400), lit=0.35)
     t.facade(s, '+x', x1, y0, y1, (0, 400), [(1040, 1240, 330, 400)], lit=0.4)
-    inside(s, i0, i1, j0, j1, 0, 360, [('+x', 790, 1010), ('+x', 1020, 1100), ('+y', 1296, 1440), ('+y', 1576, 1764), ('-y', 1250, i1), ('-x', 836, 1014), ('-x', j0, 780), ('-x', 1080, j1)], beams='x')
-    roof(t, s, B, 400, [(1150, 1300, 860, 1240), (1150, 1900, 860, 1240), (1750, 1850, 690, 810), (1190, 1260, 710, 780)])
+    inside(s, i0, i1, j0, j1, 0, 360, [('+x', 790, 1010), ('+x', 1020, 1100), ('+y', 1296, 1440), ('+y', 1576, 1764), ('-y', 1250, i1), ('-x', 836, 1014), ('-x', j0, 780), ('-x', 1080, j1)], beams='x', hole=(1244, 1700, j1 - WIDE - 21, j1))
+    hole = (1270, 1620, j1 - WIDE, j1)
+    stair_frame(t, s, hole, 360, 400, 1, 1620)
+    roof(t, s, B, 400, [(1150, 1300, 860, 1240), (1150, 1900, 860, 1240), (1750, 1850, 690, 810), (1190, 1260, 710, 780)], hole)
     # Somebody lives here: a table, a stove with its pipe, a bed, shelves
     for t_ in (t.wood, t.wood_hull):
         t_.span(1480, 1600, 690, 762, 70, 75)
@@ -824,9 +868,10 @@ def house_low(t):
                 (t.wood if r.random() < 0.5 else t.iron).span(1846, 1849 + w, y, y + w, z - 0.2, z + high)
             y += w + r.uniform(3, 10)
     for x in (1400, 1700):
-        s.span(x - 11, x + 11, j0, j1 - (WIDE if x < 1630 else 0), 336, 361)
+        s.span(x - 11, x + 11, j0, j1 - WIDE - 21 if x < 1720 else j1, 336, 361)
     t.lamp('Low', 361)
-    t.iron.lathe(PLANT[0], PLANT[1], PLANT[2] - 12.2, [(5.4, 0), (6.6, 12), (6.0, 12), (5.6, 9), (0.4, 9)], 12)           # the tin of the plant
+    for x, y, z in (PLANT, *MORE_PLANTS):                                              # the tins of the plants
+        t.iron.lathe(x, y, z - 12.2, [(5.4, 0), (5.6, 0.7), (5.5, 1.0), (6.5, 11.4), (6.8, 11.6), (6.8, 12.2), (6.2, 12.2), (5.7, 9), (0.4, 9.4)], 20)
     for make, q in ((vent, (1760, 1840, 700, 800, 399, 450)), (chimney, (1200, 1250, 720, 770, 399, 470))):
         h.span(*q)
         make(t, s, q)
@@ -902,16 +947,20 @@ def ironwork(t):
                       ((2850, 1230, 860), (3594, 1270, 236), 30), ((1890, -650, 1090), (1560, -60, 455), 30), ((2070, 440, 860), (1560, -60, 455), 40)):
         s.cable(a, b, sag, 1.5, 10, 5)
     s.path([(1050, 560, 799), (1050, 560, 1014)], 3, 6).path([(2070, -430, 1199), (2070, -430, 1294)], 3, 6).path([(2850, -440, 1199), (2850, -440, 1304)], 3, 6)
+    for a, b, sag in WASHING:
+        s.cable(a, b, sag, 0.7, 14, 5)
+    for (x, y, z), way in ((WASHING[0][0], -1), (WASHING[0][1], 1)):        # what they are tied to
+        s.box(x + way * 1.5, y, z, 2, 16, 16).path([(x + way * 3, y, z), (x - way * 5, y, z)], 1.4, 6)
+    x, y, z = WASHING[1][1]
+    s.path([(x, y, 799), (x, y, z + 3)], 3, 8).box(x, y, 801, 22, 22, 4)
+    h.span(x - 4, x + 4, y - 4, y + 4, 799, 980)
     s.path([(2850, 1230, 799), (2850, 1230, 864)], 3, 6).path([(1890, -650, 799), (1890, -650, 1094)], 3, 6).path([(2070, 440, 799), (2070, 440, 864)], 3, 6)
     for x0, x1, y in ((3000, 3260, -420), (3000, 3260, 380)):                # benches that look at the planet
         for t_ in (t.wood, t.wood_hull):
             t_.span(x1 - 40, x1, y - 90, y + 90, 40, 46)
         for q in (-76, 64):
             t.wood.span(x1 - 36, x1 - 4, y + q, y + q + 12, 0.6, 40.5)
-    t.wood.span(LAMPS[8][1] - 210, LAMPS[8][1] - 176, -150, 30, 40, 46)
-    t.wood_hull.span(LAMPS[8][1] - 210, LAMPS[8][1] - 176, -150, 30, 30, 46)
-    for q in (-138, 6):
-        t.wood.span(LAMPS[8][1] - 206, LAMPS[8][1] - 180, q, q + 12, 0.6, 40.5)
+    t.wood_hull.span(BASIN[0] - 244, BASIN[0] - 206, -150, 30, 2, 46)                              # the bench at the basin, SM_Rise_Bench
 
 
 def ropes():
@@ -1021,23 +1070,327 @@ def cage():
     return s
 
 
+class Green(soft.Parts):
+    """What grows. The vertex colors are its colors, alpha is how much the wind moves it."""
+
+    def tone(self, color, sway):
+        """`sway(x, y, z)`: 0 to 1"""
+        self.looks.append((len(self.parts), color, sway))
+        return self
+
+    def mesh(self, error=0.0, meters=False):
+        m, colors = unreal.new_object(unreal.DynamicMesh), []
+        queries = unreal.GeometryScript_MeshQueries
+        for i, (size, build) in enumerate(self.parts):
+            if i and size < error:
+                continue
+            build(m, error)
+            _, color, sway = [look for look in self.looks if look[0] <= i][-1]
+            for v in range(len(colors), queries.get_vertex_count(m)):
+                p = queries.get_vertex_position(m, v)[0]
+                colors.append(unreal.LinearColor(*color, min(max(sway(p.x, p.y, p.z), 0.0), 1.0)))
+        unreal.GeometryScript_VertexColors.set_mesh_per_vertex_colors(m, unreal.GeometryScript_List.convert_array_to_color_list(colors))
+        return m
+
+    def leaf(self, at, way, wide, long, droop, fold=0.35, cuts=6, twist=0.0, size=None):
+        """Begins at the end of its stalk, bends down along its length and is folded along its middle. It has one side, the material shows both."""
+        way = kit.unit(way)
+        side = kit.unit((-way[1] * math.cos(twist), way[0] * math.cos(twist), math.sin(twist)))
+        up = kit.unit(kit.cross(way, side))
+        up = up if up[2] > 0 else tuple(-v for v in up)
+
+        def build(m, error):
+            n = cuts if error < 0.4 else max(cuts // 2, 2)
+            across = (-1.0, -0.5, 0.0, 0.5, 1.0) if error < 0.4 else (-1.0, 0.0, 1.0)
+            grid = []
+            for i in range(n + 1):
+                k = i / n
+                half = wide * max(math.sin(math.pi * min(k, 0.999) ** 0.72), 0.0) ** 0.75 + 0.02
+                down = droop * long * k * k
+                grid.append([tuple(at[q] + way[q] * long * k * (1 - 0.18 * droop * k) + side[q] * half * v + up[q] * (fold * half * abs(v) ** 1.3 + 0.05 * wide * math.sin(9 * k + 3 * v)) - (0, 0, down)[q]
+                                   for q in range(3)) for v in across])
+            vertices, normals, triangles, c = [], [], [], len(across)
+            for i in range(n + 1):
+                for j in range(c):
+                    normal = kit.unit(kit.cross(kit.sub(grid[min(i + 1, n)][j], grid[max(i - 1, 0)][j]), kit.sub(grid[i][min(j + 1, c - 1)], grid[i][max(j - 1, 0)])))
+                    vertices.append(grid[i][j])
+                    normals.append(normal if kit.dot(normal, up) > 0 else tuple(-v for v in normal))
+                    if i and j:
+                        d = i * c + j
+                        triangles += [(d - c - 1, d - c, d), (d - c - 1, d, d - 1)]
+            self.add(vertices, normals, triangles, m)
+        self.parts.append((size or wide * 2, build))
+        return self
+
+
+    def sheet(self, point, columns, rows, size=20):
+        """A piece of cloth, `point(u, v)` with both from 0 to 1."""
+        def build(m, error):
+            n, k = (columns, rows) if error < 0.4 else (max(columns // 2, 3), max(rows // 2, 3))
+            grid = [[point(j / n, i / k) for j in range(n + 1)] for i in range(k + 1)]
+            vertices, normals, triangles = [], [], []
+            for i in range(k + 1):
+                for j in range(n + 1):
+                    vertices.append(grid[i][j])
+                    normals.append(kit.unit(kit.cross(kit.sub(grid[min(i + 1, k)][j], grid[max(i - 1, 0)][j]), kit.sub(grid[i][min(j + 1, n)], grid[i][max(j - 1, 0)]))))
+                    if i and j:
+                        d = i * (n + 1) + j
+                        triangles += [(d - n - 2, d - n - 1, d), (d - n - 2, d, d - 1)]
+            self.add(vertices, normals, triangles, m)
+        self.parts.append((size, build))
+        return self
+
+
+LINEN, RUST, SLATE, OCHRE = (0.300, 0.275, 0.225), (0.150, 0.044, 0.026), (0.062, 0.082, 0.092), (0.190, 0.125, 0.042)
+
+
+def washing():
+    """Whoever hung it up has never come back for it. The wind of the ride moves it."""
+    s, r = Green(), random.Random(31)
+
+    def hang(line, at, wide, long, color, over=0.0):
+        """`at`: from its beginning in cm. Folded over the line, `over` hangs down behind it."""
+        (a, b, sag), whole = line, math.dist(*line[:2])
+        phase, corner = [r.uniform(0, math.tau) for _ in range(4)], r.uniform(-2.5, 2.5)
+        along = kit.unit((b[0] - a[0], b[1] - a[1], 0.0))
+        aside = (-along[1], along[0])
+
+        def top(u):
+            q = (at + wide * u) / whole
+            return tuple(a[k] + (b[k] - a[k]) * q for k in range(2)) + (a[2] + (b[2] - a[2]) * q - 4 * sag * q * (1 - q) + 0.9,)
+
+        def point(u, v, back=1.0, deep=long):
+            x, y, z = top(u)
+            z -= 1.6 * abs(math.sin(math.pi * 3 * u)) * (1 - v)                    # it hangs from four pegs
+            fold = (1.2 + 5.2 * v) * (math.sin(2.2 * math.tau * u + phase[0] + 0.7 * v) + 0.45 * math.sin(5.1 * math.tau * u + phase[1] - 1.1 * v))
+            out = back * 0.9 + fold * 0.62
+            down = deep * v * (1 - 0.018 * math.sin(math.tau * u + phase[2])) + corner * v * (u - 0.5) * 3
+            pull = 1 - 0.06 * v * abs(2 * u - 1)
+            q = (u - 0.5) * wide * (pull - 1)
+            return x + along[0] * q + aside[0] * out, y + along[1] * q + aside[1] * out, z - down
+
+        def sway(x, y, z):
+            q = ((x - a[0]) * along[0] + (y - a[1]) * along[1]) / whole
+            return ((a[2] + (b[2] - a[2]) * q - 4 * sag * q * (1 - q) - z) / 110.0) ** 1.3 if z < a[2] + (b[2] - a[2]) * q - 4 * sag * q * (1 - q) else 0.0
+        s.tone(color, sway).sheet(point, 18, 12)
+        if over:
+            s.tone(tuple(0.9 * c for c in color), sway).sheet(lambda u, v: point(u, v, -1.0, over), 18, 5)
+        for u in (0.02, 0.34, 0.66, 0.98):                          # pegs
+            x, y, z = top(u)
+            s.tone((0.14, 0.095, 0.055), lambda *p: 0.0).cord([(x, y, z + 2.6), (x, y, z - 4.6)], 0.75, 5)
+    street, roof_line = WASHING
+    for at, wide, long, color, over in ((120, 96, 118, LINEN, 22), (228, 44, 62, RUST, 0), (284, 52, 70, SLATE, 0), (392, 128, 124, LINEN, 30), (540, 40, 84, OCHRE, 0), (590, 40, 80, OCHRE, 0), (700, 88, 104, SLATE, 16), (806, 46, 58, LINEN, 0)):
+        hang(street, at, wide, long, color, over)
+    for at, wide, long, color, over in ((34, 112, 98, LINEN, 20), (156, 44, 64, RUST, 0), (210, 104, 96, LINEN, 26)):
+        hang(roof_line, at, wide, long, color, over)
+    # The curtain: two halves, pushed aside. Its rod lies above the window
+    x, rod = A[1] - T - 12, 690.0
+    for side in (-1, 1):
+        wide, phase = 40.0, 1.3 * side
+
+        def point(u, v):
+            narrow = 1 - 0.34 * math.sin(math.pi * min(v / 0.62, 1.0) ** 1.4) if v < 0.62 else 1 - 0.10 * (v - 0.62)          # tied back at a third of its height
+            y = side * (124 - wide * narrow * u)
+            return x + 3.6 * math.sin(4.6 * math.tau * u + phase) * (0.75 + 0.35 * v) + 1.2 * math.sin(9 * u - 3 * v), y, rod - 236 * v - 2.0 * math.sin(math.tau * u)
+        s.tone(RUST, lambda px, py, pz: max((rod - pz) / 236.0, 0.0) ** 1.5 * 0.35).sheet(point, 34, 16)
+    s.tone((0.09, 0.062, 0.040), lambda *p: 0.0).cord([(x, -132, rod + 1.5), (x, 0, rod + 1.1), (x, 132, rod + 1.5)], 1.3, 8)
+    for y in (-126, 126):
+        s.cord([(x, y, rod + 1), (A[1] - T + 1, y, rod + 1)], 0.9, 6)
+
+    # The blanket of the bed, pulled over it in a hurry
+    def cover(u, v):
+        px = 1716 + 126 * u + 3 * math.sin(5 * v + 1.0)
+        if v < 0.68:
+            py, pz = 700 + 71 * v / 0.68, 57.2 + 1.5 * math.sin(2.1 * math.tau * u + 5 * v) * math.sin(math.pi * v / 0.68) + 1.3 * math.sin(9 * v + 4 * u) + 1.2
+        else:
+            q = (v - 0.68) / 0.32
+            py, pz = 772.5 + 2.8 * math.sin(3.4 * math.tau * u + 0.6) * q + 1.0, 58.0 - 5 * q * q - 26 * q + 2.5 * math.sin(math.tau * u)
+        return px, py, pz
+    s.tone(SLATE, lambda *p: 0.0).sheet(cover, 26, 18)
+    return s
+
+
+LEAVES = ((0.040, 0.094, 0.022), (0.055, 0.118, 0.028), (0.032, 0.076, 0.024), (0.078, 0.128, 0.026))
+
+
 def plant():
-    """Thin leaves on long stalks. All of them lean towards -X, there was the light."""
-    s, r = Boxes(), random.Random(5)
-    for i in range(15):
-        a, long = math.tau * i / 15 + r.uniform(-0.2, 0.2), r.uniform(15, 31)
-        lean = r.uniform(0.25, 0.8)
-        end = (math.cos(a) * long * lean - 0.28 * long, math.sin(a) * long * lean, long * r.uniform(0.62, 1.0))
-        middle = (end[0] * 0.35, end[1] * 0.35, end[2] * 0.72)
-        s.path([(0.8 * math.cos(a), 0.8 * math.sin(a), -3), middle, end], 0.28, 4, size=3)
-        w = r.uniform(4.2, 7.5)
-        way = kit.unit((end[0] - middle[0], end[1] - middle[1], (end[2] - middle[2]) * 0.4 - 1.5))
-        side = kit.unit((-way[1], way[0], 0.0))
-        rings = []
-        for k, wide in ((0.0, 0.08), (0.35, 0.5), (0.7, 0.42), (1.0, 0.04)):
-            c = [end[q] + way[q] * w * 1.7 * k - (0, 0, 1.4 * k * k * w / 5)[q] for q in range(3)]
-            rings.append([tuple(c[q] + side[q] * e * wide * w + (0, 0, h)[q] for q in range(3)) for e, h in ((-1, 0.6), (1, 0.6), (1, 0.35), (-1, 0.35))])
-        s.solid(*rings, size=5)
+    """Round leaves on long stalks. All of them lean towards -X, there was the light. One has turned yellow."""
+    s, r = Green(), random.Random(5)
+
+    def sway(x, y, z):
+        return max(z + 2.0, 0.0) ** 1.4 / 120.0
+    s.tone((0.030, 0.020, 0.012), lambda *p: 0.0).pad((0, 0, -3.9), (5.8, 0, 0), (0, 5.8, 0), (0, 0, 1.3), 2.4, 14)          # earth
+    for i in range(17):
+        a, long = math.tau * i / 17 + r.uniform(-0.2, 0.2), r.uniform(13, 31)
+        lean = r.uniform(0.25, 0.85)
+        end = (math.cos(a) * long * lean - 0.24 * long, math.sin(a) * long * lean, long * r.uniform(0.62, 1.0))
+        knots = [(1.0 * math.cos(a), 1.0 * math.sin(a), -3.2), (end[0] * 0.18, end[1] * 0.18, end[2] * 0.40), (end[0] * 0.50, end[1] * 0.50, end[2] * 0.78), end]
+        line = round_lib.smooth_path(knots, 4)
+        color = (0.150, 0.125, 0.020) if i == 6 else r.choice(LEAVES)
+        s.tone(tuple(c * f for c, f in zip(color, (1.5, 1.25, 1.2))), sway).cord(line, 0.26, 5)
+        way = kit.sub(line[-1], line[-3])
+        w = r.uniform(2.6, 4.4)
+        s.tone(color, sway).leaf(line[-1], (way[0], way[1], way[2] * 0.35 + r.uniform(-0.4, 0.2)), w, w * r.uniform(2.1, 2.6), r.uniform(0.12, 0.45), 0.30, 7, r.uniform(-0.35, 0.35))
+    return s
+
+
+def tree():
+    """Nobody planted it. It grows out of what the wind has carried into the basin, crooked and thin, towards the lamp."""
+    s, r = Green(), random.Random(18)
+    bark = (0.062, 0.046, 0.032)
+
+    def sway(x, y, z):
+        return max((z - 40.0) / 230.0, 0.0) ** 1.6
+    foot = (66.0, -30.0)
+    trunk = round_lib.smooth_path([(*foot, 2), (foot[0] + 5, foot[1] + 3, 40), (foot[0] - 7, foot[1] + 12, 92), (foot[0] - 2, foot[1] + 6, 140), (foot[0] - 20, foot[1] + 16, 190), (foot[0] - 26, foot[1] + 12, 236)], 5)
+    s.tone(bark, sway)
+    s.sweep([(p, (max(5.2 * (1 - i / (len(trunk) - 1)) ** 0.8, 0.9), 0.0, 0.0), (0.0, max(4.8 * (1 - i / (len(trunk) - 1)) ** 0.8, 0.9), 0.0)) for i, p in enumerate(trunk)], 9, 2.0, size=60)
+    for a in (0.4, 1.9, 3.3, 4.6):                              # roots
+        s.sweep([((foot[0] + math.cos(a) * d, foot[1] + math.sin(a) * d, h), (w * math.sin(a), -w * math.cos(a), 0.0), (0.0, 0.0, w)) for d, h, w in ((2, 9, 2.6), (6, 5.0, 2.2), (12, 5.8, 1.5), (20, 6.4, 0.9))], 6, 2.0, size=20)
+    twigs = []
+    for i, (part, a, long, rise) in enumerate(((0.40, 2.4, 52, 40), (0.50, -0.6, 64, 46), (0.58, 4.4, 58, 34), (0.66, 1.2, 66, 42), (0.74, 3.2, 54, 40), (0.82, -1.0, 50, 34), (0.90, 2.1, 42, 30), (1.0, 0.6, 26, 34))):
+        o = trunk[min(round(part * (len(trunk) - 1)), len(trunk) - 1)]
+        tip = (o[0] + math.cos(a) * long, o[1] + math.sin(a) * long, o[2] + rise)
+        line = round_lib.smooth_path([o, (o[0] + math.cos(a + 0.3) * long * 0.4, o[1] + math.sin(a + 0.3) * long * 0.4, o[2] + rise * 0.55), tip], 5)
+        s.tone(bark, sway).sweep([(p, (max(1.9 * (1 - k / (len(line) - 1)), 0.35), 0, 0), (0, max(1.9 * (1 - k / (len(line) - 1)), 0.35), 0)) for k, p in enumerate(line)], 6, 2.0, size=30)
+        for k in range(3, len(line)):
+            for q in range(2):
+                b = a + r.uniform(-1.5, 1.5)
+                end = (line[k][0] + math.cos(b) * r.uniform(12, 24), line[k][1] + math.sin(b) * r.uniform(12, 24), line[k][2] + r.uniform(-4, 14))
+                s.cord([line[k], tuple((u + v) / 2 + (0, 0, 2.5)[j] for j, (u, v) in enumerate(zip(line[k], end))), end], 0.42, 4)
+                twigs.append((line[k], end))
+    for o, end in twigs:
+        for k in range(5):
+            q = 0.3 + 0.7 * k / 4
+            at = tuple(u + (v - u) * q + (0, 0, 2.5 * math.sin(math.pi * q))[j] for j, (u, v) in enumerate(zip(o, end)))
+            a = math.atan2(end[1] - o[1], end[0] - o[0]) + (r.uniform(-1.3, 1.3) if k < 4 else 0.0)
+            w = r.uniform(2.2, 3.6)
+            s.tone(r.choice(LEAVES), sway).leaf(at, (math.cos(a), math.sin(a), r.uniform(-0.45, 0.25)), w, w * r.uniform(2.3, 3.0), r.uniform(0.1, 0.5), 0.35, 4, r.uniform(-0.7, 0.7), size=9)
+    return s
+
+
+def dry_leaves():
+    """What fell from it: most of it lies in the basin, against its wall, and some on the square."""
+    s, r = Green(), random.Random(9)
+    for i in range(110):
+        a = r.uniform(0, math.tau)
+        d = 40 + 84 * r.random() ** 0.5 if i < 80 else 152 + 70 * r.random() ** 2
+        z = 9.6 + 0.045 * (d - 40) + r.uniform(0, 1.6) if d < 130 else 0.9
+        b, w = r.uniform(0, math.tau), r.uniform(1.8, 3.2)
+        s.tone(r.choice(((0.105, 0.052, 0.018), (0.075, 0.036, 0.016), (0.140, 0.080, 0.022), (0.060, 0.034, 0.020))), lambda *p: 0.0)
+        s.leaf((d * math.cos(a), d * math.sin(a), z), (math.cos(b), math.sin(b), r.uniform(-0.05, 0.22)), w, w * r.uniform(2.2, 2.8), r.uniform(-0.25, 0.1), r.uniform(0.3, 0.7), 4, r.uniform(-0.4, 0.4), size=7)
+    return s
+
+
+# Threads, and what the years have left on it. `P` is where a point is in its mesh
+WEAVE = """
+const float3 px = max(abs(ddx(P)), abs(ddy(P)));
+const float near = saturate(1.4 - 3.0 * max(px.x, max(px.y, px.z)));
+const float a = sin((P.x + P.y) * 11.0), b = sin(P.z * 11.0);
+const float3 broad = Texture2DSample(Clouds, CloudsSampler, float2(P.x + P.y, P.z) / 190.0).rgb;
+const float3 fine = Texture2DSample(Clouds, CloudsSampler, float2(P.x - 0.6 * P.y, P.z) / 23.0).rgb;
+const float worn = smoothstep(0.42, 0.70, broad.r + 0.3 * (fine.g - 0.5));
+return lerp(1.0, 0.86 + 0.14 * a * b, near) * lerp(0.62, 1.12, saturate(broad.g + 0.35 * (fine.r - 0.5))) * lerp(1.0, 0.72, worn);
+"""
+
+
+def leaf_material(name, amount, cloth=False):
+    """`amount`: how many cm the wind moves what has 1 as its alpha. Both sides are shown. The colors come from the mesh."""
+    mat, node = new_material(name, two_sided=True)
+    kinds, wanted = unreal.CustomMaterialOutputType, unreal.MaterialProperty
+    vertex = node(unreal.MaterialExpressionVertexColor, -700, 0)
+    moved = custom(node, """
+const float ph = dot(Pos, float3(0.021, 0.027, 0.013));
+const float gust = 0.55 + 0.45 * sin(T * 0.43 + 0.4 * ph) * sin(T * 0.171 + 1.3);
+const float3 far = float3(sin(T * 1.27 + ph) + 0.4, 0.7 * sin(T * 0.97 + 1.4 * ph + 1.0), 0.0);
+const float3 fine = float3(sin(T * 4.3 + 9.0 * ph), sin(T * 3.7 + 11.0 * ph + 2.0), 0.8 * sin(T * 5.1 + 7.0 * ph)) * 0.22;
+return (far + fine) * gust * Sway * AMOUNT;""".replace('AMOUNT', f'{amount:.2f}'), kinds.CMOT_FLOAT3,
+                   Pos=(node(unreal.MaterialExpressionLocalPosition, -900, 300), ''), T=(node(unreal.MaterialExpressionTime, -900, 400), ''), Sway=(vertex, 'A'))
+    room = custom(node, kit_lib.OCCLUSION, kinds.CMOT_FLOAT1, Unused=(near_surface(node), ''))
+    shade = node(unreal.MaterialExpressionMultiply, -200, 0)
+    mel.connect_material_expressions(vertex, '', shade, 'A')
+    mel.connect_material_expressions(room, '', shade, 'B')
+    if cloth:
+        weave = custom(node, WEAVE, kinds.CMOT_FLOAT1, P=(node(unreal.MaterialExpressionLocalPosition, -900, 700), ''),
+                       Clouds=(node(unreal.MaterialExpressionTextureObject, -900, 800, texture=lib.load_asset(f'{kit_lib.TEXTURES}/T_Noise'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR), ''))
+        plain, shade = shade, node(unreal.MaterialExpressionMultiply, -100, 0)
+        mel.connect_material_expressions(plain, '', shade, 'A')
+        mel.connect_material_expressions(weave, '', shade, 'B')
+    rough = node(unreal.MaterialExpressionConstant, -200, 200, r=0.94 if cloth else 0.55)
+    for source, prop in ((shade, wanted.MP_BASE_COLOR), (rough, wanted.MP_ROUGHNESS), (moved, wanted.MP_WORLD_POSITION_OFFSET)):
+        if not mel.connect_material_property(source, '', prop):
+            raise RuntimeError(f'{name}: {prop} was not connected')
+    mel.recompile_material(mat)
+    lib.save_loaded_asset(mat)
+    return mat
+
+
+def near_surface(node):
+    near = node(unreal.MaterialExpressionDistanceToNearestSurface, -800, 1200)
+    mel.connect_material_expressions(node(unreal.MaterialExpressionWorldPosition, -1000, 1200), '', near, '')
+    return near
+
+
+def basin():
+    """16 edge stones with joints on a low wall, none of them quite like the next one, and in the middle the foot of the lamp."""
+    s, r = Round(), random.Random(3)
+    for i in range(16):
+        a, high, out = 360 / 16 * i, r.uniform(-0.7, 0.9), r.uniform(-1.0, 0.8)
+        if i == 11:                                             # this one has sunk and lost its corner
+            high, out = -2.6, 1.8
+        s.loft(axis(154).stations(a + 0.35, a + 360 / 16 - 0.35, 4), [(121.5 + out, 29), (153.5 + out, 29), (155 + out, 32), (155 + out, 40 + high), (151.5 + out, 43 + high), (125 + out, 42.4 + high), (121.5 + out, 39 + high)],
+               0.7, size=60)
+    s.lathe(0, 0, 0, [(151, -1), (151, 5), (148.4, 7.5)], 48, size=8)
+    s.lathe(0, 0, 0, [(43, 3), (43, 17), (40.5, 19.5), (36, 20.5), (34, 23), (32.5, 33), (34.5, 35), (34.5, 38.5), (32, 40.5), (17, 41.2)], 32, size=30)
+    for i in range(4):
+        a = math.tau * (i + 0.5) / 4
+        s.tube(25 * math.cos(a), 25 * math.sin(a), 41.5, 2.2, 2.4, 6, size=4)
+    return s
+
+
+def basin_floor(a, d):
+    """Height of the dirt in it: `a` around, `d` from the middle"""
+    low = 7.4 + 0.045 * (d - 40)
+    high = 1.5 * math.sin(3 * a + 0.8) * math.sin(d / 21 + a) + 1.1 * math.sin(5 * a - d / 13) + 0.7 * math.sin(11 * a + d / 7)
+    wall = 3.6 * max((d - 100) / 24, 0.0) ** 2 * (1.0 + 0.5 * math.sin(4 * a + 1.0))
+    root = 5.5 * math.exp(-((d * math.cos(a) - 66) ** 2 + (d * math.sin(a) + 30) ** 2) / 700)
+    return low + high + wall + root
+
+
+def basin_dirt():
+    s = Round()
+    return s.sheet(60, 12, lambda u, v: (*((38 + 87 * v) * f(math.tau * u) for f in (math.cos, math.sin)), basin_floor(math.tau * u, 38 + 87 * v)), size=100.0)
+
+
+def basin_water():
+    """What is left of the last rain, or of what leaks from above. The dirt stands out of it, so that its edge is ragged"""
+    return Round().sheet(32, 2, lambda u, v: (*((38 + 78 * v) * f(math.tau * u) for f in (math.cos, math.sin)), 8.3), size=100.0)
+
+
+def bench():
+    s, iron = Boxes(), Boxes()
+    for i, x in enumerate((-14.2, -4.8, 4.7, 14.2)):
+        s.box(x, 0.6 * (i % 2), 44.4 - 0.5 * (i == 2), 8.6, 180 - 1.4 * (i % 3), 3.2, yaw=0.12 * (i - 1), bevel=0.6, size=40)
+    for y in (-66, 66):
+        iron.span(-19, 19, y - 2.6, y + 2.6, 40.4, 42.7).span(-17, 17, y - 1.4, y + 1.4, 12, 15.4)
+        for x, lean in ((-15, -8), (15, 8)):
+            iron.box(x, y, 21, 3.2, 4.4, 41, pitch=lean, bevel=0.5, size=20).box(x * 1.2, y, 1.0, 9, 9, 2.0, bevel=0.4, size=20)
+        for x in (-14.2, -4.8, 4.7, 14.2):
+            iron.tube(x, y, 46.1, 0.8, 0.7, 8, size=3)
+    return s, iron
+
+
+def socket():
+    """A fork with a pin, a cone of steel that was poured around the end of the rope, and a collar where the rope comes out."""
+    s = Round()
+    s.tube(0, 0, 0, 2.9, 20, 16, roll=90, bevel=0.3, size=20)
+    for y in (-10.6, 10.6):
+        s.tube(0, y, 0, 4.4, 1.7, 6, roll=90, size=8)
+    with s.at(roll=90):
+        s.lathe(0, 0, 0, [(2.6, -4.6), (7.6, -4.6), (8.4, -3.8), (8.4, 3.8), (7.6, 4.6), (2.6, 4.6)], 20, size=20)                 # the eye around the pin
+    s.box(11.5, 0, 0, 13, 9.0, 12.5, bevel=1.0, size=20)
+    with s.at(pitch=-90):
+        s.lathe(0, 0, 0, [(3, 14), (9.4, 14.6), (10.6, 16.5), (10.6, 19), (9.8, 20.2), (7.7, 36.5), (8.5, 37.2), (8.5, 41.0), (7.8, 41.8), (5.8, 41.8)], 20, size=20)
     return s
 
 
@@ -1045,7 +1398,9 @@ def build():
     concrete, metal, deck, wood = (existing(name) for name in ('M_Concrete', 'M_Metal', 'M_Deck', 'M_Wood'))
     glass = material('M_Rise_Pane', (0.0, 0.0, 0.0), 1.0, emissive=(1.25, 0.56, 0.17))
     window, weak = window_lib.window_material('M_Rise_Window', (1.25, 0.56, 0.17)), window_lib.window_material('M_Rise_Window_Dim', (0.20, 0.085, 0.026))
-    leaves = material('M_Rise_Leaves', (0.050, 0.105, 0.028), 0.75)
+    leaves, still = leaf_material('M_Rise_Leaves', 1.6), leaf_material('M_Rise_Leaves_Dry', 0.0)
+    dirt = material('M_Rise_Dirt', (0.052, 0.040, 0.028), 0.95, texture='Concrete', tile=300.0)
+    puddle = material('M_Rise_Puddle', (0.010, 0.011, 0.010), 0.06)
     blue = material('M_Rise_Paint_Blue', (0.130, 0.270, 0.400), 0.62, texture='Plaster', tile=320.0)           # not 'Paint': its chips are those of steel
     green = material('M_Rise_Paint_Green', (0.170, 0.300, 0.235), 0.55, texture='Plaster', tile=320.0)
     town, meshes = Town(), {}
@@ -1064,7 +1419,6 @@ def build():
     add('SM_Rise_Paint_Blue', town.blue, blue, lods=False)
     add('SM_Rise_Paint_Green', town.green, green, lods=False)
     add('SM_Rise_Ropes', ropes(), metal, lods=False)
-    add('SM_Rise_Drum_Rope', drum_rope(), existing('M_Cable'), lod_scale=1.0)
     shape, panes, dim = front()
     add('SM_Rise_Front', shape, concrete)
     add('SM_Rise_Front_Panes', panes, window, lods=False)
@@ -1074,16 +1428,17 @@ def build():
     add('SM_Rise_Lantern_Glass', pane, glass, lods=False)
     add('SM_Rise_Cage', cage(), metal, lod_scale=1.0)
     add('SM_Rise_Plant', plant(), leaves, lod_scale=1.0)
+    add('SM_Rise_Washing', washing(), leaf_material('M_Rise_Washing', 9.0, True), lod_scale=1.0)
+    add('SM_Rise_Tree', tree(), leaf_material('M_Rise_Tree', 5.0), lod_scale=1.0)
+    add('SM_Rise_Leaves_Dry', dry_leaves(), still, lod_scale=1.0)
+    add('SM_Rise_Basin', basin(), concrete, lod_scale=1.0)
+    add('SM_Rise_Basin_Dirt', basin_dirt(), dirt, lod_scale=1.0)
+    add('SM_Rise_Basin_Water', basin_water(), puddle, lods=False)
+    seat, feet = bench()
+    add('SM_Rise_Bench', seat, wood, lod_scale=1.0)
+    add('SM_Rise_Bench_Iron', feet, metal, lod_scale=1.0)
+    add('SM_Rise_Socket', socket(), metal, lod_scale=1.0)
     return report(meshes)
-
-
-def drum_rope():
-    low, turns = -456.0, 60
-    line = [(258.5, low)]
-    for i in range(turns):
-        z = low + TURN * i
-        line += [(265.0, z + 0.9), (269.6, z + 0.5 * TURN), (265.0, z + TURN - 0.9), (261.5, z + TURN)]
-    return Shape().lathe(0, 0, 0, [(263.0, low), (263.0, low + TURN * turns)], 40, smooth=True).lathe(0, 0, 0, line, 40, smooth=True, size=14.0)          # far away only the cylinder below it is left
 
 
 if __name__ != 'build_kit_rise':        # place_rise.py only wants the numbers

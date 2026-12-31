@@ -10,7 +10,6 @@ Needs build_kit.py, build_kit_demo.py, build_kit_growth.py, build_kit_round.py a
                              Its first door lies 300 above the floor. Like out there: -X the wall with the door, +Y the wall with the hoist, +X the ring
   SM_Cell_Ladder             a stepladder, 190 high
   SM_Cell_Drawings, _Lines   sheets of paper on a wall, faces +X, 250 x 130, origin in the middle
-  SM_Cell_Cord               the cord of the lamp, for a lever that is pulled down. Origin at its knob, 66 high
   SM_Cell_Lamp_Glass         the glass of SM_Lamp_Cage, it reads from custom primitive data 0 how bright it is (AStratumHomeLamp)
   SM_Cell_Chalk              a piece of chalk, 9 long. It lies on what is behind it (-X), so its actor points up where it lies on something
   SM_Cell_Stroke             a tenth of a stroke of chalk, faces +X, 1 high. Ten above each other are one more round
@@ -541,14 +540,6 @@ def dimmed_material(name, instances):
     return finished(name, mat, look)
 
 
-def cord():
-    s = Round()
-    s.tube(0, 0, 35, 0.45, 62, 6, size=ALWAYS)
-    profile = [(0.0, -4.2)] + [(2.1 * math.sin(math.radians(a)) + 0.25, -4.2 * math.cos(math.radians(a))) for a in range(20, 161, 20)] + [(0.0, 4.2)]
-    s.lathe(0, 0, 0, profile, 14, smooth=True)
-    return s
-
-
 def lamp_glass():
     """As in build_kit_round.py."""
     s = Round()
@@ -558,7 +549,6 @@ def lamp_glass():
 
 
 GLOW = (0.150, 0.089, 0.042)            # as in build_kit_shaft2.py
-add_flat('SM_Cell_Cord', cord(), material('M_Cell_Cord', (0.46, 0.36, 0.24), 0.85, highlight=(1.0, 0.45, 0.12)), collision=Round().box(0, 0, 8, 9, 9, 34))         # larger than it looks, a hand finds it
 add_flat('SM_Cell_Lamp_Glass', lamp_glass(), dimmed_material('M_Cell_Lamp_Glass', False))
 add_flat('SM_Cell_Chalk', Round().tube(0.8, 0, 0, 0.8, 9, 9, size=ALWAYS), material('M_Cell_Chalk_Piece', (0.80, 0.78, 0.72), 0.9, highlight=(1.0, 0.45, 0.12)), collision=Round().box(3, 0, 0, 6, 12, 17))
 add_flat('SM_Cell_Stroke', Round().sheet(2, 2, lambda u, v: (0.0, 1.15 * (u - 0.5), v - 0.5), size=ALWAYS, up=(1.0, 0.0, 0.0)), chalk)

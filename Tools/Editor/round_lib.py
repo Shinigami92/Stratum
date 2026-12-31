@@ -411,11 +411,11 @@ class Round(kit_lib.Shape):
         return next((n for n in (4, 6, 8, 12, 16) if n < sides and radius * (1 - math.cos(math.pi / n)) < error), sides) if error else sides
 
     def tube(self, x, y, z, radius, length, sides=16, pitch=0.0, yaw=0.0, roll=0.0, size=None, closed=None, bevel=0.0, end=None):
-        """`closed`: whether the ends are drawn, default only in the nearest LOD. `end`: radius at the upper end."""
+        """`closed`: whether the ends are drawn, default as long as one could see into them. `end`: radius at the upper end."""
         with self.at(x, y, z, pitch, yaw, roll):
             def build(out, error):
                 n = self.fewer(sides, radius, error)
-                caps = error == 0 if closed is None else closed
+                caps = radius > 4 * error if closed is None else closed          # an error is a pixel: 8 pixels wide it is a hole
                 loft_faces(out, Line((0, 0, -length / 2), (0, 0, length / 2), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)).stations()(error),
                            lambda t: ngon(0, 0, radius + ((end if end is not None else radius) - radius) * t, n), self.chamfer(bevel, error), (), True,
                            (caps, caps))

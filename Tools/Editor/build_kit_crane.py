@@ -3,6 +3,7 @@
 Everything that belongs to the drive of the long lift and moves is painted red (M_Door): rims and gears of the winch, brake, wheels of the rope, and the signs for it. So one can
 follow it from the brake over the drum and the rope to the lift without a word. The drive of the gantry is red as well (SM_Crane_Gantry_Red, hangs on SM_Crane_Gantry).
 
+  SM_Crane_Wreck, _Red  a gantry that fell off its rails: without rope and lever, the plates of one corner have come off
   SM_Crane_Door_Frame   a door 240 wide and 280 high between angle irons. Origin on the floor in the middle, the wall is at y = 0, +Y out of it
   SM_Crane_Door_Leaf    the rail over it, which runs on to +X, and the red leaf that hangs there, pushed aside to x 135 to 385
 """
@@ -20,19 +21,31 @@ importlib.reload(kit_lib)
 from kit_lib import Shape, existing, material, report, static_mesh
 
 concrete, metal, deck, red = existing('M_Concrete'), existing('M_Metal'), existing('M_Deck'), existing('M_Door')
-rope = material('M_Crane_Rope', (0.17, 0.155, 0.135), 0.55, 0.15)       # greasy steel wire, light enough to be seen in a dark hall
+material('M_Crane_Rope', (0.17, 0.155, 0.135), 0.55, 0.15)       # greasy steel wire, light enough to be seen in a dark hall
 HX, HY, RAIL_Y, RAIL_Z = 400, 700, 1000, 890        # half size of the deck, and where the rails are
+WHEELS_X = (-HX - 4, -HX + 70, HX - 70, HX + 4)     # also in place_crane.py
 GATE = 115                                          # half width of the openings at both ends of Y
 meshes = {}
 
 
-def gantry():
-    """A deck of 8 x 14 m under two rails that run along X. Origin: middle of the deck, on the walking surface. Open at y = -700 and 700, x -115 to 115."""
+def gantry(wreck=False):
+    """A deck of 8 x 14 m under two rails that run along X. Origin: middle of the deck, on the walking surface. Open at y = -700 and 700, x -115 to 115.
+    `wreck`: a second one that fell off the rails. Its plates have come off in one corner, and it has neither a rope nor a lever."""
     s, hull = Shape(), Shape()
-    s.box(0, 0, -5, 2 * HX, 2 * HY, 10, bevel=1.0, size=200)
+    if wreck:
+        third, half = 2 * HX / 3, HY / 2
+        for i, x in enumerate((-third, 0, third)):
+            for k, y in enumerate((-1.5 * half, -0.5 * half, 0.5 * half, 1.5 * half)):
+                if (i, k) not in ((2, 0), (2, 1), (1, 0)):
+                    s.box(x, y, -5, third - 1, half - 1, 10, bevel=1.0, size=200)
+        for x, y, z, roll, pitch, yaw in ((third + 20, -0.4 * half, -46, 34, 12, 8), (20, -1.62 * half, -70, -48, 6, -5)):        # two of them still hang in the frame
+            s.box(x, y, z, third - 6, half - 4, 8, roll=roll, pitch=pitch, yaw=yaw, bevel=1.0, size=200)
+    else:
+        s.box(0, 0, -5, 2 * HX, 2 * HY, 10, bevel=1.0, size=200)
     hull.box(0, 0, -20, 2 * HX, 2 * HY, 40)
     for x in range(-360, 361, 60):                  # planks one can see and hear
-        s.box(x, 0, 1.0, 4, 2 * HY - 30, 2.0, size=4)
+        low = -HY + 15 if not wreck or x < -HX / 3 else 5 if x > HX / 3 else -HY / 2 + 8
+        s.box(x, (low + HY - 15) / 2, 1.0, 4, HY - 15 - low, 2.0, size=4)
     for x in (-HX + 12, -140, 140, HX - 12):
         s.box(x, 0, -34, 22, 2 * HY - 4, 50, bevel=1.5)
     for y in (-HY + 14, 0, HY - 14):
@@ -57,6 +70,12 @@ def gantry():
         for side in (-1, 1):
             s.box(x, side * 545, 660, 16, 380, 18, roll=side * 48)
     s.box(0, -HY + 26, 770, 2 * HX - 70, 26, 34, bevel=2.0).box(0, HY - 26, 770, 2 * HX - 70, 26, 34, bevel=2.0)
+    for y in (-34, 34):                             # what the motor stands on, and the two plates that hold the wheel of the hook
+        s.box(0, y, 791, 2 * HX - 70, 16, 30, bevel=1.5)
+        s.box(HX - 98, 250 + y * 1.12, 822, 120, 6, 44, bevel=1.0)
+    if wreck:
+        s.box(HX - 120, -HY + 60, 300, 16, 18, 560, roll=-16, pitch=9, bevel=2.0)                      # a piece of another post, stuck between the braces
+        return s, hull
     # The rope of the hook runs down through the deck beside the way and carries a hook that hangs far below
     for y in (-16, 16):
         s.tube(300, 250 + y, -590, 2.0, 2850, 8)
@@ -77,18 +96,22 @@ def gantry():
     return s, hull
 
 
-def gantry_red():
+def gantry_red(wreck=False):
     """What moves it and what it lifts with: carriages on the rails, the motor, the drum and the hook. And the edges that nobody should walk into."""
     s = Shape()
     for y in (-RAIL_Y, RAIL_Y):                     # wheels on the lower flange of the rail
         s.box(0, y, 846, 2 * HX + 60, 30, 40, bevel=2.0)
-        for x in (-HX - 4, -HX + 70, HX - 70, HX + 4):
+        for x in WHEELS_X:                          # what holds the wheels. They turn, so they are SM_Crane_Wheels of build_kit_fine.py
             for w in (-22, 22):
-                s.tube(x, y + w, RAIL_Z, 17, 9, 16, roll=90)
                 s.box(x, y + w * 1.45, 872, 14, 5, 56)
     # Motor, and the drum of the hook, above head height
     s.box(-150, 0, 850, 170, 90, 90, bevel=4.0).tube(40, 0, 850, 44, 260, 20, pitch=90).tube(-90, 0, 850, 58, 10, 20, pitch=90).tube(170, 0, 850, 58, 10, 20, pitch=90)
     s.tube(300, 250, 832, 26, 60, 16, roll=90)
+    if wreck:
+        for x in (-HX + 26, HX - 26):
+            for y in (-HY + 26, HY - 26):
+                s.box(x, y, 190, 25.4, 25.4, 96, bevel=2.0)
+        return s
     s.box(300, 250, -2040, 46, 60, 90, bevel=4.0).tube(300, 250, -2040, 34, 34, 18, roll=90)
     s.path([(300, 250, -2085), (300, 250, -2130), (300, 262, -2160), (300, 262, -2200), (300, 236, -2222), (300, 208, -2206), (300, 202, -2176)], 7, 10)
     for x in (-HX + 26, HX - 26):                   # sleeves around the feet of the frame
@@ -152,7 +175,8 @@ MESH_AT = 216.0                                     # degrees: where a gear touc
 def drum():
     """The winch of the long lift, 10 m wide. Turns around its Z axis, origin in the middle. From 190 to 450 it is smooth, there the brake holds it."""
     s = Shape()
-    s.lathe(0, 0, 0, [(60, -500), (324, -500), (324, -468), (262, -462), (258, -458), (258, 178), (262, 182), (318, 186), (318, 196), (BAND, 200), (BAND, 440), (318, 444), (318, 454), (262, 458), (262, 462), (324, 468), (324, 500), (60, 500)], 40, size=300)
+    turns = [(r, 39.4 * i + z) for i in range(-11, 5) for r, z in ((262, -19), (258.5, -11), (257, 0), (258.5, 11))]       # a groove for every turn, see winch() in rope_lib.py
+    s.lathe(0, 0, 0, [(60, -500), (324, -500), (324, -468), (262, -462), (262, -455), *turns, (262, 178), (318, 186), (318, 196), (BAND, 200), (BAND, 440), (318, 444), (318, 454), (262, 458), (262, 462), (324, 468), (324, 500), (60, 500)], 40, size=300)
     s.tube(0, 0, 0, 46, 1330, 20)
     for side in (-1, 1):
         for i in range(8):
@@ -165,14 +189,50 @@ def drum():
     return s
 
 
-def drum_rope():
-    """The rope on it, turn beside turn."""
-    profile = [(256, -456)]                         # between two turns it stays 3 cm above the drum, or both flicker there
-    for i in range(16):
-        z = -456 + 39.4 * i
-        profile += [(261, z), (270, z + 3), (278, z + 11), (281, z + 19.5), (278, z + 28), (270, z + 36), (261, z + 39)]
-    profile.append((256, z + 39))
-    return Shape().lathe(0, 0, 0, profile, 40, size=300, smooth=True)
+def arm():
+    """Carries the rails of the gantry. Origin on the wall at the lower edge of the girder, which goes 2810 out along +X. The rails hang below it at 700 and 2700."""
+    s = Shape()
+    # What it stands on: a column on the wall, thick enough for the pipes and ribs there, with its bolts
+    s.box(36, 0, 560, 72, 44, 1240, bevel=2.0, size=300).box(75, 0, 560, 6, 84, 1240, bevel=1.0, size=200)
+    for z in (-52, 1172):
+        s.box(39, 0, z, 90, 104, 16, bevel=1.5, size=100)
+    for z in range(120, 1140, 140):
+        for y in (-34, 34):
+            s.tube(79.5, y, z, 3.4, 4, 6, pitch=90, size=7)
+    # The girder: two flanges, a web, stiffeners, and a plate that closes its end
+    for z, thick in ((3, 6), (66, 6)):
+        s.box(1440, 0, z, 2730, 48, thick, bevel=0.8, size=300)
+    s.box(1440, 0, 34.5, 2728, 6, 58, size=300)
+    for x in range(200, 2760, 250):
+        s.box(x, 0, 34.5, 3, 42, 57, size=34)
+    s.box(2808, 0, 34, 6, 60, 82, bevel=0.8, size=70)
+    for y in (-21, 21):
+        for z in (6, 62):
+            s.tube(2812.5, y, z, 3.0, 4, 6, pitch=90, size=6)
+    # The tie from the end of the girder up to the column, in plates that are bolted to both, and what holds the girder to it in between
+    a, b = (2600.0, 88.0), (110.0, 1100.0)
+    long, lean = math.dist(a, b), math.degrees(math.atan2(b[1] - a[1], a[0] - b[0]))
+    s.box((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, long, 22, 34, pitch=-lean, bevel=2.0, size=300)
+    for q, high in ((-1, 40), (1, 40)):
+        s.box(2560, q * 13, 108, 240, 3, 84, bevel=0.6, size=80).box(150, q * 13, 1078, 170, 3, 130, bevel=0.6, size=90)
+        for x, z in ((2470, 88), (2510, 88), (2610, 88), (2650, 88), (2520, 128), (2480, 142)):
+            s.tube(x, q * 16, z, 3.0, 3.5, 6, roll=90, size=6)
+        for x, z in ((106, 1120), (106, 1040), (170, 1082), (206, 1066)):
+            s.tube(x, q * 16, z, 3.0, 3.5, 6, roll=90, size=6)
+    for x, back in ((880, 0), (1740, 0)):
+        top = a[1] + (a[0] - x) / (a[0] - b[0]) * (b[1] - a[1])
+        s.box(x, 0, (69 + top) / 2, 15, 12, top - 69, size=60)
+        s.box(x, 0, 76, 60, 30, 14, bevel=0.8, size=40)
+        for q in (-1, 1):
+            s.box(x, q * 13, top - 4, 70, 3, 52, bevel=0.6, size=40)
+    s.box((880 + 1740) / 2, 0, 69 + 330 / 2, math.hypot(830, 310), 10, 13, pitch=math.degrees(math.atan2(310, 830)), size=60)
+    # Clamps that hold the rails
+    for x in (700, 2700):
+        for q in (-1, 1):
+            for y in (-15, 15):
+                s.box(x + q * 34, y, -5, 14, 15, 24, bevel=0.8, size=14).box(x + q * 25, y, -15.5, 20, 13, 5, size=10)
+                s.tube(x + q * 35, y, 8.2, 2.8, 4, 6, size=6)
+    return s
 
 
 def drum_rims():
@@ -420,12 +480,16 @@ def add(name, shape, material, collision=None, **more):
 shape, hull = gantry()
 add('SM_Crane_Gantry', shape, deck, hull, meters=True, thin=5.0)
 add('SM_Crane_Gantry_Red', gantry_red(), red_paint, meters=True, thin=5.0)
+shape, hull = gantry(True)
+add('SM_Crane_Wreck', shape, deck, hull, meters=True, thin=5.0)
+add('SM_Crane_Wreck_Red', gantry_red(True), red_paint, meters=True, thin=5.0)
 shape, hull = door_frame()
 add('SM_Crane_Door_Frame', shape, metal, hull, thin=3.0)
 add('SM_Crane_Door_Leaf', door_leaf(), red_paint, Shape().box(260, 50, 154, 250, 14, 288), thin=3.0)
 add('SM_Crane_Drum', drum(), metal, Shape().tube(0, 0, 0, 335, 1000, 16), thin=8.0)
-add('SM_Crane_Drum_Rope', drum_rope(), rope)
-# build_kit_fine.py makes SM_Crane_Drum_Rims, SM_Crane_Gears and SM_Crane_Sheave, drum_rims(), gears() and sheave() are their first versions
+add('SM_Crane_Arm', arm(), metal, thin=8.0)
+add('SM_Crane_Bolt', Shape().tube(1.4, 0, 0, 6.5, 2.8, 12, pitch=90, size=12).tube(4.4, 0, 0, 4.2, 5, 6, pitch=90, size=8), metal)       # on a wall that looks to +X
+# build_kit_fine.py makes SM_Crane_Drum_Rope and SM_Crane_Drum_Rims, SM_Crane_Gears and SM_Crane_Sheave, drum_rims(), gears() and sheave() are their first versions
 add('SM_Crane_Hanger', hanger(), metal)
 add('SM_Crane_Motor', motor(), metal)
 add('SM_Crane_Shoe', shoe(), red, thin=8.0)

@@ -553,6 +553,32 @@ def bucket_grip():
     return s.skin([oval((0, y, 33.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), r, r, 20) for y, r in knots])
 
 
+# --- What the small tower is built of --------------------------------------------------------------------
+
+def sawn(size, seed, slant=0.0):
+    """A piece of a wooden bar, cut by hand: its long edges were planed, its ends come from the saw. `slant`: how far one end is out of true. The body for the physics is exact, so it stands."""
+    w, d, h = size
+    r = random.Random(seed)
+    s, c = Loose(grain=True), Hull()
+    s.box(0, 0, h / 2, w - 0.02, d - 0.02, h, bevel=0.14 + 0.05 * r.random(), size=ALWAYS)
+    c.span(-w / 2, w / 2, -d / 2, d / 2, 0, h)
+    return s, c
+
+
+def cut_plate(size, seed):
+    """A floor: a piece of sheet, cut with shears and hammered flat. Its corners are off, two of them are cut away."""
+    w, d, h = size
+    r = random.Random(seed)
+    s, c = Loose(), Hull()
+    off = lambda: r.uniform(0.0, 0.35)
+    a, b = w / 2, d / 2
+    cut = r.uniform(1.0, 1.7)
+    shape = [(-a + off(), -b + off()), (a - cut, -b + off()), (a - off(), -b + cut), (a - off(), b - off()), (-a + 0.7 * cut, b - off()), (-a + off(), b - 0.7 * cut)]
+    s.loft(Line((0, 0, 0), (0, 0, h), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)).stations(), shape, bevel=0.1, size=ALWAYS)
+    c.span(-a, a, -b, b, 0, h)
+    return s, c
+
+
 # --- Build ----------------------------------------------------------------------------------------------
 
 metal, enamel, planks, rubble = (existing(n) for n in ('M_Metal', 'M_Enamel', 'M_Wood', 'M_Stone'))
@@ -577,24 +603,12 @@ add('SM_Loose_Kettle', kettle(), enamel)
 add('SM_Loose_Kettle_Grip', kettle_grip(), planks)
 add('SM_Loose_Bucket', bucket(), metal)
 add('SM_Loose_Bucket_Grip', bucket_grip(), planks)
+for number, (block_name, row) in enumerate(loose_lib.BLOCKS.items()):
+    plate = '_Floor_' in block_name
+    add(block_name, (cut_plate if plate else sawn)(row['size'], 40 + number), metal if plate else planks)
 
 
-def focus():
-    """M_Loose_Focus lies over what could be taken now: a soft light along its outline and a little of it everywhere, so that it also shows on something flat."""
-    mat, node = new_material('M_Loose_Focus', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE, use_translucency_vertex_fog=False)
-    rim = node(unreal.MaterialExpressionFresnel, -600, 0, exponent=2.2, base_reflect_fraction=0.10)
-    tint = node(unreal.MaterialExpressionConstant3Vector, -600, 200, constant=unreal.LinearColor(0.16, 0.135, 0.095))
-    glow = node(unreal.MaterialExpressionMultiply, -300, 0)
-    if not all((mel.connect_material_expressions(rim, '', glow, 'A'), mel.connect_material_expressions(tint, '', glow, 'B'),
-                mel.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR))):
-        raise RuntimeError('M_Loose_Focus: something was not connected')
-    mel.recompile_material(mat)
-    lib.save_loaded_asset(mat)
-
-
-focus()
-
-missing = [n for name, row in loose_lib.LOOSE.items() for n in (name, *row['parts']) if n not in meshes]
+missing = [n for name, row in loose_lib.LOOSE.items() if name.startswith('SM_Loose_') for n in (name, *row['parts']) if n not in meshes] + [n for n in loose_lib.BLOCKS if n not in meshes]
 if missing:
     raise RuntimeError(f'loose_lib.py knows {", ".join(missing)}, nobody builds it')
 

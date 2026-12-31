@@ -21,6 +21,9 @@ Fans: the axis is Z, downstream
     SM_Fans_Grate           a leaf of 150 along +X, 215 high, hinge at the origin, stands on z 0
     SM_Fans_Shutter         a slat of SHUTTER: long along Z from 0, wide along X, thin along Y. It turns around Z
     SM_Fans_Tarp            a sheet of 250 along Y that hangs 330 down from the origin, thin along X
+    SM_Fans_Knot            how a streamer is tied to a rope along X, which runs through the origin
+    SM_Fans_Torn            the broken end of a walkway: edge at x = 0, 180 wide, top at z = 0, bent pieces up to 35 along +X
+    SM_Fans_Hose_End_A, _B  what the hoses go into at a bulkhead, for the end at x = 0 and the one at 1015. Same origin and scale as the bundle
     SM_Fans_Hoses           a bundle of hoses, 1015 along +X, that hangs through by 75 in the middle. Both ends lie on the X axis
 """
 import importlib
@@ -37,7 +40,7 @@ import kit_lib
 importlib.reload(kit_lib)       # an open editor would keep the old version
 import round_lib
 importlib.reload(round_lib)
-from kit_lib import existing, report, static_mesh
+from kit_lib import existing, report, static_mesh, sub, unit
 from round_lib import Curve, Hull, Line, Round, ngon
 
 # --- Numbers place_fans.py uses as well -------------------------------------------------------------------------------
@@ -307,7 +310,8 @@ def blade():
         return build
 
     for i, (a, b) in enumerate(zip(marks, marks[1:])):              # pieces, because their lengths differ
-        s.loft(stations((a, b)), lambda t, a=a, b=b: blade_section(a + (b - a) * t), caps=(i == 0, i == len(marks) - 2), size=ALWAYS)
+        n = max(1, round((b - a) * (TIP - CHORD[0][0]) / 18))       # short ones: a long twisted face bends along its diagonal, and what lies on it sinks in
+        s.loft(stations([a + (b - a) * k / n for k in range(n + 1)]), lambda t, a=a, b=b: blade_section(a + (b - a) * t), caps=(i == 0, i == len(marks) - 2), size=ALWAYS)
         for part in (1, -1):
             c.loft(stations((a, b)), lambda t, a=a, b=b, part=part: blade_section(a + (b - a) * t, part))
 
@@ -453,35 +457,144 @@ def gate():
     return s, Hull().span(-4, 4, -107, 107, 0, 112)
 
 
-def streamer():
-    def point(u, v):
-        swing = 13 * v ** 1.2
-        q = 2.3 * math.pi * v
-        turn = 0.9 * math.sin(3.1 * math.pi * v) + 0.6 * v
-        w = (u - 0.5) * (12 + 5 * v)
-        return swing * math.sin(q) + w * math.cos(turn), swing * 0.55 * math.cos(1.7 * q) - swing * 0.55 + w * math.sin(turn), 170 * v
+ROPE = 1.7                  # radius of the ropes of the railings, with some room
 
-    s = Round().sheet(3, 26, point, size=ALWAYS, thick=0.5, up=(0.0, 1.0, 0.0))
-    s.tube(0, 0, 2, 3.2, 7, 10, size=ALWAYS)                    # the knot
+
+def knot():
+    """A strip of cloth, tied around a rope of a railing that goes along X. The origin is the middle of the rope, the long end hangs from KNOT below it."""
+    s = Round()
+    for x, turn in ((-2.6, 9), (1.4, -7), (4.6, 5)):            # twice around it, the second time over the first
+        with s.at(x, 0, 0, yaw=turn):
+            s.path([(0.25 * math.sin(3 * a), (ROPE + 0.5) * math.cos(a), (ROPE + 0.5) * math.sin(a)) for a in (math.tau * i / 14 - 1.4 for i in range(15))], 0.95, 6, size=ALWAYS, closed=False)
+    s.pad(1.0, -0.8, -3.2, 5.2, 4.4, 4.2, puff=0.8, columns=6, wrinkle=lambda x, y, z: 0.35 * math.sin(2.4 * x + 1.3 * z) + 0.25 * math.sin(3.1 * y), size=ALWAYS)
+
+    def tail(u, v):                                             # the short end
+        w = (u - 0.5) * (3.0 + 6.0 * v)
+        return 2.6 + 7.5 * v + 0.35 * w, -1.0 - 2.4 * math.sin(1.4 * v) + 0.9 * math.cos(2.2 * w) * v, -3.4 - 13.0 * v ** 1.3 + 0.5 * w * (1 - v)
+    s.sheet(4, 8, tail, size=ALWAYS, thick=0.35, up=(0.0, 1.0, 0.0))
     return s, None
 
 
+KNOT = 3.5
+
+
+def streamer():
+    """Hangs along +Z of the mesh. Only a little swing in it: this is also how it looks before there is any wind"""
+    def point(u, v):
+        swing = 4.6 * v ** 1.3
+        q = 1.7 * math.pi * v
+        turn = 0.55 * math.sin(2.3 * math.pi * v) + 0.5 * v
+        w = (u - 0.5) * (4.0 + 11.0 * min(v / 0.22, 1.0) ** 0.7 - 1.5 * v)          # gathered where it is tied
+        fold = (1.9 - 1.1 * v) * math.cos(2.5 * math.pi * (u - 0.5) + 0.8 * v) * min(1.0, 0.35 + 2.0 * v) + 0.8 * v * math.sin(9.0 * v + 4.0 * u)
+        end = 1.0 + (0.028 * math.sin(9.4 * u) + 0.018 * math.sin(23.0 * u)) * v ** 6    # its lower edge is torn
+        x, y = w, fold
+        return (swing * math.sin(q) + x * math.cos(turn) - y * math.sin(turn), swing * 0.6 * math.cos(1.6 * q) - swing * 0.6 + x * math.sin(turn) + y * math.cos(turn), 170 * v * end)
+
+    return Round().sheet(8, 30, point, size=ALWAYS, thick=0.35, up=(0.0, 1.0, 0.0)), None
+
+
+def cloudy(seed):
+    """Soft random numbers from 0 to 1 over a plane, about one hill every `size` cm"""
+    known = {}
+
+    def corner(i, j, salt):
+        key = i, j, salt
+        if key not in known:
+            known[key] = random.Random(f'{seed} {i} {j} {salt}').random()
+        return known[key]
+
+    def value(x, z, size, salt=0):
+        i, j = math.floor(x / size), math.floor(z / size)
+        u, v = x / size - i, z / size - j
+        u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+        return (corner(i, j, salt) * (1 - u) + corner(i + 1, j, salt) * u) * (1 - v) + (corner(i, j + 1, salt) * (1 - u) + corner(i + 1, j + 1, salt) * u) * v
+    return value
+
+
+BANDS = 470, 640, 810, 950      # around the blade, where its skin is riveted to the spars
+
+
+def half_flat(z):
+    """Half the width of the flat side of a blade, so far from the axis"""
+    return DECK * next(a0 + (a1 - a0) * (z - z0) / (z1 - z0) for (z0, a0, _), (z1, a1, _) in zip(CHORD, CHORD[1:]) if z <= z1 + 0.001)
+
+
 def blade_strip():
-    """Between the bars of the blade, so that they still stick out of it. Its middle was walked on most, there the paint is gone in places."""
-    r = random.Random(17)
+    """Where people walked: a line along both edges of the flat side and slanted stripes between them. The paint is a skin that follows the twist of the blade.
+    It has flaked off everywhere, and most in the middle, where people walked. The bars stick out of it"""
     s = Round()
+    first, last = 424.0, TIP - 7.0
     for side in (-1, 1):
-        for i in range(14):
-            z = 438.5 + 37 * i                                  # the bars are at 420 + 37 i
-            for x0, x1 in ((-52, -18), (-17, 17), (18, 52)):
-                if r.random() < (0.10 if x0 != -17 else 0.28):
-                    continue
-                x, y, _, q = on(z, (x0 + x1) / 2 + r.uniform(-2, 2), side, 0.35)
-                s.box(x, y, z, x1 - x0 - r.uniform(0, 5), 0.9, 30 - r.uniform(0, 5), yaw=q, size=20)
-            half = 0.93 * DECK * next(a0 + (a1 - a0) * (z - z0) / (z1 - z0) for (z0, a0, _), (z1, a1, _) in zip(CHORD, CHORD[1:]) if z <= z1)
-            for edge in (-1, 1):                                # where the flat part ends
-                x, y, _, q = on(z, edge * half, side, 0.35)
-                s.box(x, y, z, 7, 0.9, 36.4, yaw=q, size=20)
+        noise = cloudy(f'paint {side}')
+
+        def left(x, z, side=side, noise=noise):
+            """How many cm it is to the edge of the paint, above 0 where there is some"""
+            u, half = abs(x), 0.95 * half_flat(z)
+            line = 4.5 - abs(u - half + 4.5)
+            across = (z + side * 0.8 * x) / 1.28
+            stripe = min(10.5 - abs(across % 37.0 - 18.5), half - 17.0 - u)
+            paint = min(max(line, stripe), z - first, last - z)
+            if paint < -6:
+                return paint
+            rough = 0.44 * noise(x, z, 31, 0) + 0.30 * noise(x, z, 12, 1) + 0.26 * noise(x, z, 6.5, 2)
+            walked = 0.17 * math.exp(-(x / 26) ** 2) if u < half - 14 else 0.0
+            return min(paint + 1.4 * (noise(x, z, 7, 3) - 0.5), 40.0 * (rough - 0.36 - walked))
+
+        def build(out, error, side=side, left=left):
+            step = 3.0 if error < 0.3 else 8.0 if error < 1.5 else 16.0
+            columns, rows = math.ceil(156 / step), math.ceil((last - first) / step)
+            x_of, z_of = [step * (i - columns / 2) for i in range(columns + 1)], [first + (last - first) * j / rows for j in range(rows + 1)]
+            field = [[left(x, z) for z in z_of] for x in x_of]
+
+            def place(x, z):
+                band = any(abs(z - at - 9) < 8 for at in BANDS)
+                px, py, pz, q = on(z, x, side, 1.75 if band else 0.5)
+                return (px, py, pz), (-side * math.sin(math.radians(q)), side * math.cos(math.radians(q)), 0.0)
+
+            for i in range(columns):
+                for j in range(rows):
+                    corners = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                    outline = []
+                    for (a, b), (c, d) in zip(corners, corners[1:] + corners[:1]):
+                        p, q = field[a][b], field[c][d]
+                        if p > 0:
+                            outline.append((x_of[a], z_of[b]))
+                        if (p > 0) != (q > 0):
+                            t = p / (p - q)
+                            outline.append((x_of[a] + (x_of[c] - x_of[a]) * t, z_of[b] + (z_of[d] - z_of[b]) * t))
+                    if len(outline) > 2:
+                        out.face(*zip(*(place(*at) for at in outline)))
+        s.part(ALWAYS, build)
+    return s, None
+
+
+def torn():
+    """The end of a walkway that broke off: 180 wide, its broken edge at x = 0, the piece that is gone was at +X. The top of the walkway is z = 0. Nothing of it can be stood on"""
+    r = random.Random(41)
+    s = Round()
+    for side, long, down in ((-1, 34, 13), (1, 21, 6)):         # the two beams, bent down before they broke
+        way = [(-30, side * 82, -20), (0, side * 82, -20.5), (0.55 * long, side * 82, -22 - 0.3 * down), (long, side * (82 - 0.1 * down), -22 - down)]
+        for a, b in zip(way, way[1:]):
+            s.bar(a, b, 7, 17, size=ALWAYS, bevel=0.8)
+    for i in range(17):                                         # bars of the grating, each one broken somewhere else
+        y = -72 + 9 * i + r.uniform(-1, 1)
+        long, down, aside = r.uniform(4, 26), r.uniform(1, 11), r.uniform(-3, 3)
+        if 3 <= i <= 8:
+            continue
+        s.bar((-14, y, -5), (0.4 * long, y, -5.6 - 0.2 * down), 1.4, 5, size=5)
+        s.bar((0.4 * long - 0.3, y, -5.6 - 0.2 * down), (long, y + aside, -6 - down), 1.3, 4.6, size=5)
+
+    # A piece of it did not fall: its bars are bent down and two flat ones still hold them together
+    c, sn = math.cos(math.radians(64)), math.sin(math.radians(64))
+    for i in range(6):
+        y = -45 + 9 * i
+        long = (39, 47, 58, 55, 61, 42)[i]
+        s.bar((-14, y, -5), (3, y, -5.4), 1.4, 5, size=ALWAYS).bar((2.6, y, -5.2), (7, y, -8.5), 1.4, 5, size=ALWAYS)
+        s.bar((6.8, y, -8), (6.8 + long * c, y + 0.06 * long, -8 - long * sn), 1.4, 5, size=ALWAYS)
+    for d, a, b in ((13, -50, 5), (34, -49, 4)):
+        s.bar((6.8 + d * c, a + 0.06 * d, -8 - d * sn), (6.8 + d * c, b + 0.06 * d, -8.6 - d * sn), 0.9, 3.6, size=ALWAYS)
+    for y, x, z in ((46, 17, -41), (57, -6, -30)):               # and two rods that held it from below
+        s.path([(-6, y, -12), (0.35 * x - 3, y + 1, 0.4 * z - 6), (x, y - 3, z)], 1.5, 8, size=ALWAYS)
     return s, None
 
 
@@ -526,12 +639,68 @@ def tarp():
     return s, None
 
 
-def hoses():
+LID = 25.0                  # so far in front of the end of the bundle lies the face of the lids of the bulkheads
+
+
+def hose_ways():
+    """Radius and points of every hose of the bundle"""
     r = random.Random(23)
-    s = Round()
     for i, (radius, y, z) in enumerate(((15, -6, 0), (11, 22, 5), (11, -33, 3), (7.5, 9, 25), (7.5, -18, 23), (5, 41, -4))):
         sag = 62 + 6 * i + r.uniform(-5, 5)
-        way = [(1015 * k / 14, y + 7 * math.sin(math.pi * k / 14) * math.sin(0.9 * k + i), z - sag * (1 - (2 * k / 14 - 1) ** 2)) for k in range(15)]
+        yield radius, [(1015 * k / 14, y + 7 * math.sin(math.pi * k / 14) * math.sin(0.9 * k + i), z - sag * (1 - (2 * k / 14 - 1) ** 2)) for k in range(15)]
+
+
+def hose_end(first):
+    """What the bundle goes into at a bulkhead: a plate on its wall or on its lid, with a sleeve for every hose. Same origin and same scale as the bundle, whose end lies 1 cm inside
+    of the wall. `first`: the end at x = 0, otherwise the one at 1015"""
+    s = Round()
+    end, way_in = (0.0, 1.0) if first else (1015.0, -1.0)
+
+    def cross_at(points, x):
+        """Where a hose is at x, and its direction away from the wall"""
+        for p, q in zip(points, points[1:]):
+            if p[0] <= x <= q[0]:
+                t = (x - p[0]) / (q[0] - p[0])
+                d = unit(sub(q, p))
+                return tuple(a + (b - a) * t for a, b in zip(p, q)), tuple(way_in * v for v in d)
+
+    plate = end + way_in * (LID + 7)
+    found = [(radius, *cross_at(points, plate)) for radius, points in hose_ways()]
+    dots = [(p[1] + (radius + 9) * math.cos(a), p[2] + (radius + 9) * math.sin(a)) for radius, p, _ in found for a in (math.tau * i / 12 for i in range(12))]
+    outline = hull_of(dots)
+    s.loft(Line((end - way_in * 4, 0, 0), (plate, 0, 0)).stations(), outline, bevel=1.0, size=ALWAYS)
+    middle = sum(p[0] for p in outline) / len(outline), sum(p[1] for p in outline) / len(outline)
+    for i in range(10):                                         # its bolts
+        a = math.tau * (i + 0.5) / 10
+        reach = next(t for t in (0.5 * k for k in range(400)) if not within(outline, (middle[0] + (t + 5.5) * math.cos(a), middle[1] + (t + 5.5) * math.sin(a))))
+        s.tube(plate + way_in * 1.2, middle[0] + reach * math.cos(a), middle[1] + reach * math.sin(a), 2.4, 3.4, 6, pitch=90, size=4)
+    for radius, p, d in found:
+        for far, more in ((13 + 0.25 * radius, 2.4), (5, 4.6)):         # a sleeve, and the ring it sits in
+            s.path([tuple(a - 4 * b for a, b in zip(p, d)), tuple(a + far * b for a, b in zip(p, d))], radius + more, 14, size=ALWAYS if radius > 8 else 12)
+    return s, None
+
+
+def hull_of(points):
+    """The convex outline around points of a plane"""
+    points = sorted(set(points))
+
+    def half(points):
+        found = []
+        for p in points:
+            while len(found) > 1 and (found[-1][0] - found[-2][0]) * (p[1] - found[-2][1]) - (found[-1][1] - found[-2][1]) * (p[0] - found[-2][0]) <= 0:
+                found.pop()
+            found.append(p)
+        return found[:-1]
+    return half(points) + half(points[::-1])
+
+
+def within(outline, p):
+    return all((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0 for a, b in zip(outline, outline[1:] + outline[:1]))
+
+
+def hoses():
+    s = Round()
+    for radius, way in hose_ways():
         s.path(way, radius, 12 if radius > 8 else 8, size=ALWAYS if radius > 8 else 2 * radius, closed=False)
     for x in (0, 1015):                                         # what it hangs in, shared with the next one
         s.box(x, 3, 36, 9, 92, 7, bevel=1.0, size=10)
@@ -567,9 +736,13 @@ if __name__ != 'build_kit_fans':                    # place_fans.py imports it f
     add('SM_Fans_Flap', flap(), lod_scale=1.0)
     add('SM_Fans_Gate', gate(), thin=5.0, lod_scale=1.0)
     add('SM_Fans_Streamer', streamer(), existing('M_Cloth'), lods=False)
+    add('SM_Fans_Knot', knot(), existing('M_Cloth'), lod_scale=1.0)
+    add('SM_Fans_Torn', torn(), lod_scale=1.0)
     add('SM_Fans_Blade_Strip', blade_strip(), existing('M_Enamel'), lod_scale=1.0)
     add('SM_Fans_Grate', grate(), thin=2.0, lod_scale=1.0)
     add('SM_Fans_Shutter', shutter(), lod_scale=1.0)
     add('SM_Fans_Tarp', tarp(), existing('M_Cloth_Worn'), lods=False)
     add('SM_Fans_Hoses', hoses(), existing('M_Hose'))
+    add('SM_Fans_Hose_End_A', hose_end(True), iron, lod_scale=1.0)
+    add('SM_Fans_Hose_End_B', hose_end(False), iron, lod_scale=1.0)
     RESULT = report(meshes)

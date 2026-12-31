@@ -10,7 +10,8 @@ place_line.py puts everything into the map and takes the numbers from here.
   SM_Line_Deck_Drawbridge  5 m of bridge along +X from its hinge, its top at z 0
   All others are in the coordinates of a standing train: middle of its cabin floor, +X is the way to station B, platforms at -Y (see build_kit_maglev.py)
   SM_Line_Station(_Metal)  44 m of platform under heavy columns. Solid, lit by lamps
-  SM_Line_Works            264 m of a hall that is only seen from the train. Origin at its beginning. Closed towards -Y, because the yard lies there
+  SM_Line_Works            264 m of a foundry that is only seen from the train, from line_works.py. Origin at its beginning. Closed towards -Y, because the yard lies there. _Molten: what glows
+                           in it, _Sparks: what flies, moved by its material
   SM_Line_Chasm            the two walls with the tunnel mouths, 720 m apart. Origin at the beginning of the bridge
   SM_Line_Space_Light, _Dark   what stands in the open on both sides of the bridge, up to 2.4 km away. Same origin. _Sky: the mist behind all of it, a closed box
   SM_Line_Hoist, _Jib, _Climber, _Float   what is still being built out there: a block on ropes, a crane that turns, a machine on a tower, a load that goes down into the dark
@@ -35,10 +36,16 @@ import unreal
 if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import country
+import far_gothic
+import far_shapes
 import kit_lib
 import build_kit_maglev as kit
+import line_works
 importlib.reload(country)
+importlib.reload(far_shapes)
+importlib.reload(far_gothic)
 importlib.reload(kit)
+importlib.reload(line_works)
 from build_kit_maglev import Boxes, Painted, existing, report, static_mesh
 
 # --- The yard -------------------------------------------------------------------------------------
@@ -70,7 +77,7 @@ BAY_X = (LAMPS[BAY] - 410, LAMPS[BAY] + 410)
 # --- The way: what is scenery of the stations, and how long it is -----------------------------------
 
 TUNNEL_A, PIECES_A = 1120, 3                # first piece of tunnel behind the station, and how many until the hall
-WORKS = 26400
+WORKS = line_works.kit_long()
 MOUTH_A = TUNNEL_A + PIECES_A * kit.PIECE + WORKS
 CHASM = 6 * kit.PIECE                       # 35 s of view: 24 until the tower, 11 after it. The train brakes softly, so nothing passes faster than at the beginning
 TUNNEL_B = -1520                            # where the last piece of tunnel ends, seen from the train in the vault
@@ -220,19 +227,17 @@ def wagon(s, c, y, kind, bars, r, look=0, doors=None, hatch=0):
                     s.span(side * 133, side * HALF, at - 5, at + 5, 9, z1)
 
     def beads(end, out, sheet, door=False):
-        """What stiffens the end of a box, and on one of them a ladder. `sheet`: where its outer side is"""
+        """What stiffens the end of a box, and on one of them a pipe down from the roof. No ladder and no rungs anywhere on a wagon: over the roofs one would come to the way out without
+        a single lever, and whoever sees a ladder wants to climb it. `sheet`: where its outer side is"""
         s.brush(COAT)
         for z in (62, 131, 200):
             for x0, x1 in ((-125, -DOORWAY - 7), (DOORWAY + 7, 125)) if door else ((-125, 125),):
                 s.span(x0, x1, sheet - out, sheet + out * 6, z - 7, z + 7, bevel=2)
         if out > 0:
             s.brush(BARE)
-            for x in (76, 122):
-                s.span(x - 2, x + 2, end + 1, end + 7, -12, ROOF + 5)
-                for z in (4, 262):
-                    s.span(x - 2.5, x + 2.5, sheet - 1, end + 2, z - 3, z + 3)
-            for i in range(8):
-                s.tube(99, end + 4, 22 + 35 * i, 1.7, 46, 8, pitch=90)
+            s.tube(112, end + 4.5, (ROOF - 34) / 2, 3.4, ROOF + 10, 12, size=12)
+            for z in (4, 97, 166, 262):
+                s.span(107, 117, sheet - 1, end + 5, z - 2, z + 2, size=5)
 
     def around(out, plane, x):
         """The wall in the end of a hollow wagon with a door in it, 8 thick. `plane`: its outer side, `x`: half of its width"""
@@ -340,8 +345,6 @@ def wagon(s, c, y, kind, bars, r, look=0, doors=None, hatch=0):
                 leaf(side, y)
             s.brush(BARE).span(side * 140, side * 144.8, y - 116, y + (HATCH + SLIDE + 26 if side == hatch else 226), 250, 256)       # its rail
             s.span(side * 133, side * 135.5, y - 236, y - 196, 150, 178)                   # a plate with its number
-            for i in range(6 if look != 0 and kind != 'end' else 0):                                         # rungs beside the end
-                s.tube(side * 140.5, b - 37, 36 + 37 * i, 1.6, 48, 8, roll=90)
             s.brush(IRON).span(side * 126, side * 143, y - 30, y + 30, -62, -58)           # a step below the door
             for q in (-28, 28):
                 s.span(side * 127, side * 130, y + q - 2, y + q + 2, -60, -15)
@@ -1296,7 +1299,6 @@ def station():
             s.span(x - 40, x + 40, BACK - 1, BACK + 30, -1, ST_TOP + 1, bevel=4)
         s.span(x - 26, x + 26, BACK, ST_FAR, ST_TOP - 22, ST_TOP + 1)
     for x in LAMPS:                 # niches between them, with a bench under each lamp
-        s.span(x - 330, x + 330, BACK - 1, BACK + 9, 150, 172).span(x - 330, x - 306, BACK - 1, BACK + 9, 0, 151).span(x + 306, x + 330, BACK - 1, BACK + 9, 0, 151)
         if x < -200:
             s.span(x - 150, x + 150, BACK - 1, BACK + 46, 38, 46, bevel=2).span(x - 120, x - 98, BACK - 1, BACK + 36, 0, 39).span(x + 98, x + 120, BACK - 1, BACK + 36, 0, 39)
             c.span(x - 150, x + 150, BACK, BACK + 46, 0, 46)
@@ -1326,6 +1328,9 @@ def station_metal():
     s.span(-a - 16, a + 16, y - 7, y + 7, 280, 292, bevel=1).span(-74, 74, y - 9, y + 9, 268, 281, bevel=1)
     for points in fallen(kit.TUNNEL_LOW)[1]:
         s.path(kit.rounded(points, 16, 2), 1.7, 5)
+    for x in LAMPS:                 # frames of the niches. The first one ends beside the way in
+        a, b = max(x - 330, ENTRY[1] + 34), x + 330
+        s.span(a, b, BACK - 1, BACK + 9, 150, 172, bevel=1).span(a, a + 24, BACK - 1, BACK + 8.5, 0, 151, bevel=1).span(b - 24, b, BACK - 1, BACK + 8.5, 0, 151, bevel=1)
     for x in LAMPS:                 # housings of the lamps, on both walls
         s.span(x - 88, x + 88, BACK - 1, BACK + 7, LAMP_Z - 20, LAMP_Z + 20, bevel=1.5)
         if x != LAMPS[BAY]:
@@ -1335,118 +1340,6 @@ def station_metal():
 
 
 # --- What passes the windows ----------------------------------------------------------------------------------
-
-def works():
-    """Warm mist, vessels as large as houses, and a glow far below. Large things stand 33 m apart: at 23 m/s that is less than one per second."""
-    r = random.Random(51)
-    long, far, low, high = WORKS, 8600, -4200, 3600
-    near = -kit.TUNNEL_Y - 30
-    s = Painted().brush(0.42)
-    s.span(0, long, near - 60, near, low, high)                                             # closed on the side of the yard
-    s.span(0, long, far, far + 80, low, high).span(0, long, near - 60, far + 80, low - 80, low).span(0, long, near - 60, far + 80, high, high + 80)
-    kit.wall_x(s, -1, 60, near - 60, far + 80, low, high, kit.HOLE)
-    kit.wall_x(s, long - 60, long + 1, near - 60, far + 80, low, high, kit.HOLE)
-    s.brush(0.34).portal(-40, 130).portal(long - 130, long + 40)
-    s.brush(0.36).beam(0, long)
-    for x in range(1500, long, 3300):                                                       # what carries the line
-        s.brush(0.30).span(x - 90, x + 90, -110, 110, low, kit.TUNNEL_LOW + 4).span(x - 240, x + 240, -150, 150, -520, kit.TUNNEL_LOW + 3)
-        for z in (-1300, -2500):
-            s.span(x - 130, x + 130, -140, 140, z - 60, z + 60)
-        s.brush(0.52).span(x - 60, x + 60, near - 2, near + 24, low, high)
-        s.brush(0.34).span(x - 70, x + 70, near, far, 2300, 2520).span(x - 40, x + 40, near, far, 2900, 3010)     # girders
-    x = 300.0
-    while x < long - 900:                                                                   # panels on the near wall, seen through the small windows
-        b = x + r.uniform(600, 1700)
-        s.brush(r.uniform(0.44, 0.62)).span(x, min(b, long - 200) - 14, near - 1, near + r.uniform(5, 14), -140, r.choice((190, 260, 330)))
-        x = b
-    for i, x in enumerate(range(3150, long - 1500, 3300)):                                  # vessels in two rows, no two alike
-        for y, size, base in ((3300, 1.0, low), (6500, 1.25, low)):
-            at = x + (1500 if y > 4000 else 0) + r.uniform(-260, 260)
-            if at > long - 1500:
-                continue
-            wide, tall = 900 * size * r.uniform(0.82, 1.1), r.uniform(2300, 4300) * size
-            s.brush(r.uniform(0.40, 0.60))
-            round_, thin = (60, 40) if y < 4000 else (32, 32)                               # one sees the front row close, against pale mist
-            cone = (1.0, 0), (0.915, 130), (0.80, 260), (0.605, 430), (0.34, 620)        # close up it is a dome
-            s.lathe(at, y, base, [(wide * 0.72, 0), (wide * 0.72, 500), (wide, 900), *((wide * q, tall + z) for q, z in cone), (wide * 0.34, tall + 1100)], round_)
-            s.brush(r.uniform(0.32, 0.5))
-            for z in (1000, 1000 + (tall - 1000) * 0.5, tall - 80):
-                s.lathe(at, y, base + z, [(wide + 6, 0), (wide + 46, 14), (wide + 46, 76), (wide + 6, 90)], round_ if z > 1000 else thin)
-            s.span(at - 40, at + 40, y - wide - 210, y - wide + 20, base + tall * 0.6, base + tall * 0.6 + 26)
-            s.brush(0.40).tube(at, y + wide * 0.4, (base + tall + high) / 2 + 300, 120, high - base - tall - 200, 10)
-            if y < 4000:                                                                    # a glowing slit in every second one, and lamps on a gallery
-                top = base + tall
-                if i % 2:
-                    slit = min(-196, top - 260)                                             # in the wall, however low that ends: over it is only the cone
-                    s.brush(*Painted.WARM_LIGHT).span(at - wide * 0.22, at + wide * 0.22, y - wide - 8, y - wide + 60, slit - 64, slit)
-                    s.brush(0.95).span(at - wide * 0.3, at + wide * 0.3, y - wide - 60, y - wide + 40, slit - 94, slit - 80)
-                else:
-                    a, b, c, d = at - wide - 260, at + wide + 260, y - wide - 190, y - wide - 20
-                    s.brush(0.44).span(a, b, c, d, 560, 584)
-                    for u in (a + 12, at, b - 12):                                          # it hangs from the ceiling
-                        for v in (c + 8, d - 8):
-                            s.tube(u, v, (584 + high) / 2, 5, high - 584, 6)
-                    for k in range(1, round((b - a) / 200)):
-                        u = a + k * (b - a) / round((b - a) / 200)
-                        s.span(u - 2.5, u + 2.5, c + 2, c + 7, 583, 690)
-                    for z in (636, 688):
-                        s.span(a, b, c + 2, c + 7, z, z + 5)
-                    s.brush(*Painted.WARM_SPOT).span(at - 26, at + 26, y - wide - 30, y - wide - 10, 800, 816)
-                    s.brush(0.40).span(at - 32, at + 32, y - wide - 32, y - wide - 8, 816, 822).tube(at, y - wide - 20, (822 + high) / 2, 2, high - 822, 6)
-                # What tells how large it is: a seam around the cone, a hatch with its bolts, and a ladder up the wall and over the cone
-                tone = 0.26 + 0.02 * (i % 4)
-                # Plates that overlap, and what ran down from under the rim. A smooth cone in the mist could be as small as a bottle
-                s.brush(tone)
-                for k in range(10):
-                    u, v = math.cos((k + 0.5) * math.pi / 5), math.sin((k + 0.5) * math.pi / 5)
-                    s.path([(at + q * u, y + q * v, base + z) for q, z in ((wide + 1, 1100), (wide + 1, tall), *((wide * a + 2, tall + b + 2) for a, b in cone[1:]))], 9, 4, size=60)
-                for z in range(1500, int(tall) - 200, 420):
-                    s.lathe(at, y, base + z, [(wide + 1, 0), (wide + 9, 9), (wide + 1, 18)], thin)
-                own = random.Random(f'drips {i}')
-                for _ in range(9):
-                    a = -math.pi / 2 + own.uniform(-1.1, 1.1)
-                    s.brush(own.uniform(0.15, 0.22)).box(at + (wide + 1.5) * math.cos(a), y + (wide + 1.5) * math.sin(a), top - 90 - 0.5 * (deep := own.uniform(260, 900)), 3, own.uniform(14, 46), deep, yaw=math.degrees(a))
-                # A gallery around the neck, as wide as a person needs it
-                s.brush(0.24).lathe(at, y, top + 640, [(wide * 0.34, 0), (wide * 0.34 + 150, 0), (wide * 0.34 + 150, 14), (wide * 0.34, 14)], thin)
-                for k in range(20):
-                    u, v = math.cos((k + 0.5) * math.pi / 10), math.sin((k + 0.5) * math.pi / 10)
-                    s.tube(at + (wide * 0.34 + 143) * u, y + (wide * 0.34 + 143) * v, top + 706, 3, 106, 6)
-                for z in (704, 756):
-                    s.path([(at + (wide * 0.34 + 143) * math.cos(k * math.pi / 20), y + (wide * 0.34 + 143) * math.sin(k * math.pi / 20), top + z) for k in range(41)], 2.6, 4, size=30)
-                s.brush(*Painted.WARM_SPOT).span(at - 34, at + 34, y - wide * 0.34 - 12, y - wide * 0.34 + 20, top + 850, top + 866)          # a lamp over its door
-                s.brush(0.15).span(at - 45, at + 45, y - wide * 0.34 - 5, y - wide * 0.34 + 20, top + 654, top + 838)
-                s.brush(tone).lathe(at, y, top + 430, [(wide * 0.605, 0), (wide * 0.64, 6), (wide * 0.62, 26), (wide * 0.578, 30)], round_)
-                for side in (-0.56, 0.60):
-                    x0, y0 = at + side * wide, y - wide * math.sqrt(1 - side * side)
-                    if side > 0:
-                        for u in (-24, 24):
-                            s.span(x0 + u - 3, x0 + u + 3, y0 - 34, y0 - 28, top - 2300, top + 110)
-                        for z in range(0, 2400, 40):
-                            s.span(x0 - 23, x0 + 23, y0 - 33, y0 - 29, top - 2290 + z, top - 2287 + z)
-                        for z in range(100, 2300, 550):                                     # what holds it
-                            for u in (-24, 24):
-                                s.span(x0 + u - 2, x0 + u + 2, y0 - 29, y0 + 60, top - 2280 + z, top - 2275 + z)
-                    else:
-                        z = min(-420, top - 520)
-                        s.tube(x0, y0 + 10, z, 78, 90, 16, roll=90).tube(x0, y0 - 38, z, 92, 14, 16, roll=90)
-                        for k in range(10):
-                            s.tube(x0 + 84 * math.cos(k * math.pi / 5), y0 - 46, z + 84 * math.sin(k * math.pi / 5), 5, 8, 6, roll=90)
-    for y, z, radius in ((1500, 1350, 95), (1760, 1240, 60), (4900, 1700, 150), (4700, -900, 110)):     # pipes along the hall, held by the girders
-        s.brush(r.uniform(0.34, 0.5)).tube(long / 2, y, z, radius, long - 40, 12, pitch=90)
-        for x in range(1500, long, 3300):
-            s.span(x - 26, x + 26, y - radius - 16, y + radius + 16, z - radius - 14, z + radius + 14)
-            s.span(x - 12, x + 12, y - 12, y + 12, z, 2310)
-    s.brush(0.30)
-    for x in range(4600, long - 1000, 6600):                                                # hooks on chains
-        s.tube(x, 1050, 1400, 9, 1840, 6).span(x - 60, x + 60, 1020, 1080, 380, 500).tube(x, 1050, 330, 26, 110, 8)
-    s.brush(*Painted.WARM_LIGHT)                                                            # molten light in channels on the floor
-    for y, a, b in ((1900, 700, 9200), (4900, 5200, 17800), (2100, 13900, 25200)):
-        s.span(a, b, y - 45, y + 45, low, low + 14)
-    s.brush(0.36)
-    for y in (1700, 2300, 5100):
-        s.span(400, long - 400, y - 30, y + 30, low, low + 160)
-    return s
-
 
 def chasm():
     """The two walls with the tunnel mouths. They are masses like all others out there: 260 m to each side they end, and behind them it goes on."""
@@ -1484,59 +1377,104 @@ def chasm():
 
 # --- The space around the bridge -------------------------------------------------------------------------
 
-class Far:
-    """A pen for the functions of build_kit_far.py: every part they draw goes right to where it belongs in one large mesh, turned and scaled. Units cm.
-    One mesh for each side is one draw, and all of it moves past the train as one."""
-
-    def __init__(self, s, at, yaw=0.0, pitch=0.0, scale=(1, 1, 1)):
-        self.s, self.yaw, self.pitch, self.scale = s, yaw, pitch, scale
-        self.place = turned(at, yaw, pitch, 0)
-
-    def point(self, x, y, z):
-        return self.place(x * self.scale[0], y * self.scale[1], z * self.scale[2])
-
-    def box(self, x, y, z, sx, sy, sz, pitch=0.0, yaw=0.0, roll=0.0, **_):
-        a, b, c = self.scale
-        self.s.box(*self.point(x, y, z), sx * a, sy * b, sz * c, pitch=pitch + self.pitch, yaw=yaw + self.yaw, roll=roll, size=1000)
-        return self
-
-    def tube(self, x, y, z, radius, length, sides=8, pitch=0.0, yaw=0.0, roll=0.0, **_):
-        a, b, c = self.scale
-        along, thick = (a, b) if pitch else (b, a) if roll else (c, (a + b) / 2)
-        self.s.tube(*self.point(x, y, z), radius * thick, length * along, sides, pitch=pitch + self.pitch, yaw=yaw + self.yaw, roll=roll, size=1000)
-        return self
-
-    def path(self, points, radius, sides=8, **_):
-        self.s.path([self.point(*p) for p in points], radius * self.scale[1], sides, size=1000)
-        return self
-
-
-def far_shapes():
-    """The functions of build_kit_far.py, without building anything. exec as in build_kit_deep.py: it only ever runs our own script beside this one."""
-    path = f'{os.path.dirname(os.path.abspath(__file__))}/build_kit_far.py'
-    names = {'__name__': 'far_shapes', '__file__': path}
-    with open(path, encoding='utf-8') as f:
-        tree = ast.parse(f.read())
-    for part in tree.body:
-        if isinstance(part, ast.Assign) and getattr(part.targets[0], 'id', None) == 'far':
-            return names                    # from here on it builds
-        exec(compile(ast.Module([part], []), path, 'exec'), names)
-    raise RuntimeError('build_kit_far.py does not begin to build with "far = ..." any more')
+def hoses(seed):
+    """Six hoses, 1000 m along +X. They leave together, sag by 90 to 200 m at different places and arrive together. Round and smooth, because the train passes close to them. With clamps"""
+    r, s = random.Random(seed), far_shapes.Far(facades=False)
+    lines = []
+    for i in range(6):
+        y0, z0, sag, radius = (i - 2.5) * 1300 + r.uniform(-300, 300), r.uniform(-900, 900), r.uniform(9000, 20000), r.choice((300, 430, 600, 760))
+        lean, drift = r.uniform(0.85, 1.2), r.uniform(-2600, 2600)
+        points = [(100000 * t, y0 + drift * math.sin(math.pi * t), z0 - 4 * sag * t ** lean * (1 - t ** lean)) for t in (k / 60 for k in range(61))]
+        s.path(points, radius, 14, size=1000)
+        lines.append((points, radius))
+        for k in range(3 + i % 2, 60, 6):
+            a, b = points[k], points[k + 1]
+            s.path([a, tuple(p + 0.22 * (q - p) for p, q in zip(a, b))], 1.28 * radius, 14, size=1000)
+    for (a, _), (b, _) in ((lines[0], lines[1]), (lines[2], lines[3]), (lines[4], lines[5])):
+        s.struts([(a[k], b[k]) for k in (8, 15, 30, 45, 52)], 380)
+    return s
 
 
 class Space(Grown):
     """Far things in meters, seen from the beginning of the bridge."""
 
+    HOUSE, PANE = 0.5, 0.7                  # as the glow of a part: M_Line_Space gives it rows of windows, or makes it a large one with a weak light behind it
+
     def __init__(self, seed):
         super().__init__()
-        self.r, self.kit = random.Random(seed), far_shapes()
+        self.r = random.Random(seed)
 
     def put(self, kind, x, y, z, yaw=0.0, pitch=0.0, scale=(1, 1, 1)):
-        """One shape of build_kit_far.py. Each gets its own seed, so there are never two of the same."""
-        self.kit['far_shape'] = lambda: Far(self, (100 * x, 100 * y, 100 * z), yaw, pitch, scale)
-        seedless = kind in ('brick', 'climber', 'arm')
-        self.kit[kind](*(() if seedless else (self.r.randrange(10 ** 6),)))
-        return self
+        """One shape of far_shapes.py, or hoses(). Each gets its own seed, so there are never two of the same."""
+        if kind in ('brick', 'climber', 'arm'):
+            return self.join(getattr(far_shapes, kind)(), x, y, z, yaw, pitch, scale)
+        return self.join((hoses if kind == 'hoses' else getattr(far_shapes, kind))(self.r.randrange(10 ** 6)), x, y, z, yaw, pitch, scale)
+
+    def join(self, shape, x, y, z, yaw=0.0, pitch=0.0, scale=(1, 1, 1), roll=0.0):
+        """All parts of a shape of far_shapes.py or far_gothic.py, turned and scaled to where they belong, in the current shade: one mesh for each side of the bridge is one draw, and all of it
+        moves past the train as one. Without what would be smaller than 1.5 pixels, even when the train is right beside it."""
+        shade, look = self.marks[-1][1], far_shapes.STONE
+        t = unreal.Transform(location=[100 * x, 100 * y, 100 * z], rotation=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw), scale=list(scale))
+        least = max(shape.least, 0.19 * max(abs(y) - 60, 120) / min(scale))
+        for i, (size, build) in enumerate(shape.parts):
+            look = shape.since.get(i, look)
+            if i and size < least:
+                continue
+            paints = {far_shapes.HOUSE: (shade, self.HOUSE), far_shapes.GLASS: (0.0, self.PANE), far_shapes.GLASS_COLD: (1.0, self.PANE), far_shapes.LIGHT: Painted.COLD_SPOT, far_shapes.LEAD: (0.7 * shade, 0.0)}
+            self.brush(*paints.get(look, (shade, 0.0)))
+
+            def placed(m, error, build=build):
+                part = unreal.new_object(unreal.DynamicMesh)
+                build(part, 0.0)
+                unreal.GeometryScript_MeshEdits.append_mesh(m, part, t)
+
+            self.parts.append((1000.0, placed))
+        return self.brush(shade)
+
+    def cell(self, x, y, z, sx, sy, sz, seed):
+        """A block that somebody has set into a wall, seen from 100 m: slabs above and below, posts at its corners, openings with rooms behind them, a duct. Sizes in meters, middle of the block"""
+        r, shade = random.Random(f'cell {seed}'), self.r.uniform(0.36, 0.46)
+        a, b, c = sx / 2, sy / 2, sz / 2
+        thick, back = 0.07 * sz, 1.6
+        self.brush(shade * 0.92).solid_box(x, y, z, sx - 2 * back, sy - 2 * back, sz - thick)
+        self.brush(shade * 1.12).solid_box(x, y, z + c - thick / 2, sx, sy, thick).solid_box(x, y, z - c + thick / 2, sx - 0.5, sy - 0.5, thick)
+        for i in (-1, 1):
+            for k in (-1, 1):
+                self.solid_box(x + i * (a - 1.4), y + k * (b - 1.4), z, 2.8, 2.8, sz - thick)
+        for out, wide, axis in ((-a, sy, 0), (a, sy, 0), (-b, sx, 1), (b, sx, 1)):
+            way = 1 if out > 0 else -1
+
+            def side(u, up, d, w, h, deep):          # along the side, height, how far out of the inner wall
+                q = out - way * (back - d)
+                return self.solid_box(x + q, y + u, z + up, deep, w, h) if axis == 0 else self.solid_box(x + u, y + q, z + up, w, deep, h)
+            n = max(2, round(wide / 9.5))
+            for i in range(1, n):
+                self.brush(shade * 1.05)
+                side(-wide / 2 + wide * i / n, 0, 0.5, 1.1, sz - thick, 1.4)
+            for i in range(n):
+                u, kind = -wide / 2 + wide * (i + 0.5) / n, r.random()
+                if kind < 0.55:                       # a dark opening with a sill and a lintel, some with somebody at home
+                    w, h = 0.62 * wide / n, sz * r.uniform(0.30, 0.52)
+                    up = r.uniform(-0.12, 0.10) * sz
+                    self.brush(0.16)
+                    side(u, up, 0.02, w, h, 0.5)
+                    self.brush(shade * 1.2)
+                    side(u, up - h / 2 - 0.3, 0.5, w + 1.0, 0.6, 1.5)
+                    side(u, up + h / 2 + 0.3, 0.3, w + 0.6, 0.6, 1.0)
+                    if r.random() < 0.06:
+                        self.brush(*Painted.COLD_SPOT)
+                        side(u + r.uniform(-0.2, 0.2) * w, up + 0.1 * h, 0.4, 0.42 * w, 0.40 * h, 0.4)
+                elif kind < 0.75:                     # ribs, or a box on the wall
+                    self.brush(shade * 0.9)
+                    for j in (-0.3, 0.0, 0.3):
+                        side(u + j * wide / n, 0, 0.3, 0.7, 0.8 * sz, 1.0)
+                elif kind < 0.88:
+                    self.brush(shade * 0.8)
+                    side(u, r.uniform(-0.2, 0.2) * sz, 0.9, 0.5 * wide / n, 0.34 * sz, 2.0)
+        self.brush(shade * 0.8)                       # a duct down one side
+        u, k = r.uniform(-0.35, 0.35) * sx, r.choice((-1, 1))
+        self.tube(100 * (x + u), 100 * (y + k * (b - 0.4)), 100 * z, 75, 100 * (sz + 0.6), 10, size=1000)
+        return self.brush(shade)
 
     def tower(self, x, y, z0, z1, s, kinds=('trunk_split', 'trunk_bundle', 'trunk_grown'), masses=2):
         """Segments on top of each other from z0 to z1, never quite in line, with masses that grew on it. `s` 1 is about 240 m wide."""
@@ -1635,6 +1573,10 @@ def space_light():
     s.brush(0.42).between('far_bridge', (-60, 640, 62), (420, 960, 78), 0.42).between('far_bridge', (420, 960, -58), (1330, 900, -40), 0.5).between('far_bridge', (1160, 420, 96), (945, 745, 88), 0.36)
     s.brush(0.40).between('hoses', (420, 960, 215), (1330, 900, 205), 0.45, 0.6)
     s.brush(0.42).put('hanging', 130, 1060, 262, 40, scale=(0.4, 0.4, 0.34)).put('hanging', 960, 1230, 262, 200, scale=(0.55, 0.55, 0.44)).put('hanging', -300, 800, 262, 80, scale=(0.35, 0.35, 0.3))
+    # What was there before the works: a keep on a tower of its own, spires behind it, and one that hangs from the layer with its tips down
+    s.tower(690, 1290, ABYSS, -96, 0.5, ('trunk_split', 'trunk_grown'), masses=2).brush(0.42).join(far_gothic.keep(11), 690, 1290, -98, 24, scale=(1.35, 1.35, 1.5))
+    s.tower(170, 1330, ABYSS, -150, 0.5, ('trunk_grown', 'trunk_split'), masses=2).brush(0.42).join(far_gothic.spires(21), 170, 1330, -152, -15, scale=(1.3, 1.3, 1.4))
+    s.brush(0.40).join(far_gothic.keep(12), 215, 720, 266, 40, scale=(0.85, 0.85, 1.05), roll=180)
     # Far: a wall that light falls through, and always one more behind it
     s.pierced(60, 1180, 1640, -420, 285, 70)
     for x, y, wide in ((-250, 1500, 0.8), (1650, 1550, 0.85), (-1050, 1600, 0.9), (330, 2120, 1.0), (980, 2300, 1.1), (1900, 2250, 1.0), (-650, 2300, 1.1)):
@@ -1662,9 +1604,10 @@ def space_dark():
     fresh, old = country.courses()
     for u, v, up, wide, deep, high in [*fresh[:38], *old]:
         if z + up > ABYSS:
-            s.brush(s.r.uniform(0.36, 0.46)).solid_box(x + v, y + u, z + up + high / 2, deep, wide, high)
+            s.cell(x + v, y + u, z + up + high / 2, deep, wide, high, (round(u), round(up)))
     for x, y, wide in ((130, -1020, 0.7), (620, -1250, 0.8), (-420, -1350, 0.9), (1350, -1500, 1.0), (330, -1900, 1.1), (900, -2100, 1.2)):
         s.tower(x, y, ABYSS, 240 if y > -1600 else 500, wide, masses=2)
+    s.brush(0.40).join(far_gothic.keep(14), 250, -690, 218, 15, scale=(0.9, 0.9, 1.1), roll=180)
     s.tower(400, -640, ABYSS, -118, 0.40, ('trunk_grown',), masses=2)                       # did not get as high as the others
     s.brush(0.40).between('hoses', (-70, -330, 128), (790, -390, 104), 0.42, 0.62)
     s.brush(0.42).between('far_bridge', (130, -1020, -64), (620, -1250, -52), 0.6)
@@ -1873,7 +1816,7 @@ def tower():
 
         glows = {-1: [], 0: [], 1: []}
 
-        def glow(face, u0, u1, z0, z1, strength):
+        def glow(face, u0, u1, z0, z1, strength, fine=(10, 10)):
             """Light on the wall around a group of windows. It fades to nothing at its edge and has the dirt of the wall behind it, so one doesn't see where it ends."""
             part = wall(z0, z1)
             if not part:
@@ -1893,7 +1836,7 @@ def tower():
                 where = (dx + face * (hx + 1.5), y0 + u, z) if face else (dx + u, y0 - side * (hy + 1.5), z)
                 return where, (shade ** 2.2, green, strength * k)
 
-            s.surface(10, 10, at)
+            s.surface(*fine, at)
 
         for face, u, z in ((0, 300, -1980), (0, -900, 3130), (-1, -200, 2010), (1, 300, -310)):                                  # halls: one long window
             lit(face, u, z, 1500, 90, 'lamp', 0.55)
@@ -1949,9 +1892,13 @@ def tower():
                         k = r.choice((0.80, 0.80, 0.80, 0.42, 0.42, 0.42, 0.17))
                         if window(off, face, u + across * a, z + up * b + sag * across * a, wide, tall, kind, k):
                             bright += k
-                            kept.append(z + up * b)
-            if bright > 1.2 and kind == 'room' and abs(z) < 12000:
-                glow(face, u - 420, u + across * (columns - 1) + 420, min(kept) - 460, max(kept) + tall + 460, min(0.30 + 0.04 * bright, 0.52))
+                            kept.append((b, u + across * a))
+            if bright > 1.2 and kind == 'room' and abs(z) < 12000:             # every row for itself: around a whole group with gaps it was a round spot without a lamp
+                far = min(230, (up - tall) / 2)
+                for b in range(rows):
+                    row = [at for storey, at in kept if storey == b]
+                    if len(row) > 1:
+                        glow(face, min(row) - 260, max(row) + 260, z + up * b - far, z + up * b + tall + far, min(0.20 + 0.03 * len(row), 0.34), (8, 4))
         for n in range(200):                # and single ones, up and down as far as one can see
             window(own.random() < 0.7, r.choice((0, 0, -1, 1)), r.uniform(-3800, 3800), r.uniform(-end, end), r.choice((70, 110, 190)), r.choice((90, 150, 210)), 'room', r.choice((0.80, 0.42, 0.17)))
 
@@ -2484,6 +2431,41 @@ VOID_CHANGES = (
     ('    return lerp(color, ', f'    color = lerp(lerp({kit.float3(DEEP)}, {kit.float3(PALE)}, 0.40 * exp(-16.0 * (d.z - 0.02) * (d.z - 0.02))), color, smoothstep(-0.35, 0.25, d.y));\n'
      f'    color += {kit.float3(GLOW)} * pow(saturate(dot(d, {kit.float3(GLOW_FROM)})), {GLOW_SHARP:.1f});\n    return lerp(color, '))
 
+# For what stands beside the bridge. A part with a glow of Space.HOUSE is a facade: windows between piers and belts, a few of them with light, all as soft as a pixel, see FAR_SHADE_FINE in build_kit_far.py
+SPACE_CHANGES = (
+    ('float thick = ', '''float3 lit = float3(0.0, 0.0, 0.0);
+if (Paint.b > 0.4 && Paint.b < 0.6 && abs(n.z) < 0.5)
+{
+    float2 along = normalize(float2(-n.y, n.x) + 0.00001);
+    float2 q = float2(dot(Pos.xy, along), Pos.z) / 100.0 + id * float2(0.37, 0.53);
+    float2 g = q / float2(4.6, 4.3), gp = max(fwidth(q), 0.001) / float2(4.6, 4.3);
+    float2 b = g / float2(5.0, 6.0), bp = gp / float2(5.0, 6.0);
+    float pier = SPACE_COVER(b.x, bp.x, 0.0, 0.11), belt = SPACE_COVER(b.y, bp.y, 0.0, 0.08), under = SPACE_COVER(b.y, bp.y, 0.92, 0.08);
+    float hole = SPACE_COVER(g.x, gp.x, 0.28, 0.44) * SPACE_COVER(g.y, gp.y, 0.22, 0.52) * (1.0 - pier) * (1.0 - belt) * (1.0 - under);
+    float2 area = floor(b) + id;
+    float home = SPACE_DICE(area) < 0.035 ? 0.55 : 0.004;
+    float dice = SPACE_DICE(floor(g) + id);
+    float near = saturate((0.6 - max(gp.x, gp.y)) / 0.3);
+    lit = (SPACE_DICE(area + 7.0) < 0.6 ? float3(0.12, 0.18, 0.24) : float3(0.30, 0.17, 0.07)) * hole * lerp(0.6 * home, step(1.0 - home, dice) * lerp(0.35, 1.0, frac(dice * 57.0)), near);
+    shade *= lerp(0.84, 1.12, SPACE_DICE(area + 3.0)) * (1.0 - 0.72 * hole) * (1.0 + 0.55 * pier + 0.8 * belt - 0.5 * under);
+}
+if (Paint.b > 0.6 && Paint.b < 0.9)
+{
+    float2 along = normalize(float2(-n.y, n.x) + 0.00001);
+    float2 q = float2(dot(Pos.xy, along), Pos.z) / float2(160.0, 230.0), p = max(fwidth(q), 0.001);
+    float open = (1.0 - SPACE_COVER(q.x, p.x, 0.0, 0.16)) * (1.0 - SPACE_COVER(q.y, p.y, 0.0, 0.13));
+    float home = SPACE_DICE(id * float2(0.61, 0.37));
+    lit = (Paint.r > 0.5 ? float3(0.040, 0.060, 0.080) : float3(0.105, 0.058, 0.023)) * open * (home < 0.45 ? 0.5 + home : 0.05);
+    shade = 0.25;
+}
+float thick = '''),
+    ('if (Paint.b < 0.9)\n{', 'color += lit;\nif (Paint.b < 0.4)\n{'), ('}\nelse\n{\n    float pixel', '}\nelse if (Paint.b > 0.9)\n{\n    float pixel'))
+SPACE_TOOLS = '''
+#define SPACE_RUN(x, a, w) (floor(x) * (w) + clamp(frac(x) - (a), 0.0, (w)))
+#define SPACE_COVER(x, p, a, w) ((SPACE_RUN((x) + 0.5 * (p), a, w) - SPACE_RUN((x) - 0.5 * (p), a, w)) / (p))
+#define SPACE_DICE(c) frac(sin(dot(c, float2(12.9898, 78.233))) * 43758.5453)
+'''
+
 LIME = '''
 float3 q = Pos / 165.0;
 float3 big = (Texture2DSample(Clouds, CloudsSampler, q.xy).rgb + Texture2DSample(Clouds, CloudsSampler, q.yz + 0.37).rgb + Texture2DSample(Clouds, CloudsSampler, q.zx + 0.71).rgb) / 3.0;
@@ -2569,9 +2551,107 @@ def wagon_material(name, color):
     return mat
 
 
+# --- What lies in front of the open wagon in the shed ----------------------------------------------------------------
+
+ENAMEL, CREAM, WIRE_IRON, MILK, BLACK = (0.085, 0.105, 0.092), (0.250, 0.235, 0.190), (0.070, 0.066, 0.062), (0.300, 0.305, 0.290), (0.018, 0.018, 0.019)
+RUSTY = 0.110, 0.052, 0.030
+
+
+def loose_trough(broken=False):
+    """A ceiling lamp that lies on its back: a trough of sheet metal with folded edges, two sockets and a tube, 58 long along X. `broken`: only a stump of the tube is left, and it lost a side"""
+    s = Things().color(RUSTY if broken else ENAMEL).span(-29, 29, -8, 8, 0, 1.0, size=40)
+    for y in (-1, 1):
+        if not (broken and y > 0):
+            s.span(-29, 29, *sorted((y * 7.2, y * 8.2)), 0.8, 6.2, size=20).span(-29, 29, *sorted((y * 7.8, y * 10.4)), 5.6, 6.4, size=10)
+    s.color(CREAM).span(-24, 24, -5.4, 5.4, 0.9, 1.8, size=18)                                   # what threw the light back
+    s.color(WIRE_IRON)
+    for x in (-1, 1):
+        s.span(*sorted((x * 28.2, x * 30.6)), -8.8, 8.8, -0.0, 7.2, bevel=0.6, size=16)
+        s.span(*sorted((x * 23.4, x * 27)), -1.9, 1.9, 1.6, 7.4, bevel=0.5, size=6)                 # sockets
+    if broken:
+        s.color(MILK).tube(-19.4, 0, 5.2, 1.5, 8, 8, pitch=90, size=5).path([(-15.6, 0.7, 5.2), (-12.6, 1.0, 5.6)], 0.35, 4, size=2)
+        s.color(BLACK).path([(24, 0, 7), (20, 2.5, 9.5), (12, 5, 7), (9, 9, 2.5), (14, 13, 0.6), (24, 15, 0.6)], 0.45, 5, size=4)
+    else:
+        s.color(BLACK).tube(-21.6, 0, 5.2, 1.6, 3.6, 8, pitch=90, size=4).tube(21.6, 0, 5.2, 1.6, 3.6, 8, pitch=90, size=4)
+        s.path([(30, 3, 3), (34, 3.5, 2.6), (39, 7, 0.6), (37, 13, 0.6), (30, 14, 0.6)], 0.45, 5, size=4)
+        s.color(WIRE_IRON)
+        for x in (-10, 10):                                                                      # what holds the glass
+            s.path([(x, -8, 6), (x, -5, 8.4), (x, 5, 8.4), (x, 8, 6)], 0.35, 4, size=3)
+    return s
+
+
+def loose_tube():
+    """The tube of loose_trough(), a mesh of its own: dead or with a last glow"""
+    return Things().color(MILK).tube(0, 0, 5.2, 1.5, 40, 8, pitch=90)
+
+
+def loose_ship():
+    """A round lamp as on ships, on its back: base, guard of three hoops. Its glass is loose_glass()"""
+    s = Things().color(ENAMEL).lathe(0, 0, 0, [(0.3, 0.1), (11.5, 0.1), (12, 1.2), (11.6, 4.4), (9.4, 5.4), (8.8, 5.4), (8.6, 4.2), (0.3, 4.2)], 16)
+    s.color(WIRE_IRON)
+    for k in range(3):
+        a = math.pi * k / 3 + 0.3
+        c, d = math.cos(a), math.sin(a)
+        s.path([(q * c, q * d, z) for q, z in ((-10.4, 4), (-10, 10), (-6, 14.4), (0, 15.6), (6, 14.4), (10, 10), (10.4, 4))], 0.45, 5, size=5)
+    s.path([(10.2 * math.cos(math.tau * k / 12), 10.2 * math.sin(math.tau * k / 12), 9) for k in range(13)], 0.4, 4, size=5)
+    s.span(10.5, 15, -2.2, 2.2, 0.4, 4.2, bevel=0.5, size=6).color(BLACK).path([(15, 0, 2.2), (19, 1, 1.4), (24, 5, 0.6), (31, 4, 0.6)], 0.5, 5, size=4)
+    return s
+
+
+def loose_glass():
+    return Things().color(MILK).lathe(0, 0, 0, [(8.2, 4.4), (8.2, 7.4), (7.0, 11), (4.2, 13.4), (0.2, 14.2)], 12)
+
+
+def loose_shade():
+    """The shade of a workshop lamp, lying on its edge with the opening to +X: dark outside, white enamel inside, with its socket"""
+    s, tilt = Things(), math.radians(24)                                                         # so it touches the floor with the edge and with the socket
+    c, d = math.cos(tilt), math.sin(tilt)
+
+    def at(along, side, up):                    # along: from the opening back to the socket
+        return -along * c - up * d + 7, side, up * c - along * d + 17.2 * c
+
+    def shell(rim, color, flip):
+        def point(u, v):
+            i = min(int(v * (len(rim) - 1)), len(rim) - 2)
+            t = v * (len(rim) - 1) - i
+            q, l = (rim[i][k] * (1 - t) + rim[i + 1][k] * t for k in (0, 1))
+            a = math.tau * (1 - u if flip else u)
+            return at(l, q * math.cos(a), q * math.sin(a)), tuple(k * BRIGHT for k in color)
+        s.surface(18, len(rim) - 1, point, closed=True, size=60)
+
+    shell([(17.2, 0), (16.6, 1.4), (12.5, 5), (6.4, 9), (4.2, 12)], ENAMEL, True)
+    shell([(17.0, 0.1), (16.2, 1.4), (12.1, 4.8), (6.0, 8.6), (0.3, 9.2)], CREAM, False)
+    s.color(WIRE_IRON).path([at(11, 0, 0), at(20, 0, 0)], 3.6, 10, size=12).color(MILK).path([at(8.6, 0, 0), at(3.4, 0, 0)], 2.7, 8, size=5)
+    s.color(BLACK).path([at(20, 0, 0), at(24, 0.5, 0.5), (-22, 3, 0.7), (-31, 9, 0.6), (-39, 6, 0.6)], 0.5, 5, size=4)
+    return s
+
+
+def loose_crate():
+    """Somebody has sorted them: an open crate with tubes standing in it and one lamp across. 84 x 52, 46 high"""
+    s, r = Things(), random.Random(41)
+    wood = lambda: tuple(v * r.uniform(0.75, 1.2) for v in WOOD)
+    for i in range(4):
+        s.color(wood()).span(-41, 41, -25 + 12.6 * i, -13.4 + 12.6 * i, 3, 5, size=30)
+    for z in (4, 18, 32):
+        for y in (-1, 1):
+            s.color(wood()).span(-42, 42, *sorted((y * 24.4, y * 26.2)), z, z + 11.6, bevel=0.3, size=24)
+        for x in (-1, 1):
+            s.color(wood()).span(*sorted((x * 40, x * 41.8)), -24.4, 24.4, z + r.uniform(-0.6, 0.6), z + 11.4, bevel=0.3, size=24)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            s.color(wood()).span(*sorted((x * 36, x * 40)), *sorted((y * 20.6, y * 24.4)), 0, 45.4, bevel=0.3, size=12)
+    s.color((0.045, 0.040, 0.034)).span(-40, 40, -24.4, 24.4, 5, 26, size=30)                       # it is full, one doesn't see down to its floor
+    for i in range(15):                         # tubes, most of them with black ends
+        x, y = -30 + 15 * (i % 5) + r.uniform(-4, 4), -15 + 15 * (i // 5) + r.uniform(-4, 4)
+        lean, top = (r.uniform(-4, 4), r.uniform(-4, 4)), r.uniform(44, 60)
+        end = (x + lean[0], y + lean[1], top)
+        s.color(MILK).path([(x, y, 25), end], 1.5, 8, size=12).color(BLACK).path([end, (end[0] + 0.08 * lean[0], end[1] + 0.08 * lean[1], top + 2.4)], 1.65, 8, size=8)
+    return s, Boxes().box(0, 0, 23, 84, 52.4, 46)
+
+
 def color_material(name):
     """Lit from both sides. The vertex color is the color, see Things"""
-    mat, node = kit.new_material(name, two_sided=True)
+    mat, node = kit.new_material(name, two_sided=True, used_with_instanced_static_meshes=True)
     look = kit.custom(node, f'''
 float grain = Texture2DSample(Clouds, CloudsSampler, float2(Pos.x + 0.31 * Pos.z, Pos.y - 0.47 * Pos.z) / 47.0).g;
 return Paint.rgb * lerp(0.72, 1.24, grain) / {BRIGHT:.1f};
@@ -2747,8 +2827,9 @@ def build():
     metal, concrete, plaster = (existing(name) for name in ('M_Metal', 'M_Concrete', 'M_Plaster'))
     # A color for each row
     red, blue, olive = (wagon_material(f'M_Line_Wagon_{name}', color) for name, color in (('Red', (0.120, 0.043, 0.027)), ('Blue', (0.047, 0.066, 0.084)), ('Olive', (0.066, 0.076, 0.041))))
-    warm, _ = in_other_mist('M_Line_Works', (0.150, 0.078, 0.034), (0.0100, 0.0062, 0.0036), (0.075, 0.033, 0.012), 9500)
+    warm, _ = in_other_mist('M_Line_Works', *line_works.MIST, changes=line_works.heat_changes())
     void, behind = in_other_mist('M_Line_Void', PALE, DARK, DEEP, 95000, 2.6, VOID_CHANGES)
+    space, _ = in_other_mist('M_Line_Space', PALE, DARK, DEEP, 95000, 2.6, (*VOID_CHANGES, *SPACE_CHANGES, ('float3 ray = ', SPACE_TOOLS + 'float3 ray = ')))
     lime = lime_material('M_Line_Lime', (0.340, 0.325, 0.270), (0.070, 0.036, 0.017))
     meshes = {}
 
@@ -2768,11 +2849,19 @@ def build():
     shape, hull = garden()
     add('SM_Line_Garden', shape, garden_material('M_Line_Garden'), hull, lods=True, lod_scale=1.0)
     add('SM_Line_Things', things(), colors, lods=True, lod_scale=1.0)
+    for name, shape in (('Trough', loose_trough()), ('Trough_Broken', loose_trough(True)), ('Ship', loose_ship()), ('Shade', loose_shade())):
+        add(f'SM_Line_Loose_{name}', shape, colors, lods=True, lod_scale=1.0, thin=1.2)
+    shape, hull = loose_crate()
+    add('SM_Line_Loose_Crate', shape, colors, hull, lods=True, lod_scale=1.0)
+    for name, shape in (('Tube', loose_tube()), ('Glass', loose_glass())):
+        for end, mat in (('', existing('M_Light_Warm')), ('_Dead', existing('M_Enamel'))):
+            add(f'SM_Line_Loose_{name}{end}', shape, mat, lods=True)
     for name, make, mat in (('Wheels', wheels, blue), ('Mound', mound, lime), ('Station', station, concrete), ('Station_Metal', station_metal, metal), ('Vault', vault, plaster), ('Vault_Metal', vault_metal, metal)):
         shape, hull = make()
         add(f'SM_Line_{name}', shape, mat, hull)
-    for name, make, mat in (('Works', works, warm), ('Chasm', chasm, void), ('Bridge', bridge, void), ('Tower', tower, void), ('Lift', lift, void), ('Space_Light', space_light, void), ('Space_Dark', space_dark, void),
-                             ('Sky', sky, behind), ('Hoist', hoist, void), ('Jib', jib, void), ('Climber', climber, void), ('Float', load_down, void)):
+    for name, make, mat in (('Works', line_works.shapes, warm), ('Works_Molten', line_works.molten, line_works.molten_material('M_Line_Molten', (0.020, 0.0066, 0.0016))),
+                            ('Works_Sparks', line_works.Sparks, line_works.spark_material('M_Line_Sparks')), ('Chasm', chasm, void), ('Bridge', bridge, void), ('Tower', tower, void), ('Lift', lift, void), ('Space_Light', space_light, space), ('Space_Dark', space_dark, space),
+                             ('Sky', sky, behind), ('Hoist', hoist, space), ('Jib', jib, space), ('Climber', climber, space), ('Float', load_down, void)):
         add(f'SM_Line_{name}', make(), mat)
     return report(meshes)
 

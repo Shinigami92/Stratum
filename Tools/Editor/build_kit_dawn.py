@@ -22,6 +22,11 @@ import kit_lib
 import strata
 importlib.reload(kit_lib)   # an open editor would keep the old version
 from kit_lib import QUERIES, Shape, append_buffers, custom, existing, lib, material, mel, new_material, report, static_mesh
+import round_lib
+importlib.reload(round_lib)
+from round_lib import Round
+import far_city
+importlib.reload(far_city)
 
 # Where the light of the horizon comes from, in the map (0 is +X of the map, 90 is +Y). The moods of the places set their sun the same way: sun_yaw = GLOW_YAW + 180
 GLOW_YAW = -166.0
@@ -96,6 +101,73 @@ def pale_material(name, color):
     return mat
 
 
+# The cloth of the kite in the well, seen from below against the light: threads, slubs in them, four sewn pieces with a double seam, a hem, stains. What is behind it shines through, less
+# where the cloth is double. `Pos` is its own place, see kite_cloth()
+KITE_CODE = '''
+const float2 q = Pos.yz;
+const bool tail = q.y < -68.0;
+const float side = q.x > 0.0 ? 1.0 : -1.0;
+const bool above = q.y > 14.0;
+// Distances in cm: to the seams on the sticks, and to the hem
+const float seam = tail ? 10.0 : min(abs(q.x), abs(q.y - 14.0));
+const float hem = tail ? 10.0 : above ? 37.1 * (1.0 - abs(q.x) / 53.0 - (q.y - 14.0) / 52.0) : 44.2 * (1.0 - abs(q.x) / 53.0 - (14.0 - q.y) / 80.0);
+const float3 pale = float3(0.40, 0.355, 0.27), red = float3(0.27, 0.060, 0.034), blue = float3(0.075, 0.125, 0.155);
+float3 color = tail ? (frac(q.y / 29.0) > 0.45 ? red : pale) : (above == (side > 0.0) ? red : pale);
+// A patch somebody has put over a hole
+const float2 patched = abs(float2(dot(q - float2(-17.0, -9.0), float2(0.96, 0.28)), dot(q - float2(-17.0, -9.0), float2(-0.28, 0.96)))) - float2(7.5, 6.0);
+const float patchEdge = max(patched.x, patched.y);
+if (!tail && patchEdge < 0.0) color = blue;
+// Threads: over and under each other, thicker and thinner ones
+const float2 slub = float2(Texture2DSample(Clouds, CloudsSampler, float2(q.x / 5.1, q.y / 170.0)).r, Texture2DSample(Clouds, CloudsSampler, float2(q.y / 4.3 + 0.4, q.x / 150.0)).g);
+const float2 thread = q / 0.34;
+const float2 middle = 2.0 * frac(thread) - 1.0;
+const float bend = frac(0.5 * (floor(thread.x) + floor(thread.y))) > 0.25 ? middle.y : middle.x;
+const float2 pixel = fwidth(thread);
+const float weave = lerp(0.84, lerp(1.12, 0.45, bend * bend), saturate(1.6 - 2.0 * max(pixel.x, pixel.y)));
+const float lines = 1.0 + 1.1 * (slub.x - 0.5) + 1.1 * (slub.y - 0.5);
+// Faded by the light where it bulges, dirty along its edges
+const float3 cloud = Texture2DSample(Clouds, CloudsSampler, q / 83.0 + 0.3).rgb;
+const float dirt = saturate(1.5 * (cloud.r - 0.38) + 0.55 * exp(-max(hem, 0.0) / 7.0));
+color = lerp(color, dot(color, 0.33) * float3(1.05, 0.95, 0.80), 0.30 * cloud.g);
+color *= weave * lines * lerp(1.0, 0.45, dirt);
+// Double cloth and stitches
+const float isDouble = saturate(max(max(1.0 - smoothstep(1.7, 2.0, seam), 1.0 - smoothstep(2.4, 2.7, hem)), patchEdge < 0.0 ? 1.0 : 0.0));
+const float along = seam < hem ? (abs(q.x) < abs(q.y - 14.0) ? q.y : q.x) : q.x + q.y;
+const float stitch = step(0.4, frac(along / 1.3)) * (1.0 - smoothstep(0.10, 0.22, min(abs(seam - 1.5), abs(min(hem - 2.0, 9.0)))));
+color *= 1.0 - 0.5 * stitch;
+Through = color * lerp(1.0, 0.38, isDouble) * float3(1.0, 0.93, 0.80);
+return color;
+'''
+
+
+def kite_material(name):
+    mat, node = new_material(name, shading_model=unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE, two_sided=False, used_with_instanced_static_meshes=True)
+    local = node(unreal.MaterialExpressionVertexInterpolator, -900, 0)
+    clouds = lib.load_asset('/Game/Stratum/Textures/T_Noise')
+    out = unreal.CustomOutput()
+    out.set_editor_property('output_name', 'Through')
+    out.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    color = custom(node, KITE_CODE, unreal.CustomMaterialOutputType.CMOT_FLOAT3, [out], Pos=(local, ''),
+                   Clouds=(node(unreal.MaterialExpressionTextureObject, -900, 250, texture=clouds, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR), ''))
+    # The light of the well comes from right above, along the cloth. In truth it is as bright in there as in a bag of mist, and that shines through from everywhere
+    glow = node(unreal.MaterialExpressionMultiply, -200, 300, const_b=KITE_GLOW)
+    links = (mel.connect_material_expressions(node(unreal.MaterialExpressionLocalPosition, -1100, 0), '', local, ''), mel.connect_material_expressions(color, 'Through', glow, 'A'),
+             mel.connect_material_property(color, '', unreal.MaterialProperty.MP_BASE_COLOR), mel.connect_material_property(color, 'Through', unreal.MaterialProperty.MP_SUBSURFACE_COLOR),
+             mel.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR),
+             mel.connect_material_property(node(unreal.MaterialExpressionConstant, -400, 500, r=0.95), '', unreal.MaterialProperty.MP_ROUGHNESS),
+             mel.connect_material_property(node(unreal.MaterialExpressionConstant, -400, 600, r=0.15), '', unreal.MaterialProperty.MP_SPECULAR))
+    if not all(links):
+        raise RuntimeError(f'{name}: something was not connected')
+    mel.recompile_material(mat)
+    lib.save_loaded_asset(mat)
+    return mat
+
+
+KITE_GLOW = 0.16
+WELL_PALE = 0.34, 0.37, 0.40
+WELL_STEPS = 0.030, 0.070, 0.135, 0.230, 0.360, 0.520       # how pale the floors of the well are that one looks up through, from below: the higher, the more mist in front of them
+
+
 # Light that falls through the next layer onto the town. One card per beam, it stands across the view from the roofs. `Kind`: brightness, and a number that makes it different
 BEAM_CODE = '''
 const float up = Local.z / 100.0;
@@ -105,7 +177,9 @@ const float broad = Texture2DSample(Clouds, CloudsSampler, float2(0.23 * across 
 const float fine = Texture2DSample(Clouds, CloudsSampler, float2(0.90 * across + 1.7 * Kind.y - 0.0012 * Time, 0.10 * up + 0.0010 * Time)).g;
 const float mist = Texture2DSample(Clouds, CloudsSampler, float2(0.35 * across + Kind.y, 0.55 * up + 0.0035 * Time)).b;
 const float streaks = saturate(1.7 * (0.68 * broad + 0.32 * fine) - 0.40);
-return Color * Kind.x * soft * soft * streaks * lerp(0.75, 1.25, mist) * smoothstep(0.0, 0.55, up) * smoothstep(1.0, 0.86, up);
+// It begins softly and at another height in every streak: a card that ends everywhere at once has a hard edge at its top
+const float begins = smoothstep(1.0, 0.42, up + 0.16 * across * across + 0.22 * (broad - 0.5));
+return Color * 1.25 * Kind.x * soft * soft * streaks * lerp(0.75, 1.25, mist) * smoothstep(0.0, 0.55, up) * begins;
 '''
 
 
@@ -1088,16 +1162,72 @@ def hanging():
     return s
 
 
-def kite():
-    """Caught in the opening above the stairs, a long way from any wind. Origin in the middle of its cloth, the line goes up from there."""
-    s = Shape()
-    s.box(0, 0, 0, 0.5, 92, 92, roll=45, size=80)
-    s.box(1.0, 0, 0, 1.0, 1.4, 132, size=20).box(1.4, 0, 14, 1.0, 106, 1.4, size=20)
-    s.path([(1, 0, 14), (14, 0, 46), (0, 0, 84), (0, 0, KITE)], 0.35, 5, size=20)
-    s.path([(1, 0, -64), (4, 3, -76), (-3, -4, -90), (4, 2, -105), (0, 0, -120)], 0.5, 5, size=20)
-    for z, x, turn in ((-76, 4, 20), (-90, -3, -30), (-105, 4, 50), (-120, 0, 0)):       # bows
+KITE_TOP, KITE_CROSS, KITE_LOW, KITE_WIDE = 66.0, 14.0, -66.0, 53.0         # its corners: heights, and half its width at the height of the cross stick
+KITE_BOW = 7.0                                      # so far the ends of the cross stick are bent back
+
+
+def kite_cloth(s, columns=26, rows=38):
+    """Sewn out of four pieces and tied to two sticks in front of it. The wind has stretched it: between the sticks it bulges to the back, and folds run into its corners"""
+    def point(u, v):
+        t, z = 2 * u - 1, KITE_TOP - 0.4 + (KITE_LOW - KITE_TOP + 0.8) * v
+        far = (KITE_TOP - z) / (KITE_TOP - KITE_CROSS) if z > KITE_CROSS else (z - KITE_LOW) / (KITE_CROSS - KITE_LOW)
+        a = abs(t)
+        y = t * far * KITE_WIDE * (1 - 0.05 * math.sin(math.pi * far))          # the cord in its hem pulls the edges in a little
+        free = 1 - math.exp(-((z - KITE_CROSS) / 15) ** 2)
+        belly = -7.5 * free * far ** 0.6 * math.sin(math.pi * min(a, 1.0) ** 0.85)
+        folds = 1.1 * free * math.sin(4.5 * math.pi * a + 0.06 * z + (0.8 if t > 0 else 0)) * a * (1.2 - far) + 0.45 * math.sin(0.42 * z + 5 * a + 2 * t) * a * (1 - 0.6 * a)
+        hem = 0.7 * a ** 7 * math.sin(0.36 * z + t)
+        return -KITE_BOW * (y / KITE_WIDE) ** 2 + belly + folds + hem, y, z
+    s.sheet(columns, rows, point, size=1000.0, thick=0.25, up=(1.0, 0.0, 0.0))
+    for side in (0, 1):                             # the cord in the hem
+        s.path([point(side, i / 24) for i in range(25)], 0.42, 6, size=30)
+
+
+def kite_bow(s, x, y, z, turn, size=1.0):
+    """A strip of cloth, tied into its tail"""
+    with s.at(x, y, z, yaw=turn, scale=size):
         for side in (-1, 1):
-            s.box(x, side * 4.5, z, 0.8, 8, 5, roll=side * 14, yaw=0, size=10)
+            def wing(u, v, side=side):
+                high = 0.9 + 3.6 * v ** 0.8
+                return (1.3 * math.sin(2.2 * math.pi * (u - 0.5)) * (1 - 0.5 * v) + 1.6 * side * v * v, side * (0.6 + 9.4 * v - 0.7 * v * v * math.cos(math.pi * (u - 0.5))),
+                        (2 * u - 1) * high - 2.4 * v * v + 0.4 * math.sin(5 * v + u))
+            s.sheet(6, 6, wing, size=20, thick=0.2, up=(1.0, 0.0, 0.0))
+        s.pad(0, 0, 0, 1.9, 2.2, 2.6, puff=0.8, columns=5, size=20)
+
+
+KITE_TAIL = [(1, 0, -65), (4, 3, -77), (-3, -4, -91), (4, 2, -106), (0, 0, -120)]
+
+
+def kite():
+    """Caught in the opening above the stairs, a long way from any wind: the cloth with the bows of its tail. Origin in the middle of its cloth, it looks along +X"""
+    s = Round()
+    kite_cloth(s)
+    for (x, y, z), turn in zip(KITE_TAIL[1:], (20, -34, 55, -8)):
+        kite_bow(s, x, y, z, turn)
+    return s
+
+
+def kite_sticks():
+    """Same origin as the cloth, for wood"""
+    s = Round()
+    s.path([(0.9, 0, KITE_LOW - 2.5), (1.1, 0, KITE_CROSS), (0.9, 0, KITE_TOP + 2.5)], 0.8, 8, size=20)
+    s.path([(2.3 - KITE_BOW * (y / KITE_WIDE) ** 2, y, KITE_CROSS) for y in (-55, -42, -28, -14, 0, 14, 28, 42, 55)], 0.7, 8, size=20)
+    return s
+
+
+def kite_line():
+    """Same origin as the cloth, for rope: what ties the sticks, the bridle, the line up to KITE above it and the cord of its tail"""
+    s = Round()
+    for turn in (-1, 1):                            # lashed crosswise where the sticks meet
+        for k in range(3):
+            o = 0.55 * (k - 1)
+            s.path([(1.6 + 1.9 * math.cos(q), turn * 1.35 * math.sin(q) + o, KITE_CROSS + 1.35 * math.sin(q) - turn * o) for q in (math.tau * i / 10 for i in range(11))], 0.28, 5, size=10)
+    ring = 13.0, 0.0, 60.0
+    for z in (40.0, -18.0):
+        s.path([(2.0, 0, z), (0.5 * (2 + ring[0]) - 0.4, 0, 0.5 * (z + ring[2]) - 0.8), ring], 0.3, 5, size=20)
+        s.path([(1.0 + 1.3 * math.cos(q), 1.3 * math.sin(q), z) for q in (math.tau * i / 8 for i in range(9))], 0.35, 5, size=10)
+    s.path([ring, (6, 1, 96), (0, 0, 150), (1.5, -1, 380), (0, 0, KITE)], 0.42, 5, size=20)
+    s.path(KITE_TAIL, 0.4, 5, size=20)
     return s
 
 
@@ -1581,11 +1711,14 @@ def kite_frame():
 
 def kite_small():
     """A finished one, without a line"""
-    s = Shape().box(0, 0, 0, 0.5, 92, 92, roll=45, size=80).box(1.0, 0, 0, 1.0, 1.4, 132, size=20).box(1.4, 0, 14, 1.0, 106, 1.4, size=20)
-    s.path([(1, 0, -64), (3, 2, -78), (-2, -3, -96), (3, 1, -112), (0, 3, -131), (1, 0, -150)], 0.5, 5, size=20)
-    for z, x, turn in ((-78, 3, 10), (-96, -2, -24), (-112, 3, 40), (-131, 0, -10), (-150, 1, 15)):
-        for side in (-1, 1):
-            s.box(x, side * 4.5, z, 0.8, 8, 5, roll=side * 14, size=10)
+    s = Round()
+    kite_cloth(s, 14, 20)
+    s.path([(0.9, 0, KITE_LOW - 2.5), (1.1, 0, KITE_CROSS), (0.9, 0, KITE_TOP + 2.5)], 0.8, 6, size=20)
+    s.path([(2.3 - KITE_BOW * (y / KITE_WIDE) ** 2, y, KITE_CROSS) for y in (-55, -37, -18, 0, 18, 37, 55)], 0.7, 6, size=20)
+    tail = [(1, 0, -65), (3, 2, -78), (-2, -3, -96), (3, 1, -112), (0, 3, -131), (1, 0, -150)]
+    s.path(tail, 0.4, 5, size=20)
+    for (x, y, z), turn in zip(tail[1:], (10, -24, 40, -10, 15)):
+        kite_bow(s, x, y, z, turn, 0.9)
     return s
 
 
@@ -1611,7 +1744,9 @@ def reel_line():
 if __name__ != 'build_kit_dawn':          # place_dawn.py and place_mist.py only want the sizes
     concrete, metal, wood = (existing(n) for n in ('M_Concrete', 'M_Metal', 'M_Wood'))
     far = far_material('M_Dawn_Far')
-    pale_material('M_Dawn_Pale', (0.34, 0.37, 0.40))
+    pale_material('M_Dawn_Pale', WELL_PALE)
+    for i, share in enumerate(WELL_STEPS):
+        pale_material(f'M_Dawn_Well_{i}', tuple(share * v for v in WELL_PALE))
     # The plates of the last roof, SM_Builders_Block after a long time in the mist. Those that nobody laid keep the pale raw concrete of the kit, so one sees that they never lay out there
     material('M_Dawn_Plate', (0.165, 0.166, 0.160), 0.64, texture='Plaster', tile=400.0, bump=0.4)
     above = far_material('M_Dawn_Under', UNDER_DARK, (0.0, 0.0, 0.0), UNDER_GLOW)
@@ -1635,20 +1770,23 @@ if __name__ != 'build_kit_dawn':          # place_dawn.py and place_mist.py only
     glass, legs = spyglass()
     add('SM_Dawn_Spyglass', glass, metal)
     add('SM_Dawn_Spyglass_Legs', legs, wood)
-    for letter, shape in zip('ABCDEFGHIJ', (tower_a, tower_b, tower_c, tower_d, tower_e, tower_f, tower_g, tower_h, tower_i, tower_j)):
-        add(f'SM_Dawn_Tower_{letter}', shape())
-    add('SM_Dawn_Isle', isle())
+    town = existing('M_Horizon_Far')            # of build_kit_deep.py, it has the windows
+    for letter, shape in far_city.TOWERS.items():
+        add(f'SM_Dawn_Tower_{letter}', shape(), town)
+    add('SM_Dawn_Isle', far_city.isle(), town)
     add('SM_Dawn_Below', below())
     add('SM_Dawn_Hatch', hatch(), metal)
     add('SM_Dawn_Shaft', shaft(), lods=False)
     add('SM_Dawn_Under', under(), above, lods=False)
-    add('SM_Dawn_Hanging', hanging(), lods=False)
+    add('SM_Dawn_Hanging', far_city.hanging(77, HANGING / 100), town)
     # 100 wide along Y and 100 high, to be scaled. Origin at its foot
     add('SM_Dawn_Beam', Shape().sheet(2, 6, lambda u, v: (0.0, 100.0 * (u - 0.5), 100.0 * v)), beam_material('M_Dawn_Beam', (0.060, 0.056, 0.048)), lods=False)
     # The town that hangs from it: two for the first row, three simple ones for everything behind it
     for i, (letter, spots) in enumerate(DROPS.items()):
-        add(f'SM_Dawn_Drop_{letter}', drop(301 + i, spots, letter in 'AB'))
-    add('SM_Dawn_Kite', kite(), existing('M_Cloth'), lods=False)
+        add(f'SM_Dawn_Drop_{letter}', far_city.drop(301 + i, spots, DROP / 100, letter in 'AB'), town)
+    add('SM_Dawn_Kite', kite(), kite_material('M_Dawn_Kite'), lods=False)
+    add('SM_Dawn_Kite_Sticks', kite_sticks(), wood, lods=False)
+    add('SM_Dawn_Kite_Line', kite_line(), existing('M_Rope'), lods=False)
     # The way over the roofs. The first four are for blocks too, place_dawn.py paints them
     material('M_Dawn_Wall', (0.150, 0.150, 0.146), 0.86, texture='Plaster', tile=340.0, bump=0.13, world=True)
     material('M_Dawn_Wall_Ochre', (0.178, 0.148, 0.112), 0.88, texture='Plaster', tile=300.0, bump=0.13, world=True)

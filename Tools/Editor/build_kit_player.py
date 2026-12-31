@@ -114,11 +114,11 @@ return color * Vertex.r;
 '''
 
 
-def player_material(name, kinds, rim):
-    """`kinds`: up to KIND_COUNT of (color, roughness, metallic, worn color, worn roughness, worn metallic, (depth of threads, grain, creases, scratches))."""
+def player_material(name, kinds, rim, thread=0.30, **props):
+    """`kinds`: up to KIND_COUNT of (color, roughness, metallic, worn color, worn roughness, worn metallic, (depth of threads, grain, creases, scratches)). `thread`: how wide one is. `props`: of the material."""
     kinds = (kinds + kinds[-1:] * KIND_COUNT)[:KIND_COUNT]
-    mat, node = new_material(name, tangent_space_normal=False)
-    code = PLAYER.replace('COLORS', ', '.join('float3({}, {}, {})'.format(*k[0]) for k in kinds))
+    mat, node = new_material(name, tangent_space_normal=False, **props)
+    code = PLAYER.replace('Thread = 0.30', f'Thread = {thread}').replace('COLORS', ', '.join('float3({}, {}, {})'.format(*k[0]) for k in kinds))
     code = code.replace('BARES', ', '.join('float3({}, {}, {})'.format(*k[3]) for k in kinds))
     code = code.replace('VALUES', ', '.join(f'float4({k[1]}, {k[2]}, {k[4]}, {k[5]})' for k in kinds)).replace('RIM', str(rim))
     code = code.replace('FORMS', ', '.join('float4({}, {}, {}, {})'.format(*k[6]) for k in kinds)).replace('KIND_COUNT', str(KIND_COUNT))
@@ -1098,37 +1098,36 @@ def lamp_glass():
 
 # --- Build -------------------------------------------------------------------
 
-meshes = {}
+if __name__ != 'build_kit_player':        # build_kit_chain.py and build_kit_ring.py only want its cloth: player_material() and Parts
+    meshes = {}
 
+    def add(name, shape, mat, **options):
+        shape, hull = shape if isinstance(shape, tuple) else (shape, None)
+        options.setdefault('lod_scale', 1.0)
+        meshes[name] = static_mesh(name, shape, mat, hull, **options)
 
-def add(name, shape, mat, **options):
-    shape, hull = shape if isinstance(shape, tuple) else (shape, None)
-    options.setdefault('lod_scale', 1.0)
-    meshes[name] = static_mesh(name, shape, mat, hull, **options)
+    # Color, roughness, metallic, and the same three where it is worn
+    player = player_material('M_Player', [
+        ((0.036, 0.034, 0.030), 0.95, 0.0, (0.072, 0.068, 0.060), 0.92, 0.0, (0.018, 0.05, 0.025, 0.0)),     # canvas of the trousers
+        ((0.016, 0.016, 0.017), 0.62, 0.0, (0.045, 0.044, 0.042), 0.82, 0.0, (0.0, 0.06, 0.0, 0.0)),        # rubber
+        ((0.075, 0.078, 0.080), 0.50, 0.6, (0.260, 0.255, 0.240), 0.38, 0.9, (0.0, 0.02, 0.0, 1.0)),        # plates and buckles
+        ((0.056, 0.044, 0.033), 0.70, 0.0, (0.098, 0.077, 0.057), 0.62, 0.0, (0.0, 0.08, 0.025, 0.0)),       # leather
+        ((0.024, 0.028, 0.032), 0.93, 0.0, (0.055, 0.060, 0.064), 0.90, 0.0, (0.014, 0.05, 0.03, 0.0)),     # the jacket
+        ((0.044, 0.043, 0.036), 0.90, 0.0, (0.090, 0.086, 0.074), 0.92, 0.0, (0.022, 0.03, 0.0, 0.0)),      # webbing, laces and yarn
+    ], rim=0.004)
+    enamel = player_material('M_Player_Lamp', [
+        ((0.105, 0.118, 0.100), 0.45, 0.0, (0.190, 0.180, 0.165), 0.45, 0.8, (0.0, 0.02, 0.0, 0.35)),       # paint, bare metal where it came off
+        ((0.016, 0.016, 0.017), 0.62, 0.0, (0.045, 0.044, 0.042), 0.80, 0.0, (0.0, 0.06, 0.0, 0.0)),        # rubber
+        ((0.150, 0.150, 0.145), 0.42, 0.8, (0.360, 0.350, 0.330), 0.32, 0.9, (0.0, 0.02, 0.0, 1.0)),        # steel
+    ], rim=0.0)
 
+    # Always close to the eyes, so they have no LODs
+    for key, shape in (('Palm_L', palm(True)), ('Palm_R', palm(False)), ('Finger_A', finger_a()), ('Finger_B', finger_b()), ('Finger_C', finger_c()), ('Cuff', cuff()), ('Wrist', wrist()),
+                       ('Hips', hips()), ('Waist', waist()), ('Chest', chest()), ('UpperArm', upper_arm()), ('Forearm', forearm()),
+                       ('Thigh', thigh()), ('Shin', shin()), ('Boot', boot()), ('Toe', toe())):
+        add(f'SM_Player_{key}', shape, player, lods=False)
+    # The names of the lamp are the ones that the maps, the pickups and the hand in VR already use.
+    add('SM_Lamp', hand_lamp(), enamel)
+    add('SM_Lamp_Glass', lamp_glass(), existing('M_Sphere'), lods=False)
 
-# Color, roughness, metallic, and the same three where it is worn
-player = player_material('M_Player', [
-    ((0.036, 0.034, 0.030), 0.95, 0.0, (0.072, 0.068, 0.060), 0.92, 0.0, (0.018, 0.05, 0.025, 0.0)),     # canvas of the trousers
-    ((0.016, 0.016, 0.017), 0.62, 0.0, (0.045, 0.044, 0.042), 0.82, 0.0, (0.0, 0.06, 0.0, 0.0)),        # rubber
-    ((0.075, 0.078, 0.080), 0.50, 0.6, (0.260, 0.255, 0.240), 0.38, 0.9, (0.0, 0.02, 0.0, 1.0)),        # plates and buckles
-    ((0.056, 0.044, 0.033), 0.70, 0.0, (0.098, 0.077, 0.057), 0.62, 0.0, (0.0, 0.08, 0.025, 0.0)),       # leather
-    ((0.024, 0.028, 0.032), 0.93, 0.0, (0.055, 0.060, 0.064), 0.90, 0.0, (0.014, 0.05, 0.03, 0.0)),     # the jacket
-    ((0.044, 0.043, 0.036), 0.90, 0.0, (0.090, 0.086, 0.074), 0.92, 0.0, (0.022, 0.03, 0.0, 0.0)),      # webbing, laces and yarn
-], rim=0.004)
-enamel = player_material('M_Player_Lamp', [
-    ((0.105, 0.118, 0.100), 0.45, 0.0, (0.190, 0.180, 0.165), 0.45, 0.8, (0.0, 0.02, 0.0, 0.35)),       # paint, bare metal where it came off
-    ((0.016, 0.016, 0.017), 0.62, 0.0, (0.045, 0.044, 0.042), 0.80, 0.0, (0.0, 0.06, 0.0, 0.0)),        # rubber
-    ((0.150, 0.150, 0.145), 0.42, 0.8, (0.360, 0.350, 0.330), 0.32, 0.9, (0.0, 0.02, 0.0, 1.0)),        # steel
-], rim=0.0)
-
-# Always close to the eyes, so they have no LODs
-for key, shape in (('Palm_L', palm(True)), ('Palm_R', palm(False)), ('Finger_A', finger_a()), ('Finger_B', finger_b()), ('Finger_C', finger_c()), ('Cuff', cuff()), ('Wrist', wrist()),
-                   ('Hips', hips()), ('Waist', waist()), ('Chest', chest()), ('UpperArm', upper_arm()), ('Forearm', forearm()),
-                   ('Thigh', thigh()), ('Shin', shin()), ('Boot', boot()), ('Toe', toe())):
-    add(f'SM_Player_{key}', shape, player, lods=False)
-# The names of the lamp are the ones that the maps, the pickups and the hand in VR already use.
-add('SM_Lamp', hand_lamp(), enamel)
-add('SM_Lamp_Glass', lamp_glass(), existing('M_Sphere'), lods=False)
-
-RESULT = report(meshes)
+    RESULT = report(meshes)

@@ -5,11 +5,12 @@ Needs build_surfaces.py, build_kit.py and build_kit_round.py.
   SM_Wall_Water_A to _D             as SM_Wall_A: 10 x 10 m, faces +X, origin at the bottom center. Sticks out 38 (piers and gates), the bays are at 0
   SM_Wall_Water_Low_A to _E         the same with lines where the water stood, for the lowest row
   SM_Wall_In_25_Water_..., _Low_... as SM_Wall_In_25_A, a pier at one side of every piece
-  SM_Wall_In_60_Water_A to _E       as SM_Wall_In_60_A, two bays. The lake has its own lines, so there are none in here
+  SM_Wall_In_60_Water_A to _E       as SM_Wall_In_60_A, two bays. Only for the lake of `cistern`, whose lines are in its material
       _A bays with drain holes, _B and _C only bays, _D a recess with pipes from top to bottom, so it belongs into a column with others of its kind,
       _E a shut gate, only for the lowest row
   SM_Wall_In_6_Water_A to _D        as SM_Wall_In_6. Sticks out 18. _A and _C bays, _B with a pier, _D with a drain hole
   M_Plaster_Wall                    M_Plaster, and what ran down: alpha of the vertices is 0 for rust, 0.5 for nothing, 1 for lime. As many texture samples as M_Plaster
+  M_Plaster_Lake                    the same with the lines of the lake at their heights in the map, see lake_lines() in wall_lib.py
 round_room(..., style='water') and wall_name('water', ...) of round_place.py know which one belongs where. The narrow plain pieces around openings stay as they are, they look like boards.
 """
 import importlib
@@ -27,6 +28,8 @@ import round_place
 importlib.reload(round_place)
 import round_lib
 importlib.reload(round_lib)
+import strata
+importlib.reload(strata)
 import wall_lib
 importlib.reload(wall_lib)
 from kit_lib import existing, report, static_mesh
@@ -63,8 +66,8 @@ if (Water > 0.0)
 )
 
 
-def wall_material():
-    """The shader is the one of build_surfaces.py. Only the part of that file is run that explains how, not the one that builds."""
+def wall_material(name='M_Plaster_Wall', more=''):
+    """The shader is the one of build_surfaces.py. Only the part of that file is run that explains how, not the one that builds. `more`: HLSL after what ran down."""
     path = os.path.join(HERE, 'build_surfaces.py')
     with open(path, encoding='utf-8') as f:
         source = f.read()
@@ -78,9 +81,20 @@ def wall_material():
         if skin.count(old) != 1:
             raise RuntimeError(f'SKIN of build_surfaces.py changed: {old[:60]}')
         skin = skin.replace(old, new)
+    if more:
+        end = '\nif (Water > 0.0)\n'
+        if skin.count(end) != 1:
+            raise RuntimeError('SKIN of build_surfaces.py changed: where its water begins')
+        skin = skin.replace(end, more + end)
     surfaces['SKIN'] = SPILL + skin
-    return surfaces['skin_material']('M_Plaster_Wall', **surfaces['MATERIALS']['M_Plaster'])
+    return surfaces['skin_material'](name, **surfaces['MATERIALS']['M_Plaster'])
 
+
+# The walls of the lake with the lines of its water. The same lime as below the joints
+LAKE = wall_lib.lake_lines(100.0 * strata.PLACES['cistern']['at'][2]) + '''
+color = lerp(color, 0.85 * SpillLime * bc, 0.62 * chalk);
+Rough = lerp(Rough, 0.85, chalk);
+'''
 
 try:
     COST = wall_material()
@@ -89,11 +103,17 @@ except Exception as error:          # the walls are right without it, only nothi
     COST = None
     problems.append(f'M_Plaster_Wall: {str(error)[:400]}')
     plaster = existing('M_Concrete')
+try:
+    COST = COST, wall_material('M_Plaster_Lake', LAKE)
+    lake = existing('M_Plaster_Lake')
+except Exception as error:          # then it has no lines
+    problems.append(f'M_Plaster_Lake: {str(error)[:400]}')
+    lake = plaster
 
 
 # --- The walls ----------------------------------------------------------------------------------------------------------------------------------
 
-def pier(s, u, wide, deep, z0=0.6, z1=999.4):
+def pier(s, u, wide, deep, z0=0.0, z1=1000.0):
     """Slim, with the groove in front that once held boards against the water."""
     groove = 0.17 * wide
     tone = s.tone(0.02)
@@ -278,9 +298,9 @@ def small(kind, seed):
 meshes = {}
 
 
-def add(name, made):
+def add(name, made, material=plaster):
     shape, bodies = made
-    meshes[name] = static_mesh(name, shape, plaster, bodies)
+    meshes[name] = static_mesh(name, shape, material, bodies)
 
 
 for i, letter in enumerate('ABCDE'):
@@ -288,7 +308,7 @@ for i, letter in enumerate('ABCDE'):
         name = f'Water_Low_{letter}' if low else f'Water_{letter}'
         add(f'SM_Wall_{name}', water(Flat(), letter, 31 + i, low))
         add(f'SM_Wall_In_25_{name}', water(Arc(25), letter, 41 + i, low))
-    add(f'SM_Wall_In_60_Water_{letter}', water(Arc(60), letter, 51 + i, False))
+    add(f'SM_Wall_In_60_Water_{letter}', water(Arc(60), letter, 51 + i, False), lake)
 for i, letter in enumerate('ABCD'):
     add(f'SM_Wall_In_6_Water_{letter}', small(letter, 61 + i))
 RESULT = {'problems': problems, 'cost of M_Plaster_Wall': COST, **report(meshes)}

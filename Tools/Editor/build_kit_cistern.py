@@ -10,7 +10,7 @@ The lake, radius 6000. Origin of all of these on the axis of the cistern
     SM_Cistern_Fall         threads of water, 200 along Y, origin at the surface it falls into, with a small mist at its foot. It faces +X and has no shape of its own: data 0 to 3 are the
                             height in the map of the edge it runs over, the height of its origin at which it has run dry, over how many cm it does that, and a number that makes it different
     SM_Cistern_Stream       the same without the mist, for small rooms
-    SM_Cistern_Tide_Wall    15 degrees of the pale line that the water left on the wall, upper edge near z 0. _Tide_Tower: all around the tower with its ribs.
+    SM_Cistern_Tide_Wall    15 degrees of a band for the pale line that the water left on the wall, the level is at z 0. _Tide_Tower: all around the tower with its ribs.
                             _Tide_Ring: around a pipe of radius 100, for scaling. _Tide_Pier: around a pier of 210 x 140
     SM_Cistern_Mud          what lies on the floor when the water is gone: radius 6010, with a hole of 690 at the plug, 0.5 to 25 above z 0. No collision
     SM_Cistern_Line         a cable that sags from the origin to (5560, 0, -330)
@@ -40,10 +40,17 @@ The rooms behind the wall
     SM_Cistern_Valve        a valve on a pipe of radius 230, origin in the axis of the pipe, which runs along Y. +X to the front. _Valve_Wheel: its wheel, same origin
     SM_Cistern_Branch       a pipe of radius 48 from there towards +X, 740 long
     SM_Cistern_Mud_Room     the mud for a floor of 1500 x 3300. Its middle is at MUD_ROOM, because there the puddles lie as the room needs them
-    SM_Cistern_Silt_Wall    480 along Y of what stuck to a wall, about 200 high, faces +X. _Silt_Step: on the stair of 483, same origin as that one
+    SM_Cistern_Silt_Wall    480 along Y of mud that lies along the foot of a wall, up to 45 high, faces +X. _Silt_Step: on the stair of 483, same origin as that one
+    SM_Cistern_Stain        480 along Y of what stuck to that wall above it, about 200 high, faces +X. Flat, its edge fades out (M_Cistern_Stain)
     SM_Cistern_Heap         a mound of 340 x 480 against a wall at its -X side, 58 high
-    SM_Cistern_Pool         a ragged puddle, radius about 100
-Materials: M_Cistern_Lake, _Whirl, _Fall, _Glow, _Glow_Warm, _Mud, _Silt, _Crust. All of them are drawn before the depth of field, that is the only pass with MSAA
+    SM_Cistern_Pool         a puddle with a soft wet edge, radius about 100. Its outline comes from the material, so no two look alike
+    SM_Cistern_Fallen_Lamp  the housing of a lamp 140 long along Y that lies on the floor. _Torn_Cable: hangs from HANG_HIGH above the origin, its last meters lie on the floor
+What shows that the water goes (place_cistern.py attaches the moving parts to the lake)
+    SM_Cistern_Gauge        on a plate at x 0, floor at z 0: a standing pipe at -Y with a long window, and the guides of a rod at +Y. SM_Cistern_Gauge_Water: the water in it, 690 high.
+                            The lowest 200 stand still, above them it rushes, and the rest is empty
+    SM_Cistern_Float_Rod    700 long, hangs down from its origin, painted in bands of 50
+    SM_Cistern_Mast         what comes out of the lake: a mast of 1790 that stands on the arches, with two platforms (MAST)
+Materials: M_Cistern_Lake, _Whirl, _Fall, _Pool, _Stain, _Silted (things that lay in it), _Gauge, _Rod, _Glow, _Glow_Warm, _Mud, _Silt, _Crust. All of them are drawn before the depth of field, that is the only pass with MSAA
 """
 import importlib
 import math
@@ -66,6 +73,8 @@ import strata
 importlib.reload(strata)
 import round_lib
 importlib.reload(round_lib)
+import wall_lib
+importlib.reload(wall_lib)
 from kit_lib import Shape, custom, existing, lib, material, mel, new_material, report, static_mesh
 from round_lib import ABOVE, BELOW, LEFT, RIGHT, Curve, Hull, Line, Round, axis, loft_faces, rect, wall
 
@@ -83,6 +92,10 @@ ALWAYS = 5000.0                             # `size` of parts that stay in every
 GLOW_BACK, FLOOD_UP = 650.0, 150.0          # how far a real light hangs away from the lamp that is drawn
 MUD_ROOM = -5700.0, 4800.0
 SHOW = 100.0                                # cm beside its place within which the whirl fades
+GAUGE_Y, ROD_Y, GAUGE_LOW, GAUGE_HIGH = -54.0, 54.0, 30.0, 214.0       # the pipe and the rod beside the wheel, and the window
+GAUGE_X, ROD_X = 22.0, 15.0              # in front of the cap of that plate
+MAST = ((1240.0, 230.0), (1500.0, 170.0))   # height and radius of its platforms
+HANG_HIGH = 1396.0
 concrete, metal, paint, cable, light = (existing(name) for name in ('M_Concrete', 'M_Metal', 'M_Door', 'M_Cable', 'M_Light'))
 meshes = {}
 
@@ -258,6 +271,98 @@ const float deep = lerp(1.0, lerp(0.12, 1.0, saturate(1.8 * up)), saturate(8.0 *
 const float worn = Texture2DSample(Clouds, CloudsSampler, World.xy / 900.0 + float2(0.0, World.z / 700.0)).r;
 return Color * pow(1.0 + dot(away, away), -1.5) * rest.x * rest.y * lerp(0.6, 1.4, worn) * deep * saturate((dist - 120.0) / 300.0);
 '''
+# A puddle: black water in the middle, then a film that only makes the floor dark, then nothing. Its outline is noise in the map, so it is as fine in a stretched one
+POOL = '''
+const float3 Cam = Parameters.WorldPosition_CamRelative;
+const float dist = length(Cam);
+const float2 w = World.xy;
+const float r = length(Local.xy);
+const float n1 = Texture2DSample(Clouds, CloudsSampler, w / 610.0 + 0.17).r;
+const float n2 = Texture2DSample(Clouds, CloudsSampler, float2(w.y, -w.x) / 170.0).g;
+const float n3 = Texture2DSample(Clouds, CloudsSampler, w / 47.0).b;
+const float fill = (1.0 - r / 112.0 + 0.95 * (n1 - 0.5) + 0.42 * (n2 - 0.5) + 0.10 * (n3 - 0.5)) * 1.0;
+const float rim = saturate((162.0 - r) / 30.0);
+const float water = smoothstep(0.03, 0.12, fill) * rim;
+const float wet = smoothstep(-0.34, 0.06, fill + 0.10 * (n3 - 0.5)) * rim;
+const float2 wave = w / 260.0 + float2(0.004, 0.0025) * Time;
+const float2 slope = 0.05 * (Texture2DSample(Ripples, RipplesSampler, wave).rg + Texture2DSample(Ripples, RipplesSampler, float2(-w.y, w.x) / 390.0 - 0.003 * Time).rg - 1.0);
+// The water stands a little higher than the wet floor around it, its edge catches the light
+const float2 away = normalize(Local.xy + 0.001);
+Normal = normalize(float3(slope * water, 1.0));
+Rough = lerp(0.42, 0.06, water);
+Shine = lerp(0.35, 0.5, water);
+Opacity = max(0.62 * wet, 0.93 * water);
+return lerp(float3(0.010, 0.0095, 0.009), float3(0.0016, 0.0018, 0.0020), water);
+'''
+# Mud that dried on a wall up to where the water stood. The edge fades and is torn, it has flaked off in places, and the levels at which the water rested are drawn on it
+STAIN = '''
+const float3 Front = normalize(Parameters.TangentToWorld[2]);
+const float3 T = normalize(float3(-Front.y, Front.x, 0.0));
+const float along = dot(World, T), z = Local.z;
+const float n1 = Texture2DSample(Clouds, CloudsSampler, float2(along / 730.0, 0.3)).r;
+const float n2 = Texture2DSample(Clouds, CloudsSampler, float2(along / 190.0, World.z / 260.0)).g;
+const float n3 = Texture2DSample(Clouds, CloudsSampler, float2(along / 61.0, World.z / 105.0)).b;
+const float run = Texture2DSample(Clouds, CloudsSampler, float2(along / 37.0, World.z / 1500.0)).r;
+const float top = 186.0 + 70.0 * (n1 - 0.5) + 60.0 * (run - 0.5) + 34.0 * (n2 - 0.5);
+float body = smoothstep(top + 10.0, top - 62.0, z + 40.0 * (n3 - 0.5));
+const float flaked = smoothstep(0.30, 0.52, 0.55 * n2 + 0.45 * n3 + 0.30 * saturate(1.0 - z / 90.0));
+body *= lerp(0.35, 1.0, flaked) * lerp(0.72, 1.0, saturate(1.2 - z / 150.0));
+const float line1 = exp(-pow((z - top + 46.0 + 5.0 * (n2 - 0.5)) / 2.2, 2.0)), line2 = exp(-pow((z - top + 92.0 + 8.0 * (n2 - 0.5)) / 3.4, 2.0));
+const float dark = saturate(0.8 * line1 + 0.6 * line2 + 0.9 * saturate(0.9 - z / 75.0));
+Normal = Front;
+Rough = lerp(0.95, 0.62, dark);
+Shine = 0.25;
+Opacity = 0.88 * body * saturate((240.0 - abs(Local.y)) / 9.0);
+return lerp(float3(0.047, 0.041, 0.033), float3(0.020, 0.0185, 0.0165), dark) * lerp(0.8, 1.2, n3);
+'''
+# The lines of the lake where they are not in the material of the wall, on a band of their own
+CRUST = '''
+const float3 Front = normalize(Parameters.TangentToWorld[2]);
+const float pixel = 2.0 * length(Parameters.WorldPosition_CamRelative) * ResolvedView.ViewSizeAndInvSize.z / ResolvedView.ViewToClip[0][0];
+const float3 T = normalize(float3(-Front.y, Front.x, 0.0001)), px = ddx(Parameters.WorldPosition_CamRelative), py = ddy(Parameters.WorldPosition_CamRelative);
+const float2 p = float2(atan2(Local.y, Local.x) * length(Local.xy), -World.z);          // around its axis, with a seam at -X
+const float2 dx = float2(dot(px, T), -px.z), dy = float2(dot(py, T), -py.z);
+''' + wall_lib.lake_lines(100.0 * strata.PLACES['cistern']['at'][2]) + '''
+Normal = Front;
+Rough = 0.90;
+Shine = 0.25;
+Opacity = 0.62 * chalk;
+return float3(0.250, 0.260, 0.230) * lerp(0.8, 1.15, Texture2DSampleGrad(Clouds, CloudsSampler, p / 47.0, dx / 47.0, dy / 47.0).r);
+'''
+# Things that lay in the lake for years: mud on everything that faces up, wet dark wood or iron below it
+SILTED = '''
+const float3 Front = normalize(Parameters.TangentToWorld[2]);
+const float2 p = abs(Front.z) > 0.6 ? World.xy : float2(World.x + World.y, World.z);
+const float n1 = Texture2DSample(Clouds, CloudsSampler, p / 95.0).r, n2 = Texture2DSample(Clouds, CloudsSampler, p / 23.0 + 0.4).g;
+const float mud = saturate(0.42 + 0.55 * Front.z + 1.5 * (n1 - 0.5) + 0.7 * (n2 - 0.5));
+Normal = Front;
+Rough = lerp(0.48, 0.95, mud);
+Shine = lerp(0.35, 0.2, mud);
+return lerp(float3(0.017, 0.0135, 0.0105), float3(0.054, 0.047, 0.038), mud) * lerp(0.75, 1.25, n2);
+'''
+# The window of the standing pipe. Local.z tells what is behind it: water that stands, then water that falls as fast as it can, then the empty pipe with a few drops
+GAUGE = '''
+const float s = Local.z, y = Local.y / 7.5;
+const float curved = sqrt(saturate(1.0 - 0.92 * y * y));
+const float slow = Texture2DSample(Clouds, CloudsSampler, float2(Local.y / 40.0, s / 90.0 + 0.03 * Time)).r;
+const float n1 = Texture2DSample(Clouds, CloudsSampler, float2(Local.y / 30.0 + 0.05 * sin(3.0 * Time), (s + 520.0 * Time) / 150.0)).r;
+const float n2 = Texture2DSample(Clouds, CloudsSampler, float2(Local.y / 11.0, (s + 640.0 * Time) / 85.0)).g;
+const float n3 = Texture2DSample(Clouds, CloudsSampler, float2(Local.y / 9.0 + 0.3, (s + 95.0 * Time) / 60.0)).b;
+const float falls = smoothstep(196.0, 232.0, s + 26.0 * (n1 - 0.5)), dry = smoothstep(455.0, 540.0, s + 60.0 * (n2 - 0.5));
+const float3 still = Still * (0.55 + 0.9 * slow) + Still * 2.2 * smoothstep(0.66, 0.72, Texture2DSample(Clouds, CloudsSampler, float2(Local.y / 13.0, (s - 34.0 * Time) / 19.0)).g);
+const float3 rush = Foam * (0.18 + 1.25 * smoothstep(0.34, 0.68, 0.5 * n1 + 0.5 * n2));
+const float3 left = Still * 0.16 + Foam * 0.35 * smoothstep(0.60, 0.70, n3);
+return lerp(lerp(still, rush, falls), left, dry) * curved;
+'''
+ROD = '''
+const float band = step(0.5, frac(Local.z / 100.0)), edge = abs(frac(Local.z / 50.0 + 0.5) - 0.5) * 50.0;
+const float n = Texture2DSample(Clouds, CloudsSampler, float2(World.x + World.y, Local.z) / 34.0).r;
+const float worn = smoothstep(0.56, 0.64, n);
+Normal = normalize(Parameters.TangentToWorld[2]);
+Rough = lerp(0.45, 0.7, worn);
+Shine = 0.4;
+return lerp(lerp(float3(0.30, 0.30, 0.275), float3(0.17, 0.020, 0.012), band), float3(0.035, 0.026, 0.020), max(worn, step(edge, 0.7)));
+'''
 # Mud. On floors it knows where the puddles are: `Level` gives them 16 % of the hall, checked by counting. Around them it is wet and dark, everything else is dull.
 # Below each fall the ground is wet, with a puddle in the middle. Same directions and widths as in place_cistern.py
 FALLS = ((219, 1.9), (236, 0.9), (207.5, 1.2), (248, 2.4), (262.5, 1.0), (193, 1.7), (176, 0.8), (281, 1.5), (303, 2.1), (156, 1.3), (327, 0.9), (24, 1.8), (68, 1.1))
@@ -295,7 +400,7 @@ const float3 T = normalize(abs(Front.z) > 0.8 ? float3(1.0, 0.0, 0.0) : float3(-
 const float2 bump = (1.1 * t.xy + 0.6 * close * d.xy) * (1.0 - pool) * lerp(1.0, 0.5, stone);
 Normal = normalize(Front + T * bump.x + cross(Front, T) * bump.y);
 float3 color = lerp(float3(0.092, 0.083, 0.070), float3(0.050, 0.052, 0.053), stone) * lerp(0.60, 1.35, 0.5 * (n.r + m.g)) * (1.0 + 0.15 * close * d.z);
-color = lerp(color * lerp(1.0, 0.45, wet), float3(0.0035, 0.0040, 0.0045), pool);
+color = lerp(color * lerp(1.0, 0.45, wet) * (Walls > 0.0 ? 0.62 : 1.0), float3(0.0010, 0.0011, 0.0013), pool);          // black: a lamp right above it turned it into a grey plate
 Rough = lerp(lerp(lerp(0.94, 0.60, stone), 0.50, 0.8 * wet), 0.06, pool);
 Shine = lerp(lerp(0.20, 0.40, max(stone, wet)), 0.5, pool);
 return color;
@@ -409,7 +514,12 @@ glow = hlsl_material('M_Cistern_Glow', numbers(Color=(0.30, 0.345, 0.385)) + GLO
 glow_warm = hlsl_material('M_Cistern_Glow_Warm', numbers(Color=(0.42, 0.25, 0.115)) + GLOW, 'EMISSIVE_COLOR', **ADDED)
 mud = hlsl_material('M_Cistern_Mud', numbers(Walls=0, Level=1.09) + MUD, 'BASE_COLOR', ('Normal', 'Rough', 'Shine'), **SURFACE)
 silt = hlsl_material('M_Cistern_Silt', numbers(Walls=1, Level=1.09) + MUD, 'BASE_COLOR', ('Normal', 'Rough', 'Shine'), **SURFACE)
-crust = material('M_Cistern_Crust', (0.40, 0.405, 0.385), 0.95)        # lime
+crust = hlsl_material('M_Cistern_Crust', CRUST, 'BASE_COLOR', ('Normal', 'Rough', 'Opacity', 'Shine'), **CLEAR)        # lime, the same lines as in M_Plaster_Lake
+puddle = hlsl_material('M_Cistern_Pool', POOL, 'BASE_COLOR', ('Normal', 'Rough', 'Opacity', 'Shine'), **CLEAR)
+stain = hlsl_material('M_Cistern_Stain', STAIN, 'BASE_COLOR', ('Normal', 'Rough', 'Opacity', 'Shine'), **CLEAR)
+silted = hlsl_material('M_Cistern_Silted', SILTED, 'BASE_COLOR', ('Normal', 'Rough', 'Shine'), **SURFACE)
+gauge_water = hlsl_material('M_Cistern_Gauge', numbers(Still=(0.012, 0.019, 0.022), Foam=(0.19, 0.215, 0.235)) + GAUGE, 'EMISSIVE_COLOR', shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
+rod_paint = hlsl_material('M_Cistern_Rod', ROD, 'BASE_COLOR', ('Normal', 'Rough', 'Shine'), **SURFACE)
 
 
 def hoop(s, r0, r1, z0, z1, steps=36, bevel=1.5, **more):
@@ -811,70 +921,53 @@ def fall(mist=True):
 
 
 def pool():
-    r, n = random.Random(3), 40
-    waves = [(k, r.uniform(0, math.tau), 0.20 / k ** 0.7) for k in (2, 3, 5, 7, 11)]
-    edge = [100 * (1 + sum(high * math.sin(k * math.tau * i / n + turn) for k, turn, high in waves)) for i in range(n)]
-
-    def point(u, v):
-        i = round(v * n) % n
-        return u * edge[i] * math.cos(math.tau * v), u * edge[i] * math.sin(math.tau * v), 0.0
-    return Shape().sheet(3, n, point)
+    """A plain disc, its material draws the outline."""
+    return Shape().sheet(1, 24, lambda u, v: (163 * u * math.cos(math.tau * v), 163 * u * math.sin(math.tau * v), 0.0))
 
 
 # --- What the water leaves behind ------------------------------------------------------------
 
-def tide(reach, first, last, steps, seed, inwards=False):
-    """A line of lime with torn edges and two thin ones below it. `reach(angle)`: its distance from the axis. It has no thickness, `inwards`: it looks towards the axis."""
-    r = random.Random(seed)
+def tide(reach, first, last, steps, inwards=False):
+    """What M_Cistern_Crust draws the lines of the lake on, from 24 above the level to 106 below it. Close to the surface: from the side one saw air behind it, like torn paper.
+    `reach(angle)`: its distance from the axis. `inwards`: it looks towards the axis."""
     s, sign = Round(), -1.0 if inwards else 1.0
-    wave = [3 * math.sin(3 * math.tau * i / steps + seed) + 2 * math.sin(7 * math.tau * i / steps) for i in range(steps + 1)]
 
-    def torn(most):
-        """An edge that goes up and down without corners, and closes after a full turn."""
-        waves = [(f, r.uniform(0, math.tau), r.uniform(0.5, 1.0) / (1 + 5 * f / steps)) for f in (int(steps * q) for q in (0.05, 0.08, 0.13, 0.19, 0.27))]
-        return [most * 0.62 * sum(size * math.sin(math.tau * f * i / steps + turn) for f, turn, size in waves) for i in range(steps + 1)]
-    for upper, lower, rough in ((4, -24, 3.5), (-52, -59, 2.5), (-88, -92, 1.6)):
-        tops = [upper + wave[i] + v for i, v in enumerate(torn(rough))]
-        lows = [min(lower - wave[i] + v, tops[i] - 0.4) for i, v in enumerate(torn(1.6 * rough))]
-        if last - first == 360:
-            tops[-1], lows[-1] = tops[0], lows[0]
-
-        def build(out, error, tops=tops, lows=lows):
-            jump = 1 if error < 6 else 3
-            for i in range(0, steps, jump):
-                corners, normals = [], []
-                for k, heights in ((i, tops), (i + jump, tops), (i + jump, lows), (i, lows)):
-                    a = math.radians(first + (last - first) * k / steps)
-                    c, d, q = math.cos(a), math.sin(a), reach(math.degrees(a))
-                    corners.append((q * c, q * d, heights[k]))
-                    normals.append((sign * c, sign * d, 0.0))
-                out.face(corners, normals)
-        s.part(ALWAYS if upper > 0 else 7, build)
+    def build(out, error):
+        jump = 1 if error < 6 else 3
+        for i in range(0, steps, jump):
+            corners, normals = [], []
+            for k, height in ((i, 24.0), (i + jump, 24.0), (i + jump, -106.0), (i, -106.0)):
+                a = math.radians(first + (last - first) * k / steps)
+                c, d, q = math.cos(a), math.sin(a), reach(math.degrees(a))
+                corners.append((q * c, q * d, height))
+                normals.append((sign * c, sign * d, 0.0))
+            out.face(corners, normals)
+    s.part(ALWAYS, build)
     return s
 
 
 def tide_wall():
-    """Origin on the axis of the lake. It lies on the plain fields of the wall, the ribs stand out of it."""
-    return tide(lambda a: BIG - 2.5, -HALF, HALF, 180, 5, True)
+    """Origin on the axis of the lake. For the plain pieces around openings, all other panels have the lines in their material (M_Plaster_Lake)."""
+    return tide(lambda a: BIG - 0.7, -HALF, HALF, 24, True)
 
 
 def tide_tower():
-    return tide(lambda a: RIB + 0.8 if abs((a + 15) % 30 - 15) < 2.9 else TOWER_OUT + 0.8, 0, 360, 360, 6)
+    return tide(lambda a: RIB + 0.7 if abs((a + 15) % 30 - 15) < 2.9 else TOWER_OUT + 0.7, 0, 360, 360)
 
 
 def tide_ring():
-    return tide(lambda a: 100.0, 0, 360, 156, 8)
+    return tide(lambda a: 100.0, 0, 360, 72)
 
 
 def tide_pier():
     """Points at the corners, or the line would cut them off."""
     def reach(a):
-        return min(105.8 / max(abs(math.cos(math.radians(a))), 1e-6), 70.8 / max(abs(math.sin(math.radians(a))), 1e-6))
-    corner = math.degrees(math.atan2(70.8, 105.8))
+        return min(105.7 / max(abs(math.cos(math.radians(a))), 1e-6), 70.7 / max(abs(math.sin(math.radians(a))), 1e-6))
+    corner = math.degrees(math.atan2(70.7, 105.7))
     s = Round()
-    for i, (first, last) in enumerate(((-corner, corner), (corner, 180 - corner), (180 - corner, 180 + corner), (180 + corner, 360 - corner))):
-        s.parts += tide(reach, first, last, 48, 9 + i).parts
-        s.grains += [(1.0, 0.0, 0.0)] * 3
+    for first, last in ((-corner, corner), (corner, 180 - corner), (180 - corner, 180 + corner), (180 + corner, 360 - corner)):
+        s.parts += tide(reach, first, last, 6).parts
+        s.grains.append((1.0, 0.0, 0.0))
     return s
 
 
@@ -910,14 +1003,17 @@ def mud_room():
 
 
 def silt_wall():
-    r, n = random.Random(12), 24
-    tops = [200 + 9 * math.sin(i * 0.9) + r.uniform(-7, 7) for i in range(n + 1)]
-
+    """It lies against the wall like snow and runs into it at its upper end, so nothing stands off."""
     def point(u, v):
-        i = round(v * n)
-        z = tops[i] * u
-        return 0.8 + 3.2 * (1 - u) ** 0.5 + 15 * max(0.0, 1 - z / 34) ** 2, -240 + 480 * v, z
-    return Round().sheet(9, n, point, up=(1.0, 0.0, 0.0))
+        y = -240 + 480 * v
+        wave = 0.5 + 0.28 * math.sin(y / 61 + 0.8) + 0.22 * math.sin(y / 23 + 2.0 * math.sin(y / 90))
+        high, deep = 20 + 25 * wave, 16 + 26 * wave
+        return deep * (1 - u) ** 1.9 - 1.5 * u, y, high * u ** 0.85 - 1.5 * (1 - u)
+    return Round().sheet(7, 40, point, up=(1.0, 0.0, 0.6))
+
+
+def stain_wall():
+    return Round().sheet(1, 2, lambda u, v: (1.0, -240 + 480 * v, 246 * u), up=(1.0, 0.0, 0.0))
 
 
 def silt_step():
@@ -940,6 +1036,143 @@ def heap():
         return x, y, -3 + 58 * high * (0.86 + 0.14 * math.sin(x / 31 + y / 47)) + 3 * math.sin(y / 23) * high
     c = Hull().prism([(0, -200), (150, -170), (270, -60), (270, 60), (150, 170), (0, 200)], -20, [26, 16, 4, 4, 16, 26])
     return Shape().sheet(14, 20, point), c.prism([(0, -110), (110, -80), (110, 80), (0, 110)], -20, [50, 34, 34, 50])
+
+
+def fallen_lamp():
+    """It came down with its cable: a trough with caps, one of its straps is bent open. The light lies in it, 140 long."""
+    s = Round()
+    s.span(-9, 9, -84, 84, -7, -5, bevel=0.5).span(-10, -8, -84, 84, -7, 5, bevel=0.5).span(8, 10, -84, 84, -7, 5, bevel=0.5)
+    for side in (-1, 1):
+        s.span(-11, 11, side * 82, side * 92, -8, 8, bevel=1.5)
+        s.span(-12, 12, side * 40 - 2, side * 40 + 2, 7, 8.4, bevel=0.4) if side > 0 else s.bar((-11, -40, 6), (5, -43, 17), 4, 1.4)
+        s.span(-12, -10.4, side * 40 - 2, side * 40 + 2, -8, 8.4, bevel=0.4)
+    s.tube(0, 95, 0, 3.4, 10, 10, roll=90)                      # where the cable goes in
+    return s.tube(0, 101, 0, 2.6, 8, 10, roll=90)
+
+
+def torn_cable():
+    """From a plate below the ceiling straight down, as something heavy hangs, then in a loose bend over the floor to (0, 0). That is where the lamp begins, it goes in along +Y."""
+    x, y = 74.0, 128.0                                          # it hangs above this place
+    s = Round()
+    drop = [(x + 3.0 * math.sin(i * 0.55), y + 2.2 * math.sin(i * 0.4 + 1), HANG_HIGH + 6 - (HANG_HIGH - 84) * i / 12) for i in range(13)]
+    floor = [(x + 5, y + 8, 40), (x + 18, y + 24, 12), (x + 48, y + 38, 3.0), (x + 84, y + 22, 2.4), (x + 88, y - 22, 2.4), (x + 52, y - 48, 2.6), (x + 6, y - 34, 6.4), (x - 40, y - 24, 2.6), (x - 68, y - 50, 2.4),
+             (x - 76, y - 88, 3.5), (0, 16, 8.0), (0, -2, 9.0)]
+    points = [*drop, *floor]
+    fine = []                                                   # a smooth line through them (Catmull-Rom)
+    for i in range(len(points) - 1):
+        a, b, c, d = points[max(i - 1, 0)], points[i], points[i + 1], points[min(i + 2, len(points) - 1)]
+        n = 1 if i < 11 else 5
+        for k in range(n):
+            t = k / n
+            fine.append(tuple(0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3) for j in range(3)))
+    s.path([*fine, points[-1]], 2.1, 9, size=ALWAYS)
+    s.span(x - 26, x + 26, y - 26, y + 26, HANG_HIGH - 4, HANG_HIGH + 2, bevel=0.8)       # the plate, a gland, and the two rods that held the lamp and gave way
+    s.tube(x, y, HANG_HIGH - 10, 6, 14, 12)
+    for i, side in enumerate((-1, 1)):
+        s.path([(x, y + side * 19, HANG_HIGH), (x, y + side * 19, HANG_HIGH - 40), (x + 9 * side, y + side * 23, HANG_HIGH - 62 - 14 * i)], 1.1, 7)
+        s.tube(x + 19, y + side * 19, HANG_HIGH - 5, 2.4, 3, 6).tube(x - 19, y + side * 19, HANG_HIGH - 5, 2.4, 3, 6)
+    return s
+
+
+# --- What shows that the water goes ----------------------------------------------------------------------------
+
+
+def gauge():
+    s, x, y = Round(), GAUGE_X, GAUGE_Y
+    middle = (GAUGE_LOW + GAUGE_HIGH) / 2
+    s.tube(x, y, (GAUGE_LOW - 640) / 2, 9.2, 640 + GAUGE_LOW, 18, size=ALWAYS).tube(x, y, (GAUGE_HIGH + 748) / 2, 9.2, 748 - GAUGE_HIGH, 18, size=ALWAYS)
+    s.lathe(x, y, 746, [(9, 0), (12, 0), (12, 5), (9, 9), (0.5, 11)], 18, size=10)
+    for z in (GAUGE_LOW - 4, GAUGE_HIGH + 4):                   # flanges, a small one on the pipe and the head of the window
+        out = 1 if z > middle else -1
+        s.span(x - 13.5, x + 13.5, y - 14.5, y + 14.5, z - 5, z + 5, bevel=1.5).tube(x, y, z + out * 9, 14, 6, 18, bevel=0.6).tube(x, y, z + out * 15.4, 14, 6, 18, bevel=0.6)
+        for i in range(6):
+            a = math.tau * (i + 0.5) / 6
+            s.tube(x + 11.6 * math.cos(a), y + 11.6 * math.sin(a), z + out * 12.2, 1.3, 16, 6, size=2)
+    s.span(1, 4, y - 12, y + 12, GAUGE_LOW, GAUGE_HIGH, size=20)
+    for side in (-1, 1):
+        s.span(1, x + 11, y + side * 8, y + side * 12.6, GAUGE_LOW - 1, GAUGE_HIGH + 1, bevel=0.9, size=20)
+        for i in range(9):                                      # screws of the frame
+            s.tube(x + 11.3, y + side * 10.3, GAUGE_LOW + 11 + 20.2 * i, 1.0, 1.2, 6, pitch=90, size=2)
+    for i in range(1, 5):                                       # bars in front of the glass
+        z = GAUGE_LOW + (GAUGE_HIGH - GAUGE_LOW) * i / 5
+        s.span(x + 9.4, x + 12.4, y - 12.6, y + 12.6, z - 1.5, z + 1.5, bevel=0.5, size=4)
+    for z in (300, 520, 700):                                   # clamps, up there the plate has ended and the wall is 76 behind it
+        s.span(-80, x, y - 2.5, y + 2.5, z - 4, z + 4, size=8).tube(x, y, z, 11, 7, 18, bevel=0.6)
+    s.tube(x, y, 3, 15, 7, 18, bevel=0.8).tube(ROD_X, ROD_Y, 3, 8, 8, 16, bevel=0.8)
+    for z in (56, 208):                                         # what guides the rod
+        s.span(-1, ROD_X, ROD_Y - 3, ROD_Y + 3, z - 4, z + 4, bevel=0.6, size=8).tube(ROD_X, ROD_Y, z, 5.6, 9, 16, bevel=0.6)
+        s.span(-1, 1.6, ROD_Y - 9, ROD_Y + 9, z - 9, z + 9, bevel=0.5, size=8)
+    s.span(-80, ROD_X, ROD_Y - 2.5, ROD_Y + 2.5, 426, 434, size=8).tube(ROD_X, ROD_Y, 430, 5.6, 9, 16, bevel=0.6)
+    for i in range(12):                                         # marks on the plate behind it
+        s.span(-0.5, 1.0, ROD_Y - 24 + (0 if i % 4 else -9), ROD_Y - 14, 71 + 11 * i, 72.6 + 11 * i, size=2)
+    return s
+
+
+def gauge_strip():
+    return Round().sheet(1, 1, lambda u, v: (0.0, -7.6 + 15.2 * v, 690 * u), up=(1.0, 0.0, 0.0))
+
+
+def float_rod():
+    s = Round().tube(0, 0, -350, 2.7, 700, 14, size=ALWAYS)
+    s.lathe(0, 0, 0, [(0.5, -3), (7, -3), (8, -2), (8, 1), (7, 2), (0.5, 3)], 18, size=6)
+    return s.span(-0.8, 0.8, 2, 19, -22, -4, bevel=0.3, size=8)         # and a small flag, so that one sees it from the side
+
+
+def mast():
+    """A mast of the time when this hall was dry. It carries what once marked the way for something large, and stands on a pillar of the arches."""
+    s = Round()
+    top = 1580.0
+    half = lambda z: 92 - 38 * min(z / top, 1)
+    s.span(-125, 125, -125, 125, -2, 26, bevel=4, size=ALWAYS)
+    levels = [26, 230, 430, 630, 830, 1030, 1240, 1500, top]
+    for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        s.path([(a * half(z), b * half(z), z) for z in (0, top)], 5.2, 8, size=ALWAYS)
+    for low, high in zip(levels, levels[1:]):
+        p, q = half(low), half(high)
+        for i, (a, b, c, d) in enumerate(((-1, -1, 1, -1), (1, -1, 1, 1), (1, 1, -1, 1), (-1, 1, -1, -1))):
+            s.path([(a * q, b * q, high), (c * q, d * q, high)], 3.2, 6, size=20)
+            if (low, i) not in ((630, 1), (1240, 3)):           # two braces are gone
+                s.path([(a * p, b * p, low), (c * q, d * q, high)], 2.5, 6, size=20)
+            s.path([(c * p, d * p, low), (a * q, b * q, high)], 2.5, 6, size=20)
+    for side in (-1, 1):                                        # a ladder up its front
+        s.path([(half(z) + 15, side * 21, z) for z in (30, top)], 2.2, 6, size=14)
+    for i in range(38):
+        z = 50 + 40 * i
+        s.tube(half(z) + 15, 0, z, 1.5, 42, 6, roll=90, size=5)
+    for k, (z, r) in enumerate(MAST):
+        s.lathe(0, 0, z, [(12, -9), (r, -9), (r, 0), (12, 0)], 8, size=ALWAYS)
+        s.lathe(0, 0, z, [(r - 3, -22), (r + 5, -22), (r + 5, 3), (r - 3, 3)], 8, size=20)
+        for i in range(8):
+            c, d = math.cos(math.tau * i / 8), math.sin(math.tau * i / 8)
+            s.bar((40 * c, 40 * d, z - 16), ((r - 4) * c, (r - 4) * d, z - 16), 9, 14, size=14)
+            s.bar((half(z - 90) * c, half(z - 90) * d, z - 95), ((r - 30) * c, (r - 30) * d, z - 20), 7, 7, size=14)
+            if (k, i) not in ((0, 1), (1, 6)):
+                s.span((r - 5) * c - 2, (r - 5) * c + 2, (r - 5) * d - 2, (r - 5) * d + 2, z, z + 104, size=5)
+        rail = [((r - 5) * math.cos(math.tau * i / 8), (r - 5) * math.sin(math.tau * i / 8)) for i in range(9)]
+        gap = 1 if k == 0 else 6                                # there it is torn and hangs down
+        for high in (56, 104):
+            for i in range(8):
+                if i not in (gap - 1, gap):
+                    s.path([(*rail[i], z + high), (*rail[i + 1], z + high)], 2.2, 6, size=5)
+            a, b = rail[gap - 1], rail[(gap + 1) % 8]
+            s.path([(*a, z + high), (1.03 * a[0] + 0.35 * (rail[gap][0] - a[0]), 1.03 * a[1] + 0.35 * (rail[gap][1] - a[1]), z + high - 30), (1.10 * rail[gap][0], 1.10 * rail[gap][1], z - 40 + 0.4 * high)], 2.2, 6, size=5)
+            s.path([(*b, z + high), (*((b[j] + rail[gap][j]) / 2 * 1.02 for j in range(2)), z + high - 9)], 2.2, 6, size=5)
+    z = MAST[0][0]                                              # a chest and a drum were left on the lower one
+    s.span(-150, -86, -60, 34, z, z + 78, bevel=3, size=60).span(-154, -82, -64, 38, z + 76, z + 84, bevel=1.5, size=20)
+    s.tube(112, -108, z + 44, 30, 86, 18, size=50, bevel=2)
+    for h in (14, 44, 74):
+        s.tube(112, -108, z + h, 31.6, 4, 18, size=8)
+    # The head: a cage around the lamps, a cap, and a pole that is bent since something hit it
+    for i in range(8):
+        a = math.tau * (i + 0.5) / 8
+        s.path([(62 * math.cos(a), 62 * math.sin(a), top), (62 * math.cos(a), 62 * math.sin(a), 1702)], 1.8, 6, size=6)
+    s.lathe(0, 0, top, [(20, -8), (72, -8), (72, 4), (20, 4)], 16, size=30).lathe(0, 0, 1700, [(1, -4), (76, -4), (78, 0), (74, 7), (24, 24), (1, 24)], 16, size=40)
+    s.tube(0, 0, 1640, 20, 130, 12, size=30)
+    s.path([(0, 0, 1720), (0, 0, 1762), (7, 3, 1786), (19, 9, 1806)], 2.6, 8, size=8)
+    s.lathe(22, 11, 1812, [(0.5, -8), (6, -5), (8, 0), (6, 5), (0.5, 8)], 12, size=10)
+    for k, (y0, y1, low) in enumerate(((-150, -196, 610), (120, 205, 840))):          # cables that were torn off its rim
+        s.path([(y0 * 0.7, y1 * 0.72, MAST[0][0] - 20), (y0 * 0.74, y1 * 0.76, MAST[0][0] - 160), (y0 * 0.70, y1 * 0.74, 950 if k else 760), (y0 * 0.72, y1 * 0.75, low)], 2.4, 6, size=8)
+    return s, Hull().span(-60, 60, -60, 60, 0, top)
 
 
 # --- Lamps -----------------------------------------------------------------------------------
@@ -1074,7 +1307,14 @@ add('SM_Cistern_Flood', flood(), light)
 add_flat('SM_Water_Lake', lake())
 add_flat('SM_Water_Swirl', swirl(), whirl)
 add_flat('SM_Water_Catch', catch())
-add_flat('SM_Cistern_Pool', pool())
+add_flat('SM_Cistern_Pool', pool(), puddle)
+add_flat('SM_Cistern_Stain', stain_wall(), stain)
+add_flat('SM_Cistern_Gauge_Water', gauge_strip(), gauge_water)
+add('SM_Cistern_Gauge', gauge(), metal, lod_scale=1.0)
+add('SM_Cistern_Float_Rod', float_rod(), rod_paint, lod_scale=1.0)
+add('SM_Cistern_Mast', mast(), metal, thin=5.0, lod_scale=1.0)
+add('SM_Cistern_Fallen_Lamp', fallen_lamp(), metal, lod_scale=1.0)
+add('SM_Cistern_Torn_Cable', torn_cable(), cable, thin=4.0, lod_scale=1.0)
 add_flat('SM_Cistern_Fall', fall(), veil)
 add_flat('SM_Cistern_Stream', fall(False), veil)
 add_flat('SM_LightStrip_Glow', lamp_glow(), glow)

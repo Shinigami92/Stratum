@@ -174,12 +174,12 @@ def finish_unlit(mat, color, name):
 
 
 def line_lit_material(name, lines, strength, soft, ambient, air, reach, lamp='float4(0.0, 0.0, 0.0, 0.0)', swell_low=1.0, gaps=None,
-                      segment=(1000.0, 12), row=(100000.0, 96.0), run='1.0', grime='1.0', still=False):
+                      segment=(1000.0, 12), row=(100000.0, 96.0), run='1.0', grime='1.0', still=False, gone=None):
     """For the inside of the tunnel and for hall A. `lines`: (y, z) of long lights along X. `soft`: their thickness, so that nothing next to them burns out.
     `lamp`: HLSL for place and strength of the closest warm lamp. `gaps`: (from, to, missing share) in the line at +Y and in the one at -Y, then `lines`
     is only the one at +Y. `segment`: length of a piece of lining and after how many of them the pattern starts again. `row`: distance and height of the
     joints along X. `run` and `grime`: HLSL for how strong stains are and how much darker it is close to a floor. `still`: the same everywhere along X, so nothing
-    shows how fast it passes."""
+    shows how fast it passes. `gone`: from this distance on it is black, whatever `reach` says."""
     mat, node = new_material(name, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, used_with_instanced_static_meshes=True)
     code = ''.join(ONE_LINE.replace('LINE_Y', f'{y:.1f}').replace('LINE_Z', f'{z:.1f}') for y, z in lines)
     if gaps:
@@ -195,6 +195,8 @@ def line_lit_material(name, lines, strength, soft, ambient, air, reach, lamp='fl
         for key, value in (('LINE_Y', y), ('LINE_Z', z), ('WALL_Y', TUNNEL_Y + 36.0)):
             code = code.replace(key, f'{value:.1f}')
     code = LINE_LIT.replace('LINES\n', code)
+    if gone:
+        code = code.replace('exp(-dist / REACH)', f'exp(-dist / REACH) * smoothstep(0.0, 1.0, ({gone:.1f} - dist) / {0.55 * gone:.1f})')
     if still:
         code = f'Pos.x = {SWELL / 4:.1f};\n' + code
     for key, value in (('SWELL_LENGTH', f'{SWELL:.1f}'), ('SWELL_LOW', f'{swell_low:.3f}'), ('GLOW_WIDTH', '10.0'),
@@ -356,6 +358,27 @@ class Boxes(Shape):
         self.parts.append((size, build))
         return self
 
+    def skin(self, columns, rows, point, inside, size=1000.0):
+        """A round surface that is only seen from outside. `point(u, v)` as in sheet(), `inside`: a place behind it."""
+        grid = [[point(i / columns, j / rows) for j in range(rows + 1)] for i in range(columns + 1)]           # now, because `point` may use the variable of a loop
+
+        def build(m, error):
+            vertices, normals, triangles = [], [], []
+            for i in range(columns + 1):
+                for j in range(rows + 1):
+                    n = cross(sub(grid[min(i + 1, columns)][j], grid[max(i - 1, 0)][j]), sub(grid[i][min(j + 1, rows)], grid[i][max(j - 1, 0)]))
+                    n = unit(n) if dot(n, n) > 1e-9 else unit(sub(grid[i][j], inside))
+                    vertices.append(grid[i][j])
+                    normals.append(n if dot(n, sub(grid[i][j], inside)) >= 0 else (-n[0], -n[1], -n[2]))
+                    if i and j:
+                        d = i * (rows + 1) + j
+                        a, b, c = d - rows - 2, d - rows - 1, d - 1
+                        triangles += [(a, b, d), (a, d, c)]
+            append_buffers(m, vertices, normals, triangles)
+
+        self.parts.append((size, build))
+        return self
+
     def cable(self, a, b, sag, radius, steps=8, sides=5):
         """Hangs between two points."""
         return self.path([(*(a[k] + (b[k] - a[k]) * i / steps for k in range(2)), a[2] + (b[2] - a[2]) * i / steps - 4 * sag * i / steps * (1 - i / steps))
@@ -452,6 +475,55 @@ def cabin_shell():
     return s
 
 
+NOSE_FROM, NOSE, WAIST = CABIN_X + SKIN + 2, 258.0, -70.0         # where the nose begins, how long it is, and the height at which it is widest
+LAMP_Y, LAMP_AT = 66.0, -46.0
+
+
+def nose_size(x):
+    """Half its width, how high it is above WAIST, and how angular, 2 is an ellipse."""
+    q = min(max((x - NOSE_FROM) / NOSE, 0.0), 1.0)
+    return 160 * (1 - q ** 5) ** 0.4 + 8 * (1 - q) ** 3, 159 * (1 - q ** 1.9) ** 0.741, 2.4 + 5.6 * (1 - q) ** 1.5
+
+
+def nose(u, v, off=0.0):
+    """The bonnet: u from the cabin to the tip, v from one side over the top to the other. `off`: that far outside of it."""
+    x = NOSE_FROM + NOSE * math.sin(math.pi / 2 * min(u, 0.9999))
+    wide, high, n = nose_size(x)
+    c, d = math.cos(math.pi * v), math.sin(math.pi * v)
+    return (x + off * u ** 3, (wide + off) * math.copysign(abs(c) ** (2 / n), c), WAIST + (high + off) * max(d, 0.0) ** (2 / n))
+
+
+def nose_at(y, z):
+    """x of the bonnet at this place, seen from the front."""
+    low, high = 0.0, NOSE
+    for _ in range(40):
+        middle = (low + high) / 2
+        wide, up, n = nose_size(NOSE_FROM + middle)
+        outside = up < 0.01 or wide < 0.01 or abs(y / wide) ** n + abs((z - WAIST) / up) ** n > 1
+        low, high = (low, middle) if outside else (middle, high)
+    return NOSE_FROM + low
+
+
+FRONT_FROM, FRONT_HALF = 392.0, 169.5
+
+
+def front(turn, z, off=0.0, half=FRONT_HALF, back=0.0):
+    """What stands above the bonnet: it leans back and is round at the corners. `turn`: 0 in the middle, +-90 at the sides of the train."""
+    a, n = 84 - 0.36 * (z - 80) + off + back, 3.2
+    c, d = max(math.cos(math.radians(turn)), 0.0), math.sin(math.radians(turn))
+    return FRONT_FROM - back + max(a, 1.0) * c ** (2 / n), half * math.copysign(abs(d) ** (2 / n), d), z
+
+
+PILLAR = 19.0                               # `turn` at which the window ends
+
+
+def windscreen(m, off):
+    def point(u, v):
+        x, y, z = front((2 * u - 1) * (PILLAR + 1.6), 74 + 146 * v, off)
+        return m * x, y, z
+    return point
+
+
 def hull():
     """The outside of the train, a skin around cabin_shell(): both ends lean back, the skirts reach around the beam with a gap of a hand's width, and
     there is equipment on the roof. Nothing of it can be seen from inside, except the nose through the front window. It keeps away from the
@@ -459,20 +531,42 @@ def hull():
     s = Boxes()
     end = X + SKIN
     for m in (-1, 1):
-        # Nose: low enough to look over it, narrower towards the front
-        def ring(x, low_y, high_y, z0, z1):
-            return [(m * x, -low_y, z0), (m * x, low_y, z0), (m * x, high_y, z1), (m * x, -high_y, z1)]
-        s.solid(ring(end + 2, 161, 158, -95, 89), ring(478, 156, 146, -95, 70), ring(566, 144, 122, -94, 26), ring(632, 122, 100, -92, -24), ring(648, 108, 90, -86, -36))
-        s.solid(ring(end + 1, 150, 148, -93, 91.5), ring(480, 101, 97, -93, 73.5), ring(560, 80, 74, -92, 32))                       # raised middle
+        # Nose: low enough to look over it, round towards the front. A skin of plates on a second one, so there is a groove between them. rubber() makes it black
+        def seen(p):
+            return m * p[0], p[1], p[2]
+        behind = (m * (end - 40), 0.0, WAIST - 40)
+        s.skin(18, 36, lambda u, v: seen(nose(u, v)), behind)
+        for u0, u1, v0, v1, across, along in ((0.0, 0.53, 0.0, 0.294, 9, 8), (0.0, 0.53, 0.306, 0.694, 9, 14), (0.0, 0.53, 0.706, 1.0, 9, 8), (0.545, 0.80, 0.0, 0.395, 6, 12), (0.545, 0.80, 0.408, 0.592, 6, 6),
+                                              (0.545, 0.80, 0.605, 1.0, 6, 12), (0.816, 1.0, 0.0, 1.0, 8, 32)):
+            s.skin(across, along, lambda u, v: seen(nose(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v, 2.4)), behind)
+            for a in (u0, u1) if u1 < 1 else (u0,):             # the edges of the plate
+                s.skin(1, along, lambda u, v: seen(nose(a, v0 + (v1 - v0) * v, 2.4 * u)), seen(nose((u0 + u1) / 2, (v0 + v1) / 2)))
+            for b in (v0, v1) if v1 - v0 < 1 else ():
+                s.skin(across, 1, lambda u, v: seen(nose(u0 + (u1 - u0) * u, b, 2.4 * v)), seen(nose((u0 + u1) / 2, (v0 + v1) / 2)))
+
+        rim = [nose(i / 16, 0.0)[:2] for i in range(17)]
+        rim = [*rim, *((x, -y) for x, y in reversed(rim[:-1]))]
+        s.skin(32, 2, lambda u, v: (m * (rim[round(u * 32)][0] - 6 * v * v), rim[round(u * 32)][1] * (1 - 0.03 * v * v), WAIST - 2.5 - 24 * v), (m * (end - 40), 0.0, WAIST))
+        for y in (-34, -17, 0, 17, 34):                         # slats in the middle plate, two latches and a hinge
+            p, q = nose(0.16, 0.5), nose(0.36, 0.5)
+            s.path([(m * p[0], y, p[2] + 3.4), (m * q[0], y, q[2] + 3.4)], 2.2, 6)
+        for side in (-1, 1):
+            p = nose(0.50, 0.5 - side * 0.12, 2.0)
+            s.box(m * p[0], p[1], p[2] + 1.2, 15, 7, 5, pitch=m * -27, bevel=1)
+            x = nose_at(side * LAMP_Y, LAMP_AT)                 # the housing of a lamp
+            s.tube(m * (x - 8), side * LAMP_Y, LAMP_AT, 20.5, 34, 20, pitch=90).tube(m * (x + 8), side * LAMP_Y, LAMP_AT, 22, 4, 20, pitch=90)
+        x = nose_at(0, WAIST + 1)                               # what another train would hook into, and a bar that takes the first bump
+        s.span(m * (x - 60), m * (x + 10), -13, 13, WAIST - 30, WAIST - 8, bevel=2).tube(m * (x + 12), 0, WAIST - 19, 8, 9, 10, pitch=90)
         # The front leans back above it: a cheek on each side of the window, and a visor
         for side in (-1, 1):
             s.solid(*([(m * (end - 6), side * a, z), (m * (end - 6), side * b, z), (m * c, side * d, z), (m * e, side * f, z)]
-                      for z, a, b, c, d, e, f in ((80, 63, 169, 474, 146, 462, 90), (190, 63, 169.5, 440, 153, 432, 82), (252, 63, 167, 412, 154, 408, 72))))
-            # Lamps in a dark frame
-            s.solid(*([(m * (x - 40), side * a, -78), (m * (x - 40), side * b, -78), (m * (x - 40), side * b, -42), (m * (x - 40), side * a, -42)] for x, a, b in ((640, 34, 88), (691, 36, 86))))
-        s.solid([(m * (end - 6), -161, 214), (m * (end - 6), 161, 214), (m * 438, 145, 219), (m * 438, -145, 219)],
-                [(m * (end - 6), -162, 234), (m * (end - 6), 162, 234), (m * 434, 145, 232), (m * 434, -145, 232)],
-                [(m * (end - 6), -150, 272), (m * (end - 6), 150, 272), (m * 411, 138, 266), (m * 411, -138, 266)])
+                      for z, a, b, c, d, e, f in ((80, 63, 160, 456, 132, 468, 90), (190, 63, 160, 422, 138, 433, 82), (252, 63, 160, 403, 140, 410, 72))))
+            s.skin(12, 8, lambda u, v, side=side: seen(front(side * (PILLAR + (90 - PILLAR) * u), 56 + 164 * v)), (m * 300, side * 60, 140))        # round corner in front of it
+            bar = [front(side * 46, z, 8) for z in (98, 130, 165, 198)]                                   # to hold on to
+            s.path([seen(front(side * 46, 94, -2)), *map(seen, bar), seen(front(side * 46, 202, -2))], 1.5, 8)
+        visor = [(213, -14, 169.5), (212, 2, 170), (214.5, 8, 170.5), (222, 11, 171), (236, 10, 171), (250, 6, 170), (261, 0, 166), (269, -8, 158), (274, -20, 147), (276.5, -40, 132)]
+        s.skin(28, len(visor) - 1, lambda u, v: seen(front(-90 + 180 * u, visor[round(v * (len(visor) - 1))][0], visor[round(v * (len(visor) - 1))][1], visor[round(v * (len(visor) - 1))][2], 8.0)), (m * 330, 0.0, 236))
+        s.solid(*([(m * (end - 6), -152, z), (m * (end - 6), 152, z), (m * x, 118, z), (m * x, -118, z)] for z, x in ((214, 424), (250, 408))))            # the inner side of the visor
         s.span(m * (end + 1), m * (end + 9), -73, -59, 92, 213).span(m * (end + 1), m * (end + 9), 59, 73, 92, 213)                       # a deeper frame
 
     # Skin on the sides, in pieces of different length with a groove between them
@@ -503,7 +597,7 @@ def hull():
         for m in (-1, 1):
             s.solid([(m * 397, side * 134, -188), (m * 397, side * 164, -188), (m * 397, side * 164, -11), (m * 397, side * 134, -11)],
                     [(m * 520, side * 134, -184), (m * 520, side * 157, -184), (m * 520, side * 155, 10), (m * 520, side * 134, 10)],
-                    [(m * 604, side * 132, -150), (m * 604, side * 143, -150), (m * 604, side * 136, -60), (m * 604, side * 128, -60)])
+                    [(m * 604, side * 118, -150), (m * 604, side * 132, -150), (m * 604, side * 126, -76), (m * 604, side * 114, -76)])
             s.solid(*([(m * x, side * a, -188.5), (m * x, side * 150, -188.5), (m * x, side * 150, -167.5), (m * x, side * a, -167.5)] for x, a in ((421, 93), (560, 104))))
 
     # On the roof
@@ -522,13 +616,73 @@ def hull():
     return s
 
 
+def rubber():
+    """What is black outside: the skin below the plates of the nose, the rubber around the front window, its wiper."""
+    s = Boxes()
+    for m in (-1, 1):
+        def seen(p):
+            return m * p[0], p[1], p[2]
+        s.skin(18, 36, lambda u, v: seen(nose(u, v, 0.6)), (m * (X - 24), 0.0, WAIST - 40))
+        rim = [nose(i / 16, 0.0)[:2] for i in range(17)]
+        s.path([(m * (x - 2.2), y * 0.985, WAIST - 1) for x, y in (*rim[1:], *((x, -y) for x, y in reversed(rim[1:-1])))], 1.5, 6)
+        turns = (-PILLAR, -10, 0, 10, PILLAR)
+        for side in (-1, 1):
+            s.path([seen(front(side * PILLAR, z, 0.3)) for z in (70, 110, 150, 190, 214)], 1.7, 6)
+        s.path([seen(front(turn, 213)) for turn in turns], 1.7, 6).path([seen(front(turn, 83, 1.0)) for turn in turns], 2.4, 6)
+        s.path([seen(front(3, 82, 2)), seen(front(3, 87, 5)), seen(front(-7, 91, 3))], 0.9, 5).path([seen(front(turn, 90 + 0.12 * abs(turn), 1.8)) for turn in (0, -5, -10, -15)], 1.1, 4)      # it rests at the lower edge
+    return s
+
+
 def headlights():
     """Two dim lamps at each end."""
     s = Boxes()
     for m in (-1, 1):
         for side in (-1, 1):
-            s.span(m * 646, m * 653, side * 42, side * 80, -70, -50)
+            s.tube(m * (nose_at(LAMP_Y, LAMP_AT) + 8), side * LAMP_Y, LAMP_AT, 16.5, 8, 20, pitch=90)
     return s
+
+
+def panes():
+    """The glass of the train. Only seen from outside: from inside one looks through it as if it was not there, and it costs nothing."""
+    s = Boxes()
+    for m in (-1, 1):
+        s.skin(10, 4, windscreen(m, -1.6), (m * 300, 0.0, 150))
+    for windows, y in ((BIG_WINDOWS, OUT - 4), (SIDE_WINDOWS, -OUT + 4)):
+        for a, b in windows:
+            s.skin(1, 1, lambda u, v, a=a, b=b, y=y: (a - 1 + (b - a + 2) * u, y, WINDOW_LOW - 1 + (WINDOW_HIGH - WINDOW_LOW + 2) * v), ((a + b) / 2, 0.0, 150))
+    return s
+
+
+PANE = '''
+// Dark from the front and a mirror at a slant, with a film of dust that is thicker at the edges of what the wipers reach
+const float3 N = normalize(Parameters.TangentToWorld[2]);
+const float edge = pow(1.0 - saturate(abs(dot(N, Parameters.CameraVector))), 3.0);
+Dull = lerp(0.10, 0.34, Dust);
+return saturate(0.24 + 0.16 * Dust + 0.55 * edge);
+'''
+
+
+def pane_material():
+    mat, node = new_material('M_Maglev_Glass', blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, translucency_pass=unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF,
+                             translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    dull = unreal.CustomOutput()
+    dull.set_editor_property('output_name', 'Dull')
+    dull.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    noise = node(unreal.MaterialExpressionTextureSample, -900, 0, texture=lib.load_asset('/Game/Stratum/Textures/T_Noise'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    where = node(unreal.MaterialExpressionLocalPosition, -1400, 0)
+    look = custom(node, 'return float2(P.x + P.y, P.z) / 210.0;', unreal.CustomMaterialOutputType.CMOT_FLOAT2, P=(where, ''))
+    if not mel.connect_material_expressions(look, '', noise, 'UVs'):
+        raise RuntimeError('M_Maglev_Glass: the noise was not connected')
+    seen = custom(node, PANE, unreal.CustomMaterialOutputType.CMOT_FLOAT1, [dull], Dust=(noise, 'R'))
+    color = node(unreal.MaterialExpressionConstant3Vector, -300, 300, constant=unreal.LinearColor(0.010, 0.012, 0.014, 1))
+    for source, key, target in ((color, '', 'BASE_COLOR'), (seen, '', 'OPACITY'), (seen, 'Dull', 'ROUGHNESS')):
+        if not mel.connect_material_property(source, key, getattr(unreal.MaterialProperty, f'MP_{target}')):
+            raise RuntimeError(f'M_Maglev_Glass: nothing connected to {target}')
+    errors = [str(e) for e in mel.recompile_material(mat) or ()]
+    lib.save_loaded_asset(mat)
+    if errors:
+        raise RuntimeError('M_Maglev_Glass: ' + ' | '.join(errors)[:900])
+    return mat
 
 
 def cabin_collision():
@@ -674,17 +828,93 @@ def pipe(s, side, x0, x1, y, z, radius, shade, joints=()):
         s.brush(shade * 1.12).tube(x, side * y, z, radius * 1.45, 9, 6, pitch=90)
 
 
+FAST_STEP = 2000                            # from ring to ring where the train is fast: 1.25 of them per second. Less than 3 per second, or it would be a flicker
+FAST_SIDE, FAST_LOW = (4460, 5540, 262), (8400, 9600, 150)      # dark openings: at +Y, at -Y
+
+
+def ring(s, x, side, wide=36, deep=32, shade=0.66):
+    """What holds the lining, on one side: a rib with a flange. The light line goes through a notch in it, or it would blink with every one."""
+    w = side * TUNNEL_Y
+    for half, d, dark in ((wide, deep, 1.0), (wide + 22, deep * 0.42, 0.86)):
+        s.brush(shade * dark)
+        for z0, z1 in ((SHELF, LINE_Z - 15), (LINE_Z + 15, 306)):
+            s.span(x - half, x + half, w - side * d, w + side * 5, z0, z1)
+        s.box(x, side * (334 - 0.7 * d), 394 - 0.7 * d, 2 * half, 268, 40, roll=side * 45)
+        s.span(x - half, x + half, 0, side * 262, TUNNEL_HIGH - d, TUNNEL_HIGH + 4)
+    s.brush(shade * 0.7)
+    for z in (-10, 40, 90, 140, 250, 290):                                          # bolts on the flange
+        for dx in (-wide - 11, wide + 11):
+            s.box(x + dx, w - side * (deep * 0.42 + 1.5), z, 7, 4, 7)
+
+
 def tunnel_fast():
-    """The same tunnel where the train is too fast to see anything pass: nothing begins or ends, only the light lines go on. See FastTunnelMesh in StratumMaglev.h."""
-    s = Painted().brush(0.62)
+    """120 m of tunnel where the train is at its fastest. Everything in it comes again after 20 or 120 m: rings, joints, cables that rise and fall between them, a lamp now and then, dark
+    openings on both sides. Until 2026-12-30 nothing in here showed any speed, and it looked like a stretched picture. Slow enough to be no flicker, see FAST_STEP."""
+    r = random.Random(29)
+    s = Painted().brush(0.62, Painted.LINING)
     L, w, low, high = PIECE, TUNNEL_Y, TUNNEL_LOW, TUNNEL_HIGH
+    rooms = {1: (FAST_SIDE,), -1: (FAST_LOW,)}
+    rings = range(FAST_STEP // 2, L, FAST_STEP)
     for side in (-1, 1):
-        s.brush(0.62).span(0, L, side * w, side * (w + 40), low - 40, high + 40).box(L / 2, side * 334, 394, L, 262, 40, roll=side * 45)
-        s.brush(0.52).span(0, L, side * 300, side * w, low, SHELF).brush(0.50).span(0, L, side * 312, side * 368, SHELF - 6, SHELF + 7)
+        tunnel_wall(s.brush(0.62, Painted.LINING), side, rooms[side])
+        s.box(L / 2, side * 334, 394, L, 262, 40, roll=side * 45)
+        s.brush(0.52).span(0, L, side * 300, side * w, low, SHELF)
+        for x in range(0, L, 1000):                                                 # covers on the ledge, a few are gone
+            if r.random() < 0.8:
+                s.brush(r.uniform(0.44, 0.56)).span(x + 8, x + 992, side * 312, side * r.uniform(364, 374), SHELF - 6, SHELF + r.uniform(5, 9))
         s.brush(0.36).span(0, L, side * 383, side * w, LINE_Z + 6, LINE_Z + 13).span(0, L, side * 383, side * w, LINE_Z - 13, LINE_Z - 6)
         s.brush(*Painted.COLD_LIGHT).span(0, L, side * LINE_Y, side * (w - 1), LINE_Z - 5.5, LINE_Z + 5.5)
-    s.brush(0.62).span(0, L, -260, 260, high, high + 40).brush(0.40).span(0, L, -w - 40, w + 40, low - 40, low)
+        for x in rings:
+            ring(s, x, side)
+        for (x0, x1, tall) in rooms[side]:
+            s.brush(0.74)
+            for a, b in ((x0 - 30, x0 + 4), (x1 - 4, x1 + 30)):
+                s.span(a, b, side * (w - 16), side * (w + 46), SHELF, tall + 14)
+            s.brush(0.66).span(x0, x1, side * (w - 12), side * (w + 47), tall - 12, tall + 10)
+        # Panels between the rings, a few of them darker
+        for x in rings:
+            for z0, z1 in ((-30, 150), (222, 298)):
+                a, b = x + 80, x + FAST_STEP - 80
+                if b < L and not any(a < x1 + 40 and b > x0 - 40 and z0 < tall for x0, x1, tall in rooms[side]):
+                    half = (a + b) / 2 + r.uniform(-400, 400)
+                    for p, q in ((a, half - 6), (half + 6, b)):
+                        s.brush(r.uniform(0.58, 0.68) * r.choice((1.0, 1.0, 0.78)), Painted.LINING).span(p, q, side * (w - r.uniform(3, 7)), side * (w + 5), z0, z1)
+        # Cables: they rise to every ring and sink between them
+        for y, z, sag, radius, shade in ((w - 26, 128, 30, 5.0, 0.36), (w - 20, 116, 44, 3.6, 0.30), (w - 24, 288, 26, 5.5, 0.40)):
+            points = []
+            for x in (rings[0] - FAST_STEP, *rings):
+                points += [(x + FAST_STEP * k / 10, side * y, z - sag * 4 * (k / 10) * (1 - k / 10)) for k in range(10)]
+            s.brush(shade).path([(0, side * y, z - sag), *(q for q in points if 0 < q[0] < L), (L, side * y, z - sag)], radius, 8)
+        for x in rings:
+            s.brush(0.66).span(x - 7, x + 7, side * (w - 36), side * (w - 18), 108, 140).span(x - 7, x + 7, side * (w - 34), side * (w - 18), 280, 298)
+    s.brush(0.62, Painted.LINING).span(0, L, -260, 260, high, high + 40).brush(0.40).span(0, L, -w - 40, w + 40, low - 40, low)
     s.brush(0.50).beam(0, L)
+    for x in rings:                                                                 # a bar across the floor below each ring
+        s.brush(0.46).span(x - 40, x + 40, -w + 90, w - 90, low - 1, low + 26)
+    # Pipes. One of them climbs over the opening
+    x0, x1, tall = FAST_SIDE
+    pipe(s, 1, 0, x0 - 260, w - 24, 10, 13, 0.56, [x + 90 for x in rings if x < x0 - 400])
+    pipe(s, 1, x1 + 260, L, w - 24, 10, 13, 0.56, [x + 90 for x in rings if x > x1 + 200])
+    s.brush(0.60).path(rounded([(0, w - 36, 66), (x0 - 420, w - 36, 66), (x0 - 160, w - 36, tall + 42), (x1 + 160, w - 36, tall + 42), (x1 + 420, w - 36, 66), (L, w - 36, 66)], 60, 5), 9, 10)
+    pipe(s, -1, 0, L, w - 24, 262, 15, 0.50, [x + 90 for x in rings])
+    pipe(s, -1, 0, FAST_LOW[0] - 200, w - 24, 20, 12, 0.56, [x + 90 for x in rings if x < 7000])
+    # A white lamp in the slope of the ceiling every 60 m, once on each side
+    for x, side in ((2000, 1), (8000, -1)):
+        s.brush(0.30).box(x, side * 322, 380, 190, 60, 26, roll=side * 45)
+        s.brush(*Painted.COLD_LIGHT).box(x, side * 313, 371, 150, 34, 6, roll=side * 45)
+    for x, wide, z0, z1, depth in ((1560, 90, 20, 104, 24), (6400, 200, SHELF, 96, 34), (7420, 70, 34, 100, 18), (10500, 150, SHELF, 88, 30)):
+        s.brush(0.70).span(x - wide / 2, x + wide / 2, w - depth, w + 3, z0, z1).brush(0.42).span(x - wide * 0.38, x + wide * 0.38, w - depth - 1.5, w + 2, z0 + (z1 - z0) * 0.5, z0 + (z1 - z0) * 0.86)
+    for x, wide, z0, z1, depth in ((3400, 150, SHELF, 92, 30), (5600, 80, 30, 104, 20), (11500, 110, 10, 100, 24)):
+        s.brush(0.70).span(x - wide / 2, x + wide / 2, -w + depth, -w - 3, z0, z1)
+    # Behind the openings: a way across with pillars, and a low room full of pipes
+    side_room(s, x0 - 60, x1 + 60, 2600, 330)
+    for y in (760, 1300, 1840, 2380):
+        s.brush(0.66).span(x0 - 61, x0 + 10, y - 26, y + 26, SHELF - 1, 331).span(x1 - 10, x1 + 61, y - 26, y + 26, SHELF - 1, 331).span(x0 - 61, x1 + 61, y - 24, y + 24, 290, 331)
+    s.brush(*Painted.COLD_LIGHT).span(x0 + 460, x0 + 620, 2560, 2598, 220, 234)
+    a, b, _ = FAST_LOW
+    side_room(s, a - 30, b + 30, 760, 170, -1)
+    for y, z, radius in ((-520, 0, 30), (-600, 60, 44), (-690, -4, 26)):
+        s.brush(0.60).tube((a + b) / 2, y, z, radius, b - a + 40, 12, pitch=90)
     return s
 
 
@@ -1510,7 +1740,7 @@ def build():
     paint = material('M_Maglev_Paint', (0.085, 0.098, 0.110), 0.5, 0.1, texture='Paint', tile=200.0, rust=True)     # dark, or the cabin outshines the view
     skin = material('M_Maglev_Hull', (0.072, 0.080, 0.088), 0.5, 0.35, texture='Metal', tile=200.0, rust=True)
     glow = material('M_Maglev_Light', (0.0, 0.0, 0.0), 1.0, emissive=(0.75, 0.88, 1.0))
-    front = material('M_Maglev_Headlight', (0.0, 0.0, 0.0), 1.0, emissive=(0.20, 0.125, 0.06))
+    front = material('M_Maglev_Headlight', (0.0, 0.0, 0.0), 1.0, emissive=(0.26, 0.21, 0.15))
     way_on = material('M_Maglev_GateLight', (0.0, 0.0, 0.0), 1.0, emissive=(34.0, 19.5, 8.5))       # more than twice M_Light_Warm
     lamps = {key: 'float4(' + ', '.join(f'{v:.1f}' for v in lamp) + ')' for key, lamp in TUNNEL_LAMPS.items()}
     inside = line_lit_material('M_Maglev_Tunnel', [(LINE_Y - 8, LINE_Z)], 15.0, 14.0, (0.0010, 0.0014, 0.0020), (0.0, 0.0, 0.0), 9000.0,
@@ -1518,8 +1748,8 @@ def build():
                                [[(*gap, 0.8) for gap in GAPS[i]] + [(*lamp, 0.5) for lamp in FAILING[i]] for i in (0, 1)], (PIECE / 12, 12), (100000.0, 98.0),
                                # Water runs down from the ceiling and dries up at different heights
                                'saturate((Pos.z - lerp(-90.0, 190.0, zones.g)) / 120.0)', f'lerp(0.62, 1.0, saturate((Pos.z - ({SHELF}.0)) / 75.0))')
-    fast = line_lit_material('M_Maglev_Tunnel_Fast', [(LINE_Y - 8, LINE_Z), (8 - LINE_Y, LINE_Z)], 15.0, 14.0, (0.0010, 0.0014, 0.0020), (0.0, 0.0, 0.0), 9000.0, still=True, run='0.0',
-                             grime=f'lerp(0.62, 1.0, saturate((Pos.z - ({SHELF}.0)) / 75.0))')
+    fast = line_lit_material('M_Maglev_Tunnel_Fast', [(LINE_Y - 8, LINE_Z), (8 - LINE_Y, LINE_Z)], 15.0, 14.0, (0.0010, 0.0014, 0.0020), (0.0, 0.0, 0.0), 7600.0, swell_low=0.7, segment=(PIECE / 12, 12), row=(100000.0, 98.0),
+                             run='saturate((Pos.z - lerp(-90.0, 190.0, zones.g)) / 120.0)', grime=f'lerp(0.62, 1.0, saturate((Pos.z - ({SHELF}.0)) / 75.0))')
     x, step, y, z, strength = MOUTH_LAMPS
     hall = line_lit_material('M_Maglev_Hall', [(HALL_A[3] - 60, 650), (890, HALL_A[5] - 200)], 170.0, 320.0, (0.0050, 0.0074, 0.0105), (0.0042, 0.0068, 0.0104), 14000.0,
                              f'float4(clamp(round((Pos.x - {x}.0) / {step}.0), -1.0, 4.0) * {step}.0 + {x}.0, Pos.y > 0.0 ? {y}.0 : -{y}.0, {z}.0, {strength}.0)',
@@ -1542,6 +1772,8 @@ def build():
     add('SM_Maglev_Lights', cabin_lights(), glow)
     add('SM_Maglev_Hull', hull(), skin)
     add('SM_Maglev_Lights_Front', headlights(), front)
+    add('SM_Maglev_Glass', panes(), pane_material())
+    add('SM_Maglev_Rubber', rubber(), cushions)
     add('SM_Maglev_Door', door_leaf(), paint, Boxes().span(-81, 0, -3, 3, 1.5, DOOR_HIGH + 1))
 
     add('SM_Maglev_Tunnel', tunnel(), inside)

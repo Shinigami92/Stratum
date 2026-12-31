@@ -210,7 +210,7 @@ def pylon():
         for x in (-62, 62):
             for v in (-105, 105):
                 s.tube(x, y * foot + v, 54, 7, 16, 6, size=12)
-        s.box(0, y * 330, 2500, 84, 130, 300, roll=-y * lean, size=100, bevel=3.0)
+        s.box(0, y * (leg(2310) + 12), 2310, 84, 130, 250, roll=-y * lean, size=100, bevel=3.0)          # ends below the axle: higher up it would come through its wall
         hull.box(0, y * leg(high / 2), high / 2, 90, 92, long, roll=-y * lean)
         hull.box(0, y * foot, 24, 170, 280, 48)
     levels = (900, 1650, 2200)

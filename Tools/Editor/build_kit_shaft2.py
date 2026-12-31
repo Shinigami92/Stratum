@@ -377,14 +377,28 @@ def gear():
 # --- Lamps that one sees from 200 m ---------------------------------------------------------------------------------
 
 GLOW = (0.150, 0.089, 0.042)        # light of the lamps on the wall, also in build_wall_lights.py
+tin = material('M_Shaft_Case', (0.062, 0.064, 0.068), 0.6, 0.4, texture='Metal', tile=200.0, rust=True)        # one also stands right beside one of them, and sees its back
 lamp = Shape().box(11, 0, 0, 22, 1090, 60, size=60).box(9, 0, -62, 16, 1000, 12, size=12)
 case = Shape().box(-14, 0, 0, 26, 1160, 170, size=170)
 case.box(40, 0, 78, 110, 1170, 12, size=60).box(34, -578, 10, 90, 12, 148, size=60).box(34, 578, 10, 90, 12, 148, size=60)
 case.box(6, 0, -44, 12, 1120, 10, size=20).box(6, 0, 44, 12, 1120, 10, size=20)
 for y in (-400, 0, 400):
     case.box(-130, y, 40, 210, 34, 34, size=60).box(-130, y, -10, 246, 22, 22, pitch=-28, size=40).box(-222, y, 0, 16, 90, 200, size=60)
+for y in range(-540, 541, 135):                      # its back: ribs, plates with bolts between them, and where the cable comes in
+    case.box(-29, y, 0, 8, 12, 166, size=100)
+for k, y in enumerate(range(-472, 473, 135)):
+    if k % 3 != 1:
+        case.box(-28, y, 6 - 12 * (k % 2), 4, 104, 118, size=60)
+        for dy in (-44, 44):
+            for dz in (-50, 50):
+                case.tube(-31.5, y + dy, 6 - 12 * (k % 2) + dz, 3.4, 4, 6, pitch=90, size=8)
+case.box(-37, 205, -4, 24, 58, 76, size=60).box(-50, 205, -4, 4, 48, 64, size=40)
+case.path([(-44, 180, -40), (-46, 176, -76), (-70, 168, -104), (-130, 158, -112), (-190, 150, -96), (-224, 146, -70)], 4.5, 8, size=20)
+case.path([(-26, 520, 72), (-34, 520, 60), (-34, 300, 60), (-34, 236, 24)], 2.6, 6, size=12)
+for z in (-79, 79):
+    case.box(-6, 0, z, 46, 1166, 8, size=60)
 add('SM_Shaft_Lamp', lamp, existing('M_Light_Warm'), lod_scale=1.0)
-add('SM_Shaft_Lamp_Case', case)
+add('SM_Shaft_Lamp_Case', case, tin)
 add('SM_Shaft_Glow', Shape().sheet(4, 4, lambda u, v: (0, (u - 0.5) * 3400, -1900 + 3000 * v)), kit_lib.wall_light_material('M_Shaft_Glow', GLOW), lods=False)
 
 

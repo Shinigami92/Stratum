@@ -21,6 +21,10 @@ import round_lib
 importlib.reload(round_lib)
 import rubble_shapes
 importlib.reload(rubble_shapes)
+import tube_lib
+importlib.reload(tube_lib)
+import loose_lib
+importlib.reload(loose_lib)
 from kit_lib import cross, custom, dot, existing, lib, material, mel, new_material, report, static_mesh, sub, unit
 from round_lib import Faces, Hull, Line, Round, moved, rounded, smooth_path
 
@@ -554,7 +558,7 @@ def hammock_hook():
     return s.path(smooth_path(points, 3), lambda t: 0.75 - 0.2 * max(t - 0.7, 0) / 0.3, 10, size=2)
 
 
-BOOTS = (0.0, 7.6, 6), (3.2, -7.8, -11)           # x, y, yaw
+BOOTS = loose_lib.BOOTS                           # x, y, yaw
 
 
 def boot(s):
@@ -579,18 +583,18 @@ def boot(s):
     s.tube(-6.4, 0, 14.2, 4.6, 0.2, sides=16)
 
 
-def boots():
+def boots(which=BOOTS):
     s = Thing()
-    for x, y, yaw in BOOTS:
+    for x, y, yaw in which:
         with s.at(x, y, 0, yaw=yaw):
             boot(s)
     return s
 
 
-def boots_soles():
+def boots_soles(which=BOOTS):
     s = Thing()
     outline = [(-9.6, -1.6), (-8.6, -3.4), (-5, -4.4), (0, -4.2), (5, -4.7), (10, -5.5), (15, -5.2), (19, -3.8), (21.2, -1.5), (21.4, 1), (19.6, 3.6), (15, 5.1), (10, 5.5), (5, 4.5), (0, 4.0), (-5, 4.4), (-8.6, 3.4), (-9.6, 1.6)]
-    for x, y, yaw in BOOTS:
+    for x, y, yaw in which:
         with s.at(x, y, 0, yaw=yaw):
             up = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
             s.loft(Line((0, 0, 1.3), (0, 0, 2.6), *up).stations(), outline, 0.25, smooth=True, size=ALWAYS)
@@ -647,19 +651,21 @@ def coat_hook():
 # --- Tools and transport ----------------------------------------------------------------------------------
 
 def hose_line():
-    """Loops that lie on top of each other, not very tidy. Both ends lie on the floor."""
+    """Coiled by hand: every loop lies on the one below it and is a little wider or narrower. Both ends come off the coil on its outside and lie on the floor."""
     r = random.Random(21)
-    knots, loops, per = [(43, -27, 1.6), (35, -13, 1.6)], 6, 16
-    sizes = [r.uniform(21, 26.5) for _ in range(loops + 1)]
-    drift = [(r.uniform(-2, 2), r.uniform(-2, 2)) for _ in range(loops + 1)]
-    for i in range(loops * per):
-        k, f = divmod(i / per, 1.0)
-        k = int(k)
+    loops, per, up = 6, 20, 2.95
+    sizes = [24.0, *(24.0 + (-1) ** i * r.uniform(0.6, 1.9) for i in range(loops - 1)), 24.0]
+    drift = [(0.0, 0.0), *((r.uniform(-1.3, 1.3), r.uniform(-1.3, 1.3)) for _ in range(loops - 1)), (0.0, 0.0)]
+    knots = [(66, -56, 2.0), (58, -45, 1.8), (47, -34, 1.6), (36.5, -21, 1.6), (28.5, -7, 1.6)]
+    for i in range(loops * per + 1):
+        k = min(i // per, loops - 1)
+        f = i / per - k
         size = sizes[k] + (sizes[k + 1] - sizes[k]) * f
         dx, dy = (a + (b - a) * f for a, b in zip(drift[k], drift[k + 1]))
-        x, y = polar(size, 360 * f + 8, dx, dy)
-        knots.append((x, y, 1.6 + 2.6 * i / per + 0.35 * math.sin(3 * i)))
-    return smooth_path([*knots, (22, 9, 13.0), (9, 20, 14.6), (-8, 24, 15.2), (-24, 27, 11.0), (-34, 24, 4.0), (-43, 17, 1.6), (-50, 6, 1.6)], 3)
+        knots.append((*polar(size, 360 * f + 10, dx, dy), 1.6 + up * i / per))
+    for angle, size, z in ((32, 24.6, 20.1), (54, 26.6, 18.7), (74, 30.0, 14.6), (92, 34.6, 8.6), (107, 40.0, 3.6), (120, 46.5, 1.8), (131, 54.0, 1.7), (139, 62.5, 2.0)):
+        knots.append((*polar(size, angle), z))
+    return smooth_path(knots, 3)
 
 
 HOSE = hose_line()
@@ -673,6 +679,12 @@ def hose_ends():
             s.tube(-1.2, 0, 0, 1.85, 4.2, sides=16, pitch=90, bevel=0.2).tube(2.0, 0, 0, 2.1, 2.4, sides=6, pitch=90, bevel=0.2).tube(4.3, 0, 0, 1.5, 2.6, sides=16, pitch=90, bevel=0.2)
             for x in (-2.6, -1.4):
                 s.tube(x, 0, 0, 2.0, 0.5, sides=16, pitch=90)
+    for angle in (172.0, 316.0):            # tied with wire at two places, so it stays a coil
+        near = [math.hypot(x, y) for x, y, _ in HOSE if abs((math.degrees(math.atan2(y, x)) - angle + 180) % 360 - 180) < 9]
+        low, high, top = min(near) - 1.8, max(r for r in near if r < 28) + 1.8, max(z for x, y, z in HOSE if abs((math.degrees(math.atan2(y, x)) - angle + 180) % 360 - 180) < 9 and math.hypot(x, y) < 28) + 1.8
+        ring = [(low, 0.3), (high, 0.3), (high + 0.3, 3), (high + 0.3, top - 2), (high - 1.5, top + 0.2), (low + 1.5, top + 0.2), (low - 0.3, top - 2), (low - 0.3, 3), (low, 0.3)]
+        s.path([(*polar(r, angle), z) for r, z in ring], 0.32, 6, size=2)
+        s.path([(*polar(high + 0.4, angle + k), 0.55 * top + z) for k, z in ((0, -1.5), (1.6, 0.2), (0, 1.6), (-1.6, 0.4), (0, -1.3))], 0.3, 6, size=2)
     return s
 
 
@@ -918,13 +930,13 @@ def stones():
 
 
 # x, y, yaw, width along X, length along Y, thickness
-BOOKS = (0, 0, 4, 17, 24, 3.6), (0.8, -0.5, -9, 15.5, 22, 2.6), (-0.6, 0.6, 13, 16, 21.5, 4.4), (0.4, 0.8, -3, 13, 19, 1.9), (-1.0, -0.4, 24, 12, 17.5, 2.8)
+BOOKS = loose_lib.BOOKS
 
 
-def books(pages):
+def books(pages, pile=BOOKS):
     """`pages`: the paper, otherwise the covers. The backs show towards -X, blank."""
     s, z = Thing(), 0.0
-    for x, y, yaw, wide, long, thick in BOOKS:
+    for x, y, yaw, wide, long, thick in pile:
         with s.at(x, y, z, yaw=yaw):
             if pages:
                 s.span(-wide / 2 + 0.7, wide / 2 - 0.55, -long / 2 + 0.45, long / 2 - 0.45, 0.24, thick - 0.24, skip=('-z', '+z'), size=ALWAYS)
@@ -1177,6 +1189,41 @@ def bed_blanket():
     return Thing().sheet(64, 46, cloth, size=ALWAYS, thick=0.7), Hull().span(-98, 34, -51, 51, 10, BED_HIGH + 1.4)
 
 
+# --- Bodies for the physics --------------------------------------------------------------------------------------------
+# For what can be taken, see TWINS in loose_lib.py. Two pieces with six sides each, one of them turned: that is round enough to roll
+
+def rounds(*pieces):
+    """(z0, z1, radius below, radius above)"""
+    c = Hull()
+    for turn in (0, 30):
+        with c.at(yaw=turn):
+            for z0, z1, below, above in pieces:
+                c.tube(0, 0, (z0 + z1) / 2, below, z1 - z0, end=above)
+    return c
+
+
+def thermos_hull():
+    return rounds((0, 24.5, 4.7, 4.7), (24.5, 30.8, 4.1, 3.6)).span(4.2, 8.2, -0.6, 0.6, 18.5, 19.8).span(4.2, 8.2, -0.6, 0.6, 7.6, 8.9).span(6.9, 8.2, -0.6, 0.6, 8.9, 18.5)
+
+
+def boot_hull():
+    return Hull().span(-12.4, -0.4, -5.0, 5.0, 0, 28).span(-9.6, 21.2, -5.0, 5.0, 0, 7.6)
+
+
+def broom_hull():
+    c = Hull().bar(broom_place(0.09), broom_place(1.0), 2.5, 2.5)
+    with c.at(*broom_place(BROOM_HEAD), pitch=BROOM_PITCH):
+        c.span(-11.9, 2.75, -14.6, 14.6, -2.6, 2.6)
+    return c
+
+
+def boat_hull():
+    floor, brim = (5.6, 1.0), (9.4, 3.7)
+    c = Hull().loft(Line((0, 0, 0), (0, 0, 6.4), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)).stations(),
+                    lambda t: [(sx * (floor[0] + (brim[0] - floor[0]) * t), sy * (floor[1] + (brim[1] - floor[1]) * t)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    return c.span(-2.0, 2.0, -0.6, 0.6, 6.0, 8.8)
+
+
 # --- Build --------------------------------------------------------------------------------------------------------
 
 metal, paint, enamel, black, straw, concrete = (existing(n) for n in ('M_Metal', 'M_Door', 'M_Enamel', 'M_Cable', 'M_Rope', 'M_Concrete'))
@@ -1217,9 +1264,9 @@ add('SM_Bucket_Dented', bucket_dented(), enamel)
 add('SM_Jerrycan', jerrycan(), olive)
 add('SM_Kettle', kettle(), enamel)
 add('SM_Kettle_Grip', kettle_grip(), planks)
-add('SM_Plate', plate(), enamel)
+add('SM_Plate', (plate(), rounds((0, 2.6, 7.3, 11.8))), enamel)
 add('SM_Plate_Spoon', spoon(), metal)
-add('SM_Thermos', thermos(), olive)
+add('SM_Thermos', (thermos(), thermos_hull()), olive)
 add('SM_Thermos_Cup', thermos_cup(), metal)
 
 add('SM_Blankets', blankets(), wool)
@@ -1230,33 +1277,41 @@ add('SM_Bed_Blanket', bed_blanket(), woollen)
 add('SM_Bed_Pallets', bed_pallets(), planks)
 add('SM_Boots', boots(), leather)
 add('SM_Boots_Soles', boots_soles(), black)
+add('SM_Boot', (boots([(0, 0, 0)]), boot_hull()), leather)                 # one of them, to take
+add('SM_Boot_Sole', boots_soles([(0, 0, 0)]), black)
 # build_kit_fine.py makes SM_Coat, coat() is its first version
 add('SM_Coat_Hook', coat_hook(), metal)
 
-add('SM_Hose_Coil', Thing().path(HOSE, 1.45, 10, size=ALWAYS), black)
+# A band of cloth winds around it below the rubber
+add('SM_Hose_Coil', tube_lib.Tubes([tube_lib.laid(HOSE, 1.45)], 14), tube_lib.rubber('M_Hose_Rubber', 1.45, lobes=1, turn=3.1, step=0.5, sharp=0.72, groove=0.7, threads=9, weave=0.30))
+tube_lib.exact(meshes['SM_Hose_Coil'])
 add('SM_Hose_Coil_Ends', hose_ends(), metal)
 add('SM_Toolbox', toolbox(False), paint)
 add('SM_Toolbox_Open', toolbox(True), paint)
 add('SM_Toolbox_Open_Tools', toolbox_tools(), metal)
 add('SM_Cart', cart(), planks)
 add('SM_Cart_Wheels', cart_wheels(), metal)
-add('SM_Broom', broom(), planks)
+add('SM_Broom', (broom(), broom_hull()), planks)
 add('SM_Broom_Bristles', broom_bristles(), straw)
 add('SM_Crate_Wood', crate_wood(), planks)
 add('SM_Crate_Wood_Bands', crate_bands(), metal)
 add('SM_Crate_Plastic', crate_plastic(), plastic)
 
-add('SM_Candle', candle(), wax)
+add('SM_Candle', (candle(), rounds((0, 1.7, 5.6, 7.0), (1.7, 6.3, 2.2, 1.8))), wax)
 add('SM_Candle_Plate', candle_plate(), metal)
 add('SM_Stones', stones(), stone)
 add('SM_Books', books(False), leather)
 add('SM_Books_Pages', books(True), paper)
+for number, (*_, wide, long, thick) in enumerate(BOOKS, 1):              # each of them alone, to take
+    one = [(0, 0, 0, wide, long, thick)]
+    add(f'SM_Book_{number}', (books(False, one), Hull().span(-wide / 2, wide / 2, -long / 2, long / 2, 0, thick)), leather)
+    add(f'SM_Book_{number}_Pages', books(True, one), paper)
 add('SM_Radio', radio(), olive)
 add('SM_Radio_Front', radio_front(), metal)
 add('SM_Fishing_Pole', fishing_pole(), planks)
 add('SM_Crate_Hung', crate_hung(), plastic)
 add('SM_Fishing_Line', fishing_line(), black, lods=False)
-add('SM_Paper_Boat', paper_boat(), paper)
+add('SM_Paper_Boat', (paper_boat(), boat_hull()), paper)
 add('SM_Notches', notches(), concrete)
 
 RESULT = report(meshes)

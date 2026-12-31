@@ -11,6 +11,7 @@
     SM_Drain_Grate          bars in the mouth of a small pipe, across X
     SM_Drain_Flap           a round plate in front of the small pipe, +X out of the wall. Slides up between the rails of SM_Drain_Flap_Frame by FLAP_UP
     SM_Drain_Lid            round lid of radius 345, lies on the floor around a hole. Its three rods meet at LID_HUB above it
+    SM_Drain_Cap            iron plate on the column of the stairs below that lid, radius 84, 4 high
     SM_Drain_Column         1000 of a round column, stands on z 0. SM_Drain_Capital: its head, 260 high, 480 wide at the top
     SM_Drain_Rings          rings on still water around falling drops, a square of 700
 
@@ -18,7 +19,8 @@
     SM_Spiral_Ramp          15 degrees of a ramp on the inside of the wall, 300 wide, rises RAMP_RISE. Origin as SM_Ledge_In_25. Three brackets carry it.
                             _B: the middle one is broken off, _C: the first one, _Bent: the first one came off the wall and hangs askew. The way on it is the same
     SM_Spiral_Ramp_Rail     its railing, bars and posts, no collision
-    SM_Spiral_Ramp_Last, SM_Spiral_Ramp_First      7.5 degrees with a broken end: where the ramp stops, and where it goes on. Origin in the middle of these 7.5 degrees
+    SM_Spiral_Ramp_Last, SM_Spiral_Ramp_First      7.5 degrees with a broken end: where the ramp stops, and where it goes on. Origin in the middle of these 7.5 degrees. _Iron: what sticks
+                            out of the break, the same origin
     SM_Spiral_Platform      a platform of 340 x 340 that hangs level from a trolley, 430 above its floor. Railings at +-Y, open towards +-X
     SM_Spiral_Float         the same size on three drums, for the water. Closed towards the wall (-Y), a board for a lever and a mast with a lamp at +Y. Origin on its deck
 """
@@ -39,7 +41,7 @@ importlib.reload(rp)
 import round_lib
 importlib.reload(round_lib)
 from kit_lib import append_buffers, custom, existing, lib, material, mel, new_material, report, static_mesh
-from round_lib import ABOVE, BELOW, LEFT, RIGHT, Hull, Line, Round, loft_faces, ngon, rect, upright, wall
+from round_lib import ABOVE, BELOW, LEFT, RIGHT, Hull, Line, Round, loft_faces, ngon, rect, smooth_path, upright, wall
 
 # --- Numbers the scripts of the places use as well -----------------------------------------------------------------
 
@@ -264,14 +266,14 @@ def grate():
     s = Round()
     ring(s, 0, SMALL_AXIS, [(SMALL + 3, -5), (SMALL + 3, 5), (SMALL - 7, 5), (SMALL - 7, -5), (SMALL + 3, -5)], size=ALWAYS)
     for i, y in enumerate(range(-105, 106, 30)):
-        high = math.sqrt((SMALL - 4) ** 2 - y * y)
+        high = math.sqrt((SMALL + 1.5) ** 2 - y * y)              # they end in the wall of the pipe
         if i != 5:
             s.tube(0, y, SMALL_AXIS, 2.2, 2 * high, 8, size=5)
         else:                                           # one is broken and bent
             s.path([(0, y, SMALL_AXIS + high), (0, y, SMALL_AXIS + 0.42 * high), (7, y + 3, SMALL_AXIS + 0.24 * high)], 2.2, 8, size=5)
             s.path([(0, y, SMALL_AXIS - high), (0, y, SMALL_AXIS - 0.35 * high), (-5, y - 4, SMALL_AXIS - 0.2 * high)], 2.2, 8, size=5)
     for z in (-52, 48):
-        half = math.sqrt((SMALL - 4) ** 2 - z * z)
+        half = math.sqrt((SMALL + 1) ** 2 - (abs(z) + 3.5) ** 2)
         s.box(3.4, 0, SMALL_AXIS + z, 2, 2 * half, 7, size=5)
     return s, Hull().span(-6, 6, -SMALL_FLOOR, SMALL_FLOOR, 0, 2 * SMALL_AXIS + 24)
 
@@ -363,6 +365,16 @@ def lid():
     for i in range(6):
         c.prism([(0, 0), polar(r, 60 * i), polar(r, 60 * i + 30), polar(r, 60 * i + 60)], 3, high - 3)
     return s, c
+
+
+def cap():
+    """An iron plate on the column of the stairs in the silo. Low, because the lid lies above it."""
+    s = Round().lathe(0, 0, 0, [(84, -4), (84, 1.6), (83, 2.6), (1, 2.6)], 40, size=ALWAYS)
+    s.lathe(0, 0, 0, [(64, 2.4), (64, 3.4), (1, 3.4)], 40, size=8)
+    for i in range(8):
+        x, y = polar(74, 45 * i + 10)[:2]
+        s.lathe(x, y, 0, [(4.4, 2.4), (4.4, 3.4), (3.6, 4.0), (0.2, 4.0)], 6, size=4)
+    return s
 
 
 # --- The hall of columns --------------------------------------------------------------------------------------------------
@@ -527,41 +539,89 @@ def ramp_rail():
     return s
 
 
+def ragged(seed, x):
+    """Goes up and down between -1 and 1, one bend per unit of x."""
+    i = math.floor(x)
+    p, q = (random.Random(f'{seed} {k}').uniform(-1, 1) for k in (i, i + 1))
+    t = x - i
+    return p + (q - p) * t * t * (3 - 2 * t)
+
+
 def ramp_end(last, seed):
-    """Half a piece. `last`: the ramp comes up from below and stops here, else it goes on from here."""
+    """Half a piece. `last`: the ramp comes up from below and stops here, else it goes on from here. Returns it, its collision and the iron that sticks out of the break.
+    The concrete broke in two layers, the lower one further back. The edge moves in and out by 19 cm, the collision ends 8 cm before the furthest point."""
     r = random.Random(seed)
     half, rise = rp.ARC / 4, RAMP_RISE / 2
     deg = math.degrees(1 / 2350)                        # of one cm along the middle of the ramp
-    s, c = Round(), Hull()
+    s, iron, c = Round(), Round(), Hull()
 
     def height(angle):
         return rise * (half - angle) / (2 * half)
 
+    def at(q, z, d):
+        """`d`: cm before the end of the piece."""
+        angle = -half + d * deg if last else half - d * deg
+        return BIG_WALL.at(angle).point(q, height(angle) + z)
+
+    out = tuple((-1 if last else 1) * v for v in BIG_WALL.at(-half if last else half).t)
+    wide = BIG_WALL.at(0.0).u
+
     def strip(shape, a0, a1, b0, b1, cut, steps, bevel=0.0, size=ALWAYS):
-        """Along the ramp, up to `cut` cm before the broken edge."""
+        """Along the ramp, up to `cut` cm before the end. It stays open there."""
         first, stop = (half, -half + cut * deg) if last else (half - cut * deg, -half)
         base = height(first)
         curve = BIG_WALL.stations(first, stop, steps, height(stop) - base)
-        shape.loft(curve, rect(a0, a1, base + b0, base + b1), bevel, {LEFT}, size=size) if shape is s else shape.loft(curve, rect(a0, a1, base + b0, base + b1))
+        shape.loft(curve, rect(a0, a1, base + b0, base + b1), bevel, {LEFT}, caps=(last, not last), size=size) if shape is s else shape.loft(curve, rect(a0, a1, base + b0, base + b1))
 
+    def broken(a0, a1, b0, b1, cut, edge, bevel, sides=(False, False), size=ALWAYS):
+        """From where a strip stays open to its broken edge."""
+        def across(u):
+            return a0 + (a1 - bevel - a0) * u / 0.88 if u < 0.88 else a1 - bevel * (1 - (u - 0.88) / 0.12)
+
+        def top(q):
+            return b1 - max(0.0, q - (a1 - bevel))      # the groove between two strips goes on
+
+        def low(q):
+            return b0 + max(0.0, q - (a1 - bevel))
+
+        def face(q, v):
+            """How far back the broken face is, v from 0 at its top to 1 below."""
+            bump = 0.5 * (ragged(f'{seed} x', q / 8 + 2.3 * v) + ragged(f'{seed} y', q / 11 - 3.1 * v))
+            return edge(q) + (7 * v + 5 * bump * math.sin(math.pi * v) ** 0.5 if 0 < v < 1 else 7 * v)
+        n = max(3, round((a1 - a0) / 6))
+        s.sheet(n, 2, lambda u, v: at(across(u), top(across(u)) - 0.8 * v * v, cut + (edge(across(u)) - cut) * v), size=size)
+        s.sheet(n, 4, lambda u, v: at(across(u), (top(across(u)) - 0.8) * (1 - v) + low(across(u)) * v, face(across(u), v)), size=size, up=out)
+        s.sheet(n, 2, lambda u, v: at(across(u), low(across(u)), cut + (edge(across(u)) + 7 - cut) * v), size=size, up=(0.0, 0.0, -1.0))
+        for on, q, way in ((sides[0], a0, -1), (sides[1], a1, 1)):
+            if on:
+                s.sheet(2, 4, lambda u, v, q=q: at(q, (top(q) - 0.8 * u * u) * (1 - v) + low(q) * v, cut + (face(q, v) - cut) * u), size=size, up=tuple(way * k for k in wide))
+
+    edge = lambda q: 9.5 + 6.5 * ragged(f'{seed} a', q / 37) + 3.0 * ragged(f'{seed} b', q / 9)
+    lower = lambda q: edge(q) + 27 + 17 * ragged(f'{seed} c', q / 46) + 3.0 * ragged(f'{seed} d', q / 10)
     edges = [-12, 48, 96, 151, 199, 254, RAMP_WIDE]
     for i, (a, b) in enumerate(zip(edges, edges[1:])):
-        cut = r.uniform(0, 16)
-        strip(s, a, b, -26 - 0.7 * (i % 2), -0.5 * (i % 2), cut, 3, 2.5)
-        strip(s, a, min(b, RAMP_WIDE - 16), -THICK + 0.7 * (i % 2), -25, cut + r.uniform(10, 46), 3, 2.0, 50)
-        for _ in range(2):                              # iron that sticks out of the edge
-            q, long = r.uniform(a + 8, b - 8), r.uniform(18, 46)
-            on = BIG_WALL.at(-half + cut * deg if last else half - cut * deg)
-            way = tuple((-1 if last else 1) * v for v in on.t)
-            h = height(-half if last else half) - r.uniform(8, 20)
-            p = on.point(max(q, 4), h)
-            s.path([tuple(p[k] - 5 * way[k] for k in range(3)), tuple(p[k] + long * 0.5 * way[k] for k in range(3)),
-                    (p[0] + long * way[0] + r.uniform(-5, 5), p[1] + long * way[1], p[2] + r.uniform(-14, 4))], 0.9, 6, size=2)
-    strip(s, RAMP_WIDE - 17, RAMP_WIDE + 3, -9, KERB, 60 + r.uniform(0, 30), 2, 2.0)
+        outer = i == len(edges) - 2
+        strip(s, a, b, -26 - 0.7 * (i % 2), -0.5 * (i % 2), 26, 3, 2.5)
+        broken(a, b, -26 - 0.7 * (i % 2), -0.5 * (i % 2), 26, edge, 2.5, (False, outer))
+        b = min(b, RAMP_WIDE - 16)
+        strip(s, a, b, -THICK + 0.7 * (i % 2), -25, 84, 3, 2.0, 50)
+        broken(a, b, -THICK + 0.7 * (i % 2), -25, 84, lower, 2.0, (False, outer), 50)
+        for z, line, count in ((-8, edge, 2), (-19, edge, 1), (-36, lower, 1)):                 # the iron in it, bent by what hung on it
+            for k in range(count):
+                q, long = a + (b - a) * (k + r.uniform(0.25, 0.75)) / count, r.uniform(12, 48)
+                q = max(q, 4)
+                side, down = r.uniform(-7, 7), r.uniform(1, 13) * long / 30
+                iron.path(smooth_path([at(q, z, line(q) + 14), at(q, z, line(q) + 1), at(q + 0.25 * side, z - 0.12 * down, line(q) - 0.45 * long),
+                                       at(q + side, z - down, line(q) - long)], 3), 0.95, 6, size=2.2)
+    kerb = lambda q: 66 + 9 * ragged(f'{seed} e', q / 13) + 4 * ragged(f'{seed} f', q / 5)
+    strip(s, RAMP_WIDE - 17, RAMP_WIDE + 3, -9, KERB, 90, 2, 2.0)
+    broken(RAMP_WIDE - 17, RAMP_WIDE + 3, -9, KERB, 90, kerb, 2.0, (True, True))
+    for q in (RAMP_WIDE - 12, RAMP_WIDE - 3):
+        iron.path(smooth_path([at(q, 6, 80), at(q, 6, 67), at(q + 1, 5, 52), at(q + r.uniform(-5, 2), r.uniform(-2, 4), r.uniform(34, 44))], 3), 0.95, 6, size=2.2)
     strip(c, -12, RAMP_WIDE, -THICK, 0, 8, 3)
     with s.on(BIG_WALL, 0.0):
         bracket(s, rise / 2 - THICK, 'whole')
-    return s, c
+    return s, c, iron
 
 
 def platform():
@@ -677,6 +737,7 @@ if __name__ != 'build_kit_pipes':                       # the places import it f
     add('SM_Drain_Flap', flap(), lod_scale=1.0)
     add('SM_Drain_Flap_Frame', flap_frame())
     add('SM_Drain_Lid', lid(), lod_scale=1.0)
+    add('SM_Drain_Cap', cap())
     add('SM_Drain_Column', column(), concrete)
     add('SM_Drain_Capital', capital(), concrete)
     meshes['SM_Drain_Rings'] = rings()
@@ -685,8 +746,10 @@ if __name__ != 'build_kit_pipes':                       # the places import it f
     add('SM_Spiral_Ramp_C', ramp(('broken', 'whole', 'whole')), concrete)
     add('SM_Spiral_Ramp_Bent', ramp(('bent', 'whole', 'whole')), concrete)
     add('SM_Spiral_Ramp_Rail', ramp_rail(), thin=5.0)
-    add('SM_Spiral_Ramp_Last', ramp_end(True, 11), concrete)
-    add('SM_Spiral_Ramp_First', ramp_end(False, 12), concrete)
+    for name, last, seed in (('Last', True, 11), ('First', False, 12)):
+        shape, hull, iron = ramp_end(last, seed)
+        add(f'SM_Spiral_Ramp_{name}', (shape, hull), concrete)
+        add(f'SM_Spiral_Ramp_{name}_Iron', iron, existing('M_Metal'))
     add('SM_Spiral_Platform', platform(), thin=4.0, lod_scale=1.0)
     add('SM_Spiral_Float', float_(), thin=4.0, lod_scale=1.0)
     RESULT = report(meshes)

@@ -448,7 +448,9 @@ float flatten = 0.0;
 if (Blocks <= 0.0 && Relief.b < 0.8)
 {
     flatten = 0.85 * smoothstep(0.2, 0.9, pixel / max(200.0 * pow(abs(Relief.b), 2.2), 1.0));
-    N = normalize(lerp(N, normalize(Outward), flatten));
+    // Something thin with parts on both sides is also seen from behind, and turned away from the viewer it would be black in any light
+    const float3 toFront = dot(Outward, WorldPos) > 0.0 ? -Outward : Outward;
+    N = normalize(lerp(N, normalize(toFront), flatten));
 }
 const float2 seed = floor(float2(Instance, Part) * 255.0 + 0.5);
 const float3 shift = SurfaceRand(0.0, seed, 0);

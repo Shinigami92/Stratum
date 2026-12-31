@@ -29,6 +29,15 @@ FAR_DEEP = (185000, -20000, -75000)         # middle of the glow below the lower
 FAR_DEEP_REACH = 85000
 FAR_DEEP_COLOR = (0.075, 0.105, 0.135)
 FAR_COURSES = False                         # fields of different brightness, see kit_lib.py. build_kit_deep.py turns them on
+FAR_FINE = False                            # for the shapes of far_shapes.py, which say what each part is made of: facades with windows. build_kit_deep.py turns it on
+FAR_FILL = (0.0, 0.0, 0.0)                  # weak light from the side of the player, so that the sides turned to him have a form too
+FAR_FILL_FROM = (0.0, 0.0, 1.0)             # where it comes from, as a direction in the map
+FAR_WINDOW = (0.78, 0.43, 0.165)             # light behind a window
+FAR_COLD = (0.30, 0.46, 0.62)               # and behind some of them
+FAR_LINE = (1.3, 1.9, 2.5)                  # a line of light
+FAR_LIT = 0.15                              # part of the fields of a facade in which most windows are lit. In the others it is one of fifty
+FAR_HALLS = 0.012                            # part of the fields that are a single large window with light behind it
+FAR_BAY = (6.4, 8.6)                        # width and height in m that one window of a facade gets
 
 # `Part` is random per box of a mesh (vertex color), `Instance` per instance: overlapping masses stay apart without any texture.
 FAR_SHADE = '''
@@ -45,6 +54,112 @@ color += DeepColor * saturate(dot(n, v) * rsqrt(d)) * exp(-d / (DEEP_REACH * DEE
 return color * shade * field;
 '''
 
+# The same light, for parts that are made of something: `Kind` as in far_shapes.py, `Open` how much light gets there. A HOUSE has windows in rows, belts and piers, all of it computed as what
+# a pixel covers, so nothing glitters: far away only the average is left. RUN is the length covered from 0 to x by something that begins at `a` in every field and is `w` wide
+FAR_SHADE_FINE = '''
+#define FAR_RUN(x, a, w) (floor(x) * (w) + clamp(frac(x) - (a), 0.0, (w)))
+#define FAR_COVER(x, p, a, w) ((FAR_RUN((x) + 0.5 * (p), a, w) - FAR_RUN((x) - 0.5 * (p), a, w)) / (p))
+#define FAR_DICE(c) frac(sin(dot(c, float2(12.9898, 78.233))) * 43758.5453)
+float3 n = normalize(Normal);
+float kind = floor(Kind * 8.0 + 0.5);
+float shade = lerp(0.6, 1.4, Part) * lerp(0.7, 1.1, Instance) * lerp(0.3, 1.0, Open);
+FIELDS
+float3 glow = float3(0.0, 0.0, 0.0);
+float2 along = normalize(float2(-n.y, n.x) + 0.00001);
+float2 q = float2(dot(Pos.xy, along), Pos.z) / 100.0 + Part * float2(37.0, 53.0);
+float2 px = max(fwidth(q), 0.001);
+// How many windows are lit around here, 0 to 1: whole stretches of a tower are dark, in a few nearly every window burns. Changes too slowly to cut a window in two
+float3 spot = Pos / 100.0;
+float lively = smoothstep(-0.25, 0.50, sin(spot.z / 14.0 + 2.6 * sin(spot.x / 27.0 + 6.3 * Instance)) * sin(spot.y / 22.0 + 2.2 * sin(spot.z / 33.0 + 1.7)));
+if (kind == 1.0)
+{
+    field = 1.0;
+    if (abs(n.z) < 0.5)
+    {
+        float2 bay = float2(BAY_X, BAY_Z);
+        float2 g = q / bay, gp = px / bay;
+        float2 b = g / float2(4.0, 5.0), bp = gp / float2(4.0, 5.0);
+        float pier = FAR_COVER(b.x, bp.x, 0.0, 0.13), belt = FAR_COVER(b.y, bp.y, 0.0, 0.09), under = FAR_COVER(b.y, bp.y, 0.91, 0.09);
+        float hole = FAR_COVER(g.x, gp.x, 0.30, 0.42) * FAR_COVER(g.y, gp.y, 0.20, 0.56) * (1.0 - pier) * (1.0 - belt) * (1.0 - under);
+        float seed = floor(Part * 97.0);
+        float2 area = floor(b) + seed;
+        float chance = FAR_DICE(area) < LIT_PART * 2.2 * lively ? 0.7 : 0.012;
+        // Here and there one field is a single large window with bars: a hall in which somebody left the light on
+        float hall = step(1.0 - HALLS, FAR_DICE(area + 11.0));
+        float bars = (1.0 - FAR_COVER(g.x, min(gp.x, 1.0), 0.0, 0.10)) * (1.0 - FAR_COVER(g.y, min(gp.y, 1.0), 0.0, 0.06));
+        hole = lerp(hole, FAR_COVER(b.x, bp.x, 0.20, 0.73) * FAR_COVER(b.y, bp.y, 0.14, 0.72) * bars, hall);
+        float dice = FAR_DICE(floor(g) + seed);
+        float near = saturate((0.6 - max(gp.x, gp.y)) / 0.3);
+        glow = (FAR_DICE(area + 7.0) < 0.2 ? Cold : Window) * hole * lerp(lerp(0.6 * chance, step(1.0 - chance, dice) * lerp(0.3, 1.1, frac(dice * 57.0)), near), lerp(0.45, 0.8, g.y - 5.0 * floor(b.y) < 2.5 ? 1.0 : 0.6), hall);
+        field = lerp(0.88, 1.1, FAR_DICE(area + 3.0)) * (1.0 - 0.75 * hole) * (1.0 + 0.7 * pier + 0.9 * belt - 0.6 * under);
+    }
+}
+else if (kind == 2.0 || kind == 3.0)
+{
+    // Glass of one window. The mesh says where there could be light, here it is decided for every copy of the mesh anew: most are out, some are dim, one of twenty is very bright
+    float2 pane = q / float2(1.9, 3.1), pp = px / float2(1.9, 3.1);
+    float who = FAR_DICE(float2(floor(Part * 251.0), floor(Instance * 509.0))), tone = frac(who * 61.7), much = frac(who * 23.3);
+    float on = saturate((lerp(0.10, 0.95, lively) - who) * 9.0);      // soft, or the edge of a stretch would cut windows in two
+    much = much > 0.94 ? 2.2 : lerp(0.35, 1.3, much * much);
+    glow = (kind == 3.0 || tone < 0.10 ? Cold : tone < 0.45 ? Window * float3(0.95, 0.72, 0.50) : Window) * on * much
+        * lerp(0.8, lerp(0.45, 1.15, FAR_DICE(floor(pane) + floor(Part * 97.0))), saturate((0.7 - max(pp.x, pp.y)) / 0.4));
+    shade *= 0.5;
+}
+else if (kind == 4.0)
+    shade *= 0.55;
+else if (kind == 0.0)
+{
+    // Plates and pours with joints between them, each a little lighter or darker, until they are smaller than a pixel. On a pipe only the rings are left, across it the pattern would run too fast
+    float2 g = (abs(n.z) < 0.5 ? q : Pos.xy / 100.0) / lerp(float2(8.7, 5.3), float2(17.0, 12.0), Part), gp = max(fwidth(g), 0.001);
+    g.x += 0.37 * floor(g.y);
+    float seen = saturate((0.55 - max(gp.x, gp.y)) / 0.3), rings = saturate((0.55 - gp.y) / 0.3);
+    float seam = max(seen * FAR_COVER(g.x, min(gp.x, 1.0), 0.0, 0.035), rings * FAR_COVER(g.y, min(gp.y, 1.0), 0.0, 0.05));
+    float2 plate = float2(seen > 0.0 ? floor(g.x) : 0.0, floor(g.y)) + floor(Part * 97.0);
+    field *= (1.0 - 0.42 * seam) * lerp(1.0, lerp(0.86, 1.1, FAR_DICE(plate)), seen);
+    // Dirt runs down from the joints
+    field *= 1.0 - 0.22 * seen * frac(g.y) * step(0.6, FAR_DICE(plate + 5.0));
+}
+else if (kind == 5.0)
+    glow = Line * lerp(0.6, 1.2, Part);
+float3 color = Dark * (0.6 + 0.4 * n.z) + Fill * pow(saturate(0.25 + 0.75 * dot(n, FillFrom)), 1.5);
+float3 v = Hole.xyz - Pos;
+float d = dot(v, v);
+color += HoleColor * saturate(dot(n, v) * rsqrt(d)) * exp(-d / (HOLE_REACH * HOLE_REACH));
+v = Deep.xyz - Pos;
+d = dot(v, v);
+color += DeepColor * saturate(dot(n, v) * rsqrt(d)) * exp(-d / (DEEP_REACH * DEEP_REACH));
+return lerp(color * shade * field + glow, INTO_COLOR, INTO);
+'''
+# What reaches up into a soft ceiling takes on its color, or one would see it end there. `FAR_INTO`: (middle of the ceiling in the map, its color) or None. The ceiling is under() of build_kit_dawn.py
+FAR_INTO = None
+INTO = 'smoothstep(-60000.0, -12000.0, Pos.z - INTO_Z + 34000.0 * exp(-dot(Pos.xy - INTO_AT, Pos.xy - INTO_AT) / 2.7e10) + 170000.0 * pow(max(0.0, length(Pos.xy - INTO_AT) - 700000.0) / 450000.0, 2.0))'
+
+# Banks of mist at different heights, only on what stands further away: the haze alone gives everything in the distance one tone. `FAR_BANKS`: ((x, y) in the map from where the way is measured, where they begin
+# and where they are complete, ((height, half its thickness, how much, color), ...)), all in cm, or None. They wave a little, or they would look like stripes
+FAR_BANKS = None
+
+
+def far_banks():
+    (x, y), begin, full, banks = FAR_BANKS
+    code = f'float3 seen_ = RESULT;\nfloat far_ = smoothstep({begin:.1f}, {full:.1f}, length(Pos.xy - float2({x:.1f}, {y:.1f})));\nfloat wave_ = sin(Pos.x / 61000.0) + sin(Pos.y / 47000.0 + 1.3) + 0.5 * sin((Pos.x + Pos.y) / 23000.0);\nfloat h_;\n'
+    for z, thick, much, color in banks:
+        code += f'h_ = (Pos.z - ({z:.1f}) - {0.35 * thick:.1f} * wave_) / {thick:.1f};\nseen_ = lerp(seen_, float3({color[0]}, {color[1]}, {color[2]}), {much} * far_ * exp(-h_ * h_));\n'
+    return code + 'return seen_;'
+
+
+def far_code():
+    code = FAR_SHADE_FINE if FAR_FINE else FAR_SHADE
+    if FAR_INTO:
+        (x, y, z), color = FAR_INTO
+        code = code.replace('INTO_COLOR, INTO)', f'float3({color[0]}, {color[1]}, {color[2]}), {INTO})').replace('INTO_AT', f'float2({x:.1f}, {y:.1f})').replace('INTO_Z', f'({z:.1f})')
+    else:
+        code = code.replace('lerp(color * shade * field + glow, INTO_COLOR, INTO)', 'color * shade * field + glow')
+    if FAR_BANKS and FAR_FINE:
+        body, last = code.rstrip().rsplit('return ', 1)
+        code = body + far_banks().replace('RESULT', last.rstrip(';')) + '\n'
+    return (code.replace('FIELDS', COURSES if FAR_COURSES else 'float field = 1.0;').replace('HOLE_REACH', f'{FAR_HOLE_REACH:.1f}').replace('DEEP_REACH', f'{FAR_DEEP_REACH:.1f}')
+            .replace('LIT_PART', f'{FAR_LIT:.3f}').replace('HALLS', f'{FAR_HALLS:.4f}').replace('BAY_X', f'{FAR_BAY[0]:.2f}').replace('BAY_Z', f'{FAR_BAY[1]:.2f}'))
+
 
 def far_material(name):
     """Unlit, about 30 instructions. Fog still covers it, because forward rendering applies fog to every surface."""
@@ -55,12 +170,13 @@ def far_material(name):
 
     position = node(unreal.MaterialExpressionTruncateLWC, -900, 100)
     mel.connect_material_expressions(node(unreal.MaterialExpressionWorldPosition, -1100, 100), '', position, '')
-    code = FAR_SHADE.replace('FIELDS', COURSES if FAR_COURSES else 'const float field = 1.0;').replace('HOLE_REACH', f'{FAR_HOLE_REACH:.1f}').replace('DEEP_REACH', f'{FAR_DEEP_REACH:.1f}')
-    color = custom(node, code, unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+    vertex = node(unreal.MaterialExpressionVertexColor, -900, 300)
+    more = dict(Open=(vertex, 'R'), Kind=(vertex, 'B'), Window=constant(FAR_WINDOW, 1000), Cold=constant(FAR_COLD, 1100), Line=constant(FAR_LINE, 1150), Fill=constant(FAR_FILL, 1200), FillFrom=constant(FAR_FILL_FROM, 1300)) if FAR_FINE else {}
+    color = custom(node, far_code(), unreal.CustomMaterialOutputType.CMOT_FLOAT3,
                    Pos=(position, ''), Normal=(node(unreal.MaterialExpressionVertexNormalWS, -900, 200), ''),
-                   Part=(node(unreal.MaterialExpressionVertexColor, -900, 300), 'G'), Instance=(node(unreal.MaterialExpressionPerInstanceRandom, -900, 400), ''),
+                   Part=(vertex, 'G'), Instance=(node(unreal.MaterialExpressionPerInstanceRandom, -900, 400), ''),
                    Dark=constant(FAR_DARK, 500), Hole=constant(FAR_HOLE, 600), HoleColor=constant(FAR_HOLE_COLOR, 700),
-                   Deep=constant(FAR_DEEP, 800), DeepColor=constant(FAR_DEEP_COLOR, 900))
+                   Deep=constant(FAR_DEEP, 800), DeepColor=constant(FAR_DEEP_COLOR, 900), **more)
     if not mel.connect_material_property(color, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError(f'{name}: color was not connected')
     mel.recompile_material(mat)

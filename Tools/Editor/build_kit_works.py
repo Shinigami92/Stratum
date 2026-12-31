@@ -298,6 +298,7 @@ def slant():
     hull.box(-244, 0, 55, 10, 560, 110)
     s.box(188, 0, 50, 128, 220, 100, size=60, bevel=3).box(186, 0, 6, 124, 330, 12, bevel=2)
     hull.box(188, 0, 50, 128, 220, 100)
+    s.box(181, 0, 104, 146, 232, 14, size=60, bevel=2)          # the sleeves lean and the block does not: all of them end in this plate
     for i in range(6):
         across = -60 + 24 * i
         s.tube(190 + across * COS, 16 if i % 2 else -16, 110 - across * SIN, 8, 70, 8, pitch=-LEAN)
@@ -306,6 +307,35 @@ def slant():
 
 shape, hull = slant()
 add('SM_Works_Weight_Slant', shape, collision=hull, lod_scale=1)
+
+
+# --- What covers a button without power -------------------------------------------------------------------------
+
+def cover_box():
+    """A hood over a button, origin and direction as SM_Button_Works. Closed on five sides, so that no finger gets behind it. It slides down along SM_Works_Cover_Rails"""
+    s = Shape().box(16.2, 0, 2, 2.4, 36, 46, size=30, bevel=0.8)
+    for y in (-16.9, 16.9):
+        s.box(8.4, y, 2, 14.4, 2.2, 45.4, size=14, bevel=0.5)
+    for z in (-20, 24):
+        s.box(8.4, 0, z, 14.4, 32, 2.0, size=14, bevel=0.5)
+    s.box(18, 0, 17, 1.6, 24, 3, size=6, bevel=0.5).box(18, 0, -13, 1.6, 24, 3, size=6, bevel=0.5)              # two ribs. No grip, or one would pull at it
+    for y in (-14.6, 14.6):
+        for z in (-16, 2, 20):
+            s.tube(17.8, y, z, 1.1, 1.0, 6, pitch=90, size=2)
+    return s, Shape().box(8.6, 0, 2, 17.6, 36, 46)
+
+
+def cover_rails():
+    s = Shape().box(-0.6, 0, -21, 2.2, 45, 98, size=30, bevel=0.6)
+    for y in (-20.4, 20.4):
+        s.box(3.6, y, -21, 7, 2.4, 97, size=8, bevel=0.5).box(6.2, y * 0.955, -21, 1.8, 4.2, 96.4, size=5)
+    for z in (-68.5, 27):
+        s.box(3.4, 0, z, 6.6, 42, 2.4, size=8, bevel=0.5)
+    return s, Shape().box(1.5, 0, -21, 6, 45, 98)
+
+
+for name, (shape, hull) in (('SM_Works_Cover', cover_box()), ('SM_Works_Cover_Rails', cover_rails())):
+    add(name, shape, collision=hull, lod_scale=1)
 
 
 # --- The one that strikes ----------------------------------------------------------------------------------------

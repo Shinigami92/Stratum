@@ -18,6 +18,8 @@
                       ribs, pipes and rungs, and the lit windows of the block behind the window. For SM_Mega_A with the scale (0.9, 2.7, 1.5) and the same origin
   SM_Board_Gate       right half (+X) of a round gate, radius 312, cut off 235 below the middle. Origin in the middle of the circle, its plane is X and Z
   SM_Board_Bridge     300 wide, from x -2210 to 0. Origin at its tip, 0 is the walking surface
+  SM_Board_Base       340 of the base along the foot of a wall, along X, its front at +Y. Origin on the floor where the wall begins, reaches 62 out, 31 tall. _End_L, _End_R: its ends towards
+                      -X and +X, 48 long, the origin is where they touch the last piece
 """
 import importlib
 import math
@@ -31,7 +33,8 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import kit_lib
 importlib.reload(kit_lib)   # an open editor would keep the old version
-from kit_lib import Shape, existing, material, report, static_mesh
+from kit_lib import Shape, cross, existing, material, report, static_mesh, sub, unit
+from round_lib import Hull, Line, Round
 
 concrete, metal, deck, paint, glow = existing('M_Concrete'), existing('M_Metal'), existing('M_Deck'), existing('M_Door'), existing('M_Light_Warm')
 PROP = 2252.0                       # from wall to wall
@@ -75,6 +78,41 @@ def panel(seed):
 
 wall_hull = Shape().box(-28, 0, 500, 146, 1000, 1000)
 add('SM_Board_Panel', panel(11), concrete, wall_hull)
+
+# The floor cuts through courses, anchors and beams of these panels in the middle. This stands in front of all of it. Its front leans back, so that it gets the light from above
+BASE, BASE_OUT, TOE, BROW, BASE_HIGH, BASE_END = 340.0, 62.0, 8.0, (36.0, 27.0), 31.0, 48.0
+OUTLINE = [(-36, -3), (BASE_OUT, -3), (BASE_OUT, TOE), BROW, (-36, BASE_HIGH)]
+
+
+def solid(shape, points, faces):
+    """A body with flat faces out of its corners."""
+    middle = [sum(p[k] for p in points) / len(points) for k in range(3)]
+
+    def build(out, error):
+        for face in faces:
+            corners = [points[i] for i in face]
+            n = unit(cross(sub(corners[1], corners[0]), sub(corners[2], corners[0])))
+            away = sub(corners[0], middle)
+            n = n if sum(a * b for a, b in zip(n, away)) > 0 else tuple(-v for v in n)
+            out.face(corners, [n] * len(corners))
+    return shape.part(30.0, build)
+
+
+base, base_hull = Round(), Hull()
+for i in range(2):                          # two lengths, with a joint
+    base.loft(Line((-BASE / 2 + BASE / 2 * i + 0.5, 0, 0), (BASE / 2 * i - 0.5, 0, 0)).stations(), OUTLINE, bevel=1.4, skip=(0, 4), size=60)
+base_hull.loft(Line((-BASE / 2, 0, 0), (BASE / 2, 0, 0)).stations(), OUTLINE)
+slope = math.degrees(math.atan2(BROW[1] - TOE, BASE_OUT - BROW[0]))
+for x in (-118, -52, 52, 118):              # anchors that hold it down
+    with base.at(x, (BASE_OUT + BROW[0]) / 2, (TOE + BROW[1]) / 2, roll=slope):
+        base.box(0, 0, 0.8, 17, 17, 2.4, size=9, bevel=0.6).tube(0, 0, 3.2, 3.4, 3, 6, size=5)
+add('SM_Board_Base', base, concrete, base_hull)
+for name, way in (('L', -1), ('R', 1)):
+    body = [(0, *q) for q in OUTLINE] + [(way * (BASE_END - 26), *q) for q in OUTLINE] + [(way * BASE_END, y, z) for y, z in ((-36, -3), (BASE_OUT, -3), (BASE_OUT, TOE), (-36, TOE))]
+    end, end_hull = Round(), Hull()
+    solid(end, body, [(1, 6, 7, 2), (2, 7, 8, 3), (3, 8, 9, 4), (6, 11, 12, 7), (7, 12, 8), (8, 12, 13, 9), (11, 12, 13, 10)])
+    solid(end_hull, body, [(0, 1, 2, 3, 4), (0, 1, 6, 5), (1, 6, 7, 2), (2, 7, 8, 3), (3, 8, 9, 4), (0, 4, 9, 5), (5, 6, 11, 10), (6, 11, 12, 7), (7, 12, 8), (8, 12, 13, 9), (5, 9, 13, 10), (11, 12, 13, 10)])
+    add(f'SM_Board_Base_End_{name}', end, concrete, end_hull)
 
 
 def prop():

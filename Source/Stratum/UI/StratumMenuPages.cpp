@@ -494,7 +494,7 @@ namespace StratumMenuPages
 		const auto IsOff = [] { return !UStratumGraphics::IsShowingHDR(); };
 
 		FStratumMenuEntry& White = Slider(TEXT("HDRWhite"), LOCTEXT("HDRWhite", "White level"), LOCTEXT("HDRWhiteHelp", "How bright a white sheet of paper is, and with it the whole picture. Dark rooms need less, bright ones more."),
-			80.0, 400.0, 1.0, 1.0, Nits);
+			80.0, 1000.0, 1.0, 1.0, Nits);
 		Connect(White, Picture, &FStratumPicture::HDRWhite, StratumDefaults::HDRWhite);
 		White.IsIdle = IsOff;
 		White.WhyIdle = Off;

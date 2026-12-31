@@ -30,18 +30,23 @@ namespace
 	constexpr double LowestBelow = 260.0;
 	/** cm/s. Whoever falls faster than that has not been here. */
 	constexpr double FastFall = 700.0;
-	/** Until a lamp burns, in seconds. */
-	constexpr float StartTime = 0.95f;
-
-	/** How bright a lamp is this long after it got power: a first weak try, a moment of darkness, then it burns. Only one flicker, because this is also seen in VR. */
-	float GetBrightness(float Time, bool bCalm)
+	/** A lamp tries twice in vain, then it burns. Seconds since it got power. */
+	struct FStart
 	{
-		if (bCalm)
-		{
-			return FMath::SmoothStep(0.f, 0.8f, Time);
-		}
-		const float Try = 0.38f * FMath::SmoothStep(0.f, 0.05f, Time) * (1.f - FMath::SmoothStep(0.08f, 0.16f, Time));
-		return FMath::Max(Try, FMath::SmoothStep(0.28f, StartTime, Time));
+		float SecondTry;
+		float Burns;
+	};
+
+	/** Each has a sound of its own, made for these times: lamp_on() in make_sounds_strata.py. Never more than two tries, because this is also seen in VR. */
+	constexpr FStart Starts[] = { { 0.27f, 0.64f }, { 0.19f, 0.72f }, { 0.36f, 0.6f } };
+	constexpr float RiseTime = 0.3f;
+	/** Until even the slowest one burns as bright as it gets. */
+	constexpr float StartTime = 1.05f;
+
+	float GetBrightness(float Time, const FStart& Start)
+	{
+		const auto Try = [Time](float At, float Level) { return Level * FMath::SmoothStep(At, At + 0.03f, Time) * (1.f - FMath::SmoothStep(At + 0.06f, At + 0.14f, Time)); };
+		return FMath::Max3(Try(0.f, 0.4f), Try(Start.SecondTry, 0.55f), FMath::SmoothStep(Start.Burns, Start.Burns + RiseTime, Time));
 	}
 }
 
@@ -180,7 +185,9 @@ void AStratumTrail::TurnOn(int32 Index)
 	FLamp& State = States[Index];
 	State.bOn = true;
 	State.Time = -FMath::FRandRange(0.f, 0.15f);
-	State.bCalm = FMath::FRand() < 0.35f;
+	// Never twice the same in a row
+	LastStart = (LastStart + FMath::RandRange(1, UE_ARRAY_COUNT(Starts) - 1)) % UE_ARRAY_COUNT(Starts);
+	State.Start = LastStart;
 	SetActorTickEnabled(true);
 	Stratum::Track(this, TEXT("Trail"), Lamps[Index].Name.ToString());
 	UE_LOG(LogStratum, Verbose, TEXT("Lamp %s comes on"), *Lamps[Index].Name.ToString());
@@ -205,12 +212,11 @@ void AStratumTrail::Tick(float DeltaSeconds)
 			// All of them are about as loud where the player makes them come on, near or far. With one radius for all, those in large halls could not be heard.
 			constexpr float RadiusPerReach = 3.5f;
 			constexpr float SmallestRadius = 1600.f;
-			constexpr int32 Variants = 3;
-			// Hardly any difference in pitch, so that one knows it again
-			Stratum::PlaySound(this, *Sound.ToString(), GetActorTransform().TransformPosition(Lamps[i].Glass.GetLocation()), Volume, FMath::FRandRange(0.98f, 1.02f),
-				FMath::Max(Lamps[i].Reach * RadiusPerReach, SmallestRadius), Variants);
+			// Hardly any difference in pitch, so that it stays together with the light and one knows it again
+			Stratum::PlaySound(this, *FString::Printf(TEXT("%s_%d"), *Sound.ToString(), State.Start + 1), GetActorTransform().TransformPosition(Lamps[i].Glass.GetLocation()), Volume,
+				FMath::FRandRange(0.98f, 1.02f), FMath::Max(Lamps[i].Reach * RadiusPerReach, SmallestRadius));
 		}
-		Show(i, GetBrightness(State.Time, State.bCalm));
+		Show(i, GetBrightness(State.Time, Starts[State.Start]));
 		bBusy |= State.Time < StartTime;
 	}
 	SetActorTickEnabled(bBusy);

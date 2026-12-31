@@ -14,7 +14,7 @@ import time
 
 import make_sounds
 from make_sounds import (CABIN, FADE, MAGNET_HUM, RATE, around, burst, centered, cycle, drift, filtered, glide, grinding, hump, looped, mix, modes, noise, other, samples, scaled,
-                         shifted, smooth, stick_slip, strike, thump, tones)
+                         shifted, smooth, space, stick_slip, strike, thump, tones)
 
 PROCESSES = 4
 
@@ -1103,23 +1103,26 @@ def cord_click(r, number=1):
     return mix((full(snap), 0.5), (full(shell), 0.8), (full(strike(s, body([(980, 0.4, 0.02), (1630, 0.25, 0.015)]), r, 0.0005, back)), 0.32)), 0.2
 
 
-# The glass tube of the lamps beside the way. The same for all of them, because it is what one is meant to know them by
-TUBE = [(1127, 0.55, 1.1), (1132, 0.3, 0.9), (1843, 0.5, 0.75), (2718, 0.3, 0.5), (3790, 0.12, 0.3), (563, 0.3, 0.6)]
+# When the lamps beside the way try the second time, and when they burn. The same as Starts in StratumTrail.cpp
+LAMP_STARTS = ((0.27, 0.64), (0.19, 0.72), (0.36, 0.60))
 
 
 def lamp_on(r, number=1):
-    """A lamp beside the way gets power: a relay goes over, a third of a second later the tube rings as it catches, and a warm hum rises to its pitch and is gone after two seconds.
-    Fits GetBrightness() in StratumTrail.cpp. Only the relay differs between the three."""
-    s = 2.8
+    """A lamp beside the way gets power: two short tries that only buzz and click, then the thud with which the rows of lamps came on in the first demo, and its buzz.
+    The user chose that one on 2026-12-31, a glassy ring was not liked."""
+    s = 3.0
+    second, burns = LAMP_STARTS[number - 1]
     body = other(r, number)
-    relay = strike(s, body([(760, 0.5, 0.035), (1290, 0.4, 0.025), (2310, 0.16, 0.012), (318, 0.7, 0.07), (187, 0.5, 0.09)]), r, 0.0007, 0.004)
-    # At the first try it only ticks
-    tick = strike(s, [(f, amount, 0.12 * decay) for f, amount, decay in TUBE], r, 0.0004, 0.05)
-    ring = strike(s, TUBE, r, 0.0006, 0.29)
-    hum = scaled(glide(s, lambda t: 100.0 * (0.74 + 0.26 * smooth((t - 0.26) / 0.55)), [(1, 0.6), (2, 1.0), (3, 0.75), (4, 0.55), (5, 0.3), (6, 0.25), (8, 0.12)]),
-                 lambda t: 0.35 * smooth(t / 0.02) * (1 - smooth((t - 0.08) / 0.08)) + smooth((t - 0.28) / 0.35) * math.exp(-max(t - 0.75, 0.0) * 2.1))
-    fizz = scaled(filtered(noise(s, r), 'band', 3300, 1.4), lambda t: smooth((t - 0.26) / 0.04) * math.exp(-max(t - 0.3, 0.0) * 9.0))
-    return faded(mix((full(relay), 0.8), (full(tick), 0.22), (full(ring), 0.62), (full(hum), 0.5), (full(fizz), 0.08)), 0.5), 0.24
+    switch = body([(58, 1.0, 0.45), (97, 0.8, 0.42), (163, 0.55, 0.36), (281, 0.36, 0.3), (472, 0.3, 0.22), (803, 0.2, 0.14)])
+    click = body([(281, 0.6, 0.05), (472, 0.5, 0.04), (803, 0.45, 0.03), (1370, 0.3, 0.02)])
+    buzz = tones(s, [(100, 1.0), (200, 0.5), (300, 0.4), (500, 0.18), (700, 0.08)])
+
+    def humming(t):
+        tries = sum(level * smooth((t - at) / 0.02) * (1.0 - smooth((t - at - 0.06) / 0.07)) for at, level in ((0.0, 1.5), (second, 2.0)))
+        return tries + min(max(t - burns - 0.05, 0.0) * 25, 1.0) * math.exp(-max(t - burns - 0.05, 0.0) * 5.0) * (0.7 + 0.3 * math.sin(97 * t))
+    x = mix((strike(s, switch, r, 0.0018, burns), 1.0), (thump(s, 100, 40, 0.3, burns), 8.0), (burst(s, r, 'low', 1200, 0.7, 0.05, burns), 5.0), (scaled(buzz, humming), 1.3),
+            (strike(s, click, r, 0.0009, 0.002), 0.9), (strike(s, click, r, 0.0009, second), 1.2))
+    return faded(space(x, 1.4, 1.0, 0.6, 0.2), 0.6), 0.5
 
 
 def lamp_cool(r):

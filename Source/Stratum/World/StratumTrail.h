@@ -59,7 +59,7 @@ struct FStratumTrailLamp
 };
 
 /**
- * The orange lamps beside the way. Each of them is dark until the player has come close and can see it, then it comes on and stays on for good.
+ * The orange lamps beside the way. Each of them is dark until the player has come close and can see it, then it flickers, comes on and stays on for good.
  * So whoever turns around sees where they have been. Nothing in the game says so.
  *
  * One actor for all lamps of a place, or of one hall of it. The glass is always there: its material reads from custom data 0 of the instance how bright it is (0 to 1).
@@ -97,7 +97,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trail")
 	FColor LightColor = FColor(255, 204, 150);
 
-	/** How loud a lamp is when it comes on: about like an own step from where the player makes it come on. Names as in Stratum::PlaySound, none is silent. */
+	/** How loud a lamp is when it comes on: about like an own step from where the player makes it come on. The sound has three versions, _1 to _3, one for each way to flicker. None is silent. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trail", meta = (ClampMin = "0"))
 	float Volume = 0.8f;
 
@@ -127,8 +127,8 @@ private:
 		bool bOn = false;
 		/** Seconds since it came on. Below 0 it still waits. */
 		float Time = 0.f;
-		/** Comes on without a first weak try. */
-		bool bCalm = false;
+		/** Which way to flicker before it stays on. */
+		int32 Start = 0;
 		TWeakObjectPtr<UPointLightComponent> Light;
 		TWeakObjectPtr<UStaticMeshComponent> Haze;
 	};
@@ -144,6 +144,7 @@ private:
 
 	/** By the number of the lamp. */
 	TArray<FLamp> States;
+	int32 LastStart = 0;
 	FTimerHandle CheckTimer;
 	/** Where the player was at the last look. */
 	TOptional<FVector> Last;

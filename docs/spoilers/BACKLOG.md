@@ -385,7 +385,7 @@ From Claude, checked against the recording of the first playthrough. The user wa
 ### Before the next release
 
 - [ ] The zip file stays below 2 GiB, the most that GitHub takes per file of a release. `Tools/release.sh` prints the size and fails above the limit. 0.2.0 had two files, 1.00 GiB and 0.99 GiB for ray tracing. Since 2026-12-31 everything is in one, with 1.76 GiB: the plugin `NNEDenoiser` is off, whose models only the path tracer uses (227 MiB in both builds). The older maps are out of the package since 2026-12-26, which saved 76 MB.
-- [ ] If it gets too large again: about 340 MiB of the content and 80 MiB of programs are the same in both builds, byte for byte. The second one could be only a patch on top of the first. Not tried yet.
+- [ ] Only if it goes over the limit again: the build for ray tracing becomes a patch on top of the normal one, not a whole game of its own (decided by the user on 2026-12-31). About 340 MiB of the content and 80 MiB of programs are the same in both, byte for byte, so together they would have about 1.35 GiB and still fit into one file. If even that is too much, the patch gets the second zip file. Not tried yet.
 - [ ] With the next release, and not before, `README.md` changes: one download of about 1.9 GB, and the paragraph about the zip file with `ray-tracing` in its name goes.
 - [ ] The round in the headset, first two tables of `HEADSET_SPOTS.md`. 0.2.0 went out without it, decided by the user: a 0.x version may have minor problems.
 - [ ] Benchmark for players: compare it with the hardest spots again (`DESIGN.md`), and run it once in the Shipping build. Does its page still name the limit there?

@@ -814,7 +814,7 @@ msgstr "Zeigt zwei dunkle Bilder aus dem Spiel und sagt, was du darin sehen soll
 #. Key:	GammaWhy
 msgctxt "StratumMenu,GammaWhy"
 msgid "Not used in HDR. There the white level sets how bright everything is."
-msgstr "In HDR nicht benutzt. Dort bestimmt der Weißwert, wie hell alles ist."
+msgstr "In HDR nicht benutzt. Dort bestimmt die HDR-Helligkeit, wie hell alles ist."
 
 #. Key:	HDRPart
 msgctxt "StratumMenu,HDRPart"
@@ -1064,7 +1064,7 @@ msgstr "Nur in HDR benutzt. Schalte zuerst HDR ein."
 #. Key:	HDRWhite
 msgctxt "StratumMenu,HDRWhite"
 msgid "White level"
-msgstr "Weißwert"
+msgstr "HDR-Helligkeit"
 
 #. Key:	HDRWhiteHelp
 msgctxt "StratumMenu,HDRWhiteHelp"
@@ -1079,7 +1079,7 @@ msgstr "Mittel"
 #. Key:	HDRPeak
 msgctxt "StratumMenu,HDRPeak"
 msgid "Peak brightness"
-msgstr "Höchste Helligkeit"
+msgstr "Maximale Leuchtkraft"
 
 #. Key:	HDRPeakHelp
 msgctxt "StratumMenu,HDRPeakHelp"

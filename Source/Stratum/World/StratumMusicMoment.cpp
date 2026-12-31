@@ -35,6 +35,12 @@ bool AStratumMusicMoment::ApplyAction(EStratumControlAction Action)
 		return false;
 	}
 	bPlayed = true;
+	const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
+	if (Progress && !Progress->IsReady())
+	{
+		// A test starts at a later light, and what happened before it is made up for. This was heard long ago.
+		return true;
+	}
 	Stratum::Track(this, TEXT("Music"), Music.ToString());
 	UStratumProgress::RequestSave(this);
 	Begin();

@@ -5,12 +5,14 @@
 
 What comes next, in the suggested order. Design and decisions are in `../DESIGN.md`, rules in `CLAUDE.md`. Remove items when they are done.
 
-**State (2026-12-27):** `L_Strata` is the world: one continuous map of 22 places in six strata, from the first door through machines, cisterns, a layer that is still growing and the mist to the planet, and back to the first door. About two hours, confirmed by the first playthrough. Version 0.1.0 is on GitHub since 2026-12-25, the new hands and controls came after it. Route and build: `WORLD_ROUTE.md`, reasons: `WORLD_PLAN.md`, ways back and far views: `WORLD_LOOPS.md`, measurements and decisions: `WORLD_PROGRESS.md`. `L_World`, `L_Demo` and the older test maps stay in the project for comparison. They are not in the download any more, and the editor opens `L_Test` (user, 2026-12-26).
+**State (2026-12-31):** version 0.2.0 is on GitHub, built from `d7bfad250`. Next is the full run of the user in the headset with it, list in `HEADSET_SPOTS.md`. What it shows goes into 0.2.1, everything else that is left is in section 17.
+
+`L_Strata` is the world: one continuous map of 22 places in six strata, from the first door through machines, cisterns, a layer that is still growing and the mist to the planet, and back to the first door. About two hours, confirmed by the first playthrough. Route and build: `WORLD_ROUTE.md`, reasons: `WORLD_PLAN.md`, ways back and far views: `WORLD_LOOPS.md`, measurements and decisions: `WORLD_PROGRESS.md`. `L_World`, `L_Demo` and the older test maps stay in the project for comparison. They are not in the download any more, and the editor opens `L_Test` (user, 2026-12-26).
 
 ## Milestones
 
 1. **Test level, 10-minute demo, first world (done).** `L_Shaft`, `L_Demo`, `L_World`.
-2. **2 hours (done).** Played to the end in VR on 2026-12-25 and released as 0.1.0. What came out of it: "Next".
+2. **2 hours (done).** Played to the end in VR on 2026-12-25 and released as 0.1.0. What came out of it: "Next". Released again as 0.2.0 on 2026-12-31, after a full playthrough on the screen and two runs of somebody who did not know the game.
 3. **Full game (goal).** Maybe up to 5 hours for a playthrough. See "The full game" below.
 
 ## Next: what the first playthrough showed
@@ -73,7 +75,7 @@ What comes next, in the suggested order. Design and decisions are in `../DESIGN.
 
 **7. Soon: the flat screen**
 
-- [ ] **A flat version with ray tracing** (idea of the user, 2026-12-25. On 2026-12-27, after the first pictures: "The ray tracing looks much better!"). Optional, VR keeps its 90 fps and its renderer. Places must stay readable and look like the same world in both. The renderer can't be switched in a running game, so it is a second build with its own settings, and the menu restarts into it. How it works and what it costs: `../DESIGN.md`.
+- [x] **A flat version with ray tracing**, in 0.2.0 as a download of its own (idea of the user, 2026-12-25. On 2026-12-27, after the first pictures: "The ray tracing looks much better!"). Optional, VR keeps its 90 fps and its renderer. Places must stay readable and look like the same world in both. The renderer can't be switched in a running game, so it is a second build with its own settings, and the menu restarts into it. How it works and what it costs: `../DESIGN.md`.
   - [x] Settings, second build, line in the menu that asks before it restarts, render resolution.
   - [x] The wall of the seam room lost its ribs, some lamps were missing in the lake.
   - [x] Look through all places and repair what breaks: 477 pictures of all 22 places with ray tracing on 2026-12-28, see section 14.
@@ -351,6 +353,7 @@ Survey, answered on 2026-12-31 (`Saved/Guests/nxtman/survey_1231.json`). First r
 
 - [ ] What the user says after the full run in the headset, list in `HEADSET_SPOTS.md`.
 - [ ] Measure the frame times in stereo again (skipped before 0.2.0, decided by the user). With the whole trail lit, 20 views needed 4.3 to 9.7 ms on 2026-12-31, the slowest 1 % was 12.0 ms in `403_FirstView`. Not measured: `descent` (437, 438), the last version of the planet, `chain` (542, 543), street and roof of `rise`, 627. The rooms of the benchmark for players (9.8 ms before) have to stay harder than the hardest spot.
+- [ ] Not tried by the automatic player: the trail of lamps in the ray tracing build, a teleport in VR past a lamp (does it still go on?), going back to an earlier light with half of the trail lit.
 - [ ] Telescopes one can look through (141, 148), decided for after 0.2.0.
 - [ ] Throwing with the mouse: a tap takes, a tap puts down, holding winds up and throws. More small things that can be taken in the other places.
 - [ ] Outline on wheels, chains and loose things. The inner ring on the button of the works, the small white spot at the handle of levers.
@@ -377,15 +380,14 @@ From Claude, checked against the recording of the first playthrough. The user wa
 1. **The new hands and controls**, then the other spots that were changed since: `HEADSET_SPOTS.md`.
 2. **Where does somebody get lost or bored who has never seen it?** The first player got lost only in `wheel` (changed since). The judges found the way unclear in the first half of `stacks` and at the ledges of `builders`. Every playthrough is recorded, `python Tools/summarize_playtest.py` shows the time per zone.
 3. **Playing seated, and with the body on** (menu). There is no feedback on either yet.
-4. **The flat version from the first door to the end.** Only the automatic player has done that.
+4. **The flat version without ray tracing from the first door to the end.** The user played the one with ray tracing on 2026-12-29 (section 15), without it only the automatic player has done that.
 
 ### Before the next release
 
 - [ ] The zip file stays below 2 GiB, the most that GitHub takes per file of a release. 0.1.0 has 0.86 GiB, 0.2.0 has 1.00 GiB, and ray tracing 0.99 GiB in a zip file of its own. `Tools/release.sh` prints the size and fails above the limit. If it gets larger, the download has to be split into several parts, which makes it harder for players. The older maps are out of the package since 2026-12-26, which saved 76 MB.
-- [ ] The round in the headset, first table of `HEADSET_SPOTS.md`.
+- [ ] The round in the headset, first two tables of `HEADSET_SPOTS.md`. 0.2.0 went out without it, decided by the user: a 0.x version may have minor problems.
 - [ ] Benchmark for players: compare it with the hardest spots again (`DESIGN.md`), and run it once in the Shipping build. Does its page still name the limit there?
 - [ ] Everything the automatic player can test: all places with both pawns, all loops, saving, menu, stray, then the packaged game.
-- [ ] `README.md`: the comfort settings now include the direction of walking and the dead zone of the stick. Left out until then, because the download does not have them yet.
 
 ## Known weak points
 
@@ -468,12 +470,17 @@ Things that decide whether 5 hours are possible.
 
 - **Dropping a light to judge depth.** It would lead towards an inventory, which the game does not have. Depth is taught by the layout and by sound instead.
 - **Features often listed for "AAA" graphics that do not fit this game:**
-  - Lumen, Nanite, virtual shadow maps, MegaLights, ray tracing: too slow for VR. For the flat screen it is an idea again, see "Soon". Option B in `../DESIGN.md` took 21 ms at full quality, the limit is 11.1.
+  - Lumen, Nanite, virtual shadow maps, MegaLights, ray tracing: too slow for VR. For the flat screen there is a second build with Lumen and ray tracing since 0.2.0. Option B in `../DESIGN.md` took 21 ms at full quality, the limit is 11.1.
   - TAA, TSR, DLSS, frame generation: they tend to blur or ghost in VR. MSAA stays.
   - Motion blur, depth of field, camera shake, film grain, lens distortion, chromatic aberration: uncomfortable or distracting in VR.
   - Ocean, forests, weather, time of day, hair, faces, vehicles: not part of this world. The few plants that people left behind are, and they should look better (see "Looks").
 
 ## Needs a decision from the user
+
+Two small ones about the lamps, asked on 2026-12-31 and not answered. Both stay as they are until then:
+
+- The lamps on the frame in the shaft, seen from the ledge (mark 9 of section 15), are white and dim. Orange is the other choice. Pictures of both: `Saved/Night/phone/lamps_m09_*` on the PC of the user.
+- `Stacks_Second_Line`: from the roof of `stacks` one also sees the row of the way that was not taken light up. It was planned as a moment (`WORLD_PLAN.md`, place 18), but it breaks the rule that orange is only where the player has been.
 
 
 ## Working on the project

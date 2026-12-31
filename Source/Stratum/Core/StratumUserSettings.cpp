@@ -6,6 +6,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
+#include "Templates/UnrealTemplate.h"
 #include "World/StratumSound.h"
 
 UStratumUserSettings* UStratumUserSettings::Get()
@@ -37,6 +38,11 @@ void UStratumUserSettings::SaveSettings()
 		// The engine reads this at the next start, long before there are any settings of the game.
 		GConfig->SetString(TEXT("Internationalization"), TEXT("Culture"), *GetLanguages()[GetLanguage()], GGameUserSettingsIni);
 	}
+	// The engine also saves when the game ends, and nobody may have been able to read a picture that is only tried out.
+	const FVideo Video = BeforeTrial.Get(FVideo{ ResolutionSizeX, ResolutionSizeY, FullscreenMode });
+	const TGuardValue<uint32> Width(ResolutionSizeX, Video.Width);
+	const TGuardValue<uint32> Height(ResolutionSizeY, Video.Height);
+	const TGuardValue<int32> Mode(FullscreenMode, Video.Mode);
 	Super::SaveSettings();
 }
 

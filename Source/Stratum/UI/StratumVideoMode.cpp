@@ -53,9 +53,10 @@ void FStratumVideoMode::Show(const FShown& Wanted)
 
 void FStratumVideoMode::Use()
 {
-	const UStratumUserSettings* Settings = UStratumUserSettings::Get();
+	UStratumUserSettings* Settings = UStratumUserSettings::Get();
 	Saved.Size = Settings->GetScreenResolution();
 	Saved.Mode = Settings->GetFullscreenMode();
+	Settings->BeginVideoTrial();
 
 	FShown Wanted;
 	Wanted.Size = HasSize() ? Sizes[Size] : Settings->GetDesktopResolution();
@@ -69,6 +70,7 @@ void FStratumVideoMode::Keep()
 	Kept.Size = Settings->GetScreenResolution();
 	Kept.Mode = Settings->GetFullscreenMode();
 	Settings->ConfirmVideoMode();
+	Settings->EndVideoTrial();
 	Sizes.AddUnique(Kept.Size);
 	Choose(Kept);
 }
@@ -81,4 +83,5 @@ void FStratumVideoMode::GoBack()
 	UStratumUserSettings* Settings = UStratumUserSettings::Get();
 	Settings->SetScreenResolution(Saved.Size);
 	Settings->SetFullscreenMode(Saved.Mode);
+	Settings->EndVideoTrial();
 }

@@ -194,6 +194,10 @@ public:
 	virtual void LoadSettings(bool bForceReload = false) override;
 	virtual void SaveSettings() override;
 
+	/** From now on size and window mode are only tried out. Until EndVideoTrial the file keeps the ones of now, also if the game ends in between. */
+	void BeginVideoTrial() { BeforeTrial = FVideo{ ResolutionSizeX, ResolutionSizeY, FullscreenMode }; }
+	void EndVideoTrial() { BeforeTrial.Reset(); }
+
 	/** VR: teleport instead of smooth movement. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
 	bool bTeleportMovement = StratumDefaults::bTeleportMovement;
@@ -341,6 +345,14 @@ public:
 	static bool ReadOldMouseSpeed(const FString& Ini, float& Out);
 
 private:
+	struct FVideo
+	{
+		uint32 Width = 0;
+		uint32 Height = 0;
+		int32 Mode = 0;
+	};
+	/** Only set during a trial. */
+	TOptional<FVideo> BeforeTrial;
 	/** Set once the player has chosen a language. Otherwise it stays the one of Windows. */
 	bool bLanguageChosen = false;
 	FVolumesField Volumes = &UStratumUserSettings::FlatVolumes;

@@ -15,13 +15,16 @@ player walks, and only the depth is a different one. The order stays the same, s
 - `Folded` (custom primitive data 1): 1 folds the mesh away. It becomes 0 when the blinds open. The veil behind the blinds does the opposite.
 - Light and mist are worked out in the materials (MIST), so the places that look at the planet need a mood without fog.
 """
+import array
 import heapq
 import importlib
 import math
 import os
 import random
 import re
+import struct
 import sys
+import zlib
 
 import unreal
 
@@ -54,7 +57,7 @@ COUNTER_LIGHT = (0.028, 0.040, 0.058)   # weak cold light from the other side, g
 RELIEF = 0.46                           # how strongly mountains and craters stand out
 DUST, SOIL, SALT = (0.075, 0.056, 0.046), (0.310, 0.246, 0.188), (0.560, 0.505, 0.420)      # the old surface from dark to pale
 BENCHES = 0.40                          # how different the depths of the cut are from each other, 0 to 1
-CLIFF_CALM = 4                          # how often the pieces of a cliff take over direction and light from their neighbours.
+CLIFF_CALM = 30                         # how often the pieces of a cliff take over direction and light from their neighbours.
 FOOT_LIGHT = 0.10                       # glow of the work at the foot of every cliff
 LIGHTS_WARM, LIGHTS_COLD = 1.5, 2.2
 MIST_THICK = 0.0076                     # 0.0098: at the closest point 37 % of the ground are mist, 0.0076: 30 %
@@ -255,8 +258,9 @@ def level(u, v):
     return max(0.0, raw_level(u, v))
 
 
-def raw_level(u, v):
-    """The same, but it goes on below 0 outside of the work. Without that the edges between two points of the grid would be steps."""
+def raw_level(u, v, fine=0.0):
+    """The same, but it goes on below 0 outside of the work. Without that the edges between two points of the grid would be steps.
+    `fine`: how much smaller teeth the edges have (km). Everything that is only placed with it needs none."""
     best = -3.0
     rough = None
     for edges, sides, reach, most, u0, u1, v0, v1 in _pits:
@@ -264,6 +268,8 @@ def raw_level(u, v):
             continue
         if rough is None:
             rough = 15.0 * noise(u / 71, v / 71, 3.1) + 7.0 * noise(u / 24, v / 24, 1.7) + 2.0 * noise(u / 9, v / 9, 5.3)
+            teeth = fine * noise(u / 4.4, v / 4.4, 6.2) if fine else 0.0
+            rough += teeth
         inside = 1e9
         for (x, y, dx, dy, k), (pace, where, offset, shift) in zip(edges, sides):
             along = ((u - x) * dx + (v - y) * dy) / k
@@ -280,7 +286,7 @@ def raw_level(u, v):
         inside += rough * smooth(60.0, 0.0, inside)
         if inside > 6.0:
             deep = 0.045 * inside
-            inside += smooth(6.0, 50.0, inside) * (17.0 * noise(u / 88, v / 88, deep) + 7.0 * noise(u / 31, v / 31, 1.7 * deep) + 2.2 * noise(u / 11, v / 11, 4.4))
+            inside += smooth(6.0, 50.0, inside) * (17.0 * noise(u / 88, v / 88, deep) + 7.0 * noise(u / 31, v / 31, 1.7 * deep) + 2.2 * noise(u / 11, v / 11, 4.4) + teeth)
         f = _layers(reach, inside, most)
         if f > best:
             best = f
@@ -294,7 +300,7 @@ def raw_level(u, v):
             inside = wide - math.hypot(u - x0 - (x1 - x0) * t, v - y0 - (y1 - y0) * t)
             if inside > -14.0:
                 if broken is None:
-                    broken = 3.6 * noise(u / 21, v / 21, 8.8) + 1.3 * noise(u / 9, v / 9, 2.8)
+                    broken = 3.6 * noise(u / 21, v / 21, 8.8) + 1.3 * noise(u / 9, v / 9, 2.8) + (0.7 * fine * noise(u / 4.1, v / 4.1, 7.6) if fine else 0.0)
                 inside = min(1.0, 1.15 * (inside + broken * min(1.0, wide / 11.0)) / wide)
                 # Wide shoulders, and a narrow deep part in the middle. It ends where it does not get through the crust any more
                 f = (da + (db - da) * t) * (0.62 * inside + 0.38 * inside * inside if inside > 0 else inside)
@@ -307,7 +313,7 @@ def raw_level(u, v):
                 continue
             c, s = math.cos(math.radians(turned)), math.sin(math.radians(turned))
             p, q = abs(du * c + dv * s) - a, abs(-du * s + dv * c) - b
-            out = max(p, q, 0.75 * (p + q) + 6.0) + 9.0 * noise(u / 36, v / 36, 4.4) + 3.5 * noise(u / 12, v / 12, 6.1)
+            out = max(p, q, 0.75 * (p + q) + 6.0) + 9.0 * noise(u / 36, v / 36, 4.4) + 3.5 * noise(u / 12, v / 12, 6.1) + (fine * noise(u / 4.7, v / 4.7, 1.4) if fine else 0.0)
             best = min(best, top + 0.3 + max(0.0, out) * 0.105)
     return min(best, LAST + 0.95)
 
@@ -333,8 +339,11 @@ def _above(u, v, k):
     return _height(u, v, k - 1, 1.0)
 
 
+TEETH = 2.0                             # km
+
+
 def depth(u, v):
-    f = level(u, v)
+    f = max(0.0, raw_level(u, v, TEETH))
     k = min(int(f), LAST)
     return _height(u, v, k, min(f - k, 1.0))
 
@@ -477,7 +486,8 @@ COUNTER = unit(plus(scaled(DOWN, -0.75), scaled(RIGHT, 0.72), scaled(UP, 0.42)))
 
 
 def planet_mesh(warm, cold, cell=0.72):
-    """UV 0: (u, v) in 1000 km. 1: sun, openness. 2: light from the other side, km below the old surface. 3: when the warm lights get here, how many there are. 4: the same, cold."""
+    """UV 0: (u, v) in 1000 km. 1: sun, openness. 2: light from the other side, km below the old surface. 3: when the warm lights get here, how many there are. 4: the same, cold.
+    On everything but cliffs that is the light on a planet without holes. What the holes change is in a texture, see LIT: no triangle is as small as the edge of a shadow."""
     relief = Relief()
     out = Buffers()
     out.more = [[], [], []]
@@ -527,7 +537,7 @@ def planet_mesh(warm, cold, cell=0.72):
             channel.append(value)
         return i
 
-    treads, cliffs, beside, slopes, flats, walls = {}, {}, {}, [], [], []
+    treads, cliffs, beside, walls = {}, {}, {}, []
 
     def tread(q, f, k):
         key = round(q[0] * 50), round(q[1] * 50), k
@@ -535,9 +545,10 @@ def planet_mesh(warm, cold, cell=0.72):
             n = normal(*q)
             below = _height(*q, k, min(f - k, 1.0))
             p = scaled(n, RADIUS - below)
-            treads[key] = vertex(p, n, *q, below, shade(p, n) if k == 0 else (0.0, 0.0, 0.0))
-            if k > 0:
-                slopes.append((treads[key], p, below))
+            to = sub(lamp, p)
+            far = math.sqrt(dot(to, to))
+            sun = max(0.0, dot(n, to) / far) * min(1.6, (900.0 / far) ** 1.1)
+            treads[key] = vertex(p, n, *q, below, (sun, 1.0, max(0.0, 0.25 + 0.75 * dot(n, COUNTER))))
         return treads[key]
 
     def riser(q0, q1, k, outside):
@@ -583,7 +594,7 @@ def planet_mesh(warm, cold, cell=0.72):
                 t0, f0, t1, f1 = 0.0, fa, 1.0, fb
                 for _ in range(4):
                     t = t0 + (t1 - t0) * min(0.9, max(0.1, (k - f0) / (f1 - f0)))
-                    f = raw_level(qa[0] + (qb[0] - qa[0]) * t, qa[1] + (qb[1] - qa[1]) * t)
+                    f = raw_level(qa[0] + (qb[0] - qa[0]) * t, qa[1] + (qb[1] - qa[1]) * t, TEETH)
                     if (f < k) == (f0 < k):
                         t0, f0 = t, f
                     else:
@@ -626,11 +637,9 @@ def planet_mesh(warm, cold, cell=0.72):
                 for i in range(1, len(ids) - 1):
                     if len({ids[0], ids[i], ids[i + 1]}) == 3:
                         out.triangles.append((ids[0], ids[i], ids[i + 1]))
-                        if k > 0:
-                            flats.append(out.triangles[-1])
 
     # The grid has cells of the same size in the view, not on the ground. Behind the round edge it goes on for a bit
-    turn = 65.0
+    turn, ends = 65.0, 73.5
 
     def ground_angle(view):
         """Angle around the middle of the planet of what one sees `view` degrees beside its middle."""
@@ -639,60 +648,72 @@ def planet_mesh(warm, cold, cell=0.72):
             return math.degrees(math.asin((RADIUS + ALTITUDE) * math.sin(a) / RADIUS)) - math.degrees(a)
         return exact(view) if view <= turn else exact(turn) + (view - turn) * (exact(turn) - exact(turn - 0.5)) * 2 * 1.35
 
-    n = int(70.5 / cell)
+    n, PARTS = int(ends / cell), 16
     grid = {}
 
-    def at(i, j, parts):
-        key = i, j, parts
-        if key not in grid:
-            x, y = i / parts * cell, j / parts * cell
-            view = math.hypot(x, y)
-            if view <= 70.5:
+    def at(x, y):
+        """A point of the grid, counted in the smallest parts of a cell"""
+        if (x, y) not in grid:
+            p, q = x / PARTS * cell, y / PARTS * cell
+            view = math.hypot(p, q)
+            if view <= ends:
                 a = math.radians(ground_angle(view))
                 k = math.sin(a) / view if view else 0.0
-                q = flat(scaled(plus(scaled(DOWN, -math.cos(a)), scaled(RIGHT, x * k), scaled(UP, y * k)), RADIUS))[:2]
-                grid[key] = q, raw_level(*q)
+                q = flat(scaled(plus(scaled(DOWN, -math.cos(a)), scaled(RIGHT, p * k), scaled(UP, q * k)), RADIUS))[:2]
+                grid[x, y] = q, raw_level(*q, TEETH)
             else:
-                grid[key] = None
-        return grid[key]
+                grid[x, y] = None
+        return grid[x, y]
 
-    def square(i, j, parts):
-        a, b, c, d = at(i, j, parts), at(i + 1, j, parts), at(i + 1, j + 1, parts), at(i, j + 1, parts)
-        if a and b and c and d:
-            if (i + j) % 2:                                 # the diagonals take turns, or slopes would all have the same grain
-                triangle([a, b, c])
-                triangle([a, c, d])
-            else:
-                triangle([a, b, d])
-                triangle([b, c, d])
-
-    # Where something was taken away, and one cell around it, the grid is finer. Close to the round edge a cell covers a lot of ground, so there it is finer still
-    worked = {}
+    # Nobody may be able to count the corners of an edge. So where a cliff begins or ends the cells are cut into quarters until they are 0.09 degrees wide, two pixels of the headset, and close
+    # to the round edge, where a cell covers a lot of ground, half of that. The benches between them stay coarse
+    worked = set()
     for i in range(-n, n + 1):
         for j in range(-n, n + 1):
-            q = at(i, j, 1)
+            q = at(i * PARTS, j * PARTS)
             if q and (q[1] > 0 or any(level(q[0][0] + x, q[0][1] + y) > 0 for x, y in ((6, 6), (-6, 6), (6, -6), (-6, -6)))):
-                parts = 5 if away(*q[0]) > 1100 else 3 if (math.floor(q[0][0] / 30), math.floor(q[0][1] / 30)) in _cells else 2
-                for x in (-2, -1, 0, 1):
-                    for y in (-2, -1, 0, 1):
-                        worked[i + x, j + y] = max(parts, worked.get((i + x, j + y), 1))
-    for i in range(-n, n):
-        for j in range(-n, n):
-            parts = worked.get((i, j), 1)
-            for x in range(parts):
-                for y in range(parts):
-                    square(i * parts + x, j * parts + y, parts)
-    # Rubble below the cliffs lies at every angle, so light comes last, when the triangles are known
-    sums = {}
-    for a, b, c in flats:
-        n = cross(sub(out.vertices[b], out.vertices[a]), sub(out.vertices[c], out.vertices[a]))
-        for i in (a, b, c):
-            sums[i] = plus(sums.get(i, (0.0, 0.0, 0.0)), n)
-    for i, p, below in slopes:
-        n = sums.get(i, p)
-        n = scaled(n, (1.0 if dot(n, p) > 0 else -1.0) / max(math.sqrt(dot(n, n)), 1e-12))
-        sun, open_, side = shade(p, n)
-        out.normals[i], out.b[i], out.more[0][i] = n, (sun, open_), (side, below)
+                worked.update((i + x, j + y) for x in (-2, -1, 0, 1) for y in (-2, -1, 0, 1))
+    leaves, corners = [], set()
+    todo = [(i * PARTS, j * PARTS, PARTS, (i, j) in worked) for i in range(-n, n) for j in range(-n, n)]
+    while todo:
+        x, y, size, cut = todo.pop()
+        half = size // 2
+        if cut and size <= PARTS // 2:
+            least = 1 if 62.0 < math.hypot(x, y) / PARTS * cell < 68.0 else 2
+            cut = size > least
+            if cut:
+                seen = [at(x + p, y + q) for p in (0, half, size) for q in (0, half, size)]
+                steps_ = {min(max(math.floor(q[1]), 0), LAST) for q in seen if q}
+                cut = len(steps_) > 1
+        if cut:
+            todo += [(x + p, y + q, half, True) for p in (0, half) for q in (0, half)]
+        else:
+            leaves.append((x, y, size))
+            corners.update(((x, y), (x + size, y), (x + size, y + size), (x, y + size)))
+
+    def border(a, b):
+        """The points on one side of a cell, with those of smaller neighbours, or there would be gaps"""
+        x, y = a[0] + b[0], a[1] + b[1]
+        if x % 2 == 0 and y % 2 == 0 and (x // 2, y // 2) in corners:
+            m = x // 2, y // 2
+            return border(a, m) + border(m, b)
+        return [a]
+
+    for x, y, size in leaves:
+        a, b, c, d = (x, y), (x + size, y), (x + size, y + size), (x, y + size)
+        if not all(at(*q) for q in (a, b, c, d)):
+            continue
+        around_it = border(a, b) + border(b, c) + border(c, d) + border(d, a)
+        if len(around_it) > 4:
+            middle = at(x + size // 2, y + size // 2)
+            for p, q in zip(around_it, around_it[1:] + around_it[:1]):
+                triangle([middle, at(*p), at(*q)])
+        elif (x + y) // size % 2:                           # the diagonals take turns, or slopes would all have the same grain
+            triangle([at(*a), at(*b), at(*c)])
+            triangle([at(*a), at(*c), at(*d)])
+        else:
+            triangle([at(*a), at(*b), at(*d)])
+            triangle([at(*b), at(*c), at(*d)])
     # Neighbours share their direction and their light, or a cliff would hang there in folds like a curtain, one piece pale and the next one dark
     cliffs = {key: scaled(n, 1.0 / max(math.sqrt(dot(n, n)), 1e-12)) for key, n in cliffs.items()}
     for _ in range(CLIFF_CALM):
@@ -790,11 +811,11 @@ def towns(net, time, colors, seed, most, far=1.0):
         spread = r.uniform(3.0, 11.0) * far * (1.0 + away(u, v) / 1400)
         for k in range(n):
             x, y = u + r.gauss(0, spread), v + r.gauss(0, spread)
-            size = 0.45 * r.paretovariate(1.7)
+            size = 0.34 * r.paretovariate(1.8)
             color = own if r.random() < 0.8 else r.choice(colors)
             if r.random() < 0.015:
                 color, size = RED, 1.5
-            out.point(ground(x, y, 0.8 - depth(x, y)), min(size, 2.6) * (1.0 + away(x, y) / 1500), r.uniform(0.25, 1.0), time(way, net.longest) + 0.05 * spread + r.uniform(0.0, 1.1), color)
+            out.point(ground(x, y, 0.8 - depth(x, y)), min(size, 1.5) * (1.0 + away(x, y) / 1800), r.uniform(0.35, 1.0), time(way, net.longest) + 0.05 * spread + r.uniform(0.0, 1.1), color)
     return out
 
 
@@ -969,6 +990,8 @@ class Built(Buffers):
 
 # What a surface looks like. ALWAYS: only plates, for everything further away. The others are close enough for dirt: stains that run down, less light and softer shadows
 FACADE, PLAIN, TOWER = -2.0, -3.0, -4.0     # with floors and windows, without them, and the same for something that is kilometers away
+TOWN = -5.0                                 # kilometers away, with openings in rows, some with light behind them
+RIBBED = -6.0                               # around the planet. Its plates are as large as a town and always the same ones. UV 1: km along and across it
 
 
 # Towers between 1 and 400 km away: yaw, distance, width, lowest and highest point as parts of the distance. Each group gets paler, that is what shows how far it goes.
@@ -1017,16 +1040,15 @@ def towers():
         ax, ay, az = frame
         z, top, thin = low * far, high * far, far > 200
         when = 3.0 + 2.3 * math.log(far) / math.log(2.6) * 0.62      # the light goes from tower to tower, outwards
-        kind_of = TOWER if far < 25 else ALWAYS
 
-        def put(across, away, middle, size, shade):
-            out.box(plus((x, y, middle), scaled(ay, across), scaled(ax, away)), size, shade, frame, kind_of)
+        def put(across, away, middle, size, shade, kind=TOWER):
+            out.box(plus((x, y, middle), scaled(ay, across), scaled(ax, away)), size, shade, frame, kind if far < 25 else ALWAYS)
 
         while z < top:
             h = r.uniform(0.7, 2.6) * wide * (2.2 if thin else 1.0)
             w, d = (wide * r.uniform(0.80, 1.10) * (r.choice((0.45, 0.8, 1.0, 1.7)) if thin else 1.0) for _ in range(2))
             o = r.uniform(-0.07, 0.07) * wide
-            put(o, 0, z + h / 2, (d, w, h * 1.01), 0.27)
+            put(o, 0, z + h / 2, (d, w, h * 1.01), 0.27, TOWN)
             put(o, 0, z, (d * 1.09, w * r.uniform(1.05, 1.16), wide * r.uniform(0.03, 0.09)), 0.31)          # a ledge between two parts
             if not thin:
                 n = r.randint(2, 5)
@@ -1077,45 +1099,136 @@ def towers():
     return out, lights
 
 
+# The ribs stand on a ball around the planet: how many km above the ground, how many degrees around the planet from the closest point to where all of them meet (behind the round edge, which
+# ends at 22), how far to the right, how many ribs, degrees from ring to ring
+SHELL, MEET_AT, MEET_SIDE, RIBS, RING = 1700.0, 66.0, 9.0, 26, 13.0
+
+
 def cage():
-    """Beyond the round edge: pillars as high as the planet is wide, that stand around it. In the mist they are hardly there, until the lights of the planet run up on them."""
+    """A ball of ribs and rings around the planet. The ribs come up behind the round edge, bend around it like it does and go over the place. Far away they are hardly there, until the lights
+    of the planet run up on them. Everything is as large as it is, so what is far away is thin and pale."""
     out, lights, r = Built(), Sparks(), random.Random(55)
-    a, first = -64.0, True
-    foot = math.radians(23.2)
-    while a < 250:
-        turned = math.radians(a)                                        # 0 is right, 90 is up, seen around the middle of the planet
-        side = plus(scaled(RIGHT, math.cos(turned)), scaled(UP, math.sin(turned)))
-        n = plus(scaled(DOWN, -math.cos(foot)), scaled(side, math.sin(foot)))
-        across = unit(cross(n, side))
-        thick = cross(across, n)
-        base, wide = plus(CENTER, scaled(n, RADIUS)), r.uniform(44, 92)
-        begin = EDGE_AT + 0.3 + 0.018 * abs(a - 95)                     # it starts at the top and goes on to both sides
-        h, top = -160.0, r.uniform(2300, 4200)
-        while h < top:
-            long = r.uniform(130, 420)
-            w = wide * r.uniform(0.85, 1.1)
-            out.box(plus(base, scaled(n, h + long / 2)), (thick_ := w * 0.9, w, long * 1.01), 0.22, (thick, across, n), ALWAYS)
-            out.box(plus(base, scaled(n, h)), (thick_ * 1.2, w * 1.32, w * 0.22), 0.26, (thick, across, n), ALWAYS)
-            for s in (-1, 1):
-                m = r.choice((0, 3, 5, 8))
-                for i in range(m):
-                    k = h + long * (i + r.uniform(0.1, 0.9)) / m
-                    if k > 20:
-                        lights.point(plus(base, scaled(n, k), scaled(across, s * w * 0.52), scaled(thick, -w * 0.5)), r.uniform(3.6, 9.0), r.uniform(0.5, 1.0), begin + 10.5 * k / 4000, r.choice((AMBER, WHITE, WHITE)))
-            h += long
-        points = [plus(base, scaled(n, max(-40.0, k)), scaled(thick, -wide * 0.55)) for k in range(-40, int(top), 90)]
-        lights.line(points, 3.4, 0.62, [begin + 10.5 * max(k, 0) / 4000 for k in range(-40, int(top), 90)], WHITE if r.random() < 0.5 else AMBER)
-        if not first and r.random() < 0.7:                              # what holds them together
-            for high in (r.uniform(260, 700), r.uniform(1200, 1900)):
-                p, q = plus(base, scaled(n, high)), plus(before[0], scaled(before[1], high * r.uniform(0.9, 1.1)))
-                way = unit(sub(q, p))
-                up_ = unit(cross(way, thick))
-                out.box(mixed(p, q, 0.5), (math.dist(p, q), 26.0, 20.0), 0.20, (way, thick, up_), ALWAYS)
-                for i in range(int(math.dist(p, q) / 46)):
-                    if r.random() < 0.7:
-                        lights.point(plus(p, scaled(way, 46 * i), scaled(thick, -18)), r.uniform(3, 5), r.uniform(0.3, 0.8), begin + 10.5 * high / 4000 + 0.05 * i, AMBER)
-        before, first = (base, n), False
-        a += r.uniform(11.0, 21.0)
+    a, s = math.radians(MEET_AT), math.radians(MEET_SIDE)
+    pole = plus(scaled(DOWN, -math.cos(a)), scaled(plus(scaled(UP, math.cos(s)), scaled(RIGHT, math.sin(s))), math.sin(a)))
+    e1 = unit(cross(pole, DOWN))
+    e2 = cross(pole, e1)
+
+    def frame(turn, theta):
+        """Directions at a point of the ball: outwards, away from where the ribs meet, around"""
+        t, c, s_ = math.radians(theta), math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        beside = plus(scaled(e1, c), scaled(e2, s_))
+        return plus(scaled(pole, math.cos(t)), scaled(beside, math.sin(t))), plus(scaled(pole, -math.sin(t)), scaled(beside, math.cos(t))), plus(scaled(e1, -s_), scaled(e2, c))
+
+    def at(turn, theta, across=0.0, inwards=0.0):
+        n, _, side = frame(turn, theta)
+        return plus(CENTER, scaled(n, RADIUS + SHELL - inwards), scaled(side, across))
+
+    def far_of(p):
+        return math.sqrt(dot(p, p))
+
+    def seen(p):
+        far = far_of(p)
+        along = dot(CENTER, p) / far
+        return not (0 < along < far and dot(CENTER, CENTER) - along * along < (RADIUS - 60.0) ** 2)
+
+    def bar(rows, shade):
+        """A beam with four sides along `rows`: point, out, across, width, depth, km along it"""
+        for k in range(4):
+            ids = []
+            for p, n, side, wide, deep, way in rows:
+                normal_, edge, half, reach = ((scaled(n, -1), side, wide / 2, deep / 2), (n, side, wide / 2, deep / 2), (side, n, deep / 2, wide / 2), (scaled(side, -1), n, deep / 2, wide / 2))[k]
+                middle = plus(p, scaled(normal_, reach))
+                ids.append([out.vertex(plus(middle, scaled(edge, q * half)), normal_, (shade, RIBBED), (way, q * half + 100.0 * k)) for q in (-1, 1)])
+            for (i0, i1), (j0, j1) in zip(ids, ids[1:]):
+                out.triangles += [(i0, i1, j1), (i0, j1, j0)]
+
+    def runs(points):
+        """Parts of a line that are not hidden by the planet"""
+        part = []
+        for p in points:
+            if seen(p[0]):
+                part.append(p)
+            elif part:
+                if len(part) > 1:
+                    yield part
+                part = []
+        if len(part) > 1:
+            yield part
+
+    def wide_at(p, wide):
+        return max(wide, 0.0021 * far_of(p))                # never less than a pixel and a half, or it would flicker
+
+    DEGREE = math.radians(1.0) * (RADIUS + SHELL)
+    turns = [360.0 * (i + r.uniform(-0.12, 0.12)) / RIBS for i in range(RIBS)]
+    starts = {}
+    for i, turn in enumerate(turns):
+        gap = r.uniform(30, 75) if i % 7 == 3 else 1e9                      # some are broken
+        thetas = [2.2 + 1.4 * k for k in range(int(172 / 1.4))]
+        shown = [t for t in thetas if seen(at(turn, t))]
+        if not shown:
+            continue
+        first = starts[i] = shown[0]
+        begin = EDGE_AT + 0.3 + 2.2 * abs((turn - 270 + 180) % 360 - 180) / 180
+
+        def when(theta):
+            return begin + 10.2 * min(1.0, max(0.0, theta - first) / 52.0)
+        for across in (-24.0, 24.0):
+            line = []
+            for t in thetas:
+                if gap < t < gap + 7.0 + across / 12:
+                    line.append((scaled(CENTER, 1.2), None, None, 0, 0, 0))                 # inside of the planet: ends this part
+                    continue
+                p = at(turn, t, across)
+                n, _, side = frame(turn, t)
+                line.append((p, n, side, wide_at(p, 13.0), 20.0, t * DEGREE))
+            for part in runs(line):
+                bar(part, 0.34)
+        t = first
+        while t < 172:                                                      # what holds both beams together, as long as it is not thinner than a pixel
+            p = at(turn, t)
+            if seen(p) and far_of(p) < 4600 and not gap - 0.5 < t < gap + 9:
+                n, along, side = frame(turn, t)
+                out.box(p, (12.0, 38.0, wide_at(p, 6.0)), 0.27, (n, side, along), RIBBED)
+            t += 0.46
+        points = [(at(turn, t, 0.0, 15.0), when(t)) for t in thetas if not gap < t < gap + 8]
+        for part in runs(points):
+            lights.line([p for p, _ in part], 2.4, 0.50, [w for _, w in part], (WHITE, AMBER, AMBER)[i % 3])
+        t = first
+        while t < 150:
+            for across in (-31.0, 31.0):
+                if r.random() < 0.5 and not gap < t < gap + 8:
+                    p = at(turn, t + r.uniform(0, 0.5), across, 11.0)
+                    if seen(p) and far_of(p) < 7600:
+                        lights.point(p, max(2.0, 0.00085 * far_of(p)) * r.uniform(0.7, 1.7), r.uniform(0.35, 0.95), when(t) + r.uniform(0, 0.4), r.choice((AMBER, WHITE, WHITE) if i % 3 == 0 else (AMBER, AMBER, WHITE)))
+            t += r.uniform(0.35, 1.1)
+    for k in range(1, int(150 / RING)):
+        theta = k * RING * r.uniform(0.97, 1.03)
+        for i, turn in enumerate(turns):
+            until = turns[(i + 1) % RIBS] + (360 if i == RIBS - 1 else 0)
+            gone = r.random() < 0.10
+            line, n = [], max(4, round((until - turn) * math.sin(math.radians(theta)) / 1.6))
+            for j in range(n + 1):
+                q = turn + (until - turn) * j / n
+                p = at(q, theta)
+                out_, along, side = frame(q, theta)
+                line.append((p, out_, along, wide_at(p, 15.0), 17.0, math.radians(q) * math.sin(math.radians(theta)) * (RADIUS + SHELL)))
+            if gone:                                                        # only stumps are left
+                line = line[:max(2, n // 4)]
+            for part in runs(line):
+                bar(part, 0.31)
+            p = at(turn, theta)
+            if seen(p):
+                n_, along, side = frame(turn, theta)
+                out.box(p, (27.0, max(66.0, 0.007 * far_of(p)), wide_at(p, 30.0)), 0.36, (n_, side, along), RIBBED)          # where they cross
+            if gone or i not in starts:
+                continue
+            begin = EDGE_AT + 0.6 + 2.2 * abs((turn - 270 + 180) % 360 - 180) / 180 + 10.2 * min(1.0, max(0.0, theta - starts[i]) / 52.0)
+            for j in range(round((until - turn) * math.sin(math.radians(theta)) / 0.6)):
+                if r.random() < 0.42:
+                    q = turn + 0.6 * j / math.sin(math.radians(theta))
+                    p = at(q, theta, 0.0, 10.0)
+                    if seen(p) and far_of(p) < 7000:
+                        lights.point(p, max(1.8, 0.00075 * far_of(p)) * r.uniform(0.7, 1.4), r.uniform(0.25, 0.7), min(begin + 0.04 * j, WAKE[1] - 0.5), AMBER)
     return out, lights
 
 
@@ -1456,6 +1569,162 @@ return float3(saturate(tone), saturate(road), saturate(lamps));
 '''
 
 
+# --- What the holes do to the light -----------------------------------------------------------------------------------
+# Shadows, rubble and heaps in 0.7 km, which no mesh could have. Painted by the GPU as well: Python only writes down how many layers are gone every 2 km, in a file of its own (FIELD), and the
+# shader makes steps and rubble out of it as _height() does, and follows the way to the lamp. R: root of the sun / 3 compared to the smooth planet. G: openness. B: light from the other side / 2
+
+LIT_AT, LIT_SIZE, FIELD_CELL = (-760.0, -1460.0), (2920.0, 3320.0), 2.0     # km
+
+LIT = PAINT + '''
+static const float Cuts[] = {CUTS};
+static const float2 From = float2(FROM_U, FROM_V), Wide = float2(WIDE_U, WIDE_V);
+static const float3 AtZero = ORIGIN_IS, ToRight = RIGHT_IS, ToFront = FORWARD_IS;
+
+float3 Up(float2 q)
+{
+    const float way = max(length(q), 0.0001), g = way / PLANET;
+    return AtZero * cos(g) + (ToRight * q.x + ToFront * q.y) * sin(g) / way;
+}
+float2 Ground(float3 p)
+{
+    const float2 q = float2(dot(p, ToRight), dot(p, ToFront));
+    const float way = max(length(q), 0.0001);
+    return q * atan2(way, dot(p, AtZero)) * PLANET / way;
+}
+// x: layers that are gone, y: how much came down as rubble, z: bumps
+float3 Raw(float3 t) { return float3(t.x * 13.0 - 3.0, t.y, t.z * 8.0 - 4.0); }
+float3 Around(Texture2D T, SamplerState S, float2 q)
+{
+    return Raw(Texture2DSampleLevel(T, S, (q - From) / Wide, 0).rgb);
+}
+// The same without corners between its points
+float3 Smooth(Texture2D T, SamplerState S, float2 q)
+{
+    const float2 at = (q - From) / FIELD_KM - 0.5, whole = floor(at), f = at - whole;
+    float4 wx, wy;
+    wx = float4(f.x * (-0.5 + f.x * (1.0 - 0.5 * f.x)), 1.0 + f.x * f.x * (-2.5 + 1.5 * f.x), f.x * (0.5 + f.x * (2.0 - 1.5 * f.x)), f.x * f.x * (-0.5 + 0.5 * f.x));
+    wy = float4(f.y * (-0.5 + f.y * (1.0 - 0.5 * f.y)), 1.0 + f.y * f.y * (-2.5 + 1.5 * f.y), f.y * (0.5 + f.y * (2.0 - 1.5 * f.y)), f.y * f.y * (-0.5 + 0.5 * f.y));
+    float3 sum = 0.0;
+    for (int y = 0; y < 4; y++)
+    for (int x = 0; x < 4; x++)
+        sum += wx[x] * wy[y] * Texture2DSampleLevel(T, S, (whole + float2(x, y) - 0.5) * FIELD_KM / Wide, 0).rgb;
+    return Raw(sum);
+}
+// km below the old surface. `k`: the layer it belongs to, so that the slope beside a cliff is not that of the cliff. y: 1 on rubble, 0 on the bench
+float2 Cut(float3 f, int k)
+{
+    if (k <= 0) return 0.0;
+    const float t = clamp(f.x - k, 0.0, 1.0), top = Cuts[k - 1], low = Cuts[k];
+    const float foot = top + (0.72 - 0.66 * f.y) * (low - top), ends = 0.34 + 0.42 * f.y;
+    const float s = smoothstep(0.0, ends, t);
+    return float2(foot + (low - foot) * s + min(1.0, 0.06 * low) * f.z * (0.4 + f.y), (1.0 - smoothstep(0.45 * ends, 1.15 * ends, t)) * smoothstep(0.0, 0.1, t));
+}
+int Layer(float x) { return clamp(int(floor(x)), 0, LAST_ONE); }
+float Deep(Texture2D T, SamplerState S, float2 q)
+{
+    const float3 f = Around(T, S, q);
+    return Cut(f, Layer(f.x)).x;
+}
+// With what came down: cones and gullies in the rubble, heaps on the benches
+float Shaped(Texture2D T, SamplerState S, float2 q, int k)
+{
+    const float2 d = Cut(Smooth(T, S, q), k);
+    if (k <= 0) return 0.0;
+    const float2 uv = (q - From) / Wide;
+    const float high = min(1.0, (Cuts[k] - Cuts[k - 1]) / 45.0);
+    return d.x - 2.6 * high * d.y * (Ridges(uv, 190, 5, 301) - 0.35) - 0.55 * (1.0 - d.y) * (Ridges(uv + 0.37, 330, 3, 311) - 0.35) - 0.35 * Fbm(uv, 520, 3, 321);
+}
+// How much of the light from this direction gets to a point: 0 to 1
+float Free(Texture2D T, SamplerState S, float3 p, float3 to, float most, int steps, float soft)
+{
+    float t = 0.9, clear = 1.0;
+    const float grow = pow(most / t, 1.0 / steps);
+    for (int i = 0; i < steps; i++)
+    {
+        const float3 q = p + to * t;
+        const float h = length(q) - PLANET;
+        if (h > 1.0) break;
+        const float wide = soft * t + 0.35;
+        clear = min(clear, saturate(0.5 + 0.5 * (h + Deep(T, S, Ground(q))) / wide));
+        if (clear <= 0.0) break;
+        t = max(t * grow, t + 0.4);
+    }
+    return clear * clear * (3.0 - 2.0 * clear);
+}
+'''
+LIT_OUT = '''
+const float2 q = From + UV * Wide;
+const int k = Layer(Smooth(Field, FieldSampler, q).x);
+if (k <= 0) return float3(0.57735, 1.0, 0.5);
+const float3 up = Up(q);
+const float3 e1 = normalize(ToRight - up * dot(ToRight, up)), e2 = normalize(ToFront - up * dot(ToFront, up));
+const float e = 0.45, deep = Shaped(Field, FieldSampler, q, k);
+const float du = (Shaped(Field, FieldSampler, q + float2(e, 0.0), k) - Shaped(Field, FieldSampler, q - float2(e, 0.0), k)) / (2.0 * e);
+const float dv = (Shaped(Field, FieldSampler, q + float2(0.0, e), k) - Shaped(Field, FieldSampler, q - float2(0.0, e), k)) / (2.0 * e);
+const float3 n = normalize(up + du * e1 + dv * e2);         // deeper on this side: it leans over to it
+const float3 p = up * (PLANET - deep) + n * 0.7;
+const float3 to = normalize(LAMP_IS - p);
+const float sun = max(dot(n, to), 0.0) / max(dot(up, to), 0.05) * Free(Field, FieldSampler, p, to, 900.0, 130, 0.035);
+float open_ = 0.0;
+for (int i = 0; i < 40; i++)
+{
+    const float a = 6.2831853 * (i + 0.5) / 40.0;
+    open_ += 0.025 * Free(Field, FieldSampler, p, normalize(e1 * cos(a) + e2 * sin(a) + (i % 2 ? 0.35 : 0.80) * n), 260.0, 26, 0.20);
+}
+const float side = max(0.25 + 0.75 * dot(n, COUNTER_IS), 0.0) / max(0.25 + 0.75 * dot(up, COUNTER_IS), 0.05) * (0.35 + 0.65 * Free(Field, FieldSampler, p, COUNTER_IS, 400.0, 40, 0.08));
+return float3(sqrt(saturate(sun / 3.0)), open_, saturate(side * 0.5));
+'''
+
+
+def field_texture():
+    """What raw_level() says, every 2 km, as a picture with 16 bits. Only LIT needs it."""
+    nu, nv = round(LIT_SIZE[0] / FIELD_CELL), round(LIT_SIZE[1] / FIELD_CELL)
+    rows = []
+    for j in range(nv):
+        v, row = LIT_AT[1] + (j + 0.5) * FIELD_CELL, [0]
+        words = array.array('H')
+        for i in range(nu):
+            u = LIT_AT[0] + (i + 0.5) * FIELD_CELL
+            f = raw_level(u, v, TEETH)
+            slide, bumps = (_slides(u, v), 2.6 * noise(u / 40, v / 40, 1.1) + 1.3 * noise(u / 13, v / 13, 2.7)) if f > -1.0 else (0.0, 0.0)
+            words.extend((round(65535 * min(1.0, max(0.0, (f + 3) / 13))), round(65535 * slide), round(65535 * min(1.0, max(0.0, (bumps + 4) / 8)))))
+        words.byteswap()                                                    # PNG wants the large half first
+        rows.append(b'\0' + words.tobytes())
+
+    def part(kind, content):
+        return struct.pack('>I', len(content)) + kind + content + struct.pack('>I', zlib.crc32(kind + content))
+    folder = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()) + 'Textures/'
+    os.makedirs(folder, exist_ok=True)
+    file = folder + 'Planet2_Field.png'
+    with open(file, 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', nu, nv, 16, 2, 0, 0, 0)) + part(b'IDAT', zlib.compress(b''.join(rows), 4)) + part(b'IEND', b''))
+    task = unreal.AssetImportTask()
+    task.filename, task.destination_path, task.destination_name = file, TEXTURES, 'T_Temp_Planet2_Field'
+    task.automated = task.replace_existing = True
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    texture = lib.load_asset(f'{TEXTURES}/T_Temp_Planet2_Field')
+    for key, value in (('compression_settings', unreal.TextureCompressionSettings.TC_HDR_F32), ('srgb', False), ('mip_gen_settings', unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS), ('never_stream', True),
+                       ('address_x', unreal.TextureAddress.TA_CLAMP), ('address_y', unreal.TextureAddress.TA_CLAMP)):
+        texture.set_editor_property(key, value)
+    unreal.SystemLibrary.execute_console_command(build_textures.world, 'Editor.AsyncTextureCompilationFinishAll')       # or a grey square would be drawn
+    if (texture.blueprint_get_size_x(), texture.blueprint_get_size_y()) != (nu, nv):
+        raise RuntimeError('the field has the wrong size')
+    return texture
+
+
+def paint_light():
+    field = field_texture()
+    where = dict(FROM_U=LIT_AT[0], FROM_V=LIT_AT[1], WIDE_U=LIT_SIZE[0], WIDE_V=LIT_SIZE[1], ORIGIN_IS=ORIGIN, RIGHT_IS=RIGHT, FORWARD_IS=FORWARD, PLANET=RADIUS, FIELD_KM=FIELD_CELL,
+                 LAMP_IS=sub(LAMP_AT, CENTER), COUNTER_IS=COUNTER)
+    functions = shader(LIT.replace('CUTS', ', '.join(map(str, DEPTHS))).replace('LAST_ONE', str(LAST)), **where)
+    build_textures.build('T_Planet2_Lit', 4096, '\nstatic const float Size = 4096.0;\n' + functions, shader(LIT_OUT, **where), textures={'Field': field})
+    texture = lib.load_asset(f'{TEXTURES}/T_Planet2_Lit')
+    for key in ('address_x', 'address_y'):                                  # beyond it nothing changes
+        texture.set_editor_property(key, unreal.TextureAddress.TA_CLAMP)
+    lib.save_loaded_asset(texture)
+    lib.delete_asset(f'{TEXTURES}/T_Temp_Planet2_Field')
+
+
 # --- Materials -------------------------------------------------------------------------------------------------------
 
 def shader(text, **values):
@@ -1528,10 +1797,18 @@ float2 q2 = float2(On.x * 0.281 - On.y * 0.173, On.x * 0.173 + On.y * 0.281) + 0
 float3 rock = SAMPLE(Rock, q1, ROCK_SCALE).rgb;
 float3 broad = SAMPLE(Rock, q2, 0.33).rgb;
 float3 fine = SAMPLE(Rock, float2(On.x * 2.71 + On.y * 3.13, On.x * 3.13 - On.y * 2.71) + 0.11, 4.14).rgb;
-float slope = 1.9 * (rock.r - 0.5) + 0.7 * (broad.r - 0.5) + 0.9 * (fine.r - 0.5);
+float3 mid = SAMPLE(Rock, float2(On.x * 1.31 - On.y * 1.87, On.x * 1.87 + On.y * 1.31) + 0.63, 2.28).rgb;
+// The small ones come in patches, or one would see that they repeat
+const float Patch = 0.55 + 0.9 * broad.b;
+float slope = 1.5 * (rock.r - 0.5) + 0.5 * (broad.r - 0.5) + Patch * (1.1 * (mid.r - 0.5) + 1.7 * (fine.r - 0.5));
 
 // The old surface: pale dust in the plains, dark rock where it was blown away
-float pale = saturate(0.5 + 1.25 * (broad.g - 0.5) + 0.85 * (rock.g - 0.5) + 0.35 * (fine.g - 0.5));
+// Only what is small on the screen: the large spots of these two would repeat all over the planet
+const float2 mid_at = float2(On.x * 1.31 - On.y * 1.87, On.x * 1.87 + On.y * 1.31) + 0.63, fine_at = float2(On.x * 2.71 + On.y * 3.13, On.x * 3.13 - On.y * 2.71) + 0.11;
+// The level is not left to the graphics card: where it shades coarser, at the edge of one eye, it would take away other spots than in the other eye
+const float small = 4.0 + log2(4096.0 * 0.001 * Pixel);
+const float crisp = Patch * (1.0 * (mid.g - Texture2DSampleLevel(Rock, RockSampler, mid_at, small + log2(2.28)).g) + 1.3 * (fine.g - Texture2DSampleLevel(Rock, RockSampler, fine_at, small + log2(4.14)).g));
+float pale = saturate(0.5 + 1.10 * (broad.g - 0.5) + 0.85 * (rock.g - 0.5) + crisp);
 float3 color = lerp(DUST_COLOR, SOIL_COLOR, smoothstep(0.05, 0.50, pale));
 color = lerp(color, SALT_COLOR, smoothstep(0.42, 0.85, pale));
 color = lerp(color, float3(0.700, 0.660, 0.580), 0.8 * smoothstep(0.62, 0.95, broad.b + 0.4 * (rock.b - 0.5)) * smoothstep(0.4, 0.8, pale));
@@ -1557,9 +1834,14 @@ BRANCH if (Old < 0.999)
     cut = lerp(cut, dot(cut, float3(0.33, 0.33, 0.33)), 0.35 * rock.b);
     color = lerp(cut, color, Old);
 }
-float sunlit = saturate(Light.x + slope * lerp(0.16, RELIEF_DEPTH, Old) * smoothstep(0.0, 0.34, Light.x) * Flat);
-float open_ = Light.y * Light.y;
-float3 light = SUN_COLOR * sunlit + FILL_COLOR * (0.35 + 0.65 * open_) + COUNTER_COLOR * More.x * (1.0 + 1.4 * slope * Flat);
+// What the holes change, see LIT. A cliff has its light from the mesh
+float3 lit = SAMPLE(Lit, (At * 1000.0 - LIT_FROM) / LIT_WIDE, 1.0).rgb;
+lit = lerp(float3(1.0, 1.0, 1.0), float3(3.0 * lit.r * lit.r, lit.g, 2.0 * lit.b), Flat);
+float sun = Light.x * lit.r;
+float sunlit = saturate(sun + slope * lerp(0.16, RELIEF_DEPTH, Old) * smoothstep(0.0, 0.34, sun) * Flat);
+float openness = Light.y * lit.g;
+float open_ = openness * openness;
+float3 light = SUN_COLOR * sunlit + FILL_COLOR * (0.35 + 0.65 * open_) + COUNTER_COLOR * More.x * lit.b * (1.0 + 1.4 * slope * Flat);
 color *= light;
 
 // Lights of the work. A few keep watch before the lever, and then they come on in the order in which the line gets there
@@ -1568,6 +1850,8 @@ float on0 = smoothstep(0.0, 0.010, t0), on1 = smoothstep(0.0, 0.010, t1);
 float flash0 = on0 * exp(-max(t0, 0.0) / 0.012), flash1 = on1 * exp(-max(t1, 0.0) / 0.014);
 float net = plot.g * 0.55 + spot.g * 0.38;
 float lamps = plot.b * 1.25 + spot.b * 0.85;
+net *= lerp(0.25, 1.0, Flat);
+lamps *= lerp(0.25, 1.0, Flat);
 float many0 = Warm.y * Warm.y, many1 = Cold.y * Cold.y;
 float kind = smoothstep(0.42, 0.60, broad.b + 0.5 * (rock.b - 0.5));
 float3 tint = lerp(float3(1.0, 0.52, 0.18), float3(1.0, 0.80, 0.52), kind);
@@ -1575,15 +1859,15 @@ float watch = 0.10 * smoothstep(0.25, 0.8, Warm.y) * lamps;
 color += tint * (watch + (on0 * (0.55 + 0.45 * lamps) + 1.3 * flash0) * many0 * (net + lamps)) * WARM_LIGHTS;
 color += float3(0.60, 0.84, 1.0) * (on1 * (0.55 + 0.45 * lamps) + 1.3 * flash1) * many1 * (net + 1.2 * lamps) * COLD_LIGHTS;
 // Along the foot of the cliffs, where the machines work. There the sky is half hidden, that is how one finds it
-float foot = Flat * (1.0 - Old) * smoothstep(0.50, 0.10, Light.y) * (0.25 + 0.75 * plot.r * plot.r) * FOOT_GLOW;
+float foot = Flat * (1.0 - Old) * smoothstep(0.50, 0.10, openness) * (0.25 + 0.75 * plot.r * plot.r) * FOOT_GLOW;
 color += tint * foot * (0.10 * smoothstep(0.1, 0.6, Warm.y) + (on0 + flash0) * smoothstep(0.02, 0.60, Warm.y)) + float3(0.60, 0.84, 1.0) * foot * on1 * smoothstep(0.05, 0.70, Cold.y);
 // and what they shine on
 color += (0.05 + color) * (tint * many0 * (0.10 * on0 + 0.55 * flash0) + float3(0.5, 0.75, 1.0) * many1 * (0.08 * on1 + 0.45 * flash1));
 
 float away = 1.0 - saturate(-dot(Middle, Dir));
 float rim = away * away * away * away * away * away * away * away;
-return lerp(PlanetMist(Dir) + PlanetHaze(True), color, PlanetClear(Dist, Dir) * exp(-Deep / DEEP_MIST)) + PlanetAir(Dir) * rim * rim * Old;
-''', TO_RIGHT=RIGHT, TO_FRONT=FORWARD, PLANET_AT=CENTER, ROCK_SCALE=1000 / ROCK_TILE, WORKS_SCALE=1000 / WORKS_TILE, SUN_COLOR=SUN, FILL_COLOR=FILL, COUNTER_COLOR=COUNTER_LIGHT, WARM_LIGHTS=LIGHTS_WARM, COLD_LIGHTS=LIGHTS_COLD,
+return lerp(PlanetMist(Dir) + PlanetHaze(True), color, PlanetClear(Dist, Dir) * exp(-Deep / DEEP_MIST)) + PlanetAir(Dir) * rim * rim * lerp(0.6, 1.0, Old);     // the air is in front of the holes too
+'''.replace('LIT_FROM', f'float2({LIT_AT[0]}, {LIT_AT[1]})').replace('LIT_WIDE', f'float2({LIT_SIZE[0]}, {LIT_SIZE[1]})'), TO_RIGHT=RIGHT, TO_FRONT=FORWARD, PLANET_AT=CENTER, ROCK_SCALE=1000 / ROCK_TILE, WORKS_SCALE=1000 / WORKS_TILE, SUN_COLOR=SUN, FILL_COLOR=FILL, COUNTER_COLOR=COUNTER_LIGHT, WARM_LIGHTS=LIGHTS_WARM, COLD_LIGHTS=LIGHTS_COLD,
     DUST_COLOR=DUST, SOIL_COLOR=SOIL, SALT_COLOR=SALT, RELIEF_DEPTH=RELIEF, DEEP_MIST=HAZE_DEEP, BENCH_TONES=BENCHES, FOOT_GLOW=FOOT_LIGHT)
 
 SKY = '''
@@ -1628,10 +1912,12 @@ float2 At = abs(N.x) > 0.7 ? Pos.yz : abs(N.y) > 0.7 ? Pos.xz : Pos.xy;
 float Size = log(max(Pixel, 0.02) * 4.0) / 1.6094379;
 float First = floor(Size);
 float Shade = 1.0, Busy = 1.0;
-for (int k = 3; k >= 0; k--)
+// From 12 km on there are no large plates any more: a plate as wide as a tower makes the tower as small as a box
+const float Tall = smoothstep(12.0, 25.0, Dist);
+for (int k = Data.y < -5.5 ? -1 : 3; k >= 0; k--)
 {
     float Panel = pow(5.0, First + k);
-    float Seen = k == 0 ? 1.0 - (Size - First) : 1.0;
+    float Seen = (k == 0 ? 1.0 - (Size - First) : 1.0) * lerp(1.0, k == 3 ? 0.0 : k == 2 ? 0.15 : k == 1 ? 0.60 : 1.0, Tall);
     float2 q = At / Panel;
     q.x += 0.37 * floor(q.y / 1.6);                 // rows are shifted
     float2 Cell = float2(floor(q.x), floor(q.y / 1.6));
@@ -1641,7 +1927,19 @@ for (int k = 3; k >= 0; k--)
     int Salt = int(First) + k + 40;
     float Tone = GiantHash(int3(int(Cell.x), int(Cell.y), Salt));
     Shade *= 1.0 + Busy * Seen * (lerp(0.38, 0.26, Close) * (Tone - 0.5) - 0.30 * Seam + (Tone > 0.94 ? -0.55 : 0.0));
-    if (GiantHash(int3(int(Cell.x), int(Cell.y), Salt + 57)) > lerp(0.42, 0.30, Close)) Busy *= 0.12;     // stays one large plate
+    if (GiantHash(int3(int(Cell.x), int(Cell.y), Salt + 57)) > lerp(0.42, 0.30, Close)) Busy *= lerp(0.12, 1.0, k > 0 ? Tall : 0.0);     // stays one large plate
+}
+if (Data.y < -5.5)
+{
+    const float Km = Pixel / 100000.0 / max(abs(dot(N, Dir)), 0.15);
+    for (int i = 0; i < 3; i++)
+    {
+        const float2 Plate = (i == 0 ? float2(64.0, 13.0) : i == 1 ? float2(17.0, 6.5) : float2(4.6, 3.1));
+        const float Fine = smoothstep(1.2, 4.0, Plate.x / Km);                  // gone before it is as small as a pixel
+        const float2 q = Grid / Plate, c = floor(q), e = min(q - c, 1.0 - q + c) * Plate / max(Km, 0.35);
+        const float Tone = GiantHash(int3(int(c.x), int(c.y), 90 + i));
+        Shade *= 1.0 + Fine * (0.34 * (Tone - 0.5) - 0.26 * (1.0 - saturate(e.x)) - (Tone > 0.93 ? 0.30 : 0.0));
+    }
 }
 Color *= Shade;
 if (Close > 0.0)
@@ -1663,11 +1961,28 @@ if (Close > 0.0)
     float3 Glow = 0.0;
     if (abs(N.z) < 0.5)
     {
-        float Fine = GiantNoise(float3(At / Much / float2(34.0, 1300.0), 7.5)) * saturate(1.4 - Pixel / Much / 22.0);
-        float Wide = GiantNoise(float3(At / Much / float2(230.0, 2100.0), 11.5)) * saturate(1.6 - Pixel / Much / 110.0);
+        // On a tower far away they are short, or it looks like a picture that was pulled over it
+        const float2 Drawn = Much > 1.0 ? float2(48.0, 230.0) : float2(34.0, 1300.0);
+        float Fine = GiantNoise(float3(At / Much / Drawn, 7.5)) * saturate(1.4 - Pixel / Much / 22.0);
+        float Wide = GiantNoise(float3(At / Much / (Much > 1.0 ? float2(260.0, 420.0) : float2(230.0, 2100.0)), 11.5)) * saturate(1.6 - Pixel / Much / 110.0);
         // Far away a soft streak looks like a picture that was moved, so there what ran down has an edge
         const float Ran = Much > 1.0 ? smoothstep(0.02, 0.14, Fine) * smoothstep(-0.10, 0.10, Wide) : saturate(0.35 + Fine) * saturate(0.35 + 1.5 * Wide);
-        Dirt *= 1.0 - (Much > 1.0 ? 0.36 : 0.52) * Ran;
+        Dirt *= 1.0 - (Much > 1.0 ? 0.24 : 0.52) * Ran;
+        if (Data.y < -4.5 && Pixel < 900.0)
+        {
+            // Openings of 7 x 6 m in bays of 13 x 11 m, a belt every sixth floor, a pier every fifth bay. Whole parts of a wall stay closed
+            const float2 Bay = float2(1300.0, 1100.0);
+            const float2 q = At / Bay, Soft = Pixel / Bay;
+            const float2 Cell = floor(q), In = q - Cell;
+            const float2 Block = floor(Cell / float2(5.0, 6.0)), Of = Cell - Block * float2(5.0, 6.0);
+            const float Kind = GiantHash(int3(int(Block.x), int(Block.y), 81)), One = GiantHash(int3(int(Cell.x), int(Cell.y), 83));
+            const float Sharp = saturate(2.0 - Pixel / 450.0);
+            float Pane = saturate((0.27 - abs(In.x - 0.5)) / Soft.x + 0.5) * saturate((0.27 - abs(In.y - 0.5)) / Soft.y + 0.5) * Sharp;
+            Pane *= Kind > 0.30 && One > 0.12 && Of.x > 0.5 && Of.y > 0.5 ? 1.0 : 0.0;
+            const float Belt = Of.y < 0.5 ? saturate((0.24 - abs(In.y - 0.5)) / Soft.y + 0.5) * Sharp : 0.0, Pier = Of.x < 0.5 ? saturate((0.20 - abs(In.x - 0.5)) / Soft.x + 0.5) * Sharp : 0.0;
+            Dirt *= (1.0 - 0.62 * Pane) * (1.0 + 0.24 * max(Belt, Pier));
+            if (Kind > 0.80 && One > 0.45) Glow = float3(1.0, 0.80, 0.55) * 0.20 * Pane * (0.5 + One) * smoothstep(0.0, 0.004, Wake - 0.07 - 0.04 * GiantHash(int3(int(Block.x), int(Block.y), 84)));
+        }
         if (Data.y > -2.5 && Pixel < 48.0)
         {
             const float2 Window = float2(105.0, 390.0);             // of the way from one to the next
@@ -1859,18 +2174,19 @@ def sky_mesh():
 
 
 def paint():
-    """The two textures, see PAINT"""
+    """The three textures, see PAINT and LIT"""
     importlib.reload(build_textures)
     place = dict(LIGHT_U=LIGHT_UV[0], LIGHT_V=LIGHT_UV[1])
     for key, functions, out in (('Rock', ROCK, ROCK_OUT), ('Works', WORKS, WORKS_OUT)):
         build_textures.build(f'T_Planet2_{key}', 4096, '\nstatic const float Size = 4096.0;\n' + functions, shader(out, **place))
+    paint_light()
 
 
 def parts(put):
     """Every mesh but the planet: put(name, material, buffers, in km from EYE or in cm of the place)"""
     warm, cold = warm_net(), cold_net()
     put('Far_Roads', 'lines', roads(warm, warm_time, AMBER, 1))
-    put('Far_Towns', 'points', towns(warm, warm_time, (AMBER, AMBER, AMBER, WHITE), 2, 11))
+    put('Far_Towns', 'points', towns(warm, warm_time, (AMBER, AMBER, AMBER, WHITE), 2, 15))
     put('Far_Roads_Cold', 'lines', roads(cold, cold_time, COLD, 3, 2))
     put('Far_Towns_Cold', 'points', towns(cold, cold_time, (COLD, COLD, COLD, WHITE), 4, 12, 2.2))
     lines, line_lights = threads()
@@ -1904,8 +2220,8 @@ def parts(put):
 def build_materials():
     paint()
     materials = {
-        'ground': solid('M_Planet2_Ground', GROUND, ('At', 'Light', 'More', 'Warm', 'Cold'), textures=('Rock', 'Works')),
-        'built': solid('M_Planet2_Built', STRUCTURE, ('Data',), position=True),
+        'ground': solid('M_Planet2_Ground', GROUND, ('At', 'Light', 'More', 'Warm', 'Cold'), textures=('Rock', 'Works', 'Lit')),
+        'built': solid('M_Planet2_Built', STRUCTURE, ('Data', 'Grid'), position=True),
         'sky': solid('M_Planet2_Sky', SKY, (), sky=True, two_sided=True),
         'points': spark('M_Planet2_Points', False),
         'lines': spark('M_Planet2_Lines', True),

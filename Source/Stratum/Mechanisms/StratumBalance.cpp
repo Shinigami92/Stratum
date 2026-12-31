@@ -132,6 +132,10 @@ bool AStratumBalance::ApplyAction(EStratumControlAction Action)
 		}
 	}
 	Stratum::Track(this, TEXT("Balance"), FString::Printf(TEXT("%s: %s %s, now %+d"), *Stratum::GetLabel(this), *Stratum::GetLabel(Loads[Index].Load), IsDown(Index) ? TEXT("down") : TEXT("up"), GetTilt()));
+	if (Loop && !IsActorTickEnabled())
+	{
+		Loop->FadeIn(0.1f, 1.f, FMath::FRandRange(0.f, 5.f));
+	}
 	SetActorTickEnabled(true);
 	UStratumProgress::RequestSave(this);
 	return true;
@@ -227,8 +231,8 @@ void AStratumBalance::Tick(float DeltaSeconds)
 			Loop->SetPitchMultiplier(0.75f + 0.4f * Share);
 			if (!IsActorTickEnabled())
 			{
+				// Kept for the next time. Nothing else would destroy it.
 				Loop->FadeOut(0.5f, 0.f);
-				Loop = nullptr;
 			}
 		}
 	}

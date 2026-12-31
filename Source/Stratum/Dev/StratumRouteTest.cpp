@@ -1957,7 +1957,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			// Written now, because the next world begins without it.
 			Phase = 1;
 			Note(FString::Printf(TEXT("RESULT %s: %d failures, then %s"), *Label, Fails, *Command));
-			FFileHelper::SaveStringToFile(Report, *(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label + TEXT(".txt")));
+			FFileHelper::SaveStringToFile(Report, *(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label + TEXT(".txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 			GMapRestarted = true;
 			UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
 			Command == TEXT("over") ? Progress->StartOver() : Progress->BringBackEarlierGame();
@@ -2544,7 +2544,7 @@ void UStratumRouteTest::Finish()
 		PhaseStart = Time;
 		Note(FString::Printf(TEXT("RESULT %s: %d failures, %.0f m walked, lowest %.1f m, highest %.1f m, pawn %s"), *Label, Fails, WalkedDistance / 100.0,
 			LowestZ / 100.0, HighestZ / 100.0, *GetNameSafe(GetPlayer(GetWorld())->GetClass())));
-		FFileHelper::SaveStringToFile(Report, *(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label + TEXT(".txt")));
+		FFileHelper::SaveStringToFile(Report, *(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label + TEXT(".txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	}
 	else if (Phase == 1 && Time - PhaseStart > 0.5)
 	{

@@ -360,6 +360,143 @@ def water_gate(r):
     return faded(far(dry, 3.4, 1.8, 1200, 0.22, 1.0), 2.5), 0.52
 
 
+# --- Water that goes away. One sound of its own for each place, because close by it is a pipe, from the ledge a lake, and above the plug a throat ----------------------------------------------
+
+
+def torn_water(seconds, r, bands, rate=11.0, calm=0.15):
+    """Moving water is not one hiss. Each band comes and goes by itself, many times a second: `bands` are (low, high, level)."""
+    parts = []
+    for low, high, level in bands:
+        swell, flutter = drift(seconds, r, 1.3, 0.55, 1.0), drift(seconds, r, rate * (low / 500) ** 0.25, calm, 1.0)
+        x = filtered(filtered(noise(seconds, r), 'low', high, 0.8), 'high', low, 0.8)
+        parts.append((even(scaled(x, lambda t, swell=swell, flutter=flutter: swell(t) * flutter(t) ** 1.6)), level))
+    return mix(*parts)
+
+
+def swallows(seconds, r, times, low, high, size=1.0):
+    """Air that is drawn in with the water: the pitch climbs while the throat closes, then it lets go with a knock. `times`: (when, how loud)"""
+    out = [0.0] * samples(seconds)
+    for at, level in times:
+        long = size * r.uniform(0.55, 0.95)
+        turn, rough = r.uniform(9.0, 13.0), r.uniform(0.0, 6.0)
+        x = filtered(noise(long + 0.4, r), 'band', lambda t: low * (high / low) ** min(t / long, 1.0), 4.5)
+        x = scaled(x, lambda t: smooth(t / (0.35 * long)) * smooth((long - t) / 0.09) * (0.45 + 0.55 * math.sin(math.tau * turn * t + rough) ** 2))
+        x = mix((full(x), 1.0), (thump(long + 0.4, 1.4 * low, 0.55 * low, 0.28, long - 0.05), 0.7))
+        start = samples(at)
+        for i, v in enumerate(x):
+            out[(start + i) % len(out)] += level * v
+    return out
+
+
+def water_pipe_loop(r):
+    """Right beside one's head: an iron pipe as wide as an arm, and a lake runs down through it."""
+    s = 16.0
+    long = s + FADE
+    rush = torn_water(long, r, ((160, 480, 0.55), (480, 1300, 0.60), (1300, 3400, 0.40), (3200, 7000, 0.13)))
+    ring = modes(torn_water(long, r, ((90, 900, 1.0),), 7.0), [(88, 0.9, 0.5), (143, 0.9, 0.42), (231, 0.75, 0.36), (377, 0.5, 0.28), (608, 0.32, 0.2), (985, 0.16, 0.13)])
+    deep = scaled(filtered(filtered(noise(long, r), 'low', 85, 1.1), 'high', 30), drift(long, r, 2.2, 0.55, 1.0))
+    gulps = swallows(s, r, [(t + r.uniform(-0.5, 0.5), r.uniform(0.4, 1.0)) for t in (1.2, 3.1, 4.4, 6.9, 8.5, 9.6, 12.0, 14.3)], 120, 420, 0.7)
+    knocks = [0.0] * samples(s)                             # the pipe is loose in its clamps
+    for at in (0.8, 2.6, 2.95, 5.7, 7.7, 10.4, 10.7, 13.1):
+        hit = strike(1.0, shifted([(97, 0.7, 0.4), (171, 0.6, 0.34), (289, 0.4, 0.26), (512, 0.2, 0.16)], r), r, 0.004)
+        for i, v in enumerate(full(hit)):
+            knocks[(samples(at) + i) % len(knocks)] += v * r.uniform(0.75, 1.0)
+    return mix((looped(mix((even(rush), 0.62), (even(ring), 0.60), (even(deep), 0.55))), 1.0), (even(bubbles(s, r, 110, 170, 1500)), 0.34), (even(gulps), 0.42), (even(knocks), 0.13)), 0.15
+
+
+def water_sink_loop(r):
+    """A round lake of 120 m that sinks as one looks at it: it runs off somewhere below, drags at its walls, and falls out of everything that comes out of it."""
+    s = 20.0
+    long = s + FADE
+    draw = drift(long, r, 0.45, 0.45, 1.0)
+    deep = scaled(filtered(filtered(noise(long, r), 'low', drift(long, r, 1.2, 60, 105), 1.0), 'high', 26), drift(long, r, 1.8, 0.6, 1.0))
+    roar = torn_water(long, r, ((110, 420, 0.75), (420, 1100, 0.42)), 6.0, 0.35)
+    spill = scaled(torn_water(long, r, ((900, 2400, 0.6), (2300, 5600, 0.32)), 13.0), draw)
+    slaps = [0.0] * samples(s)                              # waves against the wall, near and far
+    for _ in range(26):
+        at, level = r.uniform(0, s), r.uniform(0.25, 1.0) ** 1.6
+        x = mix((full(burst(0.9, r, 'low', r.uniform(420, 1100), 0.8, r.uniform(0.09, 0.2), attack=0.03)), 1.0), (full(burst(0.9, r, 'high', 1700, 0.7, 0.13, 0.03, 0.05)), 0.28), (thump(0.9, 92, 48, 0.2, 0.02), 0.5))
+        for i, v in enumerate(x):
+            slaps[(samples(at) + i) % len(slaps)] += level * v
+    near = mix((looped(mix((even(deep), 0.75), (even(roar), 0.62), (even(spill), 0.33))), 1.0), (even(slaps), 0.32), (even(bubbles(s, r, 70, 90, 800)), 0.26),
+               (even(swallows(s, r, [(2.0, 0.6), (5.8, 1.0), (9.1, 0.5), (12.7, 0.9), (17.2, 0.7)], 62, 170, 1.7)), 0.30))
+    return settled(near, lambda x: far(x, 5.5, 2.2, 1500, 0.30, 1.0), 8.0), 0.15
+
+
+def water_plug_loop(r):
+    """The whirl above the hole: a throat of several meters that draws air. It gargles, about once in two seconds it closes and lets go again."""
+    s = 18.0
+    long = s + FADE
+
+    def turn(t):
+        return 0.5 + 0.5 * math.sin(math.tau * t / 2.25 + 1.3 * math.sin(math.tau * t / 9.0))
+
+    gargle = drift(long, r, 3.0, 8.5, 12.5)
+    throat = scaled(filtered(noise(long, r), 'band', lambda t: 74 + 105 * turn(t), 5.0), lambda t: (0.25 + 0.75 * turn(t) ** 2) * (0.5 + 0.5 * math.sin(math.tau * gargle(t) * 0.5 * t) ** 2))
+    air = scaled(filtered(noise(long, r), 'band', lambda t: 290 + 420 * turn(t + 0.35), 2.6), lambda t: 0.12 + 0.88 * turn(t + 0.2) ** 3)
+    deep = scaled(filtered(filtered(noise(long, r), 'low', drift(long, r, 1.4, 55, 95), 1.0), 'high', 24), drift(long, r, 2.0, 0.65, 1.0))
+    roar = torn_water(long, r, ((120, 480, 0.8), (480, 1500, 0.55), (1500, 4600, 0.26)), 9.0, 0.3)
+    near = mix((looped(mix((even(deep), 0.85), (even(throat), 0.62), (even(air), 0.36), (even(roar), 0.66))), 1.0), (even(bubbles(s, r, 80, 70, 700)), 0.32))
+    return settled(near, lambda x: far(x, 5.0, 2.2, 1300, 0.26, 1.0), 8.0), 0.15
+
+
+def water_rain_loop(r):
+    """What runs off things that were under water: many thin threads that end on still water."""
+    s = 14.0
+    long = s + FADE
+    threads = torn_water(long, r, ((700, 1900, 0.5), (1900, 4300, 0.5), (4200, 8000, 0.16)), 17.0, 0.25)
+    drops = row(s, r, lambda t: 70.0, lambda t: 1.0, [[(740, 0.5, 0.03), (1230, 0.4, 0.025)], [(520, 0.6, 0.04), (930, 0.3, 0.03)], [(1010, 0.4, 0.022), (1720, 0.3, 0.018)]], 14)
+    near = mix((looped(even(threads)), 0.40), (even(bubbles(s, r, 190, 380, 2600)), 0.62), (even(drops), 0.22))
+    return settled(near, lambda x: far(x, 4.5, 2.0, 2200, 0.34, 1.0), 6.0), 0.11
+
+
+def water_gush(r, number=1):
+    """The wheel moves again: the slide knocks and the water in the pipe jumps. Short, because it comes with every new grip. Hands over to Water_Pipe_Loop."""
+    s, body = 2.3, other(r, number)
+    iron = body([(97, 0.8, 0.4), (158, 0.7, 0.35), (257, 0.5, 0.28), (418, 0.26, 0.2), (690, 0.12, 0.14)])
+    rush = scaled(torn_water(s, r, ((150, 520, 0.7), (520, 1500, 0.6), (1500, 4200, 0.4))), lambda t: smooth((t - 0.05) / 0.22) * (1.0 - smooth((t - 0.55) / 1.6)))
+    gulp = swallows(s, r, [(0.12, 1.0), (0.9, 0.4)], r.uniform(80, 105), 300, 0.8)
+    dry = mix((full(strike(s, iron, r, 0.004, 0.03)), 0.45), (thump(s, 82, 38, 0.35, 0.05), 0.6), (full(rush), 0.75), (full(gulp), 0.55))
+    return faded(far(dry, 1.8, 1.4, 1600, 0.16, 1.0), 0.9), 0.36
+
+
+def water_choke(r, number=1):
+    """And it stops: the slide throttles it, the pipe swallows once."""
+    s, body = 1.9, other(r, number)
+    rest = scaled(torn_water(s, r, ((160, 560, 0.7), (560, 1500, 0.4), (1500, 3400, 0.18))), lambda t: (1.0 - smooth(t / 0.7)) ** 1.4)
+    gulp = swallows(s, r, [(0.05, 0.9), (0.62, 0.45)], r.uniform(70, 95), 260, 0.75)
+    knock = strike(s, body([(91, 0.8, 0.4), (149, 0.7, 0.34), (243, 0.42, 0.26), (396, 0.2, 0.18)]), r, 0.004, 0.42)
+    return faded(far(mix((full(rest), 0.6), (full(gulp), 0.75), (full(knock), 0.3)), 2.2, 1.6, 1500, 0.2, 1.0), 0.8), 0.3
+
+
+def water_settle(r):
+    """The water comes to rest at its new level: the pipe draws air, belches a last time, and single drops fall into the silence."""
+    s = 8.0
+    tail = scaled(torn_water(s, r, ((140, 500, 0.7), (500, 1400, 0.45), (1400, 3400, 0.2))), lambda t: (1.0 - smooth(t / 2.6)) ** 1.5)
+    gulps = swallows(s, r, [(0.1, 0.9), (0.95, 1.0), (2.0, 0.75), (3.3, 0.4)], 80, 300, 1.0)
+    late = [(drop(r, low, low * 1.75, 0.05), at, level) for at, low, level in ((2.7, 430, 0.30), (3.6, 610, 0.2), (4.2, 340, 0.4), (5.3, 520, 0.24), (6.4, 390, 0.26))]
+    knock = strike(s, [(83, 0.8, 0.7), (137, 0.7, 0.55), (226, 0.45, 0.4), (371, 0.22, 0.26)], r, 0.004, 1.65)
+    return faded(far(mix((full(tail), 0.55), (full(gulps), 0.75), (full(knock), 0.35), (full(around(s, late)), 0.35)), 5.0, 2.2, 1500, 0.36, 1.0), 2.5), 0.4
+
+
+def water_gulp(r):
+    """The last of the lake goes down: the throat closes slower and slower, draws a last long breath, and the hall answers."""
+    s = 11.0
+    times = [(0.0, 0.8), (0.75, 0.9), (1.6, 1.0), (2.65, 1.0), (3.95, 0.9), (5.5, 0.6)]
+    throat = swallows(s, r, times, 52, 210, 1.35)
+    breath = scaled(filtered(noise(s, r), 'band', lambda t: 330 + 260 * smooth((t - 4.6) / 1.6), 2.2), lambda t: hum_up(t, 4.4, 6.3))
+    rest = scaled(torn_water(s, r, ((120, 460, 0.8), (460, 1400, 0.5), (1400, 3600, 0.22))), lambda t: (1.0 - smooth(t / 4.6)) ** 1.3)
+    deep = mix(*((thump(s, 58, 24, 1.1, at + 0.9), level) for at, level in times))
+    return faded(far(mix((full(throat), 0.8), (full(breath), 0.3), (full(rest), 0.5), (full(deep), 0.7)), 7.0, 2.4, 1200, 0.4, 1.0), 3.0), 0.55
+
+
+def hum_up(t, first, last):
+    """Swells from `first` on and breaks off at `last`."""
+    return smooth((t - first) / (0.7 * (last - first))) * smooth((last - t) / 0.15)
+
+
+# --- And what moves the air ---------------------------------------------------------------------------------------------------
+
 def fan_loop(r):
     """A fan as large as a house. A blade passes every 0.9 s, one of the four is bent and pushes a bit more."""
     s, step = 21.6, 0.9
@@ -756,27 +893,16 @@ def bolt_stop(r, number=1):
 PIPES = ((293.7, 7), (329.6, -13), (440.0, 9), (587.3, -6), (784.0, 14), (1174.7, -10))
 
 
-def chimes_loop(r):
-    """Pipes in the wind on a balcony. Mostly single tones with some seconds between them, twice a gust brings a second and a third one. Struck by wood, so there is no glitter."""
-    s = 47.0
-    times, t = [], 1.3
-    while t < s - 2.0:
-        times.append(t)
-        t += r.uniform(2.6, 6.2)
-    for gust in (r.choice(times[2:5]), r.choice(times[7:9])):
-        times += [gust + r.uniform(0.45, 0.8), gust + r.uniform(1.2, 1.7)]
-    hits, before = [], None
-    for t in sorted(times):
-        # The long ones hang lower and are hit more often
-        k = r.choices([i for i in range(6) if i != before], [w for i, w in enumerate((5, 3, 5, 3, 1.4, 0.5)) if i != before])[0]
-        before = k
-        f = PIPES[k][0] * 2 ** (PIPES[k][1] / 1200)
-        long = 3.4 * (293.7 / f) ** 0.6
-        # No pipe is quite round: two tones that lie a fraction of a hertz apart. Above them those of a free bar, which are no chord
-        pipe = [(f, 0.62, long), (f + r.uniform(0.35, 0.8), 0.38, long * 0.9), (2.756 * f, 0.13, long * 0.3), (5.404 * f, 0.02, long * 0.1)]
-        knock = full(burst(0.4, r, 'band', 620, 1.1, 0.03, 0.0, 0.002))
-        hits.append((mix((full(strike(6.0, pipe, r, 0.0021)), 1.0), (knock + [0.0] * (samples(6.0) - len(knock)), 0.08)), t, r.uniform(0.3, 1.0) * (293.7 / f) ** 0.55))
-    return settled(filtered(filtered(around(s, hits), 'low', 2600), 'high', 190), lambda x: far(x, 2.6, 1.3, 1500, 0.22, 1.0), 5.0), 0.035
+def chime(r, number):
+    """One of the pipes that hang on a balcony, close by: struck once by wood, so there is no glitter. AStratumChimes decides when and how hard."""
+    f = PIPES[number - 1][0] * 2 ** (PIPES[number - 1][1] / 1200)
+    long = 3.0 * (293.7 / f) ** 0.6
+    s = 1.9 * long + 0.6
+    # No pipe is quite round: two tones that lie a fraction of a hertz apart. Above them those of a free bar, which are no chord
+    pipe = [(f, 0.62, long), (f + r.uniform(0.35, 0.8), 0.38, long * 0.9), (2.756 * f, 0.15, long * 0.3), (5.404 * f, 0.025, long * 0.1)]
+    knock = full(burst(0.4, r, 'band', 620, 1.1, 0.03, 0.0, 0.002))
+    dry = mix((full(strike(s, pipe, r, 0.0019)), 1.0), (knock + [0.0] * (samples(s) - len(knock)), 0.09))
+    return faded(far(filtered(filtered(dry, 'low', 3400), 'high', 190), 1.8, 1.0, 1700, 0.13, 1.0), 0.8 * long), 0.2 * (293.7 / f) ** 0.35
 
 
 # --- Levers, in layers: the hand, the mechanism behind the plate, the room ------------------------------------------------
@@ -942,6 +1068,21 @@ def hit_stone(r, number=1):
     return faded(filtered(dry, 'low', 4400), 0.12), 0.42
 
 
+def hit_wood(r, number=1):
+    """A small block of dry wood against another one: a clack, bright and very short, and it falls over once more. Many of them come at once, so there is little below 300 Hz."""
+    s, again = 0.3, r.uniform(0.03, 0.055)
+    block = other(r, number)([(468, 0.5, 0.045), (842, 0.9, 0.05), (1387, 0.7, 0.036), (2210, 0.34, 0.022), (3270, 0.1, 0.012)])
+    dry = mix((full(strike(s, block, r, 0.0006)), 0.85), (full(strike(s, shifted(block, r, 0.12), r, 0.0009, again)), 0.22), (thump(s, 298, 190, 0.035), 0.3), (full(burst(s, r, 'low', 2400, 0.7, 0.009)), 0.25))
+    return faded(filtered(pressed(dry, 1.4), 'low', 4400), 0.1), 0.34
+
+
+def hit_soft(r, number=1):
+    """Leather, paper or a book lands: a dull pat with some air in it, nothing rings."""
+    s, flap = 0.32, r.uniform(0.02, 0.04)
+    pat = mix((thump(s, r.uniform(150, 185), 82, 0.09), 0.8), (full(burst(s, r, 'low', r.uniform(900, 1300), 0.7, 0.045)), 0.55), (full(burst(s, r, 'low', 1900, 0.7, 0.05, flap, 0.004)), 0.22))
+    return faded(filtered(pat, 'low', 2600), 0.12), 0.26
+
+
 def hit_deep(r):
     """What was thrown over an edge arrives, very far below: a soft dull knock, and then only the shaft. Without an edge at the start, or it would be close by."""
     s = 5.2
@@ -960,6 +1101,18 @@ def cord_click(r, number=1):
     snap = strike(s, body([(1240, 0.5, 0.022), (2070, 0.35, 0.016), (3410, 0.14, 0.01)]), r, 0.0004)
     shell = strike(s, body([(415, 0.6, 0.05), (690, 0.45, 0.04), (1130, 0.2, 0.03)]), r, 0.0009, 0.001)
     return mix((full(snap), 0.5), (full(shell), 0.8), (full(strike(s, body([(980, 0.4, 0.02), (1630, 0.25, 0.015)]), r, 0.0005, back)), 0.32)), 0.2
+
+
+def lamp_on(r, number=1):
+    """A lamp beside the way gets power: a relay goes over, the tube catches for a moment, and a third of a second later it burns with a hum that is gone after two seconds. Fits GetLevel() in StratumTrail.cpp."""
+    s = 2.4
+    body = other(r, number)
+    relay = strike(s, body([(760, 0.5, 0.03), (1290, 0.4, 0.022), (2310, 0.16, 0.012), (318, 0.5, 0.05)]), r, 0.0007, 0.004)
+    catch = strike(s, body([(1850, 0.4, 0.014), (2960, 0.25, 0.01), (640, 0.35, 0.03)]), r, 0.0005, 0.29)
+    hum = scaled(tones(s, [(100, 1.0), (200, 0.7), (300, 0.35), (400, 0.2), (600, 0.1)]),
+                 lambda t: 0.45 * smooth(t / 0.02) * (1 - smooth((t - 0.08) / 0.08)) + smooth((t - 0.28) / 0.3) * math.exp(-max(t - 0.6, 0.0) * 2.3))
+    fizz = scaled(filtered(noise(s, r), 'band', 3300, 1.4), lambda t: smooth((t - 0.26) / 0.04) * math.exp(-max(t - 0.3, 0.0) * 9.0))
+    return faded(mix((full(relay), 0.8), (full(catch), 0.55), (full(hum), 0.42), (full(fizz), 0.1)), 0.5), 0.17
 
 
 def lamp_cool(r):
@@ -1015,13 +1168,15 @@ def power_down(r):
 SOUNDS = {
     'Crank_Loop': crank_loop, 'Crank_Click': crank_click, 'Crank_Latch': crank_latch, 'Blinds_Loop': blinds_loop, 'Blinds_Clack': blinds_clack,
     'Works_Loop': works_loop, 'Wheel_Loop': wheel_loop, 'Chains_Loop': chains_loop, 'Chain_Tighten': chain_tighten, 'Dust_Fall': dust_fall,
-    'Cistern_Loop': cistern_loop, 'Water_Drain_Loop': water_drain_loop, 'Water_Gate': water_gate, 'Fan_Loop': fan_loop, 'Wind_Strong_Loop': wind_strong_loop,
+    'Cistern_Loop': cistern_loop, 'Water_Drain_Loop': water_drain_loop, 'Water_Gate': water_gate, 'Water_Pipe_Loop': water_pipe_loop, 'Water_Sink_Loop': water_sink_loop,
+    'Water_Plug_Loop': water_plug_loop, 'Water_Rain_Loop': water_rain_loop, 'Water_Gush': water_gush, 'Water_Choke': water_choke, 'Water_Settle': water_settle, 'Water_Gulp': water_gulp,
+    'Fan_Loop': fan_loop, 'Wind_Strong_Loop': wind_strong_loop,
     'Layer_Loop': layer_loop, 'Pound_Loop': pound_loop, 'Block_Set': block_set, 'Weight_Strike': weight_strike,
     'Structure_Groan_1': lambda r: structure_groan(r, 1), 'Structure_Groan_2': lambda r: structure_groan(r, 2), 'Structure_Groan_3': lambda r: structure_groan(r, 3),
     'Structure_Groan_4': lambda r: structure_groan(r, 4), 'Structure_Groan_5': lambda r: structure_groan(r, 5),
     'Mist_Loop': mist_loop, 'Planet_Hall_Loop': planet_hall_loop, 'Train_Leave': train_leave,
     'Cells_Move_Start': cells_move_start, 'Cells_Move_Stop': cells_move_stop, 'Cable_Car_Loop': cable_car_loop,
-    'Drips_Loop': drips_loop, 'Weld_Loop': weld_loop, 'Scrape_Loop': scrape_loop, 'Bolt_Stop': bolt_stop, 'Chimes_Loop': chimes_loop,
+    'Drips_Loop': drips_loop, 'Weld_Loop': weld_loop, 'Scrape_Loop': scrape_loop, 'Bolt_Stop': bolt_stop,
     'Stone_Set': stone_set, 'Mass_Set': mass_set, 'Rope_Roller': rope_roller, 'Town_Creak': town_creak, 'Fire_Loop': fire_loop,
     'Stove_Loop': stove_loop, 'Chimney_Loop': chimney_loop,
     'Lever_Grab': lever_grab, 'Lever_Tick': lever_tick, 'Lever_Set': lever_set, 'Lever_Back': lever_back, 'Lever_Room': lever_room, 'Chain_Tick': chain_tick,
@@ -1034,13 +1189,29 @@ SOUNDS = {
 for family, make, count in (('Crank_Click', crank_click, 4), ('Blinds_Clack', blinds_clack, 4), ('Block_Set', block_set, 3), ('Weight_Strike', weight_strike, 3), ('Bolt_Stop', bolt_stop, 3), ('Stone_Set', stone_set, 3),
                             ('Mass_Set', mass_set, 2), ('Rope_Roller', rope_roller, 3), ('Town_Creak', town_creak, 3), ('Lever_Grab', lever_grab, 3), ('Lever_Tick', lever_tick, 5),
                             ('Lever_Set', lever_set, 3), ('Lever_Back', lever_back, 2), ('Lever_Room', lever_room, 3), ('Chain_Tick', chain_tick, 5), ('Plate_Creak', plate_creak, 3), ('Plate_Step', plate_step, 2),
-                            ('Cord_Click', cord_click, 3)):
+                            ('Cord_Click', cord_click, 3), ('Water_Gush', water_gush, 3), ('Water_Choke', water_choke, 3)):
     for variant in range(2, count + 1):
         SOUNDS[f'{family}_{variant}'] = lambda r, make=make, variant=variant: make(r, variant)
 # Counted from 1, like the steps
-for family, make in (('Hit_Steel', hit_steel), ('Hit_Tin', hit_tin), ('Hit_Stone', hit_stone)):
-    for variant in range(1, 5):
+for family, make in (('Hit_Steel', hit_steel), ('Hit_Tin', hit_tin), ('Hit_Stone', hit_stone), ('Hit_Wood', hit_wood), ('Hit_Soft', hit_soft), ('Lamp_On', lamp_on)):
+    for variant in range(1, 4 if family == 'Lamp_On' else 5):
         SOUNDS[f'{family}_{variant}'] = lambda r, make=make, variant=variant: make(r, variant)
+for variant in range(1, len(PIPES) + 1):
+    SOUNDS[f'Chime_{variant}'] = lambda r, variant=variant: chime(r, variant)
+# The water of `drain`, `cistern` and `spiral`: the first guest found it far too loud in the headset, in the pipes and at the lake. All of it together, so near and far, loop and
+# gate keep their distance to each other: 11 dB less. What else sounds in these halls went down by as much where it is placed. Without Water_Drain_Loop, the fall of `basin`.
+# While the lake sinks another 5 dB less, or it is still louder there than the own steps and the lever
+WATER, SINKING = 0.28, 0.16
+
+
+def quieter(make, share):
+    def made(r):
+        sound, level = make(r)
+        return sound, level * share
+    return made
+
+
+SOUNDS.update({name: quieter(make, SINKING if name in ('Water_Sink_Loop', 'Water_Plug_Loop', 'Water_Gate', 'Water_Gulp', 'Water_Settle') else WATER) for name, make in SOUNDS.items() if name.startswith('Water_') and name != 'Water_Drain_Loop'})
 make_sounds.SOUNDS.update({name: centered(make) if name.endswith('_Loop') else make for name, make in SOUNDS.items()})
 
 

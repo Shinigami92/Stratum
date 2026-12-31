@@ -1,10 +1,11 @@
 """Generates the music of the game as 16-bit stereo 48 kHz files in Saved/SoundSource. Plain Python, no packages.
 
-    python Tools/make_music.py                  both pieces, one to two minutes
+    python Tools/make_music.py                  all pieces, one to two minutes
     python Tools/make_music.py Music_Ring       only this one
 
-Both pieces are our own and share one motif of four notes: up a third, back down a step, then a long fall of a fourth or fifth.
+All pieces are our own and share one motif of four notes: up a third, back down a step, then a long fall of a fourth or fifth.
 Music_Planet has it in D minor with low brass and turns to major only at the very end. Music_Ring has it in D major, high and quiet.
+Music_Name has it once, for the 11 seconds in which the name of the game stands in the dark, and stays open at the end.
 A piece is a list of bars with their chords and a list of notes, see PIECES. Then run Tools/Editor/build_sounds.py in the editor.
 """
 import array
@@ -216,7 +217,21 @@ RING = {
     ),
 }
 
-PIECES = {'Music_Planet': PLANET, 'Music_Ring': RING}
+# The first note comes 2.6 s after the start, right after the lowest line of the name has come on. The fall lies under the whole name, and the last chord leads nowhere yet
+NAME = {
+    'color': 'pad', 'attack': 1.7, 'release': 2.6, 'end': 5.8, 'echo': 6.5, 'bright': 2300.0, 'wet': 0.66, 'loud': 0.1, 'peak': 0.6, 'bass': 0.12,
+    'bars': [
+        (2.6, ('D2',), (), ('D5', 'A5'), 0.55),
+        (3.2, ('D2', 'A2'), ('D3', 'A3', 'E4'), ('A5',), 0.82),
+        (3.4, ('Bb1', 'F2'), ('Bb3', 'D4', 'F4', 'A4'), ('D5', 'F5'), 1.0),
+    ],
+    'notes': (
+        phrase('horn', 1, ('D3', 'F3', 'E3', 'A2'), 0.12) + phrase('horn', 1, ('D4', 'F4', 'E4', 'A3'), 0.085) + phrase('lead', 1, ('D5', 'F5', 'E5', 'A4'), 0.045)
+        + [('horn', 2, 0, 3.4, 'Bb2', 0.08)]
+    ),
+}
+
+PIECES = {'Music_Planet': PLANET, 'Music_Ring': RING, 'Music_Name': NAME}
 LAYERS = ('pad 0', 'horn', 'pad 1', 'bass', 'air', 'lead')
 
 

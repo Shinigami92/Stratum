@@ -398,6 +398,14 @@ def land_hard(r):
                (burst(s, r, 'low', 600, 0.7, 0.3, 0.04), 0.5), (hump(s, r, 500, 2400, 0.22, 0.09), 0.35), *grit), 0.5
 
 
+def splash(r):
+    """A body falls into deep water: the slap, the hole that closes with a gulp, then drops that come down again."""
+    s = 2.4
+    drops = [(burst(s, r, 'band', r.uniform(1400, 4200), 2.5, r.uniform(0.02, 0.05), r.uniform(0.35, 1.3)), r.uniform(0.04, 0.16)) for _ in range(16)]
+    return space(mix((burst(s, r, 'band', 900, 0.6, 0.16), 1.0), (burst(s, r, 'low', 420, 0.7, 0.45, 0.03), 1.3), (thump(s, 92, 34, 0.4, 0.02), 0.9),
+                     (hump(s, r, 260, 900, 0.5, 0.28), 0.8), (thump(s, 60, 118, 0.3, 0.34), 0.45), *drops), 1.6, 1.4, 0.7, 0.25), 0.5
+
+
 # --- Mechanisms -----------------------------------------------------------------
 
 def door_stop(r):
@@ -734,7 +742,7 @@ def cavern_loop(r):
 
 SOUNDS = {
     'Wind_Loop': wind_loop, 'Wind_Open_Loop': wind_open_loop, 'Hum_Loop': hum_loop, 'Rumble_Loop': rumble_loop, 'FallWind_Loop': fall_wind_loop,
-    'Jump': jump, 'Land_Soft': land_soft, 'Land_Hard': land_hard, 'Door_Loop': centered(door_loop), 'Door_Stop': door_stop,
+    'Jump': jump, 'Land_Soft': land_soft, 'Land_Hard': land_hard, 'Splash': splash, 'Door_Loop': centered(door_loop), 'Door_Stop': door_stop,
     'Lift_Loop': lift_loop, 'Lift_Start': lift_start, 'Lift_Stop': lift_stop, 'Button': button, 'Button_Denied': button_denied,
     'Mark': mark, 'Mark_Failed': mark_failed,
     'Lever': lever, 'Light_Thud': light_thud, 'Sphere_Wake': sphere_wake, 'Sphere_Loop': sphere_loop, 'Drip': drip,

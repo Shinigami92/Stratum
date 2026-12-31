@@ -35,7 +35,7 @@ printf '@echo off\r\nstart "" "%%~dp0Stratum.exe" -vr %%*\r\n' > "$stage/Stratum
 cp LICENSE.md "$stage/LICENSE.txt"
 Tools/write_version.sh "$stage" "$version"
 
-# Ray tracing has a file of its own: both together would be too large for GitHub, and not everybody has a card for it. Its folder belongs beside Stratum.exe
+# Ray tracing has a file of its own: both together have 1.99 GiB in 0.2.0, just below the limit of GitHub, and not everybody has a card for it. Its folder belongs beside Stratum.exe
 python - "$(cygpath -m "$stage")" "$(cygpath -m "$zip")" "Stratum-$version" <<'P'
 import pathlib, sys, zipfile
 stage, target, top = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]

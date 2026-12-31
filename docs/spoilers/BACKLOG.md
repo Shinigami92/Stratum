@@ -358,7 +358,7 @@ Survey, answered on 2026-12-31 (https://claude.ai/artifact/XrQ9iebj44T4Z7uoerHFe
 - [ ] `rise`: slight flicker on the far walls (`Outside_Front`) and at `Drums_Exit`. 131: small dark wedges at the foot of the pillar.
 - [ ] Things that stick into each other: umbrella and suitcase in `mist`, two baskets each in `stacks` and `dawn`, suitcases and a cart in `chain`, kettle and stove in the room behind the window of `wheel`, where a plant also hovers 12 cm above its bucket.
 - [ ] Walls of the shaft and of iron have the same open ends at pillars that `cistern` had (17). The repair in `wall_lib.py` works there once their kits are built again.
-- [ ] `fans`: one dead end after a jump of 3.6 m, from (971868, 3904, -47254) down to (971648, 3995, -47618), since 2026-12-28. A ladder or a fall zone.
+- [ ] Dead ends after a jump, all known since 2026-12-28, each needs a look (they may be none), a ladder or a fall zone: `fans` from (971868, 3904, -47254), `drain` from (950510, 26097, -45610) and (950519, 21552, -46265), `cistern` from (968496, 23612, -50387), `dawn` from (994427, -37177, -34714) and (995242, -37177, -34715), three each in `descent` (pit of the lift) and `power`.
 
 **8. Ideas after the night of 2026-12-26**
 
@@ -381,7 +381,7 @@ From Claude, checked against the recording of the first playthrough. The user wa
 
 ### Before the next release
 
-- [ ] The zip file stays below 2 GiB, the most that GitHub takes per file of a release. 0.1.0 has 0.86 GiB. `Tools/release.sh` prints the size and fails above the limit. If it gets larger, the download has to be split into several parts, which makes it harder for players. The older maps are out of the package since 2026-12-26, which saved 76 MB.
+- [ ] The zip file stays below 2 GiB, the most that GitHub takes per file of a release. 0.1.0 has 0.86 GiB, 0.2.0 has 1.00 GiB, and ray tracing 0.99 GiB in a zip file of its own. `Tools/release.sh` prints the size and fails above the limit. If it gets larger, the download has to be split into several parts, which makes it harder for players. The older maps are out of the package since 2026-12-26, which saved 76 MB.
 - [ ] The round in the headset, first table of `HEADSET_SPOTS.md`.
 - [ ] Benchmark for players: compare it with the hardest spots again (`DESIGN.md`), and run it once in the Shipping build. Does its page still name the limit there?
 - [ ] Everything the automatic player can test: all places with both pawns, all loops, saving, menu, stray, then the packaged game.

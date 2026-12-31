@@ -31,6 +31,12 @@ AStratumDrifter::AStratumDrifter()
 void AStratumDrifter::BeginPlay()
 {
 	Super::BeginPlay();
+	// Runs again each time a place is shown again, and the sound was stopped when it went
+	if (Loop)
+	{
+		Loop->DestroyComponent();
+		Loop = nullptr;
+	}
 	Traveled = Phase * Travel.Size();
 	Pace = bPowered ? 1.f : 0.f;
 	if (!bLeaves)

@@ -82,6 +82,8 @@ void AStratumBuilder::BeginPlay()
 	{
 		UE_LOG(LogStratum, Warning, TEXT("%s has no blocks, posts or mesh"), *GetName());
 	}
+	// Runs again each time a place is shown again, and the sound was stopped when it went
+	SoundMachines(false);
 	SetUp();
 	Show(GetWorld()->GetTimeSeconds());
 }

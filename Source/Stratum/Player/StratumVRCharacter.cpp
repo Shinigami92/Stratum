@@ -19,6 +19,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "HAL/IConsoleManager.h"
+#include "Haptics/HapticFeedbackEffect_Curve.h"
 #include "HeadMountedDisplayTypes.h"
 #include "IXRTrackingSystem.h"
 #include "InputActionValue.h"
@@ -1561,7 +1562,20 @@ void AStratumVRCharacter::Pulse(EControllerHand Hand, float Amplitude, float Sec
 	{
 		return;
 	}
-	PC->SetHapticsByValue(0.5f, Amplitude, Hand);
-	// One for each hand, so that the end of a short one doesn't cut off the next one.
-	GetWorldTimerManager().SetTimer(PulseTimers[Hand == EControllerHand::Left ? 0 : 1], FTimerDelegate::CreateWeakLambda(PC, [PC, Hand] { PC->SetHapticsByValue(0.f, 0.f, Hand); }), Seconds, false);
+	// An effect, because the engine stops both controllers in every frame and only sends effects again after that. SetHapticsByValue would last a single frame.
+	TObjectPtr<UHapticFeedbackEffect_Curve>& Effect = Pulses[Hand == EControllerHand::Left ? 0 : 1];
+	if (!Effect)
+	{
+		Effect = NewObject<UHapticFeedbackEffect_Curve>(this);
+	}
+	// The engine counts the first frame before it plays it, so a short pulse could be over before anybody feels it.
+	const float End = Seconds + GetWorld()->GetDeltaSeconds();
+	FRichCurve& Strength = *Effect->HapticDetails.Amplitude.GetRichCurve();
+	Strength.Reset();
+	Strength.AddKey(0.f, FMath::Clamp(Amplitude, 0.f, 1.f));
+	Strength.AddKey(End, FMath::Clamp(Amplitude, 0.f, 1.f));
+	FRichCurve& Frequency = *Effect->HapticDetails.Frequency.GetRichCurve();
+	Frequency.Reset();
+	Frequency.AddKey(0.f, 0.5f);
+	PC->PlayHapticEffect(Effect, Hand);
 }

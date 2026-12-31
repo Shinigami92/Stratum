@@ -7,6 +7,7 @@
 #include "StratumVRCharacter.generated.h"
 
 class UCameraComponent;
+class UHapticFeedbackEffect_Curve;
 class UInstancedStaticMeshComponent;
 class UMotionControllerComponent;
 class UStaticMeshComponent;
@@ -118,6 +119,10 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Teleport")
 	TObjectPtr<UStaticMeshComponent> TeleportMarker;
+
+	/** What each hand feels, the left one first. See Pulse. */
+	UPROPERTY(Transient)
+	TObjectPtr<UHapticFeedbackEffect_Curve> Pulses[2];
 
 	/** How far the head may lean over an edge before the body follows and falls. */
 	UPROPERTY(EditAnywhere, Category = "VR", meta = (Units = "cm"))
@@ -340,7 +345,6 @@ private:
 	bool bLeftPressed = false;
 	bool bRightPressed = false;
 	FHold Holds[2];
-	FTimerHandle PulseTimers[2];
 	bool bWalking = false;
 	/** Where the last step went, see EStratumWalkDirection::Kept. */
 	float WalkYaw = 0.f;

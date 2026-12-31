@@ -357,18 +357,35 @@ class Map:
         self.put(a, spare=spare)
         return a
 
-    def thing_to_take(self, label, name, x, y, z, yaw=0.0, pitch=0.0):
+    def thing_to_take(self, label, name, x, y, z, yaw=0.0, pitch=0.0, scale=None):
         """Something small the player can take, carry and throw, see AStratumLooseThing. `name`: from LOOSE in loose_lib.py. x, y, z: where its origin is, usually its underside.
         Nothing may ever need it, because it can fall into the deep. It lies exactly here until somebody takes it, so it has to lie on something."""
         import loose_lib
         importlib.reload(loose_lib)
         kind = loose_lib.LOOSE[name]
-        a = self.spawn(unreal.StratumLooseThing, label, f'{self.tag}/Mechanisms', x, y, z, yaw, pitch)
+        a = self.spawn(unreal.StratumLooseThing, label, f'{self.tag}/Mechanisms', x, y, z, yaw, pitch, scale)
         a.get_editor_property('mesh').set_static_mesh(self.mesh(name))
         for part in kind['parts'][:1]:
             a.get_editor_property('part').set_static_mesh(self.mesh(part))
-        self.put(a, grip=unreal.Vector(*kind['grip']), along=unreal.Vector(*kind['axis']), front=unreal.Vector(*kind.get('front', (0, 0, 0))), thick=kind.get('round', False),
-                 hangs=kind.get('hangs', False), mass=float(kind['mass']), hit_sound='Hit_' + kind['sound'], focus_look=unreal.load_asset('/Game/Stratum/Greybox/M_Loose_Focus'))
+        self.put(a, grip=unreal.Vector(*kind['grip']), grip_range=unreal.Vector2D(*kind.get('reach', (0, 0))), along=unreal.Vector(*kind['axis']), front=unreal.Vector(*kind.get('front', (0, 0, 0))), thick=kind.get('round', False),
+                 hangs=kind.get('hangs', False), mass=float(kind['mass']), hit_sound='Hit_' + kind['sound'])
+        return a
+
+    def loose_stack(self, label, x, y, z, pieces, yaw=0.0):
+        """Small pieces that stand on each other until something hits them, a hand pushes them or somebody takes one, see AStratumLooseStack. `pieces`: (name from BLOCKS in loose_lib.py,
+        x, y and z of the middle of its underside seen from here, its turn). Below x, y, z there has to be something they stand on."""
+        import loose_lib
+        importlib.reload(loose_lib)
+        if not self.cls('StratumLooseStack'):
+            return None
+        a = self.spawn(unreal.StratumLooseStack, label, f'{self.tag}/Mechanisms', x, y, z, yaw)
+        rows = []
+        for name, px, py, pz, turn in pieces:
+            piece = unreal.StratumStackPiece()
+            place = unreal.Transform(location=[px, py, pz], rotation=unreal.Rotator(yaw=turn), scale=[1, 1, 1])
+            self.put(piece, mesh=self.mesh(name), place=place, mass=float(loose_lib.BLOCKS[name]['mass']), hit_sound='Hit_' + loose_lib.BLOCKS[name]['sound'])
+            rows.append(piece)
+        self.put(a, pieces=rows)
         return a
 
     def player_start(self, x, y, floor, yaw=0.0):

@@ -24,6 +24,7 @@ station A, the bridge to station B. So the ride shows 2.6 km, the change to the 
 import importlib
 import math
 import os
+import random
 import sys
 
 import unreal
@@ -66,8 +67,9 @@ TRAIN = (8180, 3700, F)                     # everything that doesn't move stays
 EXIT = 953000                               # end of this place, see strata.py
 TRAIN_B = (EXIT - kit.EXIT, -kit.VAULT_Y, -kit.VAULT_LOW)       # so that the vault lies around y = 0 with its floor at 0
 TUNNEL_PIECES = 9                           # of 120 m
-FAST = 5                                    # the ones in the middle, where nothing shows the speed. They stand for the 7.4 km that the 9.9 km between both stations have more than LENGTH
-SPEED, ACCELERATION, SOFT_TIME = 2500.0, 52.0, 4.0      # it brakes over 600 m, so it needs 35 s for the bridge: 24 until the tower, 11 after it
+FAST = 5                                    # the ones in the middle: rings, lamps and openings pass, all pieces look the same. They stand for the 7.4 km that the 9.9 km between both stations have more than LENGTH
+SPEED, ACCELERATION, SOFT_TIME = 2500.0, 52.0, 9.0      # it brakes over 710 m, so it needs 35 s for the bridge: 24 until the tower, 11 after it. The push comes and goes over 9 s: with 4 s the
+                                                        # first guest found the ride a bit uncomfortable in the headset. All of it takes 160 s instead of 155, what passes is as fast as before
 CABIN_LIGHT = 2.6
 CANDLE = (236, 240, 255)
 TEAL = (128, 208, 214)
@@ -523,7 +525,7 @@ aboard(p.lever('Lever_Wagon_4', LX, LY, F + 125, kit.LAST[2], last))
 p.light_row('Line_Bridge_Lamp', [(HX, 860, F + 235, 180)], length=170, high=0.8, thud=False, power_sound='Light_Thud', max_lights=1, light_intensity=16.0, light_radius=1150.0)
 p.trigger('Line_Bridge_Comes', LANES[3][0], HX, -1300, BY3, F - 60, F + 300, [(L(label), action, 0.8 * i) for i, (label, action) in enumerate(COMES)], after=['Lever_Wagon_4'], look_at='Line_Drawbridge', look_angle=45.0, look_patience=6.0)
 
-# The model: the same three rows, 1 to 37 and pale, they move with the real ones. A bright line across a row is a wagon one can walk through, and in one of them something is green
+# The model: the same three rows, 1 to 37 and pale, they move with the real ones. A bright line on the floor of a wagon is one that one can walk through, and in one of them something is green
 MX, MY, MZ, SMALL = 507, 305, 92, 0.027
 
 
@@ -538,10 +540,11 @@ for lane in range(4):
     for slots in ISLANDS[lane]:
         (x0, y0), (x1, y1) = small(LANES[lane][0], island(lane, slots)[0]), small(LANES[lane][1], island(lane, slots)[1])
         p.block('Balcony/Model', x0, x1, y0, y1, 87, MZ, collide=False)
-for x, y, _ in LEVER_AT:                    # the levers: pins with a cold head
+for x, y, _ in LEVER_AT:                    # the levers: pins with a small cold head in a socket
     a, b = small(x, y)
-    p.block('Balcony/Model', a - 0.4, a + 0.4, b - 0.4, b + 0.4, MZ - 1, MZ + 7, collide=False)
-    p.add('Balcony/Model', 'SM_LightStrip', a, b, MZ + 7.4, scale=(0.12, 0.0036, 0.06))
+    p.block('Balcony/Model', a - 0.35, a + 0.35, b - 0.35, b + 0.35, MZ - 1, MZ + 5, collide=False)
+    p.block('Balcony/Model', a - 0.65, a + 0.65, b - 0.65, b + 0.65, MZ + 4.7, MZ + 5.2, collide=False)
+    p.add('Balcony/Model', 'SM_LightStrip', a, b, MZ + 5.5, scale=(0.065, 0.00195, 0.032))
 a, b = small(HX, slot(WAY_OUT))             # the exit: a gate with light in it
 for side in (-1, 1):
     p.block('Balcony/Model', a - 1, a + 1, b + side * 4 - 0.7, b + side * 4 + 0.7, MZ - 1, MZ + 9, collide=False)
@@ -565,7 +568,8 @@ for i, x in enumerate(ROWS):
             green.static_mesh_component.set_editor_property('forced_lod_model', 3)      # without crumbs and small twigs, they would be thinner than a hair
             p.attach(green, g, 'pointer')
             continue
-        p.attach(p.single(f'Line_Model_{i + 1}_{j}', 'SM_LightStrip_Warm', a, b, MZ + kit.ROOF * SMALL * LOW_ROOF + 0.4, scale=(0.76, 0.0042, 0.03), folder='Light'), g, 'pointer')
+        # On the floor, from door to door. Across the roof, as it was, a strip half as long as a wagon hung in the air: the first guest found that odd
+        p.attach(p.single(f'Line_Model_{i + 1}_{j}', 'SM_LightStrip_Warm', a, b, MZ + 0.2, scale=(0.65, 0.0016, 0.007), folder='Light'), g, 'pointer')
 for y in (142, 348):                        # its lamp, on a frame over the table
     p.block('Balcony/Model', 563, 567, y - 2, y + 2, 87, 208, collide=False)
 p.block('Balcony/Model', 562, 568, 139, 351, 207, 213, collide=False)
@@ -604,6 +608,8 @@ p.block('Stairs', WX0, WX1, CY1, CY1 + 60, F, G - 70)
 p.block('Stairs', WX0, WX1, CY0, CY1, G - 40, G)
 p.block('Stairs', WX0, WX1, CY1 + 60, WY, F - 60, F)
 p.block('Stairs', WX0 - 60, WX1, CY0 - 60, WY, G + 300, G + 360)
+p.block('Stairs', WX0 - 1, WX1 + 1, WY - 30, WY, F + kit.ENTRY[2] + 2, G + 301)              # above the door: the station is lower than the stairs, one looked over its roof into nothing
+p.block('Stairs/Ribs', WX0, WX1, WY - 40, WY - 29, F + kit.ENTRY[2] + 2, F + kit.ENTRY[2] + 26, collide=False)
 p.add('Stairs/Steps', 'SM_Stair', (WX0 + WX1) / 2, CY1 + 800, F - 0.5, yaw=-90, scale=(1, 0.76, 1), collide=True)
 for y in (2250, 2560):
     p.block('Stairs/Ribs', WX0, WX0 + 12, y - 14, y + 14, F, G + 300)
@@ -657,29 +663,54 @@ p.add('Shed/Wagons', 'SM_Line_Wheels', 4640, 1190, F, yaw=68, collide=True)
 
 def heap(x, y):
     """Height of the lamps above the floor of the wagon: a ridge that slides out of the door."""
-    return 34 + 132 * max(0.0, 1 - ((x - BULK[0] + 40) / 400) ** 2) * (1 - 0.35 * ((y - BULK[1]) / 130) ** 2)
+    door = max(0.0, 1 - ((x - BULK[0]) / 190) ** 2) * min(max((y - BULK[1] + 45) / 160, 0.0), 1.0)
+    return 20 + (14 + 132 * max(0.0, 1 - ((x - BULK[0] + 40) / 400) ** 2) * (1 - 0.35 * ((y - BULK[1]) / 130) ** 2)) * (1 - 0.95 * door)
 
 
-def lamps_of(count, lit):
-    """Loose lamps: most are dead, some still glow. Those outside of the wagon came through its door."""
-    for n in range(count):
-        if n % 6:
-            x, y = BULK[0] + p.rng.uniform(-380, 380), BULK[1] + p.rng.uniform(-112, 112)
-            z = BULK[2] + heap(x, y) - p.rng.uniform(0, 9)
-            tilt = p.rng.uniform(-24, 24)
-        else:
-            away = p.rng.random() ** 1.6
-            x, y = BULK[0] + p.rng.uniform(-95, 95) * (1 + away), BULK[1] + 170 + 190 * away
-            z, tilt = F + 5 + 52 * (1 - away) ** 2, p.rng.uniform(-10, 10) - 0.0
-        glow = p.rng.random() < lit
-        mesh = ('SM_LightStrip_Warm' if p.rng.random() < 0.85 else 'SM_LightStrip') if glow else 'SM_LightStrip_Dead'
-        p.add('Shed/Lamps', mesh, x, y, z, yaw=p.rng.uniform(0, 180), pitch=tilt, scale=(0.55, p.rng.uniform(0.09, 0.19), 0.26))
+LOOSE = random.Random(29)
+KINDS = ('Trough',) * 6 + ('Trough_Broken',) * 4 + ('Ship',) + ('Shade',)          # what lies there, see loose_trough() in build_kit_line.py and the ones after it
 
 
-for dx, wide, tall in ((-250, 260, 74), (-40, 300, 140), (190, 260, 88)):            # what they lie on
-    p.turned('Shed/Lamps', BULK[0] + dx, BULK[1], BULK[2] + tall, wide, 220, tall + 1, 0, 0, False)
-p.turned('Shed/Lamps', BULK[0], BULK[1] + 185, F + 40, 170, 60, 41, 0, 0, False)
-lamps_of(420, 0.16)
+def loose(kind, x, y, z, yaw, pitch=0.0, lit=False):
+    """A lamp that was taken off somewhere. Dead, or with a last glow"""
+    p.add('Shed/Lamps', f'SM_Line_Loose_{kind}', x, y, z, yaw=yaw, pitch=pitch)
+    inside = {'Trough': 'Tube', 'Ship': 'Glass'}.get(kind)
+    if inside:
+        p.add('Shed/Lamps', f'SM_Line_Loose_{inside}' + ('' if lit else '_Dead'), x, y, z, yaw=yaw, pitch=pitch)
+
+
+def spine(kind, x, y, yaw):
+    """Points along the middle of a lamp, and how far it reaches around them"""
+    half = {'Ship': 0, 'Shade': 6}.get(kind, 23)
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    return [(x + half * k * c, y + half * k * s) for k in (-1, -0.5, 0, 0.5, 1)], {'Ship': 12, 'Shade': 16}.get(kind, 10)
+
+
+def spread(count, spot, height, lean, lit):
+    """Lamps beside each other, none sticks in another one of the same layer. `spot()` says where one could lie"""
+    there = []
+    for _ in range(60 * count):
+        if len(there) == count:
+            break
+        kind, (x, y), yaw = LOOSE.choice(KINDS), spot(), LOOSE.uniform(0, 360)
+        points, reach = spine(kind, x, y, yaw)
+        if all(math.dist(a, b) > reach + other for q, other in there for a in points for b in q):
+            there.append((points, reach))
+            loose(kind, x, y, height(x, y), yaw, LOOSE.uniform(-lean, lean), LOOSE.random() < lit)
+
+
+for dx, wide, y0, y1 in ((-275, 220, -110, 110), (-90, 150, -110, -40), (60, 150, -110, -40), (250, 230, -110, 110), (0, 270, -40, 10), (0, 240, 10, 55), (0, 220, 55, 95)):      # what they lie on
+    tall = min(heap(BULK[0] + dx + k * wide / 2, BULK[1] + y) for k in (-1, 0, 1) for y in (y0, y1)) - 15
+    p.turned('Shed/Lamps', BULK[0] + dx, BULK[1] + (y0 + y1) / 2, BULK[2] + tall, wide, y1 - y0, tall + 1, 0, 0, False)
+for layer in range(3):
+    spread(75, lambda: (BULK[0] + LOOSE.uniform(-385, 385), BULK[1] + LOOSE.uniform(-108, 108)), lambda x, y: BULK[2] + heap(x, y) - 14 + 5.5 * layer, 15, 0.13)
+# They slid out of the door: some still hang over its edge, the others lie below it, the fewer the further
+for k in range(7):
+    loose('Trough_Broken' if k % 3 == 1 else 'Trough', BULK[0] - 88 + 29 * k, BULK[1] + LOOSE.uniform(118, 130), BULK[2] + LOOSE.uniform(6, 10), 90 + LOOSE.uniform(-24, 24), LOOSE.uniform(-22, -14), k == 4)
+FOOT = BULK[1] + kit.HALF + 12
+for count, wide, far, up, lean, lit in ((30, 175, 175, 0, 0, 0.10), (13, 105, 95, 7, 7, 0.12), (6, 60, 55, 14, 11, 0.0)):
+    spread(count, lambda: (BULK[0] + wide * LOOSE.uniform(-1, 1) * LOOSE.uniform(0.4, 1), FOOT + far * LOOSE.random() ** 1.4), lambda x, y: F + up, lean, lit)
+p.add('Shed/Crate', 'SM_Line_Loose_Crate', BULK[0] + 262, FOOT + 66, F, yaw=14, collide=True)         # the beginning of an order: somebody sorted them
 
 # --- 4. The train and both stations --------------------------------------------------------------------------------------
 
@@ -726,13 +757,20 @@ HALL_AT, BRIDGE_AT = (kit.MOUTH_A - kit.WORKS) / LENGTH, 1 - kit.MOUTH_B / LENGT
 CHANGE = kit.MOUTH_A + TUNNEL_PIECES * train_kit.PIECE / 2                      # here the player goes on in the second cabin
 cabin_lamps = []
 for end, (x, y, z) in PLACES.items():       # two cabins, exactly alike. They stand still
-    for name in ('Deck', 'Cabin', 'Trim', 'Seats', 'Lights', 'Hull', 'Lights_Front'):
+    for name in ('Deck', 'Cabin', 'Trim', 'Seats', 'Lights', 'Hull', 'Rubber', 'Glass', 'Lights_Front'):
         if name == 'Lights' and end == 'B':
             continue
-        a = stay(p.single(f'Line_Cabin_{end}_{name}', f'SM_Maglev_{name}', x, y, z, folder='Train', only_seen=name in ('Trim', 'Lights', 'Hull', 'Lights_Front')))
+        a = stay(p.single(f'Line_Cabin_{end}_{name}', f'SM_Maglev_{name}', x, y, z, folder='Train', only_seen=name in ('Trim', 'Lights', 'Hull', 'Rubber', 'Glass', 'Lights_Front')))
         a.static_mesh_component.set_editor_property('cast_shadow', False)
         if name.startswith('Lights'):
             cabin_lamps.append(a)
+    # What its lamps throw ahead, at the end one walks up to: in the first station the back, in the last one the front
+    out = -1 if end == 'A' else 1
+    ahead = (f'Line_Cabin_{end}_Ahead', x + out * 668, y, z + train_kit.LAMP_AT, (x + out * 1700, y, z - 190), 55, 1500, 36, 6, False, (255, 232, 200))
+    if end == 'A':
+        cabin_lamps.append(stay(p.spot(*ahead)))
+    else:
+        moves('B', p.spot(*ahead))
     if end == 'B':
         # On the bridge the cabin is dark, so that the lit tower is what one sees. Only the train itself can switch these lamps, and not during a ride. So they hang on a
         # mover that is hidden at its end, 1 cm higher, together with all that hangs on it
@@ -778,9 +816,11 @@ for name in ('SM_Crate_Wood', 'SM_Crate_Wood_Bands'):       # somebody waited he
 part('A', 'Stool', 'SM_Stool', 352, -668, 0, 20, solid=True)
 for i in range(kit.PIECES_A):
     part('A', f'Tunnel_{i}', 'SM_Maglev_Tunnel', kit.TUNNEL_A + i * train_kit.PIECE)
-part('A', 'Works', 'SM_Line_Works', kit.MOUTH_A - kit.WORKS)
-for i in (1, 4, 6):                                          # a little cold light behind some of the rear vessels: without it all of them had the same color. More of it looks like blue smoke
-    moves('A', p.haze(f'Line_Works_Cold_{i}', TX + kit.MOUTH_A - kit.WORKS + 4350 + 3300 * i, TY + 8050, F + 300, 3300, 560, 3000, (0.010, 0.017, 0.022), 0.0, 0.0))
+for name in ('Works', 'Works_Molten', 'Works_Sparks'):      # a foundry, see line_works.py
+    part('A', name, f'SM_Line_{name}', kit.MOUTH_A - kit.WORKS)
+for i, (x, kind, way) in enumerate(kit.line_works.stations()):          # what pours shines into the train while it passes
+    if kind == 'pour':
+        shine('A', f'Works_Pour_{i}', kit.MOUTH_A - kit.WORKS + x + 1300 * way, 2500, -500, 420, 4300, color=(255, 138, 52))
 
 # Station B: bridge, one piece of tunnel, vault
 part('B', 'Chasm', 'SM_Line_Chasm', kit.CHASM_B)
@@ -893,12 +933,12 @@ for end, mouth in (('A', kit.MOUTH_A), ('B', kit.MOUTH_B)):
 
 # --- 6. Light, sound -----------------------------------------------------------------------------------------------------------
 
-p.wall_lamp('Balcony', 100, 360, 250, 0, 14, 1200, 110)
-p.post_lamp('Stair', 660, -1330, F, 90, 15, 1300)
-p.wall_lamp('Lane', 620, HY0, F + 235, 90, 16, 1300, 140)
-p.wall_lamp('Exit', HX, slot(WAY_OUT), F + 455, 180, 36, 1900, 190)
+p.wall_lamp('Balcony', 100, 360, 250, 0, 14, 1200, 110, trail=True)
+p.post_lamp('Stair', 660, -1330, F, 90, 15, 1300, trail=True, reach=900)
+p.wall_lamp('Lane', 620, HY0, F + 235, 90, 16, 1300, 140, trail=True, reach=1500)
+p.wall_lamp('Exit', HX, slot(WAY_OUT), F + 455, 180, 16.2, 1900, 190, color=COLD)
 for side in (-1, 1):                        # its frame of light can be seen from the balcony, above the roofs
-    p.wall_lamp(None, HX, slot(WAY_OUT) + side * 215, F + 190, 180, length=200, slope=90)
+    p.wall_lamp(None, HX, slot(WAY_OUT) + side * 215, F + 190, 180, length=200, slope=90, color=COLD)
 for i, (x, y, strong) in enumerate(((900, -760, 24), (1695, 1130, 26), (1695, -1850, 24), (2445, -80, 26), (2445, -1710, 24), (3245, -1000, 24))):
     # Cold and low above the platforms, between the trusses: the wagons get an edge of light, and from above one sees where one can stand
     p.ceiling_lamp(f'Yard_{i}', x, y, 100, 0, strong, 1350, 170, gap=690 - 24 * (i % 3), color=COLD)
@@ -908,11 +948,11 @@ for i, (lane, y, side, real) in enumerate(((1, 300, 1, True), (1, -1000, -1, Fal
     p.add('Light', 'SM_LightStrip', x, y + side * 5, z, yaw=90, scale=(1, 0.5, 0.7))
     if real:
         p.lamp(f'Line_Edge_{i}', x, y + side * 70, z - 42, 24, 1050, strip=0, color=COLD)
-p.wall_lamp(None, 3835, CY0, F + 215, 90, length=110)
+p.wall_lamp('Hall_End', 3835, CY0, F + 215, 90, length=110, light=False, trail=True, reach=900)
 p.ceiling_lamp('Shed_Wagon', 5610, 2140, STOP - 300, 90, 30, 1500, 170, gap=300, color=COLD)
 p.ceiling_lamp('Shed_End', 7760, 1900, STOP - 300, 0, 24, 1400, 150, gap=330, color=COLD)
 p.lamp('Line_Shed_Heap', BULK[0] - 40, BULK[1] + 40, BULK[2] + 300, 26, 1050, strip=0)     # all the lamps in the wagon together
-p.wall_lamp('Stairs', WX0, 2400, G + 120, 0, 14, 1100, 130)
+p.wall_lamp('Stairs', WX0, 2400, G + 120, 0, 14, 1100, 130, trail=True, reach=800)
 for i, (x, y) in enumerate(((1695, -4350), (3560, -4900), (2445, -5900), (4690, -6100), (1695, -7500), (3560, -8100))):      # masts between the tracks outside
     high = F + (560, 720, 610, 660, 580, 700)[i]
     p.block('Yard/Masts', x - 13, x + 13, y - 13, y + 13, PIT, high, collide=False)
@@ -943,7 +983,9 @@ p.reflection('Line_Vault', XB, 300, 220, 2600)
 
 p.fall_zone('Line_Fall', 1100, WIDE, END, HY1, PIT - 50, F - 230, (900, slot(START), F), 0)
 p.here(-300, WX0 - 440, OUTSIDE, HY1 + 100, PIT - 100, TOP + 100, 'yard')
-p.here(WX0 - 440, 12000, SY0 - 100, TY + 300, F - 400, STOP + 60, 'station')
+# Not with `drain`: its pipe lies across the tunnel of the second cabin. A place stays 4 s longer than it is needed, and in these one saw the pipe on the tracks. The yard has loaded it, so it
+# is in the memory when the player steps out
+p.here(WX0 - 440, 12000, SY0 - 100, TY + 300, F - 400, STOP + 60, 'station', without=('drain',))
 # The second cabin is in none of these: on the bridge nothing of the next places may be loaded, one would see it. It loads when the player steps out
 ZY = TRAIN_B[1] - 172
 p.here(XB - 1700, EXIT + 300, -kit.VAULT_R - 100, ZY, -300, 1500, 'vault')
@@ -1118,6 +1160,7 @@ p.bench('441_LineRows', L2, 300, F + 165, -135, 0)
 p.bench('446_LineGarden', L0 + 230, slot(1), F + 165, 0, 4)
 p.bench('442_LineStation', TX - 3700, TY - 330, F + 165, 0, 2)
 p.bench('443_LineVault', XB, TRAIN_B[1] + kit.BACK + 60, TRAIN_B[2] + 165, -90, -8)
+p.bench('469_LineWorks', TX + kit.MOUTH_A - 0.55 * kit.WORKS, TY + 66, F + 165, 90, 4)          # the foundry as it stands before the ride: later it moves past, and the player stays where the train is
 p.bench('444_LineOut', ROOM - 700, 200, 165, 150, 8)
 p.bench('445_LineBridge', BRIDGE_X + 33000, TRAIN_B[1] + 66, TRAIN_B[2] + 165, 74, 3)        # the open side, the tower comes into view at the left edge
 RESULT = p.finish()

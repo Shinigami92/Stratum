@@ -148,6 +148,10 @@ p.mover('Tank_Ramp', 'SM_Tank_Ramp', TX + low_x, TY + low_y, MID + 3 + lift, (0,
 p.lever('Lever_Tank', *(lambda q: (TX + q[0], TY + q[1]))(d(242.5, 1164)), MID + 125, 62.5, [(L('Tank_Ramp'), ACT.MOVE_TO_END, 0.5)])
 p.add('Tank/Lever', 'SM_Post_Wall', TX + d(242.5, 1164)[0], TY + d(242.5, 1164)[1], MID, yaw=62.5, collide=True)
 p.add('Tank/Lever', 'SM_Pipe', TX + d(242.5, 1172)[0], TY + d(242.5, 1172)[1], MID + 212, yaw=62.5, scale=(0.045, 0.045, (HIGH + 20 - MID - 212) / 1000))       # up to the winch that holds the ramp
+# Its two plates sit on a frame of iron that reaches back into the wall, which lies up to 40 cm behind them
+for r_, u, z, deep_, wide, high in (*((1172, 32, z, 6, 132, 9) for z in (88, 166)), *((1173, u, 105, 7, 9, 210) for u in (-32, 95)), *((1203, u, z, 62, 8, 9) for u in (-32, 32, 95) for z in (88, 166))):
+    (x, y), (ux, uy) = d(242.5, r_), d(332.5, u)
+    p.turned('Tank/Lever_Frame', TX + x + ux, TY + y + uy, MID + z + (high / 2 if high < 100 else 105), deep_, wide, high, 242.5, collide=False)
 p.turned('Tank/Plate', TX + d(225, 1190)[0], TY + d(225, 1190)[1], 200, 44, 130, 215, 225)          # behind the sphere, the wall is hollow
 p.sphere('Sphere_Tank', TX + d(225, 1168)[0], TY + d(225, 1168)[1], 0, 45, view=128)
 
@@ -161,12 +165,12 @@ ACROSS = (150, 330)                              # the beam that holds it, over 
 for side in (-1, 1):
     (ax, ay), (bx, by) = d(ACROSS[0], 1196), d(ACROSS[1], 1196)
     ox_, oy_ = d(ACROSS[0] + 90, 44 * side)
-    p.turned('Tank/Across', TX + (ax + bx) / 2 + ox_, TY + (ay + by) / 2 + oy_, WATER + 916 + 56, 2392, 22, 56, ACROSS[0], collide=False)
+    p.turned('Tank/Across', TX + (ax + bx) / 2 + ox_, TY + (ay + by) / 2 + oy_, WATER + 916 + 56, 2392, 22, 56, ACROSS[0])       # solid: one can jump onto it from the ramp
 for t in range(-1050, 1051, 150):
     if t:
-        p.turned('Tank/Across', TX + d(ACROSS[0], t)[0], TY + d(ACROSS[0], t)[1], WATER + 916 + 40, 14, 88, 24, ACROSS[0], collide=False)
+        p.turned('Tank/Across', TX + d(ACROSS[0], t)[0], TY + d(ACROSS[0], t)[1], WATER + 916 + 40, 14, 88, 24, ACROSS[0])
 for a in ACROSS:
-    p.turned('Tank/Across', TX + d(a, 1176)[0], TY + d(a, 1176)[1], WATER + 916, 60, 190, 130, a, collide=False)
+    p.turned('Tank/Across', TX + d(a, 1176)[0], TY + d(a, 1176)[1], WATER + 916, 60, 190, 130, a)
 for a, reach, k in ((20, 640, 0.5), (118, 830, 0.35), (285, 700, 0.3)):          # it still drips from the dome
     p.add('Tank/Drops', 'SM_Drops', TX + d(a, reach)[0], TY + d(a, reach)[1], 1560, scale=(k, k, 1))
 
@@ -176,7 +180,7 @@ def outside(angle, reach):
     return TX + x, TY + y
 
 
-p.turned('Tank/Balcony', *outside(-20, 1405), 556, 200, 640, 26, -20, collide=False)
+p.turned('Tank/Balcony', *outside(-20, 1405), 556, 200, 640, 26, -20)
 for a in (-31, -20, -9):
     p.turned('Tank/Balcony', *outside(a, 1400), 512, 210, 20, 30, a, pitch=24, collide=False)
 for a0, a1 in ((-32, -23), (-19, -8)):                  # one piece of the railing is gone
@@ -453,11 +457,11 @@ for i, (x, y) in enumerate(((GX0 + 40, 9650), (GX0 + 40, 9976), (GX1 - 40, 9650)
         p.attach(a, gangway)
 # Lamps below it, towards the window. From the lever one doesn't see the gangway, but one sees how its light goes down past the window
 for i, x in enumerate((GX0 + 240, GX1 - 240)):
-    for part, mesh, z, scale in (('Bulb', 'SM_LightStrip_Warm', 96, (1, 0.5, 0.8)), ('Case', 'SM_Block', 80, (0.16, 2.2, 0.12)), ('Arm', 'SM_Block', 66, (0.07, 0.6, 0.18))):
+    for part, mesh, z, scale in (('Bulb', 'SM_LightStrip', 96, (1, 0.5, 0.8)), ('Case', 'SM_Block', 80, (0.16, 2.2, 0.12)), ('Arm', 'SM_Block', 66, (0.07, 0.6, 0.18))):
         a = p.single(f'Hoist_Gangway_{part}_{i}', mesh, x, 9958, FL + HOIST_T - z, yaw=90, scale=scale)
         if gangway:
             p.attach(a, gangway)
-a = p.lamp('Hoist_Gangway_Lamp', (GX0 + GX1) / 2, 9930, FL + HOIST_T - 130, 40, 740, strip=0)          # short: beside it hangs the platform without power, which nobody should walk to
+a = p.lamp('Hoist_Gangway_Lamp', (GX0 + GX1) / 2, 9930, FL + HOIST_T - 130, 18, 740, strip=0, color=COLD)          # short: beside it hangs the platform without power, which nobody should walk to
 if gangway:
     p.attach(a, gangway)
 for x in (GX0 + 45, GX1 - 45):
@@ -532,10 +536,10 @@ for i, x in enumerate((HOIST_X - 262, HOIST_X + 262)):
     for k in range(-14, 9):
         wide = 34 if k % 5 == 0 else 18
         p.block('Hoist/Marks', gx - 11.5, gx + 11.5, wy - wide, wy + wide, k * 100 - 5, k * 100 + 5, collide=False)
-    p.add('Hoist/Marks', 'SM_LightStrip_Warm', gx - out * 13, wy, GAL + 40, yaw=90 + out * 90, scale=(0.4, 0.09, 0.5))
+    p.add('Hoist/Marks', 'SM_LightStrip', gx - out * 13, wy, GAL + 40, yaw=90 + out * 90, scale=(0.4, 0.09, 0.5))
 # Its own lamp: it hangs on the rope and rises together with it
-lamp = p.lamp('Hoist_Weight_Lamp', HOIST_X - 244, sum(WELL) / 2, FL + 238, 30, 1900, strip=0)
-bulb = p.single('Hoist_Weight_Bulb', 'SM_LightStrip_Warm', HOIST_X - 252, sum(WELL) / 2, FL + 252, yaw=0, scale=(1, 0.22, 0.8))
+lamp = p.lamp('Hoist_Weight_Lamp', HOIST_X - 244, sum(WELL) / 2, FL + 238, 14, 1900, strip=0, color=COLD)
+bulb = p.single('Hoist_Weight_Bulb', 'SM_LightStrip', HOIST_X - 252, sum(WELL) / 2, FL + 252, yaw=0, scale=(1, 0.22, 0.8))
 if weight:
     p.attach(lamp, weight)
     p.attach(bulb, weight)
@@ -661,8 +665,8 @@ for i, (side, over) in enumerate(((-1, 1), (1, -1))):
     x, y = WX + over * 250, WY + side * 372
     p.block('Hoist/Lamps', x - 6, x + 6, y - 6, y + 6, WZ - 60, WZ + 226, collide=False)
     p.block('Hoist/Lamps', *sorted((WX, x + over * 6)), y - 8, y + 8, WZ - 76, WZ - 58, collide=False)
-    p.lamp(f'Hoist_Axle_{i}', x, y, WZ + 236, 95, 2300, yaw=90, strip=130, offset=0)
-    p.haze(f'Hoist_Axle_{i}', x, y, WZ + 236, 210, 210, 180, (0.034, 0.020, 0.009), noise=-1.6)
+    p.lamp(f'Hoist_Axle_{i}', x, y, WZ + 236, 43, 2300, yaw=90, strip=130, offset=0, color=COLD)
+    p.haze(f'Hoist_Axle_{i}', x, y, WZ + 236, 210, 210, 180, (0.016, 0.022, 0.030), noise=-1.6)
 # It hangs from the ceiling in front of the wheel and looks down so steeply that its upper edge never touches the ceiling or a wall close to it
 ex, ey, ez = WX - 600, WY - 700, CAVE[5] - 100
 p.spot('Hoist_Edge', ex, ey, ez, (WX, WY, ez - 922), 520, 4200, 40, 10, shadows=False)
@@ -679,7 +683,9 @@ for side in (-74, 74):                               # the fork that holds it
 PIT, PINION, MESH = CAVE[4], -55.0, 13.3333          # the floor, where the pinion sits, and its turn at which its teeth meet the gaps of the wheel (SM_Hoist_Pinion)
 PX, PZ = WX + d(PINION, 851.5 * WK)[0], WZ + d(PINION, 851.5 * WK)[1]
 BASE = PZ - 540                                      # top of the block of concrete under all of it
-p.drifter('Hoist_Pinion', 'SM_Hoist_Pinion', PX, WY, PZ, turn=-5.0 * 40 / 12, scale=(WK, WK, WK), rotation=unreal.Rotator(roll=90, pitch=-MESH, yaw=0))
+pinion = p.drifter('Hoist_Pinion', 'SM_Hoist_Pinion', PX, WY, PZ, turn=-5.0 * 40 / 12, scale=(WK, WK, WK), rotation=unreal.Rotator(roll=90, pitch=-MESH, yaw=0))
+if pinion:                                      # the same iron as the wheel, its texture in the size of the pinion
+    pinion.get_editor_property('mesh').set_material(0, unreal.EditorAssetLibrary.load_asset(f'{place_lib.KIT}/M_Hoist_Iron_Pinion'))
 p.block('Hoist/Drive', 2740, PX + 340, 13760, 15720, PIT, BASE, collide=False)
 p.block('Hoist/Drive', 2700, PX + 380, 13720, 15760, PIT, PIT + 45, collide=False)
 for y in (WY - 300, WY + 300):
@@ -696,7 +702,7 @@ for y in (y0 - 32, y1 + 2):                          # where the axles go in
 p.add('Hoist/Drive', 'SM_Crane_Motor', PX, y0 - 338, PZ, yaw=-90, roll=180, scale=(1.64, 1.64, 1.64))                  # in the hall of the crane it hangs, here it stands
 p.add('Hoist/Drive', 'SM_Bar', 2830, 14850, BASE + 100, scale=(0.7, 1.6, 2.0))                                          # its switches, with two small lights
 for y in (14815, 14885):
-    p.add('Hoist/Drive', 'SM_LightStrip_Warm', 2793, y, BASE + 165, yaw=180, scale=(0.4, 0.03, 0.3))
+    p.add('Hoist/Drive', 'SM_LightStrip', 2793, y, BASE + 165, yaw=180, scale=(0.4, 0.03, 0.3))
 for i, y in enumerate((14830, 14850, 14870)):        # and the cables from there to the motor
     p.add('Hoist/Drive', 'SM_Pipe', 2860 + 8 * i, y, BASE + 4, roll=-90, scale=(0.05, 0.05, 0.76 - 0.02 * i))
     p.add('Hoist/Drive', 'SM_Pipe', 2860 + 8 * i, y - 760 + 20 * i, BASE + 4, yaw=180, pitch=90, scale=(0.05, 0.05, (PX - 130 - 2860) / 1000))
@@ -705,7 +711,7 @@ for name, x, y, z, yaw in (('SM_Table_Folding', 2808, 14130, 0, 0), ('SM_Toolbox
                            ('SM_Bucket_Tall', 2800, 14270, 0, 0), ('SM_Jerrycan', 2836, 14290, 0, 25), ('SM_Jerrycan', 2806, 14322, 0, -10), ('SM_Crate_Wood', 2830, 14420, 0, 8),
                            ('SM_Hose_Coil', 2960, 14330, 0, 0), ('SM_Bucket_Dented', 3000, 14400, 0, 70)):
     p.rows('Hoist/Service', [(*row[:7], False) for row in rp.thing(name, x, y, BASE + z, yaw)])
-p.post_lamp('Hoist_Work', 2786, 13990, BASE, 0, 70, 1500, 240)
+p.post_lamp('Hoist_Work', 2786, 13990, BASE, 0, 32, 1500, 240, color=COLD)
 for x0, a0, x1, a1 in ((2748, 13768, PX + 330, 13768), (2748, 13768, 2748, 14510), (2748, 14730, 2748, 15710), (PX + 332, 13768, PX + 332, 15710)):
     p.rail('Hoist/Service', x0, a0, x1, a1, BASE)
 p.add('Hoist/Service', 'SM_Walkway', 1960, 14620, BASE - 0.5, scale=(0.78, 0.6, 1))
@@ -745,7 +751,7 @@ for y, z, s in ((17420, 75, 0.95), (17270, 42, 0.5)):
 for x, s in ((3600, 0.8), (3780, 0.45)):
     for i in range(3):
         p.add('Hoist/Service', 'SM_Pipe', x, 17600 - 111 * s, PIT + 1150 * i, yaw=-90, scale=(s, s, 1.15))
-p.wall_lamp('Hoist_Floor', 2480, CAVE[3] - 60, PIT + 330, -90, 80, 2500, 200)
+p.wall_lamp('Hoist_Floor', 2480, CAVE[3] - 60, PIT + 330, -90, 36, 2500, 200, color=COLD)
 GE, GW, GF, GB = 3930, 950, 13830, 16330             # middle lines of the gallery: east, west, front, back
 HOP = (2560, 2320)                                   # a piece is missing at the back
 
@@ -786,9 +792,6 @@ p.rail('Hoist/Rail', OUT_X[0] - 20, GF + 152, OUT_X[1] + 60, GF + 152, FL)
 # round patches. The one at the back is gone before it gets to the ceiling, and thin enough that one still sees the wall
 p.haze('Hoist_Cave', WX + 30, 17280, -1500, 5200, 260, 3200, (0.042, 0.061, 0.083), noise=-0.9)
 p.haze('Hoist_Cave_Front', WX + 30, 13740, 1550, 4600, 120, 1380, (0.016, 0.023, 0.031), noise=-1.0)      # and one for the look back from the far side, high above the heads
-for x, y, yaw in ((GW - 158, GB, 0), (OUT_X[0] - 60, CAVE[2] + 14, 90)):        # lamps without a real light
-    p.add('Hoist/Lamps', 'SM_LightStrip_Warm', x, y, FL + 262, yaw=yaw, scale=(1, 0.32, 0.7))
-    p.haze(f'Rim_Soft_Cave_{int(x)}', x + 50 * (yaw == 0), y + 50 * (yaw == 90), FL + 250, 150, 150, 110, (0.034, 0.020, 0.009), noise=-1.6)
 
 # Up to the gallery of the hall
 room('Hoist/Climb', 540, 2300, PY - 220, PY + 220, FL, 900, back=[(*OUT_X, FL, 230)], front=[(600, 840, GAL, 850)])
@@ -801,7 +804,9 @@ room('Hoist/Climb', 560, HX0 - 60, 11680, 12180, GAL, 870, right=[(11780, 12020,
 
 p.haze('Hoist_Well', 2300, sum(WELL) / 2, -1500, 1500, 330, 700, (0.070, 0.100, 0.135), noise=-1.0)
 p.lamp('Hoist_Well', 3900, sum(WELL) / 2, -1000, 70, 1850, color=COLD, strip=0)
-p.fall_zone('Fall_Tank_Behind', -9330, -9150, 2270, 2450, 205, 330, (-9775, 2361, 476), 180)     # a ledge that nobody gets off again, one can jump down to it from the frame of the door
+p.fall_zone('Fall_Tank_Behind', -9480, -9110, 2150, 2520, 150, 340, (-9775, 2361, 476), 180)     # a ledge that nobody gets off again, one can jump down to it from the frame of the door
+p.fall_zone('Fall_Tank_Wall', TX - 1200, TX - 1050, 3390, 3640, 110, 340, (-10856, 2612, 0), 128)      # the same on the other side, below the end of the upper ledge
+p.fall_zone('Fall_Tank_Below', TX - 905, TX + 905, TY - 905, TY + 905, -220, 70, (-10856, 2612, 0), 128)      # what holds the ledge from below: one gets there from Tank/Across, but not up again. The middle of the body counts
 p.fall_zone('Fall_Hoist_Well', HX0, HX1, WELL[0] - 10, WELL[1] + 10, WELL_Z - 200, FL - 60, (2500, 10640, FL), 45)
 p.fall_zone('Fall_Hoist_Break', CAVE[0], CAVE[1], PY - 130, 15290, -2200, FL - 60, (3420, PY, FL), 180)
 p.fall_zone('Fall_Hoist_Hop', CAVE[0], CAVE[1], 15290, CAVE[3], -2200, FL - 60, (GE, GB, FL), 180)
@@ -908,36 +913,41 @@ for y in (8400, 6700):
     p.block('Pier/Rods', -1800, -1200, y - 40, y + 40, 1590, 1660, collide=False)
     p.block('Pier/Rods', -1560, -1440, y - 40, W, 1660, 1740, collide=False)
 
-# --- Lamps: warm where one can stand ------------------------------------------------------------------------------------------
+# --- Lamps -----------------------------------------------------------------------------------------------------------------------
+# Orange ones stand beside the way and are dark until the player has come close (on_trail() in place_lib.py). White ones light the halls and are on from the start: they show from
+# far away where a hall goes on, how deep it is and where its floors end
+
+AIR = (330, 62)                                 # the lit air around a lamp on a wall: size, and how far from its glass. Not for walls with a room behind them, it would come out on the other side
+for hall, zones in (('Tank', (0, 1, 2)), ('Hoist', (3, 4)), ('Old', (3,))):
+    p.trail_zones[hall] = [f'Here_rim_{i}' for i in zones]
 
 
+def hung(label, x, y, z, yaw, intensity=12, radius=1400, reach=750):
+    """A lamp of the trail over the gallery around the wheel, on two thin rods from the ceiling of the cave. `yaw`: across its length."""
+    c, s = d(yaw)
+    p.housing((x, y, z + 9.5), (0, 0, -1), (-s, c, 0), yaw, 110, 0.5, 0, 0.0, -90.0)
+    for q in (-46, 46):
+        p.turned('Hoist/Rods', x - s * q, y + c * q, CAVE[5], 3, 3, CAVE[5] - z - 10, yaw, collide=False)
+    p.on_trail(label, 'SM_Lamp_Trail', (x, y, z), (x, y, z - 30), intensity, radius, yaw, -90.0, scale=(1.2, 0.275, 0.5), trail='Hoist', reach=reach)
 
-def soft(label, x, y, z, out, size, away=70):
-    """The haze around a lamp. Not for walls with a room behind them, it would come out on the other side. `away`: from its wall, 0 for a lamp on a post."""
-    c, s = d(out, away)
-    p.haze(f'Rim_Soft_{label}', x + c, y + s, z - 12, size * 0.7, size * 0.7, size * 0.5, (0.034, 0.020, 0.009), noise=-1.6)
 
-
-p.wall_lamp('Short', -W + 60, -1250, 300, 0, 9, 800, 120)                         # beside the door without a handle, or one passes it without seeing it
-p.wall_lamp('Door', -W + 60, 1140, 330, 0, 14, 1700, 160)                      # far enough from the first door that the shaft behind it stays cold
-p.wall_lamp('Short', -W + 60, SHORT + 420, 330, 0, 10, 1300, 120, high=0.8, light=False)
-p.wall_lamp('Tank_Door', -W + 60, 1720, 340, 0, 16, 1700, 150)
-p.lamp('Rim_Tank_1', *(lambda q: (TX + q[0], TY + q[1]))(d(252, 1080)), 330, 8, 1500, strip=0)
-rows, at = rp.bracket_lamp(*(lambda q: (TX + q[0], TY + q[1]))(d(252, 1172)), 350, 72, 60)
-p.rows('Tank/Lamps', rows)
-rows, at = rp.bracket_lamp(*(lambda q: (TX + q[0], TY + q[1]))(d(190, 1172)), 860, 10, 70)
-p.rows('Tank/Lamps', rows)
-p.lamp('Rim_Tank_2', *at, 17, 1900, strip=0)
-rows, at = rp.bracket_lamp(*(lambda q: (TX + q[0], TY + q[1]))(d(98, 1172)), 1330, 278, 60)
-p.rows('Tank/Lamps', rows)
-p.lamp('Rim_Tank_3', *at, 15, 1700, strip=0)
+# The first ledge. The one at the door only comes on when the player walks on: before that they look into the shaft, where nothing orange is lit yet
+p.wall_lamp('Short', -W + 60, -1250, 300, 0, 9, 900, 120, trail=True, reach=650)
+p.wall_lamp('Short_2', -W + 60, SHORT + 420, 330, 0, 0, 900, 120, high=0.8, light=False, trail=True, reach=650)          # only its glass, the one beside it has the light
+p.wall_lamp('Door', -W + 60, 1140, 330, 0, 14, 1700, 160, trail=True, reach=480)
+p.wall_lamp('Tank_Door', -W + 60, 1720, 340, 0, 16, 1700, 150, trail=True)
+# The tank
+for label, a, z, strength, radius, near in (('Tank_1', 252, 350, 10, 1500, 800), ('Tank_Ladder', 171, 330, 10, 1300, 650), ('Tank_2', 190, 860, 17, 1900, 850), ('Tank_Lever', 235, MID + 330, 10, 1100, 700),
+                                            ('Tank_3', 98, 1330, 15, 1700, 900)):
+    x, y = d(a, 1172)
+    p.bracket_lamp('Tank/Lamps', label, TX + x, TY + y, z, a - 180, 70 if a == 190 else 60, strength, radius, trail='Tank', near=near)
 # One lamp deep in the tank, on a pole in the water: it shines up the round wall, and the ledge and the paddles stand black in front of it
 sx, sy = d(DEEP_LAMP[0], DEEP_LAMP[1])
-p.lamp('Rim_Tank_Deep', TX + sx, TY + sy, WATER + 105, 210, 1900, strip=0)
-p.add('Tank/Lamps', 'SM_LightStrip_Warm', TX + sx, TY + sy, WATER + 105, yaw=DEEP_LAMP[0] + 180, scale=(1, 0.35, 1.0))
+p.lamp('Rim_Tank_Deep', TX + sx, TY + sy, WATER + 105, 94, 1900, strip=0, color=COLD)
+p.add('Tank/Lamps', 'SM_LightStrip', TX + sx, TY + sy, WATER + 105, yaw=DEEP_LAMP[0] + 180, scale=(1, 0.35, 1.0))
 p.turned('Tank/Lamps', TX + sx, TY + sy, WATER + 142, 26, 170, 14, DEEP_LAMP[0], collide=False)
 p.turned('Tank/Lamps', TX + d(DEEP_LAMP[0], DEEP_LAMP[1] + 14)[0], TY + d(DEEP_LAMP[0], DEEP_LAMP[1] + 14)[1], WATER + 130, 12, 12, 260, DEEP_LAMP[0], collide=False)
-p.haze('Rim_Tank_Below', TX + d(DEEP_LAMP[0], 760)[0], TY + d(DEEP_LAMP[0], 760)[1], WATER + 150, 420, 520, 210, (0.040, 0.024, 0.011), noise=-1.2, yaw=DEEP_LAMP[0])
+p.haze('Rim_Tank_Below', TX + d(DEEP_LAMP[0], 760)[0], TY + d(DEEP_LAMP[0], 760)[1], WATER + 150, 420, 520, 210, (0.019, 0.027, 0.036), noise=-1.2, yaw=DEEP_LAMP[0])
 # Pale light falls through the hole and right across the tank
 (ax, ay), (bx, by) = d(-20, 1190), d(158, 1060)
 p.haze('Rim_Tank_Beam', TX + (ax + bx) / 2, TY + (ay + by) / 2, 430, 1240, 240, 170, (0.034, 0.049, 0.066), noise=-0.8, yaw=-21, pitch=17)
@@ -945,52 +955,65 @@ p.lamp('Rim_Tank_Pale', TX + d(-20, 1010)[0], TY + d(-20, 1010)[1], 700, 55, 190
 wx, wy = d(-20, 1760)
 p.light_area(p.haze('Rim_Tank_Window', TX + wx, TY + wy, 800, 70, 900, 720, (0.009, 0.013, 0.018), noise=-0.5, yaw=-20), ['Here_rim_1'])      # pale air outside of the hole in its wall,
 # behind the balcony. Only for those inside: from the first door it covered a seventh of the picture and nobody saw it
-p.wall_lamp('Drops', -W + 60, 5080, 1180, 0, 24, 2200, 180)
-soft('Drops', -W, 5080, 1180, 0, 330)
-p.wall_lamp('Break', -W + 60, 6250, 800, 0, 24, 2300, 200)
-soft('Break', -W, 6250, 800, 0, 330)
+# Along the drops, over the bridge and along the ledge
+p.wall_lamp('Drops', -W + 60, 5080, 1180, 0, 24, 2200, 180, trail=True, reach=800, air=AIR)
+p.wall_lamp('Break', -W + 60, 6250, 800, 0, 24, 2300, 200, trail=True, reach=800, air=AIR)
 for i, (t, side) in enumerate(((0.55, -186), (0.8, 186))):
     q = parts[-1]
     x, y = (q[1][k] + (q[2][k] - q[1][k]) * t - d(q[3] - 90)[k] * side for k in (0, 1))
     if i:
-        p.post_lamp('Bridge_1', x, y, BRIDGE_Z, q[3], 22, 2200, 260)
-        soft('Bridge_1', x, y, BRIDGE_Z + 262, q[3], 240, 0)
+        p.post_lamp('Bridge_1', x, y, BRIDGE_Z, q[3], 22, 2200, 260, trail=True, reach=900, air=(240, 0))
     else:                                       # 5 m away from the other one, it is dead
         top, (ax, ay) = BRIDGE_Z + 260 + 25, d(q[3] + 90)
         p.add('Light', 'SM_LightStrip_Dead', x, y, top, yaw=q[3], scale=(1, 140 / 400, 0.6))          # hung as in post_lamp(), without its light
         p.housing((x, y, top + 9.5), (0, 0, -1), (ax, ay, 0), q[3], 140, 0.5, 0, 0.0, -90.0)          # with its trough: a plain bar of rust looked like a plank
         p.turned('Bridge/Things', x, y, top + 9, 9, 9, top + 9 - BRIDGE_Z, q[3])
-x, y = along(TO - 260, 0)
-p.lamp('Rim_Tray', *along(TO - 160, -60), TRAY + 250, 7, 1100, strip=0)
-p.wall_lamp('East_1', -4600, W - 60, Z + 330, -90, 22, 2200, 180)
-soft('East_1', -4600, W, Z + 330, -90, 300)
-p.wall_lamp('Mass', -2780, W - 40, Z + 200, -90, 5, 800, 80, high=0.7, light=False)
-p.wall_lamp('Gaps', -1060, W - 60, Z + 330, -90, 24, 2200, 180)
-soft('Gaps', -1060, W, Z + 330, -90, 300)
-p.wall_lamp('Stair_1', 300, W - 60, Z + 330, -90, 18, 1900, 160, light=False)
-p.wall_lamp('Hoist_Door', 1960, W - 60, 330, -90, 20, 1500, 170)
-p.wall_lamp('Balcony', 2640, W - 60, 300, -90, 18, 1100, 140)                         # for the chair and the sphere. Not for the platform beside it, which has no power until the very end
-p.post_lamp('Hoist_Lever', BRAKE[0] + 240, FAR[1] - 40, GAL, -90, 62, 2400, 250)
-p.lamp('Rim_Hoist_Pale', HX1 - 130, 11370, 1070, 210, 2300, color=COLD, strip=0)       # what comes in through the opening behind the two wheels
-p.wall_lamp('Hoist_West', HX0, 11330, 330, 0, 110, 1450, 170)                           # and one at the far end, for the look from the lever: the wheel is black in front of that wall
-p.wall_lamp('Hoist_Low', 3240, HY1 - 60, FL + 62, -90, 90, 1700, 170)                  # low behind the weight: the posts and the weight stand in front of it
-p.wall_lamp('Hoist_Passage', 4560, 13000, 190, 180, 9, 1400, 110, high=0.8, light=False)
-p.post_lamp('Hoist_Cave', GE + 140, GB + 60, FL, 180, 34, 2900, 250)
-p.wall_lamp('Hoist_Climb', 580, PY, GAL + 215, 0, 16, 2100, 120, high=0.8, light=False)
-p.light_area(p.lamp('Rim_Hoist_Climb', 576, PY, GAL + 215, 16, 2100, shadows=True, strip=0), ['Here_rim_3', 'Here_rim_4'])        # else its shadows are drawn from the first door on
-p.wall_lamp('Old_Door', DX - 420, W - 60, 300, -90, 22, 1500, 180)
-p.wall_lamp('Old_1', 5700, Y1 - 60, -470, -90, 9, 1300, 120, light=False)
-p.light_area(p.lamp('Rim_Old_1', 5700, 11414, -470, 9, 1300, shadows=True, strip=0), ['Here_rim_2', 'Here_rim_3', 'Here_rim_4'])
-p.wall_lamp('Old_3', 6560, Y1, -330, -90, 34, 1300, 150)                           # low on the far wall: the posts and the slabs stand in front of it, and the way leads there
-p.wall_lamp('Old_2', UX, Y0 + 60, -636, 90, 16, 1500, 160)                        # above the way out
-p.wall_lamp('Down_1', 5180, W - 60, -640, -90, 22, 1500, 180)
-p.wall_lamp('Down_2', 2580, W - 60, -1180, -90, 22, 1500, 180)
-p.wall_lamp('Down_3', 1180, W - 60, -1380, -90, 20, 2000, 180, light=False)
-p.wall_lamp('Down_4', -180, W - 60, -1750, -90, 18, 1900, 160)
-p.wall_lamp('Pier', -1250, W - 60, -2060, -90, 24, 2200, 180)
-soft('Pier', -1250, W, -2060, -90, 300)
-p.post_lamp('Pier_1', -1500 + 186, 7100, -2400, 0, 20, 2300, 260)
-soft('Pier_1', -1500 + 186, 7100, -2400 + 262, 0, 240, 0)
+p.lamp('Rim_Tray', *along(TO - 160, -60), TRAY + 250, 3.2, 1100, strip=0, color=COLD)
+p.wall_lamp('East_1', -4600, W - 60, Z + 330, -90, 22, 2200, 180, trail=True, reach=900, air=AIR)
+p.wall_lamp('Mass', -2780, W - 40, Z + 200, -90, 7, 900, 80, high=0.7, trail=True, reach=750)
+p.wall_lamp('Gaps', -1060, W - 60, Z + 330, -90, 24, 2200, 180, trail=True, reach=950, air=AIR)
+p.wall_lamp('Stair_1', 300, W - 60, Z + 330, -90, 16, 1900, 160, trail=True, reach=850)
+p.wall_lamp('Hoist_Door', 1960, W - 60, 330, -90, 20, 1500, 170, trail=True, reach=800)
+p.wall_lamp('Balcony', 2640, W - 60, 300, -90, 18, 1100, 140, trail=True)                         # for the chair and the sphere. Not for the platform beside it, which has no power until the very end
+# The hall of the hoist. White: its lever, what comes in through the opening behind the two wheels, the far end, and low behind the weight, so that posts and weight stand in front of it
+p.post_lamp('Hoist_Lever', BRAKE[0] + 240, FAR[1] - 40, GAL, -90, 28, 2400, 250, color=COLD)
+p.lamp('Rim_Hoist_Pale', HX1 - 130, 11370, 1070, 210, 2300, color=COLD, strip=0)
+p.wall_lamp('Hoist_West', HX0, 11330, 330, 0, 50, 1450, 170, color=COLD)
+p.wall_lamp('Hoist_Low', 3240, HY1 - 60, FL + 62, -90, 40, 1700, 170, color=COLD)
+# The way through it
+p.wall_lamp('Hoist_In', 1980, HY0, 250, 90, 14, 1300, 130, trail='Hoist')
+p.wall_lamp('Hoist_Near', 2700, NEAR[0] + 32, 130, 90, 9, 1100, 100, high=0.7, slope=90, trail='Hoist')          # upright on a post of the gallery
+p.wall_lamp('Hoist_Far', 3900, HY1 - 40, 230, -90, 14, 1400, 130, trail='Hoist')
+p.wall_lamp('Hoist_Passage', 4560, 13000, 190, 180, 12, 1400, 110, high=0.8, trail='Hoist')
+p.ceiling_lamp('Hoist_Passage_2', 3600, PY, 100, 0, 8, 950, 90, trail='Hoist', reach=600)
+p.wall_lamp('Hoist_Passage_3', 3050, PY - 100, 170, 90, 9, 1000, 90, high=0.8, trail='Hoist', reach=600)          # over the torn edge
+p.wall_lamp('Hoist_Out', 3330, CAVE[2] + 20, 190, 90, 14, 1400, 110, high=0.8, trail='Hoist')                      # outside, over the gap between the wall and the gallery. Somebody fell there in the dark
+p.post_lamp('Hoist_Corner', GE + 140, GF - 60, FL, 180, 12, 1500, 250, trail='Hoist')
+hung('Hoist_Side', GE, 15060, FL + 262, 90)
+p.post_lamp('Hoist_Cave', GE + 140, GB + 60, FL, 180, 16, 1900, 250, trail='Hoist')
+hung('Hoist_Hop', sum(HOP) / 2, GB, FL + 270, 0, reach=900)
+p.post_lamp('Hoist_Corner_2', GW - 140, GB + 60, FL, 0, 14, 1600, 250, trail='Hoist')
+hung('Hoist_Side_2', GW, 15060, FL + 262, 90)
+p.post_lamp('Hoist_Corner_3', GW - 140, GF - 60, FL, 0, 12, 1400, 250, trail='Hoist')
+p.wall_lamp('Hoist_Back', OUT_X[0] - 80, CAVE[2] + 20, 190, 90, 12, 1200, 110, high=0.8, trail='Hoist')
+p.wall_lamp('Hoist_Stair', 2120, PY - 200, 190, 90, 11, 1200, 110, high=0.8, trail='Hoist')                        # opposite of the opening: it shows the foot of the stair
+p.wall_lamp('Hoist_Climb', 580, PY, GAL + 215, 0, 16, 2100, 120, high=0.8, shadows=True, trail='Hoist', reach=900)
+p.ceiling_lamp('Hoist_Gallery', 720, 12500, GAL + 120, 90, 8, 950, 90, trail='Hoist', reach=700)
+p.wall_lamp('Hoist_Gallery_1', 580, 11900, GAL + 190, 0, 10, 1200, 110, high=0.8, trail='Hoist')                   # opposite of the opening to the hall
+for i, x in enumerate((1950, 2760)):
+    p.post_lamp(f'Hoist_Gallery_{i + 2}', x, FAR[1] - 40, GAL, -90, 11, 1300, 230, trail='Hoist')
+p.wall_lamp('Hoist_Return', 3180, HY0, GAL + 230, 90, 10, 1200, 110, high=0.8, trail='Hoist')
+# Down through the older structure. White ones hang low on the walls behind the slabs, so their broken edges stand black in front of them and one sees the next one
+p.wall_lamp('Old_Door', DX - 420, W - 60, 300, -90, 22, 1500, 180, trail=True)
+p.wall_lamp('Old_In', 6060, Y0 + 20, 190, 90, 11, 1200, 110, high=0.8, trail='Old')
+p.wall_lamp('Old_Room', X1, 10480, -70, 180, 15, 1500, 130, color=COLD)
+p.wall_lamp('Old_1', 5700, Y1 - 60, -470, -90, 9, 1300, 120, shadows=True, trail='Old', reach=900)
+p.wall_lamp('Old_3', 6560, Y1, -330, -90, 15, 1300, 150, color=COLD)
+p.wall_lamp('Old_2', UX, Y0 + 60, -636, 90, 16, 1500, 160, trail='Old', reach=850)                        # above the way out
+for label, x, z, strength, radius in (('Down_1', 5180, -640, 22, 1500), ('Down_Stair', 3480, -1130, 18, 1500), ('Down_2', 2580, -1180, 20, 1500), ('Down_3', 1180, -1380, 18, 1700), ('Down_4', -180, -1750, 18, 1900)):
+    p.wall_lamp(label, x, W - 60, z, -90, strength, radius, 180, trail=True, reach=850)
+p.wall_lamp('Pier', -1250, W - 60, -2060, -90, 24, 2200, 180, trail=True, reach=900, air=AIR)
+p.post_lamp('Pier_1', -1500 + 186, 7100, -2400, 0, 20, 2300, 260, trail=True, reach=1000, air=(240, 0))
 
 # --- Sound, zones ---------------------------------------------------------------------------------------------------------------
 
@@ -1189,11 +1212,12 @@ p.bench('403_FirstView', EDGE, 500, 165, 13, 20)
 p.bench('404_Tank', TX + 700, TY - 500, 165, 100, 10)
 p.bench('405_Bridge', -9600, 6330, BRIDGE_Z + 165, 40, 0)
 p.bench('406_Balcony', 3080, 9200, 135, -70, 10)
+p.bench('406b_Wheel', GE, GF, FL + 165, 135, 6)
 p.bench('407_Pier', -1500, 7600, -2235, -80, 12)
 # What is in the halls behind the wall doesn't have to shine while one stands in the shaft: the first view of the game looks right at them
-look.only_from(p, 'Tank', ('Rim_Tank_1', 'Rim_Tank_2', 'Rim_Tank_3', 'Rim_Tank_Deep', 'Rim_Tank_Pale', 'Haze_Rim_Tank_Below', 'Haze_Rim_Tank_Beam'), ('Here_rim_0', 'Here_rim_1', 'Here_rim_2'))
-look.only_from(p, 'Hoist', ('Hoist_Axle_*', 'Hoist_Edge', 'Rim_Hoist_Work', 'Rim_Hoist_Floor', 'Hoist_Well', 'Hoist_Weight_Lamp', 'Hoist_Gangway_Lamp', 'Rim_Hoist_Lever', 'Rim_Hoist_Cave', 'Rim_Hoist_Pale', 'Rim_Hoist_Low', 'Rim_Hoist_West',
-                            'Haze_Hoist_*', 'Haze_Rim_Soft_Cave_*'), ('Here_rim_3', 'Here_rim_4'))
-look.only_from(p, 'Old', ('Rim_Old_Below', 'Rim_Old_2', 'Rim_Old_3', 'Haze_Rim_Old'), ('Here_rim_3',))
+look.only_from(p, 'Tank', ('Rim_Tank_Deep', 'Rim_Tank_Pale', 'Haze_Rim_Tank_Below', 'Haze_Rim_Tank_Beam'), ('Here_rim_0', 'Here_rim_1', 'Here_rim_2'))
+look.only_from(p, 'Hoist', ('Hoist_Axle_*', 'Hoist_Edge', 'Rim_Hoist_Work', 'Rim_Hoist_Floor', 'Hoist_Well', 'Hoist_Weight_Lamp', 'Hoist_Gangway_Lamp', 'Rim_Hoist_Lever', 'Rim_Hoist_Pale', 'Rim_Hoist_Low', 'Rim_Hoist_West',
+                            'Haze_Hoist_*'), ('Here_rim_3', 'Here_rim_4'))
+look.only_from(p, 'Old', ('Rim_Old_Below', 'Rim_Old_Room', 'Rim_Old_3', 'Haze_Rim_Old'), ('Here_rim_3',))
 RESULT = p.finish()
 RESULT['look'] = look.dress(p, look.RIM, water=WATER_ONCE)

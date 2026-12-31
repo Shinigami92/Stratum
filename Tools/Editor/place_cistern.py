@@ -80,6 +80,10 @@ LAND = LEDGE_B[0] - DOWN                    # where the last stair ends on the f
 
 SHORE = (170, 172.5)                        # the only gap in the railing of the first ledge
 CRANK, CHAIN = 243, -8
+# As in build_kit_cistern.py: where the pipe and the rod stand on the plate beside the wheel, and (height, radius) of the platforms of the mast
+GAUGE_Y, ROD_Y, GAUGE_LOW, GAUGE_X, ROD_X = -54.0, 54.0, 30.0, 22.0, 15.0
+PLATFORMS = ((1240.0, 230.0), (1500.0, 170.0))
+MAST_AT = -7.5                              # the pillar of the arches behind the chain, as one looks over the lake from there
 LOOK, LOOK_OUT = 225, 918                   # the lookout of the balcony towards the plug, and its railing. Part of SM_Cistern_Balcony
 LOOP, LOOP_REACH = 250, 5382                # the loop stair: a spiral in front of the ledges
 SHORTCUT, END = 253.7, 256.45               # Door_Lake, shut until one comes back from the top of `spiral` (loop L3 of docs/spoilers/WORLD_LOOPS.md), and the end of the ledge in front of it
@@ -199,12 +203,16 @@ for x0, x1 in zip(GRID_X, GRID_X[1:]):      # many blocks, because the mist is w
 for k in range(24):
     p.add('Hall/Arcade', 'SM_Cistern_Arcade', *c(15 * k + 7.5, 4500), FLOOR, yaw=15 * k + 7.5, collide=True)
 p.add('Hall/Mud', 'SM_Cistern_Mud', CX, CY, FLOOR)
-for i, z in enumerate(LAKE[:3]):            # the lake stood long enough at each of these levels to leave a line
+# The lake stood long enough at each of these levels to leave a line. Panels have it in their material (LAKE_LINES in wall_lib.py), everything else gets a band right on its surface
+smooth = [(int(math.degrees(math.atan2(q[2] - CY, q[1] - CX)) % 360 // 15), q[3], q[3] + 100 * q[6][2]) for q in walls if 'Plain' in q[0]]
+for i, z in enumerate(LAKE[:3]):
     for k in range(24):
-        p.add('Hall/Tide', 'SM_Cistern_Tide_Wall', CX, CY, z + r.uniform(-2, 2), yaw=15 * k + 5 * i)
-    p.add('Hall/Tide', 'SM_Cistern_Tide_Tower', CX, CY, z)
+        r.uniform(-2, 2)                    # what comes later stays where it is
+        if any(k == n and low < z - 90 and high > z + 10 for n, low, high in smooth):
+            p.add('Hall/Tide', 'SM_Cistern_Tide_Wall', CX, CY, z, yaw=15 * k + 7.5)
+    p.add('Hall/Tide', 'SM_Cistern_Tide_Tower', CX, CY, z, yaw=240)          # its pattern has a seam at -X, away from the shore and the bridge
     for a in (42.3, 44.7, 47.1):
-        p.add('Hall/Tide', 'SM_Cistern_Tide_Ring', *c(a, 5862), z, yaw=r.uniform(0, 360), scale=(1.18, 1.18, 1))
+        p.add('Hall/Tide', 'SM_Cistern_Tide_Ring', *c(a, 5862), z, yaw=a + 180 + r.uniform(0, 360) / 12, scale=(0.907, 0.907, 1))        # the pipes have a radius of 90, the seam looks at the wall
     if i == 2:                              # the piers of the bridge only reach up to this one
         for y in (-2050, -3900):
             p.add('Hall/Tide', 'SM_Cistern_Tide_Pier', CX, y, z)
@@ -332,7 +340,8 @@ flights(LEDGE_B[0], LB, STEP)
 p.turned('Way/Plates', *c(CRANK, 5962), 222, 76, 150, 222, CRANK)
 p.turned('Way/Plates', *c(CRANK, 5962), 14, 96, 176, 14, CRANK, collide=False)
 p.turned('Way/Plates', *c(CRANK, 5962), 240, 96, 176, 20, CRANK, collide=False)
-p.turned('Way/Plates', *c(CRANK, 5917), 58, 9, 9, 62, CRANK, collide=False)            # the shaft that goes down to the valve
+p.turned('Way/Plates', *c(CRANK, 5917), 75, 9, 9, 79, CRANK, collide=False)            # the shaft that goes down to the valve
+p.add('Way/Gauge', 'SM_Cistern_Gauge', *c(CRANK, 5924), L0, yaw=CRANK + 180, collide=False)          # beside the wheel: whoever turns it looks at the wall and not at the lake
 p.turned('Way/Plates', *c(186, 5965), 218, 70, 132, 218, 186)
 
 # The loop: a spiral stair from ring 2 up to the first ledge, so that nobody has to go all the way around again
@@ -356,6 +365,12 @@ for i in range(3):                          # its column goes down to the floor
 p.turned('Loop', SX, SY, FLOOR + 40, 260, 260, 44, LOOP)
 p.mover('Cistern_Gate_Loop', 'SM_Cistern_Gate', *c(LOOP + 1.25, 5692), L0 + 3, (0, 0, -157), 60, LOOP + 1.25, 'door', acceleration=60.0, start_sound='Chain_Tighten', sound_radius=3000.0)
 
+def silt(g, at, z, yaw, wide, high=1.0):
+    """What the water left at a wall: a low bank of mud along its foot, and above it a film that dried up to where the water stood."""
+    p.add(f'{g}/Silt', 'SM_Cistern_Silt_Wall', *at, z, yaw=yaw, scale=(1, wide / 480, max(high, 0.7)))
+    p.add(f'{g}/Stain', 'SM_Cistern_Stain', *at, z, yaw=yaw, scale=(1, wide / 480, high), collide=False)
+
+
 # --- 4. The valve room -----------------------------------------------------------------------------------------------------------
 
 
@@ -368,6 +383,14 @@ def passage(bay, group, v, z, start, front, deep):
     bay.box(group, front - 60, front - 34, v - 126, v + 126, z + 268, z + 291, False)
     for s in (-1, 1):
         bay.box(group, front - 61, front - 33, v + s * 126, v + s * 106, z - 1, z + 291, False)
+
+
+def jambs(bay, group, v, z):
+    """Behind the round frame of a door. The passage doesn't lie square to the frame, so on one side there is a hand's width between both, and one looked through it."""
+    m = bay.angle + math.degrees(math.asin(v / 6000))
+    for s in (-1, 1):
+        p.turned(group, *off(*c(m, 6077), m + 90, s * 160.3), z + 291, 54, 82, 292, m)
+    p.turned(group, *c(m, 6076.5), z + 341, 53, 402, 51.4, m)
 
 
 def front_wall(bay, group, u0, u1, half, doors, z0, z1):
@@ -394,6 +417,7 @@ for s in (-1, 1):
 front_wall(valve, f'{g}/Walls', U0 - 60, U0, VS + 60, ((V1, L1), (V2, L1)), L1 - 1, L1 + VH + 1)
 for v in (V1, V2):
     passage(valve, f'{g}/Passage', v, L1, 5990, U0 - 60, 5890)
+    jambs(valve, f'{g}/Passage', v, L1)
 for i, v in enumerate((-1150, -690, -230, 230, 690, 1150)):
     valve.box(f'{g}/Ribs', U0, U1, v - 17, v + 17, L1 + VH - 44, L1 + VH + 1, False)
     valve.box(f'{g}/Ribs', U1 - 34, U1 + 1, v - 17.8, v + 17.8, L1 - 1, L1 + VH, False)
@@ -414,12 +438,12 @@ p.add(f'{g}/Main', 'SM_Cistern_Valve_Wheel', *valve.at(6735, VALVE_V + 215), L1 
 for a in (42.3, 44.7, 47.1):
     p.add(f'{g}/Main', 'SM_Cistern_Branch', *valve.at(6900, 5862 * math.sin(math.radians(a - VALVES))), L1 + 500, yaw=VALVES + 180)
 for v in (-920, -460, 0, 460, 920):         # it stood under water as well
-    p.add(f'{g}/Silt', 'SM_Cistern_Silt_Wall', *valve.at(U1, v), L1, yaw=VALVES + 180, scale=(1, 0.9, 0.42))
+    silt(g, valve.at(U1, v), L1, VALVES + 180, 424, 0.42)
     if abs(v) < 500:
-        p.add(f'{g}/Silt', 'SM_Cistern_Silt_Wall', *valve.at(U0, v), L1, yaw=VALVES, scale=(1, 0.9, 0.42))
+        silt(g, valve.at(U0, v), L1, VALVES, 424, 0.42)
 for u in (6500, 7000):
-    p.add(f'{g}/Silt', 'SM_Cistern_Silt_Wall', *valve.at(u, -VS), L1, yaw=VALVES + 90, scale=(1, 1.02, 0.42))
-    p.add(f'{g}/Silt', 'SM_Cistern_Silt_Wall', *valve.at(u, VS), L1, yaw=VALVES - 90, scale=(1, 1.02, 0.42))
+    silt(g, valve.at(u, -VS), L1, VALVES + 90, 490, 0.42)
+    silt(g, valve.at(u, VS), L1, VALVES - 90, 490, 0.42)
 for z, thick in ((L1 + 392, 4.0), (L1 + 428, 6.0), (L1 + 372, 3.0)):
     p.add(f'{g}/Main', 'SM_Cable', *valve.at(U0 + 16 + 3 * thick, -VS - 4), z, yaw=VALVES + 90, scale=(1.354, thick, thick))
     p.add(f'{g}/Main', 'SM_Cable', *valve.at(U0 + 16 + 3 * thick, -4), z, yaw=VALVES + 90, scale=(1.358, thick, thick))
@@ -439,6 +463,8 @@ for s in (-1, 1):
 front_wall(rooms, f'{g}/Walls', RU0 - 60, RU0, RV + 60, ((D1, LA), (D2, LB)), LB - 1, RT + 1)
 passage(rooms, f'{g}/Passage', D1, LA, 5900, RU0 - 60, 5770)
 passage(rooms, f'{g}/Passage', D2, LB, 5900, RU0 - 60, 5770)
+jambs(rooms, f'{g}/Passage', D1, LA)
+jambs(rooms, f'{g}/Passage', D2, LB)
 rooms.box(f'{g}/Gallery', RU0 - 1, RU1 + 1, HEAD_V, RV + 1, LA - 40, LA)
 rooms.box(f'{g}/Gallery', RU0 - 1, 7480, HEAD_V + 14, HEAD_V + 52, LA - 78, LA - 39, False)
 rooms.box(f'{g}/Gallery', 7470, RU1 + 1, HEAD_V + 60, HEAD_V + 98, LA - 78, LA - 39, False)
@@ -468,27 +494,36 @@ p.add(f'{g}/Pipe', 'SM_BigPipe_Saddle', *rooms.at(RU1 - 62, -1130), LB + 171, ya
 # What the water left: mud on the floor, a line of it at 2 m, on the steps, and a heap of things beside the door through which it ran out
 p.add(f'{g}/Mud', 'SM_Cistern_Mud_Room', *rooms.at((RU0 + RU1) / 2 - MUD_ROOM[0], -MUD_ROOM[1]), LB, yaw=ROOMS)
 for v, wide in ((-1563, 172), (-978, 490), (-425, 488), (125, 488), (675, 488), (1315, 666)):
-    p.add(f'{g}/Silt', 'SM_Cistern_Silt_Wall', *rooms.at(RU0, v), LB, yaw=ROOMS, scale=(1, wide / 480, 1))
+    silt(g, rooms.at(RU0, v), LB, ROOMS, wide)
 for v, wide in ((-1515, 266), (-812, 160), (-425, 488), (125, 488), (675, 488), (1315, 666)):
-    p.add(f'{g}/Silt', 'SM_Cistern_Silt_Wall', *rooms.at(RU1, v), LB, yaw=ROOMS + 180, scale=(1, wide / 480, 0.97))
-for v in (-700, -150, 400, 950):            # on the half columns
-    p.add(f'{g}/Silt', 'SM_Cistern_Silt_Wall', *rooms.at(RU0 + 44, v), LB, yaw=ROOMS, scale=(1, 62 / 480, 0.98))
-    p.add(f'{g}/Silt', 'SM_Cistern_Silt_Wall', *rooms.at(RU1 - 30, v), LB, yaw=ROOMS + 180, scale=(1, 62 / 480, 1.02))
+    silt(g, rooms.at(RU1, v), LB, ROOMS + 180, wide)
+for v in (-700, -150, 400, 950):            # on the three sides of the half columns only what dried there
+    for s, deep, turn in ((1, 44, 0), (-1, 30, 180)):
+        u = RU0 + 44 if s > 0 else RU1 - 30
+        p.add(f'{g}/Stain', 'SM_Cistern_Stain', *rooms.at(u, v), LB, yaw=ROOMS + turn, scale=(1, 62 / 480, 1), collide=False)
+        for k in (-1, 1):
+            p.add(f'{g}/Stain', 'SM_Cistern_Stain', *rooms.at(u - s * deep / 2, v + k * 31), LB, yaw=ROOMS + k * 90, scale=(1, deep / 480, 1), collide=False)
 for u, wide in ((6570, 538), (7430, 736)):
-    p.add(f'{g}/Silt', 'SM_Cistern_Silt_Wall', *rooms.at(u, -RV), LB, yaw=ROOMS + 90, scale=(1, wide / 480, 1))
+    silt(g, rooms.at(u, -RV), LB, ROOMS + 90, wide)
 for u in (6550, 7050, 7550):
-    p.add(f'{g}/Silt', 'SM_Cistern_Silt_Wall', *rooms.at(u, RV), LB, yaw=ROOMS - 90, scale=(1, 500 / 480, 1.03))
+    silt(g, rooms.at(u, RV), LB, ROOMS - 90, 500)
 for k in range(2):
     p.add(f'{g}/Silt', 'SM_Cistern_Silt_Step', *rooms.at(STAIR_U, HEAD_V - 800 - 1100 * k), LA - STEP * (k + 1) - 0.5, yaw=ROOMS + 90, scale=(1, 1, 1))
 HEAP = -950
 p.add(f'{g}/Heap', 'SM_Cistern_Heap', *rooms.at(RU0, HEAP), LB, yaw=ROOMS, collide=True)
 for name, u, v, z, yaw, pitch in (('SM_Chair_Wood_Broken', 170, -70, 22, 35, 16), ('SM_Crate_Wood', 85, 95, 34, -20, 22), ('SM_Crate_Plastic', 225, 120, 8, 63, -14),
                                   ('SM_Bucket_Dented', 285, 10, 1, 15, 0), ('SM_Stool', 110, -165, 30, 200, 74), ('SM_Jerrycan', 205, 40, 15, 80, 38), ('SM_Crate_Wood', 60, -20, 44, 70, -9),
-                                  ('SM_Broom', 60, 20, 62, 100, 62), ('SM_Boots', 300, -120, 0, 150, 0), ('SM_Paper_Boat', 330, 70, 0, 40, 0)):
-    p.rows(f'{g}/Heap', rp.thing(name, *rooms.at(RU0 + u, HEAP + v), LB + z, ROOMS + yaw, pitch))
+                                  ('SM_Broom', 0, 36, 43, 0, 0), ('SM_Boots', 300, -120, 0, 150, 0), ('SM_Paper_Boat', 330, 70, 0, 40, 0)):        # the broom stands in the mud and leans on the wall
+    if name == 'SM_Paper_Boat':             # that one came later
+        p.rows(f'{g}/Heap', rp.thing(name, *rooms.at(RU0 + u, HEAP + v), LB + z, ROOMS + yaw, pitch))
+        continue
+    for i, (mesh, *at, turn, tilt, size, solid) in enumerate(rp.thing(name, *rooms.at(RU0 + u, HEAP + v), LB + z, ROOMS + yaw, pitch)):      # as muddy as all that lay in the lake
+        p.single(f'Cistern_Silted_{name[3:]}_{u}_{i}', mesh, *at, turn, tilt, size, material='M_Cistern_Silted', only_seen=not solid)
 WET = 6640, -300                            # the middle of the puddle
-p.add(f'{g}/Pipe', 'SM_Cable', *rooms.at(WET[0] + 40, WET[1] - 40), LB + 8, yaw=ROOMS, pitch=90, scale=(1.4, 1.6, 1.6))        # a lamp that came down with its cable and still burns
-p.add('Light', 'SM_LightStrip', *rooms.at(*WET), LB + 9, yaw=ROOMS + 48, pitch=0, roll=3, scale=(1, 0.36, 0.9))
+LAMP_TURN = ROOMS + 48                      # a lamp that came down with its cable and still burns. The cable hangs from the ceiling to the end of its housing
+p.add('Light', 'SM_LightStrip', *rooms.at(*WET), LB + 11, yaw=LAMP_TURN, pitch=-90, scale=(0.5, 0.35, 0.55))
+p.add(f'{g}/Pipe', 'SM_Cistern_Fallen_Lamp', *rooms.at(*WET), LB + 9.5, yaw=LAMP_TURN, collide=False)
+p.add(f'{g}/Pipe', 'SM_Cistern_Torn_Cable', *off(*rooms.at(*WET), LAMP_TURN + 90, 103), LB, yaw=LAMP_TURN, collide=False)
 
 # --- 6. Bridge and tower ---------------------------------------------------------------------------------------------------------------------
 
@@ -601,15 +636,22 @@ SURFACE, BELOW_IT = -5, -6
 
 
 drops = [b - a for a, b in zip(LAKE, LAKE[1:])]
-one = still('Cistern_Water_1', CX, CY, LAKE[0], drops[0], SPEED_1, 60, loop_sound='Water_Drain_Loop', loop_volume=0.5, sound_radius=12000.0)
-two = still('Cistern_Water_2', CX, CY, LAKE[0], drops[1], SPEED_2, RAMP_2, one, loop_sound='Water_Drain_Loop', loop_volume=0.8, start_sound='Water_Gate', sound_radius=12000.0)
-three = still('Cistern_Water_3', CX, CY, LAKE[0], drops[2], SPEED_3, RAMP_3, two, loop_sound='Water_Drain_Loop', loop_volume=0.9, start_sound='Water_Gate', stop_sound='Structure_Groan_5',
+# These have no mesh, so they stand where their part of the lake is heard: in the pipe beside the wheel, in front of the chain, and above the plug
+one = still('Cistern_Water_1', *c(CRANK, 5905), LAKE[0], drops[0], SPEED_1, 60, loop_sound='Water_Pipe_Loop', loop_volume=0.75, start_sound='Water_Gush', stop_sound='Water_Choke', sound_radius=9000.0)
+two = still('Cistern_Water_2', *c(MAST_AT, 4300), LAKE[0], drops[1], SPEED_2, RAMP_2, one, loop_sound='Water_Sink_Loop', loop_volume=1.2, start_sound='Water_Gate', stop_sound='Water_Settle', sound_radius=14000.0)
+three = still('Cistern_Water_3', HX, HY, LAKE[0], drops[2], SPEED_3, RAMP_3, two, loop_sound='Water_Plug_Loop', loop_volume=1.2, start_sound='Water_Gate', stop_sound='Water_Gulp',
               sound_radius=14000.0)
 p.attach(shown(p.single('Cistern_Lake', 'SM_Water_Lake', CX, CY, LAKE[0], material=WATER), SURFACE), three)
+# The rod sinks as far as the lake, and the water in the pipe runs past its window. When the wheel is at its end the pipe draws air
+FLAG = 575                                  # where the upper end of the rod stands before. It ends above its lower guide
+side = lambda v: off(*c(CRANK, 5924), CRANK - 90, v)
+p.attach(p.single('Cistern_Float_Rod', 'SM_Cistern_Float_Rod', *off(*side(ROD_Y), CRANK + 180, ROD_X), L0 + FLAG, CRANK + 180), one)
+p.attach(p.single('Cistern_Gauge_Water', 'SM_Cistern_Gauge_Water', *off(*side(GAUGE_Y), CRANK + 180, GAUGE_X), L0 + GAUGE_LOW - 4, CRANK + 180), one)
+still('Cistern_Water_1_End', *c(CRANK, 5905), L0 + 100, -1, 10, 0, start_sound='Water_Settle', sound_radius=9000.0)
 
 # Falls end on this disc. It goes away with the last of the water, or it would close the rooms below
 catch = p.mover('Cistern_Catch', 'SM_Water_Catch', CX, CY, LAKE[0] - DEEP, (0, 0, drops[2]), SPEED_3, sounds=None, acceleration=RAMP_3, hide_at_end=True,
-                loop_sound='Rumble_Loop', loop_volume=0.8, start_sound='Structure_Groan_3', stop_sound='None', sound_radius=14000.0)
+                loop_sound='Rumble_Loop', loop_volume=0.25, start_sound='Structure_Groan_3', stop_sound='None', sound_radius=14000.0)
 leaf = catch.get_editor_property('moving_mesh')
 leaf.set_visibility(False)
 leaf.set_collision_profile_name('InvisibleWallDynamic')     # rays that look for something to see pass through it
@@ -638,7 +680,7 @@ foam = still('Cistern_Foam', HX - SHOW, HY, LAKE[0] - SUNK, SUNK - 2 * RISE, 160
 p.attach(p.lamp('Cistern_Light_Foam', HX - SHOW, HY, LAKE[0] - SUNK, 800, 3200, color=COLD, strip=0), foam)
 
 # Somebody let it go here. In the end it lies on the mud, so it has its own way down
-afloat = still('Cistern_Afloat', *c(SHORE[0] + 1.6, 5585), LAKE[0], FLOOR + 3 - LAKE[2], SPEED_3, RAMP_3, two)
+afloat = still('Cistern_Afloat', *c(SHORE[0] + 1.6, 5585), LAKE[0], FLOOR + 3 - LAKE[2], SPEED_3, RAMP_3, two, stop_sound='Structure_Groan_5', sound_radius=14000.0)
 p.attach(p.single('Cistern_Boat', 'SM_Paper_Boat', *c(SHORE[0] + 1.6, 5585), LAKE[0] - 1.2, yaw=64), afloat)
 
 # Water that runs from the edge above the arches. It is there from the start and sinks with the lake: each fall only draws what lies between that edge and the surface.
@@ -646,19 +688,38 @@ p.attach(p.single('Cistern_Boat', 'SM_Paper_Boat', *c(SHORE[0] + 1.6, 5585), LAK
 # The mud is wet below them: M_Cistern_Mud in build_kit_cistern.py has the same directions and widths
 EDGE = FLOOR + 1800
 map_z = lambda z: p.to_map(0, 0, z)[2]
-runoff = still('Cistern_Runoff', *c(LOOK, 4300), LAKE[0], -DRY, DRY / RUN_OFF, 0, three, hide_at_end=True, loop_sound='Water_Drain_Loop', loop_volume=0.45, sound_radius=9000.0)
+runoff = still('Cistern_Runoff', *c(LOOK, 4300), LAKE[0], -DRY, DRY / RUN_OFF, 0, three, hide_at_end=True, loop_sound='Water_Rain_Loop', loop_volume=0.8, sound_radius=9000.0)
 for i, (angle, wide) in enumerate(((219, 1.9), (236, 0.9), (207.5, 1.2), (248, 2.4), (262.5, 1.0), (193, 1.7), (176, 0.8), (281, 1.5), (303, 2.1), (156, 1.3), (327, 0.9), (24, 1.8), (68, 1.1))):
     a = p.single(f'Cistern_Fall_{i}', 'SM_Cistern_Fall', *c(angle, 4406), LAKE[0], angle + 180, scale=(1, 1.7 * wide, 1), data=(map_z(EDGE), map_z(LAKE[3] - DRY), 45, 0.37 * i))
     p.attach(a, runoff)
 
+# What comes out of the lake in front of whoever pulls the chain: a mast on a pillar of the arches. Only the tip of its pole looks out before. Seven meters of it rise out of the water,
+# with lamps that nobody has switched off, and the lake runs off its platforms until they are empty
+MAST = c(MAST_AT, 4500)
+MAST_LOW, FACES = EDGE - 2, MAST_AT + 22.5          # a flat side of the platforms looks at the chain
+p.add('Hall/Mast', 'SM_Cistern_Mast', *MAST, MAST_LOW, yaw=FACES, collide=True)
+for k in range(4):
+    p.add('Light', 'SM_LightStrip', *off(*MAST, FACES + 90 * k + 22.5, 23), MAST_LOW + 1640, yaw=FACES + 90 * k + 22.5, roll=90, scale=(0.5, 0.26, 0.4))
+for k in (-1, 1):
+    p.add('Light', 'SM_LightStrip', *off(*MAST, MAST_AT + 45 * k, PLATFORMS[0][1] * math.cos(math.radians(22.5)) + 8), MAST_LOW + PLATFORMS[0][0] - 10, yaw=MAST_AT + 45 * k, scale=(0.4, 0.33, 0.4))
+p.lamp('Cistern_Light_Mast', *off(*MAST, MAST_AT + 12, 105), MAST_LOW + 1420, 30, 1400, color=COLD, strip=0)
+MAST_DRY = 45
+mast_run = still('Cistern_Mast_Run', *MAST, LAKE[0], -MAST_DRY, MAST_DRY / 26.0, 0, two, hide_at_end=True, loop_sound='Water_Rain_Loop', loop_volume=1.0, sound_radius=6000.0)
+for i, (k, turn, wide) in enumerate(((0, -45, 0.62), (0, 45, 0.80), (0, 90, 0.5), (0, -135, 0.6), (1, 0, 0.26), (1, 90, 0.42), (1, -90, 0.50))):
+    high, reach = PLATFORMS[k]
+    a = p.single(f'Cistern_Mast_Fall_{i}', 'SM_Cistern_Stream', *off(*MAST, MAST_AT + turn, reach * math.cos(math.radians(22.5)) + 10), LAKE[0], MAST_AT + turn, scale=(1, wide, 1),
+                 data=(map_z(MAST_LOW + high), map_z(LAKE[2] - MAST_DRY), MAST_DRY, 0.9 + 0.31 * i))
+    p.attach(a, mast_run)
+
 # --- 9. Controls and spheres -------------------------------------------------------------------------------------------------------------------------------------------
 
 p.sphere('Sphere_Lake', *c(186, 5930), L0, 6, view=-84, later=[(L('Crank_Valve_1'), 96), (L('Chain_Valve_2'), -84)])
-p.crank('Crank_Valve_1', *c(CRANK, 5924), L0 + 110, CRANK - 180, driven=L('Cistern_Water_1'), turns=CRANK_TURNS, rows=[(L('Cistern_Gate_1'), ACT.MOVE_TO_END, GATE_1)])
+p.sphere('Sphere_Ring_Low', *c(96, 5930), L1, 276, view=6, reach=1250)          # before the gap of ring 1. As far beside the rib as Sphere_Lake
+p.crank('Crank_Valve_1', *c(CRANK, 5924), L0 + 110, CRANK - 180, driven=L('Cistern_Water_1'), turns=CRANK_TURNS, rows=[(L('Cistern_Gate_1'), ACT.MOVE_TO_END, GATE_1), (L('Cistern_Water_1_End'), ACT.MOVE_TO_END, 0.2)])
 
 CHAIN_REACH, ARM = 5755, 600                # it hangs beside the railing. One stands at the wall and looks over it at the lake
 p.chain('Chain_Valve_2', *c(CHAIN, CHAIN_REACH), L1 + 150, CHAIN, [
-    (L('Cistern_Water_2'), ACT.MOVE_TO_END, 0.8), (L('Cistern_Gate_2'), ACT.MOVE_TO_END, GATE_2), (L('Cistern_Gate_Loop'), ACT.MOVE_TO_END, GATE_2 + 1.5)], up=ARM - L1 - 150)
+    (L('Cistern_Water_2'), ACT.MOVE_TO_END, 0.8), (L('Cistern_Mast_Run'), ACT.MOVE_TO_END, 12.0), (L('Cistern_Gate_2'), ACT.MOVE_TO_END, GATE_2), (L('Cistern_Gate_Loop'), ACT.MOVE_TO_END, GATE_2 + 1.5)], up=ARM - L1 - 150)
 p.add('Way/Arm', 'SM_Crane_Sheave', *c(CHAIN, CHAIN_REACH + 45), ARM, yaw=CHAIN, scale=(0.5, 0.6, 0.5))
 for s in (-1, 1):
     p.turned('Way/Arm', *off(*c(CHAIN, CHAIN_REACH + 45), CHAIN + 90, s * 15), ARM + 92, 60, 5, 116, CHAIN, collide=False)
@@ -680,7 +741,7 @@ p.sphere('Sphere_Drowned', *rooms.at(6950, -RV), LB, ROOMS + 90, view=ROOMS + 18
 
 hole, frame = rp.door(6, -45, 0, HX, HY, SUMP)
 OUT = (hole[0] + hole[1]) / 2
-p.rows('Sump/Walls', rp.round_room(6, FLOOR - 100 - SUMP, [hole], HX, HY, SUMP, floor=True, seed=4, style='water') + frame)
+p.rows('Sump/Walls', [(*q[:3], q[3] - 1.2, *q[4:]) if 'Floor' in q[0] or q[0] == 'SM_Block' else q for q in rp.round_room(6, FLOOR - 100 - SUMP, [hole], HX, HY, SUMP, floor=True, seed=4, style='water')] + frame)     # its floor lies a little lower, because that of the vault reaches into the room
 SUMP_LANDINGS = [(FLOOR - SUMP, True)]
 SUMP_YAW = SINK_IN - 30 - 630               # so that the landing at the top looks towards SINK_IN
 p.rows('Sump/Stair', rp.spiral(HX, HY, SUMP, SUMP_YAW, FLOOR - SUMP, SUMP_LANDINGS)[0])
@@ -756,7 +817,7 @@ for x in (STAIR_2 + 14, STAGE_END - 14):    # bollards
 p.block(CLIP, 7262, STAGE_END + 2600, SHORE_Y - 60, -2600, CATCH - 40, CATCH)
 
 # Somebody lives from what comes down with the water: paper boats that were let go on the lake are hung up to dry like clothes
-p.post_lamp('Stage', STAIR_2 + 190, SHORE_Y + 60, STAGE, 90, 15, 1500, 225)
+p.post_lamp('Stage', STAIR_2 + 190, SHORE_Y + 60, STAGE, 90, 15, 1500, 225, trail=True, reach=1000)
 for name, x, y, turn in (('SM_Stool', STAIR_2 + 330, SHORE_Y + 130, 70), ('SM_Bucket_Dented', STAIR_2 + 395, SHORE_Y + 86, 10), ('SM_Boots', STAIR_2 + 262, SHORE_Y + 48, 95),
                          ('SM_Kettle', STAIR_2 + 430, SHORE_Y + 142, 200), ('SM_Blankets', STAIR_2 + 88, SHORE_Y + 70, 4), ('SM_Fishing_Pole', STAGE_END - 70, SHORE_Y + 330, 12)):
     p.rows('Quay/Things', rp.thing(name, x, y, STAGE, turn))
@@ -794,8 +855,11 @@ for angle, reach, yaw in ((246.05, 5915, 20), (246.3, 5898, 75), (246.12, 5880, 
 NEAR = 5945                                 # in front of the round wall, the lamps find it from there
 
 
-def ring_lamp(label, angle, z, intensity=15, radius=1900, haze=0, light=True, color=None, high=1.0):
-    """At the first ledge the lamps are warm, below it they are cold: all of that was drowned once."""
+def ring_lamp(label, angle, z, intensity=15, radius=1900, haze=0, light=True, color=None, high=1.0, trail=False):
+    """Below the first ledge the lamps are cold: all of that was drowned once. `trail`: dark until the player comes, see on_trail()."""
+    if trail:
+        p.wall_lamp(label, *c(angle, NEAR), z + 288, angle + 180, intensity, radius, 160, light=light, high=high, trail=True, reach=1300)
+        return
     color = color or (WARM if z > L0 - 100 else COLD)
     p.wall_lamp(label, *c(angle, NEAR), z + 288, angle + 180, intensity, radius, 160, light=light, glow=haze, color=color, high=high)
     glow(angle, R - 14, z + 288, warm=color == WARM)
@@ -816,14 +880,14 @@ def glow_row(label, lamps, interval, roll=0.0, **more):
 
 
 COLD_LIGHT = unreal.Color(r=COLD[0], g=COLD[1], b=COLD[2], a=255)
-p.ceiling_lamp('Entrance', 475, 0, 200, 0, 7, 1100, 130)
-ring_lamp('Shore', 192, L0, 17, 2100, 220)
-ring_lamp('Crank', 244.4, L0, 18, 2100, 240)       # beyond the crank, so it also shows the shut door
+p.ceiling_lamp('Entrance', 475, 0, 200, 0, 7, 1100, 130, trail=True)
+ring_lamp('Shore', 192, L0, 17, 2100, trail=True)
+ring_lamp('Crank', 244.4, L0, 8.1, 2100, 240, color=COLD)       # beyond the crank, so it also shows the shut door
 ring_lamp('Ring_1', 121, L1, 10, 2400)
 ring_lamp('Gap', 77.4, L1, 8.5, 2100)
 ring_lamp('Ring_1c', 26, L1, 7, 1800)
 ring_lamp('Chain', -4, L1, 9, 2000, 220)
-ring_lamp('Stairs_C', RING_C[0] - FLIGHT - REST / 2, L1 - 350, 13, 1900, 170, color=WARM)        # at the head of the stairs, just below the water: it comes out first when the chain is pulled
+ring_lamp('Stairs_C', RING_C[0] - FLIGHT - REST / 2, L1 - 350, 8, 1900, 170)        # at the head of the stairs, just below the water: it comes out first when the chain is pulled
 ring_lamp('Ring_2', 306, L2, 7.5, 1900)
 ring_lamp('Bridge', 277, L2, 9, 2200, 220)
 ring_lamp('Stairs_2', RING_2[0] - FLIGHT - REST / 2, L2 - STEP, 9, 2000)
@@ -831,11 +895,14 @@ ring_lamp('Ledge_A', 199, LA, 9, 2100)
 # Cold lamps are more than twice as bright as warm ones with the same number, see p.lamp(). The rest only glows. One sees them through the water before they come out of it
 for angle, z in ((212, L0), (222, L0), (165, L0), (152, L0), (142, L0), (131.5, L0 - 70), (101, L1), (90, L1), (66, L1), (58.5, L1), (12, L1),
                  (316, L2), (293, L2), (256, L2), (222, LA), (211, LA), (185, LA), (158, LA), (117.5, LB), (LEDGE_B[0] - FLIGHT - REST / 2, LB - STEP), (92, FLOOR), (87, FLOOR)):
-    ring_lamp('', angle, z, light=False)
-p.wall_lamp('', *c(-3.6, NEAR), ARM + 40, 176.4, length=200, light=False)            # the arm of the chain, seen across the whole lake
+    if z > L0 - 100:
+        ring_lamp(f'Shore_{angle:g}'.replace('.', '_'), angle, z, light=False, trail=True)
+    else:
+        ring_lamp('', angle, z, light=False)
+p.wall_lamp('', *c(-3.6, NEAR), ARM + 40, 176.4, length=200, light=False, color=COLD)            # the arm of the chain, seen across the whole lake
 p.wall_lamp('Tower_Stair', *c(240, 326), L2 + 560, 60, 10, 1400, 70, slope=90, color=COLD)
-p.wall_lamp('', *c(4, 326), L0 + 260, 184, length=70, slope=90, light=False)
-p.wall_lamp('Balcony', *c(255, 440), L0 + 270, 255, 17, 1400, 110, glow=200)
+p.wall_lamp('', *c(4, 326), L0 + 260, 184, length=70, slope=90, light=False, color=COLD)
+p.wall_lamp('Balcony', *c(255, 440), L0 + 270, 255, 17, 1400, 110, glow=200, trail=True, reach=900)
 for angle in (180, 300, 60):                # three rows of lamps down the tower. It is the gauge of the lake: one after another comes out of the water
     for z in range(-3900, 1400, 250):
         if not -230 < z < 130:
@@ -945,11 +1012,11 @@ for i, t in enumerate((0.1, 0.3, 0.47, 0.69, 0.9)):
 
 # --- Sound --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-p.sound('Cistern_Lake', 'Cistern_Loop', CX, CY, 300, 1.0, 16000)
-p.sound('Cistern_Hall', 'Cistern_Loop', *c(80, 2600), FLOOR + 300, 0.8, 9000, 0.78)
-p.sound('Cistern_Stream', 'Water_Drain_Loop', *off(HX, HY, 205, 316), SUMP + 60, 0.22, 1400, 1.35)
-p.sound('Cistern_Valves', 'Water_Drain_Loop', *valve.at(7050, 0), L1 + 300, 0.18, 1500, 0.75)
-p.link(p.sound('Cistern_Sink', 'Water_Drain_Loop', HX, HY, FLOOR - 100, 0.4, 4500, 0.6, closed_volume=0.0), door=L('Cistern_Water_3'))      # what is left of the roar
+p.sound('Cistern_Lake', 'Cistern_Loop', CX, CY, 300, 0.3, 16000)         # quiet, like all water here: see WATER in make_sounds_strata.py
+p.sound('Cistern_Hall', 'Cistern_Loop', *c(80, 2600), FLOOR + 300, 0.25, 9000, 0.78)
+p.sound('Cistern_Stream', 'Water_Rain_Loop', *off(HX, HY, 205, 316), SUMP + 60, 0.4, 1400, 0.95)
+p.sound('Cistern_Valves', 'Water_Pipe_Loop', *valve.at(7050, 0), L1 + 300, 0.16, 1500, 0.7)
+p.link(p.sound('Cistern_Sink', 'Water_Plug_Loop', HX, HY, FLOOR - 100, 0.32, 4500, 0.7, closed_volume=0.0), door=L('Cistern_Water_3'))      # what is left of the roar
 
 # --- Zones ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -972,17 +1039,18 @@ SKIN = 905, 13095, -6095, 6095
 FAR = CX - 1500, CX + 1500, -1500, 1500     # around the tower
 SPLIT = 8110                                # x of the gap in ring 1
 shore, first, second = (*c(175.5, WALK), L0), (*c(95, WALK), L1), (*c(74, WALK), L1)
-p.fall_zone('Fall_Cistern_Shore', SKIN[0], FAR[0], SKIN[2], SKIN[3], -480, 900, shore, -5)
-p.fall_zone('Fall_Cistern_Shore_South', FAR[0], FAR[1], SKIN[2], FAR[2], -480, 900, shore, -5)
-p.fall_zone('Fall_Cistern_Ring_West', SKIN[0], FAR[0], SKIN[2], SKIN[3], -1150, -481, first, 5)
-p.fall_zone('Fall_Cistern_Ring_South', FAR[0], FAR[1], SKIN[2], FAR[2], -1150, -481, first, 5)
-p.fall_zone('Fall_Cistern_Ring_Gap', FAR[0], SPLIT, FAR[3], SKIN[3], -1150, -481, first, 5)
-p.fall_zone('Fall_Cistern_Ring_North', SPLIT + 1, FAR[1], FAR[3], SKIN[3], -1150, -481, second, -16)
-p.fall_zone('Fall_Cistern_Ring_East', FAR[1] + 1, SKIN[1], SKIN[2], SKIN[3], -1150, -481, second, -16)
-p.fall_zone('Fall_Cistern_Tower', FAR[0], FAR[1], FAR[2], FAR[3], -1150, 900, (*c(300, 585), L0), 210)
-p.fall_zone('Fall_Cistern_Bridge', *SKIN, -2500, -1151, (*c(276.5, WALK), L2), 100)
-p.fall_zone('Fall_Cistern_Ledge_A', *SKIN, -3250, -2501, (*c(223, WALK), LA), 133)
-p.fall_zone('Fall_Cistern_Ledge_B', *SKIN, FLOOR, -3251, (*c(121, WALK), LB), 31)
+# In all of these lies the disc below the lake (Cistern_Catch) at one time: who lands on it is in the water and has to be brought back, although it is only 3 m deep
+p.fall_zone('Fall_Cistern_Shore', SKIN[0], FAR[0], SKIN[2], SKIN[3], -480, 900, shore, -5, no_way_out=True, water='Cistern_Lake')
+p.fall_zone('Fall_Cistern_Shore_South', FAR[0], FAR[1], SKIN[2], FAR[2], -480, 900, shore, -5, no_way_out=True, water='Cistern_Lake')
+p.fall_zone('Fall_Cistern_Ring_West', SKIN[0], FAR[0], SKIN[2], SKIN[3], -1150, -481, first, 5, no_way_out=True, only_own_place=True, water='Cistern_Lake')
+p.fall_zone('Fall_Cistern_Ring_South', FAR[0], FAR[1], SKIN[2], FAR[2], -1150, -481, first, 5, no_way_out=True, only_own_place=True, water='Cistern_Lake')
+p.fall_zone('Fall_Cistern_Ring_Gap', FAR[0], SPLIT, FAR[3], SKIN[3], -1150, -481, first, 5, no_way_out=True, only_own_place=True, water='Cistern_Lake')
+p.fall_zone('Fall_Cistern_Ring_North', SPLIT + 1, FAR[1], FAR[3], SKIN[3], -1150, -481, second, -16, no_way_out=True, only_own_place=True, water='Cistern_Lake')
+p.fall_zone('Fall_Cistern_Ring_East', FAR[1] + 1, SKIN[1], SKIN[2], SKIN[3], -1150, -481, second, -16, no_way_out=True, only_own_place=True, water='Cistern_Lake')
+p.fall_zone('Fall_Cistern_Tower', FAR[0], FAR[1], FAR[2], FAR[3], -1150, 900, (*c(300, 585), L0), 210, no_way_out=True, water='Cistern_Lake')
+p.fall_zone('Fall_Cistern_Bridge', *SKIN, -2500, -1151, (*c(276.5, WALK), L2), 100, no_way_out=True, only_own_place=True, water='Cistern_Lake')
+p.fall_zone('Fall_Cistern_Ledge_A', *SKIN, -3250, -2501, (*c(223, WALK), LA), 133, only_own_place=True, water='Cistern_Lake')
+p.fall_zone('Fall_Cistern_Ledge_B', *SKIN, FLOOR, -3251, (*c(121, WALK), LB), 31, only_own_place=True, water='Cistern_Lake')
 LOWEST = CATCH - 260, FLOOR - 160
 p.fall_zone('Fall_Cistern_Quay', 6860, 8250, SHORE_Y - 60, -2500, *LOWEST, (7060, -5880, SUMP), 25)
 p.fall_zone('Fall_Cistern_Pier', 8251, STAIR_2 - 420, SHORE_Y - 60, -2500, *LOWEST, (8540, SHORE_Y + 170, SUMP), 35)
@@ -1033,6 +1101,7 @@ p.go('wait', 'Cistern_Gate_1', 1)
 p.go('shot', '04_FirstStair', 40, -24)
 stairs(FIRST[0], L0, L0 - L1, 1)
 along(RING_A[1] - 1, RING_A[0] + 2, L1)
+p.go('expect', 'Sphere_Ring_Low')
 p.go('shot', '05_Gap', -14, -8)
 p.go('jump', *c(RING_A[0] + 0.55, WALK), *c(RING_B[1] - 0.9, WALK), L1)
 along(77, MIDDLE[VALVE_DOORS[0]] + 0.3, L1)
@@ -1159,9 +1228,9 @@ p.stream('Cistern_Stream_Air', 3, ((10900, 2250, 2350), (7900, 3300, 1700), (400
 
 RESULT = p.finish()
 
-# The actors with the glow of the lamps only exist now. Drawn before the lake, see the top of this file
+# The actors with the glow of the lamps and with the lines of the lake only exist now. Drawn before the lake, see the top of this file
 for a in p.actors.get_all_level_actors():
-    if a.actor_has_tag(p.tag) and a.get_actor_label().startswith('Glow_SM_LightStrip_Glow'):
+    if a.actor_has_tag(p.tag) and a.get_actor_label().startswith(('Glow_SM_LightStrip_Glow', 'Hall_Tide_')):
         a.modify(True)
         shown(a, BELOW_IT, 'instances')
 p.levels.save_current_level()

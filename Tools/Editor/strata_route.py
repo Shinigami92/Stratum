@@ -59,6 +59,43 @@ def meters(lines):
     return {k: round(v / 100) for k, v in found.items()}
 
 
+class Trail:
+    """Which lamps along the way (StratumTrail) have come on when somebody walks the route. Without looking for walls between, so it can be a few too many."""
+    ABOVE, BELOW, BODY = 480, 260, 90               # as in StratumTrail.cpp
+
+    def __init__(self, actors):
+        self.on, self.at, self.left = [], None, {}
+        for a in actors:
+            where = a.get_actor_transform()
+            for lamp in a.get_editor_property('lamps'):
+                p = where.transform_location(lamp.get_editor_property('glass').translation)
+                self.left[str(lamp.get_editor_property('name'))] = (p.x, p.y, p.z), lamp.get_editor_property('reach')
+
+    def follow(self, word, rest):
+        """One line of the route."""
+        if word in ('walk', 'sprint', 'part', 'at', 'place'):
+            goals = [rest[:3]]
+        elif word in ('jump', 'drop'):
+            goals = [[*rest[:2], self.at[2] if self.at else rest[4]], [*rest[2:4], rest[4]]]
+        elif word == 'climb':
+            goals = [rest[:3], [*rest[:2], rest[3]]]
+        else:
+            return
+        for goal in goals:
+            to = tuple(float(v) for v in goal)
+            if len(to) < 3:
+                to = (*to, self.at[2] if self.at else 0.0)
+            start = self.at if self.at and word not in ('part', 'at', 'place') else to
+            n = max(1, round(math.dist(start, to) / 100))
+            for i in range(n + 1):
+                x, y, z = (start[k] + (to[k] - start[k]) * i / n for k in range(3))
+                for name, (lamp, reach) in list(self.left.items()):
+                    if math.dist(lamp, (x, y, z + self.BODY)) < reach and -self.BELOW < lamp[2] - z - self.BODY < self.ABOVE:
+                        self.on.append(name)
+                        del self.left[name]
+            self.at = to
+
+
 if __name__ == '__main__':
     trouble = []
     there = [n for n in strata.ORDER if os.path.exists(f'{HERE}/links/{n}.json')]

@@ -1,59 +1,297 @@
 {
  "links": [
   [
-   "Chain_Swing",
+   "Chain_Scale",
+   "loads",
+   [
+    {
+     "S": {
+      "struct": "StratumBalanceLoad",
+      "control": {
+       "L": "Lever_Scale_1"
+      },
+      "load": {
+       "L": "Chain_Plate_1"
+      },
+      "ropes": [
+       {
+        "L": "Chain_Plate_1_Rope_False"
+       },
+       {
+        "L": "Chain_Plate_1_Rope_True"
+       }
+      ],
+      "left": true,
+      "units": 2,
+      "rest": 2548.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumBalanceLoad",
+      "control": {
+       "L": "Lever_Scale_2"
+      },
+      "load": {
+       "L": "Chain_Plate_2"
+      },
+      "ropes": [
+       {
+        "L": "Chain_Plate_2_Rope_False"
+       },
+       {
+        "L": "Chain_Plate_2_Rope_True"
+       }
+      ],
+      "left": true,
+      "units": 1,
+      "rest": 2548.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumBalanceLoad",
+      "control": {
+       "L": "Lever_Scale_3"
+      },
+      "load": {
+       "L": "Chain_Plate_3"
+      },
+      "ropes": [
+       {
+        "L": "Chain_Plate_3_Rope_False"
+       },
+       {
+        "L": "Chain_Plate_3_Rope_True"
+       }
+      ],
+      "left": false,
+      "units": 1,
+      "rest": 2422.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumBalanceLoad",
+      "control": {
+       "L": "Lever_Scale_4"
+      },
+      "load": {
+       "L": "Chain_Plate_4"
+      },
+      "ropes": [
+       {
+        "L": "Chain_Plate_4_Rope_False"
+       },
+       {
+        "L": "Chain_Plate_4_Rope_True"
+       }
+      ],
+      "left": false,
+      "units": 3,
+      "rest": 2422.0
+     }
+    }
+   ]
+  ],
+  [
+   "Chain_Scale",
+   "left_ropes",
+   [
+    {
+     "L": "Chain_Pan_left_Rope_0"
+    },
+    {
+     "L": "Chain_Pan_left_Rope_1"
+    },
+    {
+     "L": "Chain_Pan_left_Rope_2"
+    },
+    {
+     "L": "Chain_Pan_left_Rope_3"
+    }
+   ]
+  ],
+  [
+   "Chain_Scale",
+   "right_ropes",
+   [
+    {
+     "L": "Chain_Pan_right_Rope_0"
+    },
+    {
+     "L": "Chain_Pan_right_Rope_1"
+    },
+    {
+     "L": "Chain_Pan_right_Rope_2"
+    },
+    {
+     "L": "Chain_Pan_right_Rope_3"
+    }
+   ]
+  ],
+  [
+   "Chain_Scale",
    "effects",
    [
     [
      {
-      "L": "Chain_Arm"
+      "L": "Chain_Row_Across"
      },
      {
-      "A": "MOVE_TO_END"
+      "A": "POWER_ON"
      },
-     0.0
+     0.3
     ],
     [
      {
-      "L": "Chain_Latch"
+      "L": "Chain_Bar_Across"
      },
      {
       "A": "MOVE_TO_END"
      },
-     0.05
-    ],
-    [
-     {
-      "L": "Chain_Bridge"
-     },
-     {
-      "A": "MOVE_TO_END"
-     },
-     0.35
-    ],
-    [
-     {
-      "L": "Chain_Bar_Gap"
-     },
-     {
-      "A": "MOVE_TO_END"
-     },
-     2.7093531680779086
+     0.9
     ]
    ]
   ],
   [
-   "Chain_Pull",
+   "Lever_Scale_1",
    "effects",
    [
     {
      "S": {
       "struct": "StratumControlEffect",
       "target": {
-       "L": "Chain_Swing"
+       "L": "Chain_Scale"
       },
       "action": {
-       "A": "TOGGLE"
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Scale_1",
+   "back_effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Chain_Scale"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Scale_2",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Chain_Scale"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Scale_2",
+   "back_effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Chain_Scale"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Scale_3",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Chain_Scale"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Scale_3",
+   "back_effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Chain_Scale"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Scale_4",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Chain_Scale"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Lever_Scale_4",
+   "back_effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Chain_Scale"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
       },
       "delay": 0.0
      }
@@ -156,22 +394,10 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
-       "L": "Chain_Weight_1"
+       "L": "Chain_Bull"
       },
       "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 8.5
-     }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
-       "L": "Chain_Weight_2"
-      },
-      "action": {
-       "A": "POWER_ON"
+       "A": "MOVE_TO_END"
       },
       "delay": 8.5
      }
@@ -390,7 +616,24 @@
   "walk 1057237.184 -65462.81615 -30700",
   "walk 1057499.819 -65805.0888 -30700",
   "expect Sphere_Hollow",
-  "shot 13_Across 217.5 8",
+  "shot 13_Across 217.5 14",
+  "wait Chain_Bar_Across 0",
+  "walk 1057673.84 -66051.58997 -30700",
+  "use Lever_Scale_4",
+  "walk 1057490.299 -65812.39393 -30700",
+  "sleep 1.6",
+  "shot 13b_Plates 217.5 14",
+  "sleep 4",
+  "walk 1057375.243 -65662.45015 -30700",
+  "use Lever_Scale_2",
+  "walk 1057490.299 -65812.39393 -30700",
+  "sleep 1.6",
+  "shot 13c_Low 217.5 14",
+  "sleep 4",
+  "wait Chain_Bar_Across 1",
+  "sleep 2.5",
+  "shot 13d_Level 217.5 8",
+  "walk 1057351.462 -65918.92718 -30700",
   "walk 1056090.03 -66886.85786 -30700",
   "walk 1054947.601 -67763.47431 -30700",
   "shot 14_Between 165.5 30",
@@ -410,38 +653,12 @@
   "climb 1055725.934 -70971.29177 -30100 -29500 195",
   "walk 1055890.141 -70927.29253 -29500",
   "walk 1056154.054 -70827.55323 -29500",
-  "walk 1056394.732 -70733.50873 -29500",
-  "shot 16b_Gap 45 14",
-  "use Chain_Pull",
-  "sleep 1.5",
-  "shot 16c_Weight 70 4",
-  "sleep 8.4",
-  "use Chain_Pull",
-  "sleep 1.5",
-  "sleep 8.4",
-  "use Chain_Pull",
-  "sleep 1.5",
-  "sleep 8.4",
-  "use Chain_Pull",
-  "sleep 1.5",
-  "sleep 8.4",
-  "use Chain_Pull",
-  "sleep 2",
-  "use Chain_Pull",
-  "sleep 2",
-  "use Chain_Pull",
-  "sleep 2",
-  "use Chain_Pull",
-  "sleep 2",
-  "use Chain_Pull",
-  "sleep 2",
-  "use Chain_Pull",
-  "sleep 2",
-  "wait Chain_Latch 1",
-  "sleep 3",
-  "shot 16d_Bridge 45 4",
-  "walk 1056595.065 -70620.02753 -29500",
-  "walk 1057729.927 -69485.16546 -29200",
+  "shot 16b_LookingDown 80 -4",
+  "walk 1056552.639 -70662.45394 -29500",
+  "walk 1057237.184 -70137.18385 -29200",
+  "walk 1057499.819 -69794.9112 -29200",
+  "shot 16c_FromAbove 142 -6",
+  "walk 1057762.454 -69452.63855 -29200",
   "walk 1058092.653 -68655.46866 -28900",
   "walk 1057800 -68440 -28900",
   "walk 1057370 -68430 -28900",

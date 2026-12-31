@@ -30,6 +30,16 @@
    ]
   ],
   [
+   "Sphere_Ring_Low",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Ring_Low",
+   "later_views",
+   []
+  ],
+  [
    "Crank_Valve_1",
    "effects",
    [
@@ -43,6 +53,18 @@
        "A": "MOVE_TO_END"
       },
       "delay": 3.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cistern_Water_1_End"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.2
      }
     }
    ]
@@ -68,6 +90,18 @@
        "A": "MOVE_TO_END"
       },
       "delay": 0.8
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Cistern_Mast_Run"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 12.0
      }
     },
     {
@@ -561,6 +595,83 @@
    }
   ],
   [
+   "Fall_Cistern_Shore",
+   "water",
+   {
+    "L": "Cistern_Lake"
+   }
+  ],
+  [
+   "Fall_Cistern_Shore_South",
+   "water",
+   {
+    "L": "Cistern_Lake"
+   }
+  ],
+  [
+   "Fall_Cistern_Ring_West",
+   "water",
+   {
+    "L": "Cistern_Lake"
+   }
+  ],
+  [
+   "Fall_Cistern_Ring_South",
+   "water",
+   {
+    "L": "Cistern_Lake"
+   }
+  ],
+  [
+   "Fall_Cistern_Ring_Gap",
+   "water",
+   {
+    "L": "Cistern_Lake"
+   }
+  ],
+  [
+   "Fall_Cistern_Ring_North",
+   "water",
+   {
+    "L": "Cistern_Lake"
+   }
+  ],
+  [
+   "Fall_Cistern_Ring_East",
+   "water",
+   {
+    "L": "Cistern_Lake"
+   }
+  ],
+  [
+   "Fall_Cistern_Tower",
+   "water",
+   {
+    "L": "Cistern_Lake"
+   }
+  ],
+  [
+   "Fall_Cistern_Bridge",
+   "water",
+   {
+    "L": "Cistern_Lake"
+   }
+  ],
+  [
+   "Fall_Cistern_Ledge_A",
+   "water",
+   {
+    "L": "Cistern_Lake"
+   }
+  ],
+  [
+   "Fall_Cistern_Ledge_B",
+   "water",
+   {
+    "L": "Cistern_Lake"
+   }
+  ],
+  [
    "Area_cistern",
    "zones",
    [
@@ -657,6 +768,7 @@
   "walk 970576.6112 31773.58249 -46900",
   "walk 971286.3713 31830.89294 -46900",
   "walk 971997.8253 31801.27821 -46900",
+  "expect Sphere_Ring_Low",
   "shot 05_Gap -14 -8",
   "jump 972144.4328 31784.29286 972572.6864 31712.88286 -46900",
   "walk 972711.9145 31682.52622 -46900",

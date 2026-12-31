@@ -49,6 +49,8 @@ mix = random.Random('what is in the cells')            # an own one, so that the
 
 M = kit.M
 T = kit.WALL / 2
+CABLE = 6.0                             # radius of SM_Cable
+LINED = {}                              # cell -> yaw of its lining, for what goes through the ceiling between the ribs
 LOW = -20                               # lowest floor that is built. Below it is mist
 CUT = (0, 35, -5, -1)                   # cells: x from, to, y from, to (the last ones not included, as everywhere here)
 HALL = (25, 31, -13, -7, 1, 13)         # around the tree: x, y and floors
@@ -482,6 +484,7 @@ def build_near():
         e = {s: 0 if (i + d[0], j + d[1], k) in slabs else T for s, d in SIDES.items()}
         p.block('Cells_Wet', i * M - e['-x'], (i + 1) * M + e['+x'], cy(j) - M / 2 - e['-y'], cy(j) + M / 2 + e['+y'], k * M - kit.WALL, k * M)
     corners, done = set(), set()
+    niches = {}             # cells of the mountain one looks into from inside. Behind them is nothing but the backs of its faces, so they get walls of their own
     for c in sorted(near):
         i, j, k = c
         corners.update((a, b, k) for a in (i, i + 1) for b in (j, j + 1))
@@ -508,7 +511,20 @@ def build_near():
                 a, b = (T - 1, kit.CLEAR / 2) if q[0] == 'x' else (kit.CLEAR / 2, T - 1)
                 p.block('Cells_Wet', x - a, x + a, y - b, y + b, z - kit.WALL + 1, z - 1)
         if c not in bare:
-            p.add('Cells', 'SM_Stacks_Lining', cx(i), cy(j), k * M, yaw=r.choice((0, 90, 180, 270)))
+            LINED[c] = r.choice((0, 90, 180, 270))
+            p.add('Cells', 'SM_Stacks_Lining', cx(i), cy(j), k * M, yaw=LINED[c])
+        for side, d in SIDES.items():
+            q = (i + d[0], j + d[1], k)
+            if q in solid and q != (3, 0, 0) and walls.get(key(c, side)) in ('slit', 'half', 'low', 'open'):          # that one has a face of its own, see below
+                niches.setdefault(q, set()).add(side)
+    for (i, j, k), sides in sorted(niches.items()):
+        x0, x1, y0, y1, z0, z1 = i * M + 3, (i + 1) * M - 3, cy(j) - M / 2 + 3, cy(j) + M / 2 - 3, k * M - 6, k * M + kit.CLEAR + 6
+        p.block('Cells_Wet', x0, x1, y0, y1, z0 - 12, z0)
+        p.block('Cells_Wet', x0, x1, y0, y1, z1, z1 + 12)
+        for side, box in (('+x', (x1 - 12, x1, y0, y1)), ('-x', (x0, x0 + 12, y0, y1)), ('+y', (x0, x1, y1 - 12, y1)), ('-y', (x0, x1, y0, y0 + 12))):
+            if {'+x': '-x', '-x': '+x', '+y': '-y', '-y': '+y'}[side] not in sides:
+                p.block('Cells_Wet', *box, z0, z1)
+    print(f'Stratum Stacks: {len(niches)} cells of the mountain closed behind openings of the way: {sorted(niches)}')
     for i, j, k in sorted(corners):
         p.block('Cells_Wet', i * M - T, i * M + T, (j - 0.5) * M - T, (j - 0.5) * M + T, k * M - (1 if (i, j, k) not in slabs else 0), k * M + kit.CLEAR)
 
@@ -518,6 +534,14 @@ build_near()
 # --- Faces of the mountain ----------------------------------------------------------------------
 
 
+ENDS = []               # of the cables in the hall, see tree() in build_kit_stacks.py
+kit.tree(ENDS)
+BRANCHES = set()        # (cell, side): where one of them goes in. Nothing hangs in front of these
+for points, _ in ENDS:
+    at = [(HALL[0] + HALL[1]) / 2 * M + points[-1][0], ((HALL[2] + HALL[3]) / 2 - 0.5) * M + points[-1][1]]
+    ax = 0 if abs(points[-1][0]) > abs(points[-1][1]) else 1
+    at[ax] = at[ax] - points[-1][ax] + math.copysign(kit.HALF_HALL + M / 2, points[-1][ax])
+    BRANCHES.add(((math.floor(at[0] / M), math.floor(at[1] / M + 0.5), math.floor(points[-1][2] / M)), ('-' if points[-1][ax] > 0 else '+') + 'xy'[ax]))
 FILLED = ('Bed', 'Shelf', 'Cloth', 'Pipes', 'Broken')
 LIT = ('Bed', 'Shelf', 'Table', 'Stove', 'Cloth')              # Cloth is a silhouette, the others are not
 coarse = {(i // 3, j // 3, k // 3) for i, j, k in keep_free}
@@ -609,6 +633,8 @@ def build_faces():
                         count['double'] += 1
                         continue
                 fill = 'A' if lit or not nearby(u, k) else ('Bed', 'A')[(u + k) % 2] if (cell, side) in opened else something()          # nothing in front of a lamp
+                if (cell, side) in BRANCHES and fill in ('Cloth', 'Broken'):
+                    fill = 'A'
                 put(f'SM_Stacks_Face_{fill}' if open_ else 'SM_Stacks_Face_B', u, k, 1)
                 if lit:
                     what = HOME.get(cell)
@@ -874,6 +900,71 @@ ledge('Hall_7', '-x', hx1, hy1 - 600, hy1, 2400, 200, rails=((hy1 - 600, hy1),))
 for part in ('', '_Olive', '_Rust'):
     p.add('Tree', f'SM_Stacks_Tree{part}', *MIDDLE, 0)
 
+
+def gland(group, x, y, z, yaw, pitch, thick):
+    """A ring where a cable with this radius goes into something. `yaw`, `pitch`: out of the wall"""
+    for part in ('', '_Dark'):
+        p.add(group, f'SM_Stacks_Gland{part}', x, y, z, yaw=yaw, pitch=pitch, scale=(max(thick / 10, 0.55), thick / 10, thick / 10))
+
+
+def glands():
+    """Every cable of the tree gets one where it meets the first surface: a closed panel, or the back of an open cell. Found with rays, because no two walls are alike"""
+    import unreal
+    spatial, assets, queries = unreal.GeometryScript_MeshSpatial, unreal.GeometryScript_AssetUtils, unreal.GeometryScript_MeshQueries
+    ready = {}
+
+    def looked_up(name):
+        if name not in ready:
+            mesh, asset = unreal.new_object(unreal.DynamicMesh), p.mesh(name)
+            assets.copy_mesh_from_static_mesh(asset, mesh, unreal.GeometryScriptCopyMeshFromAssetOptions(), unreal.GeometryScriptMeshReadLOD())
+            found = spatial.build_bvh_for_mesh(mesh)
+            box = asset.get_bounding_box()
+            ready[name] = mesh, next(v for v in (found if isinstance(found, tuple) else (found,)) if isinstance(v, unreal.GeometryScriptDynamicMeshBVH)), box.min.to_tuple(), box.max.to_tuple()
+        return ready[name]
+
+    around = [(name, item) for (group, name, _), items in p.batches.items() if group.startswith('Faces') for item in items
+              if abs(item[0] - MIDDLE[0]) < 2200 and abs(item[1] - MIDDLE[1]) < 2200 and -200 < item[2] < 4600]
+
+    def first_hit(a, b):
+        long, best = math.dist(a, b), None
+        for name, (x, y, z, yaw, pitch, roll, scale) in around:
+            c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+            inside = lambda q: (((q[0] - x) * c + (q[1] - y) * s) / scale[0], (-(q[0] - x) * s + (q[1] - y) * c) / scale[1], (q[2] - z) / scale[2])
+            u, v = inside(a), inside(b)
+            mesh, tree, low, high = looked_up(name)
+            if any(max(u[k], v[k]) < low[k] - 2 or min(u[k], v[k]) > high[k] + 2 for k in range(3)):
+                continue
+            far = math.dist(u, v)
+            for hit in spatial.find_nearest_ray_intersection_with_mesh(mesh, tree, unreal.Vector(*u), unreal.Vector(*((v[k] - u[k]) / far for k in range(3))), unreal.GeometryScriptSpatialQueryOptions()):
+                if isinstance(hit, unreal.GeometryScriptRayHitResult) and hit.get_editor_property('hit'):
+                    t = hit.get_editor_property('ray_parameter') / far
+                    if t <= 1 and (best is None or t < best[0]):
+                        n = queries.get_triangle_face_normal(mesh, hit.get_editor_property('hit_triangle_id'))
+                        n = (n[0] if isinstance(n, tuple) else n).to_tuple()
+                        n = (n[0] / scale[0], n[1] / scale[1], n[2] / scale[2])
+                        best = t, (n[0] * c - n[1] * s, n[0] * s + n[1] * c, n[2])
+        return best and ([a[k] + (b[k] - a[k]) * best[0] for k in range(3)], best[1])
+
+    found = 0
+    for points, thick in ENDS:
+        way = [(q[0] + MIDDLE[0], q[1] + MIDDLE[1], q[2]) for q in points]
+        hit = first_hit(way[0], way[1]) or first_hit(way[1], [w + (w - v) / math.dist(way[1], way[2]) * 40 for v, w in zip(way[1], way[2])])
+        if hit:
+            (x, y, z), n = hit
+            d = [(way[1][k] - way[0][k]) for k in range(3)]
+            if sum(d[k] * n[k] for k in range(3)) > 0:
+                n = [-v for v in n]
+            if abs(n[2]) > 0.8:
+                yaw, pitch = 0, math.copysign(90, n[2])
+            else:
+                yaw, pitch = math.degrees(math.atan2(n[1], n[0])), 0
+            gland('Tree/Glands', x, y, z, yaw, pitch, thick)
+            found += 1
+    print(f'Stratum Stacks: {found} of {len(ENDS)} cables of the tree have a ring at their end')
+
+
+glands()
+
 # Outside, up along the walls of the hollow
 WEST, NORTH = CUT[1] * M, (HOLLOW_Y[0] - 0.5) * M               # 10500 and -4650
 ledge('Fork', '+x', WEST, -2700, -2090, 2400, 300, rails=((-2700, -2090),))
@@ -1073,8 +1164,18 @@ def box_of(*found, low=-30, high=270):
             min(c[2] for c in found) * M + low, max(c[2] for c in found) * M + high)
 
 
+OWN_ROWS = 'Ahead', 'Column', 'Out_', 'In_', 'Roof'            # these run ahead of the player, belong to the lever, or light up once more as the way that was not taken (Stacks_Second_Line)
+
+
 def trail(name, lamps, light=0, box=None, interval=0.5, delay=0.1, loud=False, also=(), **more):
-    """A few lamps, off until somebody comes into the box. `light`: how many of them are real lights."""
+    """A few lamps beside the way, dark until the player comes, see on_trail(). `light`: how many of them are real lights. OWN_ROWS: off until somebody comes into the box, then one after another."""
+    if not name.startswith(OWN_ROWS):
+        for i, (x, y, z, yaw) in enumerate(lamps):
+            c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+            p.add('Light/Cases', 'SM_Stacks_Lamp_Case', x, y, z, yaw=yaw)
+            p.on_trail(f'{name}_{i + 1}', 'SM_Lamp_Trail', (x - 19 * c, y - 19 * s, z), (x, y, z), TRAIL_LIGHT / 0.45 if i < light else 0, TRAIL_RADIUS, yaw, scale=(0.58, 0.375, 1.25),
+                       reach=650 if len(lamps) > 1 and i == 0 or box is None or 'cell' in more else 850)
+        return None
     x0, y0, z0 = lamps[0][:3]
     row = p.spawn(unreal.StratumLightRow, f'Stacks_Row_{name}', f'{p.tag}/Light', x0, y0, z0)
     p.put(row, lamp_mesh=p.mesh('SM_Stacks_Lamp'), interval=float(interval), thud=loud, power_sound='None' if loud else 'Crank_Click', max_lights=light,
@@ -1174,14 +1275,40 @@ for name, side in (('S', 1), ('N', -1)):
 # --- What is in the cells -----------------------------------------------------------------------------------------------
 
 
-def upright(c, number, thick=1.0, spread=70):
-    """Cables that come through the floor and leave through the ceiling."""
+def upright(c, number, thick=1.0, spread=70, lamp=None):
+    """Cables that come through the floor and leave through the ceiling. `lamp`: they stay this far from the middle towards -Y, because a lamp hangs behind them"""
     x, y, z = cx(c[0]), cy(c[1]), c[2] * M
+    tight = 0.76                    # the ring is close to these, there is little room between them
+    ways = []
     for _ in range(number):
-        a, b = x + r.uniform(-spread, spread), y + r.uniform(-spread, spread)
+        a, b = r.uniform(-spread, spread), r.uniform(-spread, spread)
         w = r.uniform(0.7, 2.2) * thick
-        rope('Things', (a, b, z - 6), (a + r.uniform(-8, 8), b + r.uniform(-8, 8), z + kit.CLEAR + 6), w)
-        p.block('Things', a - 5 * w - 4, a + 5 * w + 4, b - 5 * w - 4, b + 5 * w + 4, z - 1, z + 5, False)
+        ways.append([a, b, w, r.uniform(-3, 3), r.uniform(-3, 3)])
+    rib = {0: 1, 180: 1, 90: 0, 270: 0}.get(LINED.get(c))           # the axis the ribs of the ceiling do not run along
+    wide = lambda w: 2.3 * CABLE * w * tight + 2
+    for _ in range(60):             # apart from each other and from the ribs, so that every ring is whole
+        for m, one in enumerate(ways):
+            for other in ways[:m]:
+                dx, dy = one[0] - other[0], one[1] - other[1]
+                far = max(math.hypot(dx, dy), 0.1)
+                short = wide(one[2]) + wide(other[2]) - far
+                if short > 0:
+                    for way, sign in ((one, 0.5), (other, -0.5)):
+                        way[0] += dx / far * short * sign
+                        way[1] += dy / far * short * sign
+        for way in ways:
+            if rib is not None and abs(way[rib]) < 7 + wide(way[2]):
+                way[rib] = math.copysign(7 + wide(way[2]), way[rib])
+            for k in (0, 1):
+                edge = (82 if k == rib else 96) - wide(way[2])
+                way[k] = max(-edge, min(edge, way[k]))
+            if lamp is not None:
+                way[1] = max(way[1], wide(way[2]) - lamp)
+    for m, (a, b, w, da, db) in enumerate(ways):
+        a, b, lift = x + a, y + b, 0.15 * m
+        rope('Things', (a, b, z - 6), (a + da, b + db, z + kit.CLEAR + 6), w)
+        gland('Things/Glands', a, b, z + lift, 0, 90, CABLE * w * tight)
+        gland('Things/Glands', a + da, b + db, z + kit.CLEAR - lift, 0, -90, CABLE * w * tight)
 
 
 def leaning(c, side, u=0.0):
@@ -1232,13 +1359,13 @@ for n, (x, z, x1, z1, thick) in enumerate(((4010, 560, 3700, -700, 3.4), (4060, 
     for one, two in zip(line, line[1:]):
         rope('Things/Cables', one, two, thick)
 for k in range(7, 12):                                      # how deep the chimney is
-    p.wall_lamp('', cx(41) + (-5 if k == 7 else 70 if k % 2 else -80), cy(-18) - M / 2 + T + 40, k * M + 236, 90, length=136, high=0.8, color=COLD)
+    p.wall_lamp('', cx(41) + (-5 if k == 7 else 70 if k % 2 else -80), cy(-18) - M / 2 + T + 40, k * M + 236, 90, length=96 if k == 7 else 136, high=0.8, color=COLD)          # the lowest one: something stands in front of the wall at both of its ends
 for i, k, bright in ((48, 13, 17), (45, 12, 17), (49, 13, 8)):                           # beside the fallen wall one looks into cells that nobody lives in: a cold lamp at their back, or they are black holes
     p.wall_lamp(f'Empty_{i}', cx(i) + 40, cy(-16) - M / 2 + T + 40, k * M + 214, 90, bright, 760, length=70, high=0.6, color=COLD)
 p.lamp('Stacks_Chimney_Lamp', cx(41), cy(-18) - 60, 7 * M + 150, 9, 900, strip=0, color=COLD)
-upright((41, -18, 7), 5, 1.4)
+upright((41, -18, 7), 5, 1.4, lamp=70)
 p.rows('Things', rp.thing('SM_Armchair', cx(14) - 30, cy(-1) + 62, 1500, -78))                 # somebody sat here and looked at the other side
-p.rows('Things', [('SM_Stacks_Model', cx(33) + 20, cy(-8) + 106, 2400, 0.0, 0.0, (1.25, 1.25, 1.25), False)])     # and built the mountain once more
+p.rows('Things', [('SM_Stacks_Model', cx(33) - 12, cy(-8) + 106, 2400, 0.0, 0.0, (1.25, 1.25, 1.25), False)])     # and built the mountain once more
 
 for name, x, y, turn in (('SM_Thermos', 4098, -1652, 200), ('SM_Cup', 4076, -1645, 30)):                       # on the parapet of the balcony: one looks into the warm room across from it
     p.rows('Things', rp.thing(name, x, y, 2 * M + 110, turn))
@@ -1314,7 +1441,9 @@ p.sound('Stacks_Crane', 'Works_Loop', 15000, CRANE_Y, CRANE_Z, 0.18, 9000, 0.7)
 
 # --- Spheres, zones ------------------------------------------------------------------------------------------------------------------
 
-p.sphere('Sphere_Stacks', cx(23), RIGHT - T, 1500, -90, view=-22, later=[(L('Lever_Column'), -40)], lamps=('Stacks_Row_18',))
+p.sphere('Sphere_Cut', 3300, -1936, 900, 90, view=180, stand=110, reach=1250)          # up the stairs of the left side, before the jump back over the cut
+p.sphere('Sphere_Stacks', cx(23), RIGHT - T, 1500, -90, view=-22, later=[(L('Lever_Column'), -40)])
+p.sphere('Sphere_Facade', 10150, -2263, 2400, -90, view=0, stand=110, reach=1250)      # where the way forks, before one steps out onto the wall
 p.sphere('Sphere_Roof', cx(61), NORTH + T, ROOF_Z, 90, view=165, lamps=('Stacks_Row_Roof',))
 
 p.here(-60, 10510, -8900, 8900, -6000, 9000, 'stacks cut')
@@ -1379,7 +1508,9 @@ walk((2550, -300, 0), (2550, -560, 0), (3150, -560, 0))
 go('shot', '04_FallenRow', -90, 10)
 walk((3150, -1000, 107), (3150, -1640, 297), (3150, -1800, 300), (3150, -2100, 300), (3290, -2100, 300), (3900, -2100, 600), (4050, -2100, 600), (4050, -1800, 600), (4050, -1716, 600))
 go('shot', '05_Balcony', 88, -11)
-walk((3910, -1800, 600), (3300, -1800, 900), (3150, -1800, 900), (3150, -1550, 900))
+walk((3910, -1800, 600), (3300, -1800, 900), (3150, -1800, 900))
+go('expect', 'Sphere_Cut')
+walk((3150, -1550, 900))
 go('shot', '06_AboveTheTrail', 120, -30)
 walk((2150, -1550, 900), (1950, -1500, 900), (1950, -1375, 900))
 go('jump', 1950, -1370, 1950, -985, 900)
@@ -1411,6 +1542,7 @@ go('shot', '16_TreeFromBelow', 40, 24)
 walk((hx0 + 590, hy0 + 118, 1800), (hx0 + 1200, hy0 + 118, 2100), (hx1 - 118, hy0 + 118, 2100), (hx1 - 118, hy0 + 590, 2100), (hx1 - 118, hy0 + 1200, 2400), (hx1 - 118, -2400, 2400))
 go('shot', '17_TreeFromAbove', 210, -28)
 walk((9750, -2400, 2400), (10350, -2400, 2400), (WEST + 160, -2400, 2400))
+go('expect', 'Sphere_Facade')
 go('shot', '18_Hollow', -8, 12)
 walk((WEST + 118, -2750, 2400), (WEST + 118, -3290, 2400), (WEST + 118, -3900, 2700), (WEST + 118, NORTH + 100, 2700))
 go('shot', '19_AcrossTheHollow', 62, 2)

@@ -94,7 +94,7 @@ def layer(group, z, holes, up, size=500, across=(60, FAR_END), along=(-SIDE, SID
             cell(across[0] + i * size, along[0] + k * size, size)
 
 
-def tower(group, x, y, z0, z1, s, kinds=(0, 1, 2), masses=3):
+def tower(group, x, y, z0, z1, s, kinds=(0, 1, 2), masses=3, far=far):
     """Segments on top of each other from z0 to z1, never quite in line, with masses that grew on it. `s` 1 is about 240 m wide."""
     n = max(1, round((z1 - z0) / (TALL * s)))
     parts = [r.uniform(0.85, 1.15) for _ in range(n)]
@@ -127,7 +127,7 @@ def post(x, y, z0, z1, wide):
 
 def block(x, y, z, sx, sy, sz):
     """A place for a block and its scale, from the sizes of the old map in cm. x and y are its middle, z its bottom."""
-    return x * K, y * K, z * K, sx * K / 8000, sy * K / 8000, sz * K / 5000       # size of Brick
+    return x * K, y * K, z * K, sx * K / 8000, sy * K / 8000, sz * K / 5000       # size of Bay
 
 
 def builder(label, x, y, z, rotation, radius, angles, below, steps, timing, machine, clearance, reach):
@@ -141,7 +141,7 @@ def builder(label, x, y, z, rotation, radius, angles, below, steps, timing, mach
             order.append(min(rest, key=lambda q: math.hypot(q[0] - px, q[1] - py)))
             rest.remove(order[-1])
     b = p.spawn(unreal.StratumBuilder, label, f'{p.tag}/Far', x * M, y * M, z * M, rotation=rotation)
-    p.put(b, block_mesh=p.mesh('SM_Deep_Far_Brick'), climber_mesh=p.mesh('SM_Deep_Far_Climber'), arm_mesh=p.mesh('SM_Deep_Far_Arm'), lamp_mesh=p.mesh('SM_LightStrip'),
+    p.put(b, block_mesh=p.mesh('SM_Deep_Far_Bay'), climber_mesh=p.mesh('SM_Deep_Far_Climber'), arm_mesh=p.mesh('SM_Deep_Far_Arm'), lamp_mesh=p.mesh('SM_LightStrip'),
           lamp=unreal.Transform(location=[-6700, 300, 12700], rotation=unreal.Rotator(), scale=[40, 5, 40]),
           blocks=[unreal.Transform(location=list(q[:3]), rotation=unreal.Rotator(), scale=list(q[3:])) for q in order], posts=[unreal.Vector(*q) for q in posts],
           cycle=timing[0], placed_at_start=timing[1], clearance=clearance * K, rest_reach=reach * K, machine_scale=machine * K)
@@ -157,13 +157,15 @@ for i, (x, y, z) in enumerate(((1450, -420, 0), (1700, 760, 30), (2550, 120, 60)
 tower('Next', 2250, 330, 480, NEXT + 20, 0.55, masses=2)
 far('Upper', 'Ceiling_B', 1235, -70, UPPER - 45, yaw=24, pitch=-13, roll=9, scale=(0.2, 0.24, 0.3))      # a plate that broke at the edge of the hole and hangs down
 
+KEEPS = {(640, -330): (0.92, 0), (760, 560): (1.02, 1)}         # in front stand two towers like those of a cathedral instead: width, first piece
+
 # --- Towers ----------------------------------------------------------------------------------------------------------------------
 
 for x, y, s, kinds, masses in (
-        (640, -330, 0.45, (0, 2), 5), (760, 560, 0.5, (0, 2), 6),               # the two dark ones in front
+        (640, -330, 0.45, (0, 2), 5), (760, 560, 0.5, (0, 2), 6),               # the two dark ones in front, see KEEPS
         (380, -820, 0.6, (1, 2), 4), (500, 880, 0.6, (2, 0), 4), (1000, -1050, 0.6, (0,), 3), (1900, -1200, 0.8, (1, 2), 3), (1100, 1350, 0.7, (0, 1), 3), (2200, 1250, 0.8, (2,), 3),   # only seen from the window
         (1250, 470, 0.5, (1,), 4), (1900, -620, 0.6, (0, 2), 3), (2300, 480, 0.7, (2, 0), 3), (2700, -480, 0.7, (1, 0), 2)):
-    tower('Towers', x, y, FOOT, UPPER + 25, s, kinds, masses)
+    tower('Towers', x, y, FOOT, UPPER + 25, s, kinds, masses, far=(lambda *a, **k: None) if (x, y) in KEEPS else far)      # the numbers of the generator are used up all the same
     root(x, y, UPPER - 8, s, 2)
     root(x, y, LOWER + 10, s * 0.9, 3)
     far('Masses', 'Roots', x, y, UPPER, yaw=r.uniform(0, 360), scale=(s, s, s * r.uniform(0.9, 1.3)))
@@ -205,6 +207,35 @@ x, y, z = HANGING
 for px, py in builder('Deep_Hanging', x, y, z, unreal.Rotator(roll=180), 39000, (70, 190, 310), -15000, steps, GROW_DOWN, 1.5, 15000, 27000):
     post(x + px, y - py, LOWER - 80, UPPER + 60, 13)                    # it stands on its head, so its y is turned around
 
+# --- Cathedrals -----------------------------------------------------------------------------------------------------------------------------
+# See far_gothic.py. An own generator again. The large one hangs from the upper layer with its spires down, between the left tower in front and the one that grows
+
+g = random.Random(51)
+
+
+def keep(x, y, z0, z1, s, first):
+    """A tower of pieces that are 190 m high, each a little thinner than the one below"""
+    n = round((z1 - z0) / (190 * s))
+    for i in range(n):
+        wide = s * (1.12 - 0.2 * i / n)
+        far('Gothic', ('Keep_A', 'Keep_B')[(first + i) % 2], x, y, z0 + (z1 - z0) * i / n, yaw=90 * g.randrange(4) + 3, scale=(wide, wide, (z1 - z0) / n / 190))
+        if i:                               # where two pieces meet, what grew out of the lower one
+            far('Gothic', ('Crown_A', 'Crown_B')[(first + i) % 2], x, y, z0 + (z1 - z0) * i / n - 12, yaw=90 * g.randrange(4) + 3, scale=(wide, wide, wide * g.uniform(0.85, 1.25)))
+
+
+for (x, y), (s, first) in KEEPS.items():
+    keep(x, y, LOWER - 70, UPPER + 20, s, first)
+far('Gothic', 'Minster', 690, -195, UPPER + 14, yaw=205, roll=180, scale=(1.3, 1.3, 1.3))
+for x, y, s, high, hangs, kind in ((545, -20, 0.8, 0.9, False, 'A'), (900, -470, 1.0, 1.25, False, 'B'), (930, 330, 0.9, 1.1, False, 'A'), (1330, 640, 1.3, 1.6, False, 'B'),
+                                   (980, 330, 1.0, 1.15, True, 'B'), (420, 250, 0.55, 0.7, True, 'A'), (1120, -560, 1.2, 1.3, True, 'A'), (1750, -350, 1.6, 1.7, True, 'B')):
+    far('Gothic', f'Spires_{kind}', x, y, UPPER + 6 if hangs else LOWER - 25, yaw=g.uniform(0, 360), roll=180 if hangs else 0, scale=(s, s, s * high))
+for a, b, n, wide in (((640, -330, -72), (760, 560, -66), 2, 1.1), ((760, 560, 150), (1250, 470, 158), 1, 1.2), ((640, -330, 118), (380, -820, 122), 1, 1.2)):
+    for i in range(n):
+        q, e = ([a[k] + (b[k] - a[k]) * t for k in range(3)] for t in (i / n, (i + 1) / n))
+        far('Gothic', 'Viaduct', *q, yaw=math.degrees(math.atan2(e[1] - q[1], e[0] - q[0])), scale=(math.dist(q, e) / 400, wide, wide))
+
+p.haze('Deep_Minster', 1130 * M, -330 * M, 250 * M, 230 * M, 330 * M, 270 * M, [0.8 * v for v in VEIL], top=0.5)          # light behind the one that hangs, or it is lost in front of the layer
+
 # --- Lamps --------------------------------------------------------------------------------------------------------------------------------
 # Many small cold ones show how large the towers are, smaller than two pixels they would glitter. A few warm ones only where somebody could stand
 
@@ -213,8 +244,10 @@ for x, y, z, size, rows, columns, gap in ((580, -356, 62, 0.45, 6, 4, 11), (582,
     for i in range(rows):
         for k in range(columns):
             if r.random() < 0.5:
-                p.add('Far/Lights', 'SM_LightStrip', x * M, (y + k * gap) * M, (z + i * gap * 1.4) * M, scale=(120 * size, 1.4 * size * r.choice((1, 1, 1.8)), 5.5 * size))
-warm = [(576, -318, 104), (574, -350, 12), (688, 548, 96), (686, 580, -92), (1178, 480, 21)]
+                wide = r.choice((1, 1, 1.8))
+                if x > 700:                 # the two in front have windows
+                    p.add('Far/Lights', 'SM_LightStrip', x * M, (y + k * gap) * M, (z + i * gap * 1.4) * M, scale=(120 * size, 1.4 * size * wide, 5.5 * size))
+warm = [(1178, 480, 21)]
 for (a, b, wide), parts in zip(BRIDGES, ((0.22, 0.5, 0.93), (0.3, 0.72), (0.4,))):
     warm += [tuple(a[k] + (b[k] - a[k]) * t + (30 * wide if k == 2 else 0) for k in range(3)) for t in parts]
 for x, y, z in warm:
@@ -254,6 +287,14 @@ for k, (x, y) in enumerate(((-80, -470), (330, -520), (-420, -900))):
 # The shaft from outside: a wall that goes up into the layer. Its ragged side looks away from the shaft
 for x, z, s, turn in ((-42, 82, 0.19, 0), (-60, 262, 0.2, 180), (-211, 55, 0.248, 180), (-225, 290, 0.24, 0), (-150, 400, 0.2, 0), (-99, -7, 0.112, 180)):
     far('Shaft', n.choice(CEILINGS), x, -66 + n.uniform(-3, 3), z, yaw=turn, roll=90 if turn == 0 else -90, scale=(s, s, 0.045))
+# Its back is what one sees from V1 to the left, past the wall of place_descent.py, from 170 m away: flat, with one grid of windows from edge to edge. Piers stand in front of it. They
+# end at its lower edge: longer ones hang into the view from the window of `board`
+for x, y, s, z0, z1, joint in ((58, -52, 0.36, -4, 214, 0.52), (33, -42, 0.17, 10, 176, 0.36), (10, -40, 0.28, -14, 236, 0.60), (-13, -43, 0.16, 4, 150, 0.45), (-36, -40, 0.24, -10, 190, 0.40)):
+    half = z0 + (z1 - z0) * joint
+    for k, (low, high) in enumerate(((z0, half), (half, z1))):
+        far('Shaft_Piers', ('Keep_A', 'Keep_B')[(round(x) + k) % 2], x, y, low, yaw=(90, 180, 270, 0)[(round(x) + k) % 4] + 2, scale=(s * (1.06 - 0.14 * k), s * (1.06 - 0.14 * k), (high - low) / 190))
+    far('Shaft_Piers', 'Crown_A', x, y, half - 4, yaw=7, scale=(s, s, 1.1 * s))
+    far('Shaft_Piers', 'Crown_B', x, y, z0 + 4, yaw=94, roll=180, scale=(0.94 * s, 0.94 * s, 0.6 * s))
 
 
 def rising(x, y, z0, z1, s, first):

@@ -464,7 +464,7 @@ for k in range(2):                              # below it a ledge with a railin
 for y in range(G0 - 400, G1 + 500, 800):
     p.turned('Gap/Ledge', HALF - 270, y, GZ0 - 800, 760, 30, 34, 0, pitch=-32, collide=False)
     p.block('Gap/Ledge', HALF - 560, HALF - 20, y - 16, y + 16, GZ0 - 616, GZ0 - 584, collide=False)
-    p.add('Gap/Lights', 'SM_LightStrip_Warm', HALF - 262, y + 240, GZ0 - 330, yaw=180, scale=(1.4, 0.3, 1.2))
+    p.add('Gap/Lights', 'SM_LightStrip', HALF - 262, y + 240, GZ0 - 330, yaw=180, scale=(1.4, 0.3, 1.2))
 
 # The throat
 for z in range(GZ0 - 1000, GZ1 + 2000, 1000):
@@ -527,12 +527,12 @@ for (x0, y0, z), (x1, y1, _), step in WALKS:
     n = max(1, round(long / 2900))
     for i in range(n):
         p.add('Gap/Walks', 'SM_Gap_Walk', x0 + c * long * i / n, y0 + q * long * i / n, z, yaw=yaw, scale=(long / n / 2000, 1.3, 1.5))
-    for i in range(int(long / step) if step else 0):        # every lamp on a post, and a smaller one below for whoever looks from the crane
+    for i in range(int(long / step) if step else 0):        # white, orange lamps are only where the player walks. Every lamp on a post, and a smaller one below for whoever looks from the crane
         t = (i + 0.5) * step
         x, y = x0 + c * t - q * 150, y0 + q * t + c * 150
         p.turned('Gap/Walks', x, y, z + 330, 12, 12, 400, yaw, collide=False)
-        p.add('Gap/Lights', 'SM_LightStrip_Warm', x, y, z + 330, yaw=yaw + 90, scale=(1.6, 0.55, 1.6))
-        p.add('Gap/Lights', 'SM_LightStrip_Warm', x0 + c * t, y0 + q * t, z - 330, yaw=yaw + 90, scale=(1.6, 0.4, 1.2))
+        p.add('Gap/Lights', 'SM_LightStrip', x, y, z + 330, yaw=yaw + 90, scale=(1.6, 0.55, 1.6))
+        p.add('Gap/Lights', 'SM_LightStrip', x0 + c * t, y0 + q * t, z - 330, yaw=yaw + 90, scale=(1.6, 0.4, 1.2))
 for a, b, k in (((HALF + 900, -9300, 6900), (HALF + 11500, -5000, 8300), 0.5), ((THROAT, -2700, 7500), (HALF + 13400, -9600, 9900), 0.5), ((THROAT, -9300, 3200), (HALF + 11600, -4300, 2600), 0.45)):
     long = math.dist(a, b)
     p.add('Gap/Spans', 'SM_Span_Cables_A', *a, yaw=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), pitch=math.degrees(math.asin((b[2] - a[2]) / long)), scale=(long / 20000, k, k))
@@ -541,12 +541,12 @@ p.haze('Gap_Veil', HALF + 8600, -7000, 3000, 2000, 9000, 10500, (0.012, 0.0175, 
 p.haze('Gap_Middle', HALF + 17000, -8700, 3400, 2600, 11000, 12500, (0.028, 0.040, 0.055), noise=-0.4)
 p.haze('Gap', HALF + 26300, -8800, 4200, 4200, 13000, 14000, (0.066, 0.095, 0.130), noise=0.3, size=5.0)
 p.lamp('Gap_Lamp', HALF + 16500, -8600, 6300, 1500, 13000, color=COLD, strip=0)
-# Two warm lamps on the frame, the light of the third lies on the walkways in the throat
+# Two white lamps on the frame, weak, or they would be the brightest thing in the first view of the shaft. The light of the third lies on the walkways in the throat
 for i, (y, z, roll) in enumerate(((-5300, GZ1 + 190, 0), (G0 - 190, -700, 90))):
-    for mesh, group in (('SM_Shaft_Lamp', 'Gap/Lights'), ('SM_Shaft_Lamp_Case', 'Gap/Ledge')):
-        p.add(group, mesh, HALF - 390, y, z, yaw=180, roll=roll, scale=(0.6, 0.6, 0.6))
-    p.lamp(f'Gap_Frame_{i}', HALF - 560, y, z - (0 if roll else 60), 620, 3000, strip=0, glow=380)
-p.lamp('Gap_Walk', HALF + 2300, -6300, 1500, 1700, 4300, strip=0)
+    p.add('Gap/Lights', 'SM_LightStrip', HALF - 396.6, y, z, yaw=180, roll=roll, scale=(1.1, 1.635, 1.5))        # as large as the glass of SM_Shaft_Lamp, which is orange
+    p.add('Gap/Ledge', 'SM_Shaft_Lamp_Case', HALF - 390, y, z, yaw=180, roll=roll, scale=(0.6, 0.6, 0.6))
+    p.lamp(f'Gap_Frame_{i}', HALF - 560, y, z - (0 if roll else 60), 165, 3000, color=COLD, strip=0, glow=280)
+p.lamp('Gap_Walk', HALF + 2300, -6300, 1500, 360, 4300, color=COLD, strip=0)
 
 # --- A tower of pipes and stairs in front of the far wall, left of the ring as seen from the station in the pillar. The mist behind it makes it a black shape ---------------
 

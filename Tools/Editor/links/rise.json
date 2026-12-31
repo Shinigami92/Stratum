@@ -244,6 +244,140 @@
    []
   ],
   [
+   "Follow_Rise_Drum_0",
+   "source",
+   {
+    "L": "Rise_Drum_0"
+   }
+  ],
+  [
+   "Follow_Rise_Drum_0",
+   "ropes",
+   [
+    {
+     "L": "Rise_Drum_0_Rope_0"
+    },
+    {
+     "L": "Rise_Drum_0_Rope_1"
+    },
+    {
+     "L": "Rise_Drum_0_Rope_2"
+    },
+    {
+     "L": "Rise_Drum_0_Rope_3"
+    }
+   ]
+  ],
+  [
+   "Follow_Rise_Drum_0",
+   "wheels",
+   [
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Rise_Drum_0_Wheel_0"
+      },
+      "radius": -72.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Rise_Drum_0_Wheel_1"
+      },
+      "radius": -72.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Rise_Drum_0_Wheel_2"
+      },
+      "radius": -72.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Rise_Drum_0_Wheel_3"
+      },
+      "radius": -72.0
+     }
+    }
+   ]
+  ],
+  [
+   "Follow_Rise_Drum_1",
+   "source",
+   {
+    "L": "Rise_Drum_1"
+   }
+  ],
+  [
+   "Follow_Rise_Drum_1",
+   "ropes",
+   [
+    {
+     "L": "Rise_Drum_1_Rope_0"
+    },
+    {
+     "L": "Rise_Drum_1_Rope_1"
+    },
+    {
+     "L": "Rise_Drum_1_Rope_2"
+    },
+    {
+     "L": "Rise_Drum_1_Rope_3"
+    }
+   ]
+  ],
+  [
+   "Follow_Rise_Drum_1",
+   "wheels",
+   [
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Rise_Drum_1_Wheel_0"
+      },
+      "radius": -72.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Rise_Drum_1_Wheel_1"
+      },
+      "radius": -72.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Rise_Drum_1_Wheel_2"
+      },
+      "radius": -72.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Rise_Drum_1_Wheel_3"
+      },
+      "radius": -72.0
+     }
+    }
+   ]
+  ],
+  [
    "Area_past",
    "zones",
    [

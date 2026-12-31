@@ -306,6 +306,21 @@
    ]
   ],
   [
+   "Area_Light_Power_Trail_Inside",
+   "zones",
+   [
+    {
+     "L": "Here_power_0"
+    },
+    {
+     "L": "Here_power_1"
+    },
+    {
+     "L": "Here_power_2"
+    }
+   ]
+  ],
+  [
    "Area_power",
    "zones",
    [

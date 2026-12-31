@@ -57,7 +57,7 @@ HANDLE = 76                                             # its height, low: nothi
 SLATS, GAP = 28, 8.0                                    # plates of 1 m, the light comes through the gaps
 OPENS = 14.0                                            # s
 
-INNER, OUTER = 6050, 6400                               # x of the two lanes of stairs outside
+INNER, OUTER = 6084, 6400                               # x of the two lanes of stairs outside. The inner one keeps clear of the slabs on the wall, which come out to 5917
 TOP = 1500                                              # the way across above the window
 BALCONY = 500
 END = 9200                                              # the pier ends here
@@ -119,6 +119,17 @@ def mirrored(s, a, b):
     return sorted((s * a, s * b))
 
 
+def tied(group, a, b, thick):
+    """A rope with a steel socket and a pin at both ends. `a`, `b`: the middle of the pins, the plates that hold them are not made here."""
+    far = math.dist(a, b)
+    way = [(v - u) / far for u, v in zip(a, b)]
+    yaw, pitch = math.degrees(math.atan2(way[1], way[0])), math.degrees(math.asin(way[2]))
+    for end, s in ((a, 1), (b, -1)):
+        p.add(f'{group}/Sockets', 'SM_Rise_Socket', *end, yaw=yaw if s > 0 else yaw + 180, pitch=s * pitch, scale=(thick,) * 3)
+    inset = 40 * thick                                  # it ends inside of the socket
+    cable(group, *([u + s * inset * w for u, w in zip(end, way)] for end, s in ((a, 1), (b, -1))), thick)
+
+
 # --- 1. The shell of the hall -----------------------------------------------------------------------------------------
 
 G = 'Hall/Floor'
@@ -146,6 +157,8 @@ for x, z in ((X3, L3), (X2, L2), (X1, 0)):              # in front of them ribs,
         if r.random() < 0.4:
             h = r.uniform(60, 170)
             low = z + r.uniform(30, 150)
+            if h >= 84:
+                low = min(low, z + 272 - h)                     # a niche ends below the long pipes
             deep, own = r.uniform(12, 19), random.Random(f'niche {x} {i}')
             if h < 84:                                      # a box: a door with hinges and a lever, and a pipe for its cables that goes up behind the others
                 p.block('Hall/Steps/Boxes', x - 1, x + deep, y + 26, y + 144, low, low + h, False)
@@ -160,10 +173,15 @@ for x, z in ((X3, L3), (X2, L2), (X1, 0)):              # in front of them ribs,
             p.block('Hall/Steps/Boxes', x - 1, x + 1.5, y + 26, y + 144, low, low + h, False)      # a niche: a deep frame, what is behind it lies in its shadow
             for a, b, c, d in ((y + 22, y + 148, low - 7, low + 1), (y + 22, y + 148, low + h - 1, low + h + 7), (y + 22, y + 30, low, low + h), (y + 140, y + 148, low, low + h)):
                 p.block('Hall/Steps/Ribs', x - 1, x + 29 + 1.5 * (d - c < 9), a, b, c, d, False)
-            for k in range(own.choice((2, 3))):
-                at, thick = y + 46 + 30 * k + own.uniform(-6, 6), own.choice((5, 7, 11))
-                p.block('Hall/Steps/Pipes', x + 7, x + 7 + thick, at, at + thick, low, low + h, False)
-                p.block('Hall/Steps/Ribs', x, x + 9 + thick, at - 3, at + thick + 3, low + h * own.uniform(0.2, 0.8), low + h * 0.8 + 6, False) if k == 0 else None
+            lines, bars = own.choice((2, 3)), [low + h * q for q in (0.2, 0.76)]        # pipes that come up through here, held by two bars
+            for k in range(lines):
+                thick = own.choice((4.2, 5.4, 7.2))
+                at = y + 85 + (30 if lines == 3 else 38) * (k - (lines - 1) / 2) + own.uniform(-3, 3)
+                p.add('Hall/Steps/Risers', 'SM_Pipe', x + 14, at, low, scale=(thick / 60, thick / 60, h / 1000))
+                for q in bars:
+                    p.block('Hall/Steps/Pipes', x + 5, x + 15 + thick, at - thick - 1.5, at + thick + 1.5, q - 1.6, q + 1.6, False)
+            for q in bars:
+                p.block('Hall/Steps/Pipes', x, x + 6, y + 31, y + 139, q - 3.5, q + 3.5, False)
     p.block('Hall/Steps/Ribs', x - 1, x + 30, -1400, 1400, z + 344, z + 351, False)
     for k, h in enumerate((286, 306, 322)):
         if x != X1 or k:
@@ -312,8 +330,9 @@ for k, (x, y0, y1) in enumerate(ROWS):
             cable('Cellar/Risers', (x - 22 + 13 * q, y + 5 * q, z + 4), (x - 22 + 13 * q, y + 5 * q, top + 4), r.uniform(0.5, 1.2))
     for y in (-560, 0, 560):
         p.block('Cellar/Trays', x - 3, x + 3, y - 3, y + 3, z, top + 2, False)
-for y in (-690, -640, 700):
-    p.add('Cellar/Pipes', 'SM_Pipe', X1 - 60, y, 90 if y > 0 else 300, pitch=90, scale=(0.35, 0.35, 0.1), collide=False)
+for y, low in ((-704, 96), (-640, 150), (700, 90)):      # they come down from the ceiling and go into the wall
+    p.add('Cellar/Pipes', 'SM_Pipe', X1 - 97, y, low, yaw=180, scale=(0.35, 0.35, (L2 - 49 - low) / 1000), collide=True)
+    p.add('Cellar/Pipes', 'SM_Shaft_Elbow', X1 - 97, y, low, yaw=180, roll=180, scale=(0.35, 0.35, 0.35), collide=True)
 p.block('Cellar/Slit', X1 - 62, X1 - 39, -262, 262, SLIT[1], SLIT[1] + 16, False)
 p.block('Cellar/Slit', X1 - 70, X1 - 39, -262, 262, SLIT[0] - 14, SLIT[0], False)
 
@@ -343,6 +362,8 @@ for k in range(2):
 for x, top in ((3560, 760), (3000, 760), (2560, 760), (2120, 1160), (1740, 1160), (1300, 1560), (860, 1560)):
     p.block('Stairwell/Ribs', x - 16, x + 16, S0, S1, top - 34, top, False)
     for y0, y1 in ((S0 - 1, S0 + 16), (S1 - 16, S1 + 1)):
+        if x == 860 and y0 > S0:
+            continue                                        # there is the door to the highest level
         p.block('Stairwell/Ribs', x - 14, x + 14, y0, y1, top - 330 if x > 900 else L4, top - 30, False)         # solid, one gets caught on them
 
 # --- 3. Desks and railings ------------------------------------------------------------------------------------------------
@@ -571,6 +592,25 @@ LX, LY = 7362, 2080                                     # at the railing, to the
 SEE = (7290, 2620)                                      # where one sees most of it
 p.block('Outside/Lever', LX, LX + 20, LY - 14, LY + 14, BALCONY, BALCONY + 104)
 p.block('Outside/Lever', LX - 12, LX + 21, LY - 26, LY + 26, BALCONY, BALCONY + 8, False)
+for q in (-20, 16):                                     # plates that hold it, and bolts
+    p.block('Outside/Lever/Plates', LX - 1, LX + 19, LY + q, LY + q + 4, BALCONY + 7, BALCONY + 34, False)
+    p.block('Outside/Lever/Plates', LX - 9, LX - 5, LY + q, LY + q + 4, BALCONY + 7, BALCONY + 10.5, False)
+p.block('Outside/Lever/Plates', LX - 2.4, LX + 1, LY - 11, LY + 11, BALCONY + 42, BALCONY + 66, False)                 # a lid
+# What it is connected to: a box beside it, lower than the railing, and lines from there along the edge into the wall
+p.block('Outside/Lever/Box', LX - 14, LX + 16, LY - 92, LY - 40, BALCONY + 10, BALCONY + 62)
+p.block('Outside/Lever/Box', LX - 16, LX + 18, LY - 94, LY - 38, BALCONY + 61, BALCONY + 65, False)
+p.block('Outside/Lever/Plates', LX - 16.5, LX - 13, LY - 88, LY - 44, BALCONY + 14, BALCONY + 58, False)
+p.block('Outside/Lever/Plates', LX - 19, LX - 16, LY - 54, LY - 50, BALCONY + 30, BALCONY + 42, False)
+for q in (-88, -48):
+    p.block('Outside/Lever/Plates', LX - 10, LX + 12, LY + q, LY + q + 4, BALCONY - 1, BALCONY + 11, False)
+for i, h in enumerate((22, 32, 42)):
+    p.add('Outside/Lever/Lines', 'SM_Cable', LX + 4 - 4 * (i % 2), LY - 41, BALCONY + h, yaw=90, scale=(0.028, 0.42, 0.42))
+for i in range(3):
+    x, y = LX - 6 + 8 * i, 1960 + 6.5 * i
+    p.add('Outside/Lever/Lines', 'SM_Cable', x, y, BALCONY + 2.6, yaw=90, scale=((LY - 90 - y) / 1000, 0.4, 0.4))
+    p.add('Outside/Lever/Lines', 'SM_Cable', WALL + 20, y, BALCONY + 2.6, scale=((x + 2 - WALL - 20) / 1000, 0.4, 0.4))
+for x in range(6020, LX - 60, 220):
+    p.block('Outside/Lever/Plates', x, x + 5, 1955, 1979, BALCONY - 1, BALCONY + 5.6, False)
 p.lever('Lever_Towers', LX, LY, BALCONY + 80, 180, [
     (L('Blinds_Music'), ACT.POWER_ON, 0.0), (L('Row_Hall_2'), ACT.POWER_ON, SCREENS + 0.6), *((L(f'Row_Screens_last_{k}'), ACT.POWER_ON, SCREENS + 0.3 * k) for k in range(3)), *wake,
     (L('Blinds_Contact'), ACT.MOVE_TO_END, 0.3), (L('Row_Thread_Blinds'), ACT.POWER_ON, MACHINES + 3.0),
@@ -632,6 +672,12 @@ p.rail(f'{G}/Rail', 6289, -2690, 6289, -1700, TOP)
 p.rail(f'{G}/Rail', 6511, -1468, 6156, -1468, TOP)
 p.rail(f'{G}/Rail', WALL + 30, -1692, 6280, -1692, TOP)
 
+for y, k in ((-3180, 2.2), (-3285, 1.4)):               # two of the loose ropes from the tower (Towers/Foot_Ropes of place_rise.py) were tied to it, outside of the railing
+    p.block(f'{G}/Holders', 6498, 6638, y - 12 * k - 4, y + 12 * k + 4, TOP - 62, TOP - 32, False)
+    for q in (-1, 1):
+        p.block(f'{G}/Holders', 6604 - 9 * k, 6604 + 9 * k, *sorted((y + q * 6 * k, y + q * 8.4 * k)), TOP - 33, TOP + 7 * k, False)
+        p.block(f'{G}/Holders', 6518, 6604 - 9 * k + 1, *sorted((y + q * 6.4 * k, y + q * 8 * k)), TOP - 33, TOP - 20, False)
+
 # Across, above the window. Somebody has taken two pieces out of it
 G = 'Outside/Top'
 shelf(G, -1460, -560, TOP, 260, (-1350, -1010, -640), rails=[(-1460, -960)])
@@ -665,14 +711,21 @@ for y in (2450, 2900):
     p.block(f'{G}/Beams', 6570, BX - 20, y - 13, y + 13, BALCONY - 74, BALCONY - 39, False)
 for x in (6600, 7360):
     p.block(f'{G}/Beams', x, x + 26, 1950, 3450, BALCONY - 82, BALCONY - 39, False)
-for y in (1953, 3447):                                  # it hangs on two rods
-    cable(f'{G}/Rods', (BX - 24, y, BALCONY - 60), (WALL - 10, y, 2700), 4.0)
-    p.block(f'{G}/Rods', BX - 44, BX - 6, y - 12, y + 12, BALCONY - 96, BALCONY + 26, False)
+for s, edge in ((-1, 1940), (1, 3460)):                 # it hangs on two ropes, outside of the railing: a beam comes out below the floor, and two plates on it hold the pin
+    y = edge + s * 52
+    tied(f'{G}/Rods', (BX - 34, y, BALCONY - 34), (WALL + 58, y, 2660), 3.0)
+    p.block(f'{G}/Rods', BX - 66, BX - 2, *sorted((edge - s * 24, y + s * 32)), BALCONY - 96, BALCONY - 62, False)
+    p.block(f'{G}/Rods', BX - 60, BX - 8, *sorted((edge - s * 20, edge + s * 4)), BALCONY - 63, BALCONY - 44, False)
+    p.block(f'{G}/Rods', WALL - 6, WALL + 32, y - 62, y + 62, 2560, 2760, False)
+    for q in (-25, 25):
+        p.block(f'{G}/Rods', BX - 58, BX - 10, y + q - 4, y + q + 4, BALCONY - 63, BALCONY - 14, False)
+        p.block(f'{G}/Rods', WALL + 30, WALL + 80, y + q - 4, y + q + 4, 2634, 2686, False)
+        for e in (-78, 78):
+            p.block(f'{G}/Rods', WALL + 31, WALL + 36, y + 1.9 * q - 6, y + 1.9 * q + 6, 2660 + e - 6, 2660 + e + 6, False)
 p.rail(f'{G}/Rail', WALL + 30, 1949, BX - 9, 1949, BALCONY)
 p.rail(f'{G}/Rail', BX - 9, 1949, BX - 9, 3451, BALCONY)
 p.rail(f'{G}/Rail', BX - 9, 3451, 6569, 3451, BALCONY)
 p.rail(f'{G}/Rail', 6569, 3451, 6569, 2300, BALCONY)
-p.rail(f'{G}/Rail', 6202, 2296, 6248, 2296, BALCONY)
 
 # The pier
 G = 'Outside/Pier'
@@ -758,30 +811,30 @@ if LOW_SUN:     # straight below the other one, so that both draw the same lines
 # Down through the slit in the roof onto the globe, the ribs and the first desks
 p.spot('Hall_Slit', 3080, 192, ROOF + 28, (3230, -60, -302), 420, 3700, 47, 16, False, (190, 215, 255))
 p.ceiling_lamp('Cellar_In', 330, 0, L4 - 60, 0, 0, 100, 160, light=False, dead=True)
-p.wall_lamp('Cellar_1', 520, CY, 236, -90, 17, 1300, 150)
-p.wall_lamp('Cellar_Aisle', 1040, CY, 236, -90, 22, 1300, 150)           # behind the free end of the first row: from the entrance the light shows the way
-p.wall_lamp('Cellar_High', 1270, -CY, 520, 90, 20, 1150, 150)           # behind the cables that go up from the first tray. Without it they were black bars in front of nothing
-p.wall_lamp('Cellar_2', 1830, -CY, 236, 90, 13, 1300, 150)
-p.wall_lamp('Cellar_3', 2620, CY, 236, -90, 12, 1200, 150)
+p.wall_lamp('Cellar_1', 520, CY, 236, -90, 17, 1300, 150, trail=True, reach=900)
+p.wall_lamp('Cellar_Aisle', 1040, CY, 236, -90, 22, 1300, 150, trail=True, reach=1300)           # behind the free end of the first row: from the entrance the light shows the way
+p.wall_lamp('Cellar_High', 1270, -CY, 520, 90, 9, 1150, 150, color=COLD)           # behind the cables that go up from the first tray. Without it they were black bars in front of nothing
+p.wall_lamp('Cellar_2', 1830, -CY, 236, 90, 13, 1300, 150, trail=True, reach=900)
+p.wall_lamp('Cellar_3', 2620, CY, 236, -90, 12, 1200, 150, trail=True, reach=900)
 p.wall_lamp('', 1040, -CY, 236, 90, dead=True, length=150)
-p.wall_lamp('Cellar_Way', 3550, -CY, 230, 90, 10, 1000, 130)
-p.wall_lamp('Stairs_1', 3440, S0, 240, 90, 11, 1100, 150)
-p.wall_lamp('Stairs_2', 2360, S0, 700, 90, 11, 1200, 150)
-p.wall_lamp('Stairs_3', 1520, S0, 1100, 90, 11, 1200, 150)
+p.wall_lamp('Cellar_Way', 3550, -CY, 230, 90, 10, 1000, 130, trail=True, reach=900)
+p.wall_lamp('Stairs_1', 3440, S0, 240, 90, 11, 1100, 150, trail=True, reach=900)
+p.wall_lamp('Stairs_2', 2360, S0, 700, 90, 11, 1200, 150, trail=True, reach=1000)
+p.wall_lamp('Stairs_3', 1520, S0, 1100, 90, 11, 1200, 150, trail=True, reach=1000)
 for i, y in enumerate((-255, 765)):         # on the steps between the levels, between two ribs and below the pipes: from below one saw nothing but a dark slope
-    p.wall_lamp(f'Step_2_{i}', X2 + 60, y, L2 + (236, 148)[i], 0, (7, 3.2)[i], 950, (104, 56)[i])          # two of a kind at the same height looked like a pair of eyes
-    p.wall_lamp(f'Step_3_{i}', X3 + 60, y - 170, L3 + 236, 0, 5, 900, 104)
-p.post_lamp('Level_4', 860, 1480, L4, 0, 17, 1900, 240)
-p.post_lamp('Level_3', 2130, -1560, L3, 0, 16, 1800, 240)
-p.post_lamp('Level_2', 3080, 1560, L2, 0, 16, 1800, 240)
-p.post_lamp('At_Crank_0', 5160, -1160, L3, 180, 18, 1500, 240)
-p.post_lamp('At_Crank_1', 5160, 1160, L2, 180, 18, 1500, 240)
-p.wall_lamp('Left', WALL, -DOOR, 345, 0, 15, 1500, 150)                                 # above the door, behind whoever comes out: nothing stands in the first look
-p.post_lamp('Left_1', 6500, -3815, 500, 90, 14, 1500, 240)
-p.post_lamp('Top', 6480, -1505, TOP, 180, 15, 1600, 240)
-p.post_lamp('Right', 6500, 3415, 1000, 90, 14, 1500, 240)
-p.post_lamp('Balcony', 6620, 3400, BALCONY, 0, 13, 1500, 240)
-p.post_lamp('Below', 6500, 3415, 0, 90, 14, 1600, 240)
+    p.wall_lamp(f'Step_2_{i}', X2 + 60, y, L2 + (236, 148)[i], 0, (7, 3.2)[i], 950, (104, 56)[i], trail=True, reach=900)          # two of a kind at the same height looked like a pair of eyes
+    p.wall_lamp(f'Step_3_{i}', X3 + 60, y - 170, L3 + 236, 0, 5, 900, 104, trail=True, reach=900)
+p.post_lamp('Level_4', 860, 1480, L4, 0, 17, 1900, 240, trail=True, reach=1100)
+p.post_lamp('Level_3', 2130, -1560, L3, 0, 16, 1800, 240, trail=True, reach=1100)
+p.post_lamp('Level_2', 3080, 1560, L2, 0, 16, 1800, 240, trail=True, reach=1100)
+p.post_lamp('At_Crank_0', 5160, -1160, L3, 180, 8.1, 1500, 240, color=COLD)
+p.post_lamp('At_Crank_1', 5160, 1160, L2, 180, 8.1, 1500, 240, color=COLD)
+p.wall_lamp('Left', WALL, -DOOR, 345, 0, 6.8, 1500, 150, color=COLD)                                 # above the door, behind whoever comes out: nothing stands in the first look
+p.post_lamp('Left_1', 6500, -3815, 500, 90, 14, 1500, 240, trail=True, reach=1500)
+p.post_lamp('Top', 6480, -1505, TOP, 180, 15, 1600, 240, trail=True, reach=1500)
+p.post_lamp('Right', 6500, 3415, 1000, 90, 14, 1500, 240, trail=True, reach=1500)
+p.post_lamp('Balcony', 6620, 3400, BALCONY, 0, 13, 1500, 240, trail=True, reach=1500)
+p.post_lamp('Below', 6500, 3415, 0, 90, 6.3, 1600, 240, color=COLD)
 
 # --- Sound --------------------------------------------------------------------------------------------------------------------------------------
 

@@ -18,6 +18,8 @@ import place_lib
 import round_place as rp
 importlib.reload(place_lib)
 importlib.reload(rp)
+import rope_lib
+importlib.reload(rope_lib)
 import shaft_look as look
 importlib.reload(look)
 from place_lib import ACT, CLIP, COLD, L
@@ -180,10 +182,48 @@ RAILS_END = 6040                            # the last arm. The gantry stops 6 m
 for x in (*range(-9400, 6000, 1300), RAILS_END):
     if -8600 < x < -6300:                   # torn out with the rails
         continue
-    p.block('Rails/Arms', x - 24, x + 24, -W, LINE + 1110, Z + 981, Z + 1050, collide=False)
-    long = math.hypot(LINE + 900 + W, 980)
-    p.turned('Rails/Arms', x, (-W + LINE + 900) / 2, Z + 1050 + 505, long, 38, 38, 90, pitch=-math.degrees(math.atan2(980, LINE + 900 + W)), collide=False)
-    p.block('Rails/Arms', x - 70, x + 70, -W, -W + 75, Z + 900, Z + 2250, collide=False)
+    p.add('Rails/Arms', 'SM_Crane_Arm', x, -W, Z + 981, yaw=90)
+# There was a second gantry. It took the rails and a piece of the ledge with it when it fell, and now it hangs by one of its carriages from what is left of them, 4.5 m away from where one walks. It is
+# steeper than anybody can stand on, and what has slipped off its deck is gone
+BENT = -8335, LINE + 1000, Z + 862              # the end of the rail that holds it
+for y, x in ((LINE - 1000, -8360), (LINE + 1000, -8440)):       # the rails in the west are bent down as well
+    z = Z + 941
+    for k, (long, down) in enumerate(((130, 22), (90, 44))):
+        c, s = math.cos(math.radians(down)), math.sin(math.radians(down))
+        for up, wide, thick in ((-33, 60, 12), (0, 14, 58), (33, 60, 12)):
+            along = long / 2 - 7
+            p.add('Rails', 'SM_Block', x + along * c + up * s, y, z - along * s + up * c, pitch=-down, scale=((long + 14) / 100, (wide - 1 - k) / 100, thick / 100))
+        x, z = x + long * c, z - long * s
+FALLEN = -30.0, -38.0, 35.0                     # roll, pitch, yaw
+
+
+def turned_axes(roll, pitch, yaw):
+    (sr, cr), (sp, cp), (sy, cy) = ((math.sin(math.radians(v)), math.cos(math.radians(v))) for v in (roll, pitch, yaw))
+    return (cp * cy, cp * sy, sp), (sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, -sr * cp), (-(cr * sp * cy + sr * sy), cy * sr - cr * sp * sy, cr * cp)
+
+
+def on_wreck(x, y, z, start=(0.0, 0.0, 0.0)):
+    return tuple(start[k] + sum(v * axis[k] for v, axis in zip((x, y, z), turned_axes(*FALLEN))) for k in range(3))
+
+
+ORIGIN = tuple(b - v for b, v in zip(BENT, on_wreck(-374, 1000, 872)))
+for mesh in ('SM_Crane_Wreck', 'SM_Crane_Wreck_Red'):
+    p.add('West/Wreck', mesh, *ORIGIN, roll=FALLEN[0], pitch=FALLEN[1], yaw=FALLEN[2], collide=mesh == 'SM_Crane_Wreck')
+for x, y in ((-404, 1000), (-330, 1000), (-404, -1000), (330, -1000), (404, 1000)):           # some of its wheels are missing
+    p.add('West/Wreck', 'SM_Crane_Wheels', *on_wreck(x, y, 890, ORIGIN), roll=FALLEN[0], pitch=FALLEN[1], yaw=FALLEN[2])
+p.block('West/Wreck', -8352, -8296, LINE - 1036, LINE - 964, Z + 892, Z + 990, collide=False)       # a clamp around the rail
+for k, (x, y) in enumerate(((-374, -1000), (-374, -960))):         # somebody has tied up its other corner, so that it stays there
+    cable('West/Wreck', (-8330 + 12 * k, LINE - 1000 + 30 * k, Z + 884), on_wreck(x, y, 872, ORIGIN), 1.1)
+a = on_wreck(300, 250, 806, ORIGIN)             # and its rope still hangs down
+cable('West/Wreck', a, (a[0], a[1], a[2] - 2300), 0.6)
+# In the east the next piece of the rail hangs straight down, on the plates that joined the two
+x, z = -6566, Z + 716
+for up, wide, thick in ((-33, 58, 12), (0, 13, 58), (33, 58, 12)):
+    c, s = math.cos(math.radians(83)), math.sin(math.radians(83))
+    p.add('Rails', 'SM_Block', x - 260 * c - up * s, LINE + 1000, z - 260 * s + up * c, pitch=83, scale=(4.9, wide / 100, thick / 100))
+for y in (-10, 10):
+    p.add('Rails', 'SM_Block', x + 2, LINE + 1000 + y, z + 4, pitch=68, scale=(0.9, 0.05, 0.36))
+
 # In the east a girder closes the rails, and in front of it every rail has a stop with a buffer, at the height of the carriages
 p.block('Rails/Arms', RAILS_END + 28, RAILS_END + 84, LINE - 1085, LINE + 1085, Z + 872, Z + 1010, collide=False)
 for y in (LINE - 1000, LINE + 1000):
@@ -198,6 +238,8 @@ gantry = p.mover('Gantry', 'SM_Crane_Gantry', WEST, LINE, Z, (EAST - WEST, 0, 0)
 lever = p.lever('Lever_Crane', WEST + 317, LINE - 330, Z + 125, 180, [(L('Gantry'), ACT.TOGGLE, 0.5)], once=False)
 p.attach(lever, gantry)
 p.attach(p.single('Gantry_Red', 'SM_Crane_Gantry_Red', WEST, LINE, Z, folder='Mechanisms'), gantry)
+rolls = [p.attach(p.single(f'Gantry_Wheels_{i}_{k}', 'SM_Crane_Wheels', WEST + x, LINE + y, Z + 890, folder='Mechanisms'), gantry) for i, x in enumerate((-404, -330, 330, 404)) for k, y in enumerate((-1000, 1000))]
+rope_lib.run(p, 'Follow_Gantry', 'Gantry', (), [(w, 17.0) for w in rolls])
 # What lies on its deck, beside the way
 for name, mesh, x, y, yaw, k in (('Crate_0', 'SM_Crate_Wood', -290, 420, 12, 1.5), ('Crate_1', 'SM_Crate_Wood', -210, 480, 80, 1.3), ('Crate_1_Bands', 'SM_Crate_Wood_Bands', -210, 480, 80, 1.3), ('Crate_0_Bands', 'SM_Crate_Wood_Bands', -290, 420, 12, 1.5),
                                  ('Hose', 'SM_Hose_Coil', -280, -420, 30, 1.6), ('Hose_Ends', 'SM_Hose_Coil_Ends', -280, -420, 30, 1.6)):
@@ -209,8 +251,20 @@ for i, (x, y) in enumerate(((-362, -674), (-362, 674), (362, -674), (362, 674)))
 # Half way a mass has grown over the rails. For a moment the ride is dark and close, then the shaft opens again
 MX = 1900                                   # not further west, there it would stand between the window of the loft and the lamps
 for x0, x1, y0, y1, z0, z1 in ((-560, 560, -7110, -6250, Z - 3000, Z + 1900), (-420, 720, -6400, -5900, Z - 1900, Z + 900), (-680, 400, -7000, -6100, Z - 1200, Z + 300),
-                               (-500, 500, -W, -7109, Z + 1070, Z + 1560), (-320, 620, -9700, -6800, Z + 1400, Z + 1980), (-200, 200, -7118, -6600, Z - 3900, Z - 2990)):
+                               (-500, 500, -W, -7109, Z + 1070, Z + 1560), (-320, 620, -9700, -6800, Z + 1400, Z + 1690), (-320, 620, -9700, -6800, Z + 1905, Z + 1980), (-320, 620, -9700, -9010, Z + 1689, Z + 1906),
+                               (-320, 620, -8210, -6800, Z + 1689, Z + 1906), (-200, 200, -7118, -6600, Z - 3900, Z - 2990)):
     p.block('Ride/Mass', MX + x0, MX + x1, y0, y1, z0, z1, collide=False)
+# The rope of the winch goes through its upper part: in through one framed hole and out through another, and between them one looks into a dark gap from wall to wall
+for x, out, y in ((620, 1, -8792), (-320, -1, -8433)):
+    a, b = sorted((MX + x - out * 60, MX + x))
+    p.block('Ride/Mass', a, b, -9011, y - 78, Z + 1688, Z + 1907, collide=False)
+    p.block('Ride/Mass', a, b, y + 78, -8209, Z + 1688, Z + 1907, collide=False)
+    a, b = sorted((MX + x - out * 64, MX + x + out * 9))
+    for y0, y1, z0, z1 in ((y - 96, y - 70, 1690, 1905), (y + 70, y + 96, 1690, 1905), (y - 71, y + 71, 1883, 1905), (y - 71, y + 71, 1690, 1742)):
+        iron('Ride/Slot', a, b, y0, y1, Z + z0, Z + z1)
+    for dy in (-83, 83):                        # its bolts
+        for z in range(1712, 1900, 58):
+            p.add('Ride/Slot', 'SM_Crane_Bolt', MX + x + out * 9, y + dy, Z + z, yaw=0 if out > 0 else 180)
 for x in (-400, -110, 180, 450):
     p.block('Ride/Mass_Ribs', MX + x - 24, MX + x + 24, -7126, -7100, Z - 2900, Z + 1072, collide=False)
     p.block('Ride/Mass_Ribs', MX + x - 24, MX + x + 24, -W, -7105, Z + 1052, Z + 1072, collide=False)
@@ -284,9 +338,12 @@ conduit('Hall/Conduit', (EAST + 270, LINE - 760, Z + 4), (EAST + 396, LINE - 760
 p.button('Button_Crane_Hall', EAST + 250, LINE - 760, Z + 125, 180, [(L('Gantry'), ACT.MOVE_TO_END, 0)])
 
 D0, D1 = EAST - 120, EAST + 120                 # door
-S0, S1 = EAST - 60, EAST + 60                   # slot of the rope, above it
-for x0, x1, z0, z1 in ((2985, D0, -5005, -2995), (D1, 7015, -5005, -2995), (D0, D1, -5005, Z), (D0, D1, Z + 290, -3330), (D0, S0, -3330, -2995), (S1, D1, -3330, -2995), (S0, S1, -3130, -2995)):
+S0, S1, SLOT = EAST - 42, EAST + 42, (-3415, -3268)      # slot of the rope, above it
+for x0, x1, z0, z1 in ((2985, D0, -5005, -2995), (D1, 7015, -5005, -2995), (D0, D1, -5005, Z), (D0, D1, Z + 290, SLOT[0]), (D0, S0, SLOT[0], SLOT[1]), (S1, D1, SLOT[0], SLOT[1]), (D0, D1, SLOT[1], -2995)):
     p.block('Hall/Front', x0, x1, -W - 60, -W, z0, z1)
+for y0, y1 in ((-W - 68, -W - 59), (-W - 1, -W + 7)):       # an iron frame around its edges on both sides
+    for x0, x1, z0, z1 in ((S0 - 16, S0 + 3, SLOT[0] - 16, SLOT[1] + 16), (S1 - 3, S1 + 16, SLOT[0] - 16, SLOT[1] + 16), (S0 + 2, S1 - 2, SLOT[0] - 16, SLOT[0] + 3), (S0 + 2, S1 - 2, SLOT[1] - 3, SLOT[1] + 16)):
+        iron('Hall/Sheave', x0, x1, y0, y1, z0, z1)
 # A frame of steel in it, a lamp over that, and beside both the panels of the shaft
 p.add('Hall/Frame', 'SM_Hall_Frame', EAST, -W, Z, yaw=90, collide=True)
 for i, (x0, x1) in enumerate(((2985, 3850), (3850, D0 - 54), (D1 + 54, 6150), (6150, 7015))):
@@ -335,8 +392,7 @@ p.block('Hall/Pit', 4180, 5820, DY + 270, DY + 330, LOW, LOW + 45)
 drum = p.drifter('Winch_Drum', 'SM_Crane_Drum', DX, DY, DZ, turn=9.0, rotation=unreal.Rotator(pitch=90, yaw=0, roll=0))
 p.scenery.remove(drum)                          # keeps turning, so it has to be always there
 p.put(drum, powered=False, start_time=6.0, start_sound='Weight_Start', loop_sound='Winch_Loop', loop_volume=1.7, loop_radius=6000.0)        # it never stops again, and is heard in the whole hall
-for part in ('Rope', 'Rims'):
-    p.attach(p.single(f'Winch_Drum_{part}', f'SM_Crane_Drum_{part}', DX, DY, DZ, pitch=90, folder='Mechanisms'), drum, part='mesh')
+p.attach(p.single('Winch_Drum_Rims', 'SM_Crane_Drum_Rims', DX, DY, DZ, pitch=90, folder='Mechanisms'), drum, part='mesh')
 # What turns it: two gears on one axle, over it and in front of it, and a motor. All of it hangs from the beams
 AY, AZ = DY + 339.7, DZ + 467.6                 # the axle. A tooth of the drum meets a gap of the gear there, see MESH_AT in the kit
 axle = p.drifter('Winch_Gears', 'SM_Crane_Gears', DX, AY, AZ, turn=-9.0 * 60 / 42, rotation=unreal.Rotator(pitch=90, yaw=0, roll=0))
@@ -349,23 +405,28 @@ for d in (-96, 96):
     p.block('Hall/Drive', 5441, 6159, AY + d - 13, AY + d + 13, AZ + 333, TOP - 46, collide=False)
 for x in (DX - 610, DX + 610):
     p.add('Hall/Winch', 'SM_Crane_Bearing', x, DY, LOW, collide=True)
-cable('Hall/Winch', (DX, DY + 120, DZ + 250), (DX, -W + 100, -3215), 3.4)
-for x in (EAST - 68, EAST + 68):                # a sheet of steel on both sides of the wheel, each with a strut down to the wall
-    iron('Hall/Sheave', x - 7, x + 7, -W, -W + 205, -3310, -3070)
-    iron('Hall/Sheave', x - 22, x + 22, -W, -W + 16, -3540, -3462)
-    p.add('Hall/Sheave', 'SM_Bar', x, -W + 97, -3406, yaw=90, pitch=math.degrees(math.atan2(188, 186)), scale=(2.645, 0.08, 0.08))
-iron('Hall/Sheave', EAST - 80, EAST + 80, -W + 105, -W + 115, -3195, -3185)               # the axle
-p.add('Hall/Sheave', 'SM_Crane_Sheave', EAST, -W + 110, -3190, yaw=90)
-cable('Hall/Sheave', (EAST, -W + 200, -3190), (EAST, -W + 200, -2210), 3.4)
-p.add('Hall/Sheave', 'SM_Crane_Sheave', EAST - 60, -W + 200, -2200, yaw=157)
-for d in (-55, 55):
-    p.block('Hall/Sheave', EAST - 160, EAST + 60, -W, -W + 260, -2200 + d - 14, -2200 + d + 14, collide=False)
+# The rope, in one piece from the drum to the lift. It comes off the upper side of the drum, through the slot over the door, below a wheel and up the wall, over a second wheel and across
+# the whole shaft, over a third one down to the lobby, and below its ceiling to the lift. All of it runs once the winch turns, and never stops again. Where it lies: rope_lib.py
 LOBBY = (-W, -4000)
-cable('Hall/Rope', (EAST - 100, -W + 270, -2120), (-W + 180, LOBBY[1] - 60, -2350), 3.4)
-p.add('Lobby/Sheave', 'SM_Crane_Sheave', -W + 130, LOBBY[1] - 60, -2440, yaw=157)
-p.block('Lobby/Sheave', -W, -W + 240, LOBBY[1] - 130, LOBBY[1] - 90, -2560, -2330, collide=False)
-p.block('Lobby/Sheave', -W, -W + 240, LOBBY[1] - 30, LOBBY[1] + 10, -2560, -2330, collide=False)
-cable('Lobby/Sheave', (-W + 60, LOBBY[1] - 60, -2440), (-W + 60, LOBBY[1] - 60, -4030), 3.4)
+winch_way, winch_wheels = rope_lib.winch()
+winch_rope = [p.single(f'Winch_Rope_{i}', f'SM_Rope_Winch_{i}', *part[0][0], folder='Mechanisms') for i, part in enumerate(winch_way.parts)]
+turning = []
+for i, (at, yaw, k, reach, way_round) in enumerate(winch_wheels):
+    a = p.single(f'Winch_Wheel_{i}', 'SM_Rope_Wheel', *at, yaw=yaw, scale=(k, 1, k), folder='Mechanisms')
+    turning.append((a, reach * way_round))
+A, B, C, D, E = (w[0] for w in winch_wheels)
+for x in (-52, 52):
+    p.add('Hall/Sheave', 'SM_Rope_Arm', A[0] + x, -W, A[2], yaw=90)
+yaw = math.radians(winch_wheels[1][1])
+p.add('Hall/Sheave', 'SM_Rope_Boom', *B, yaw=winch_wheels[1][1])                       # it turns across the wall, so its axle goes on into it
+x, y = B[0] - 324 * math.sin(yaw), B[1] + 324 * math.cos(yaw)
+p.block('Hall/Sheave', x - 74, x + 58, -W, -W + 46, B[2] - 300, B[2] + 70, collide=False)      # the wheel stands at an angle to the wall, so its feet need a base
+for side in (-1, 1):                            # the third one stands at the same angle. Its rope comes down 1.4 m before the wall, clear of all pipes there
+    x, y = C[0] - 52 * side * math.sin(yaw), C[1] + 52 * side * math.cos(yaw)
+    p.add('Lobby/Sheave', 'SM_Rope_Arm_Long', x + 209 * math.cos(yaw), y + 209 * math.sin(yaw), C[2], yaw=winch_wheels[2][1] + 180)
+p.block('Lobby/Sheave', -W, -W + 58, C[1] - 20, C[1] + 170, C[2] - 60, C[2] + 190, collide=False)
+for side in (-1, 1):
+    p.add('Lobby/Sheave', 'SM_Rope_Arm_Short', -W, D[1] + 52 * side, D[2])
 
 # Lower lever: pulls the brake off the drum. Both halves stand on the floor and hold its smooth part. A rod goes from the lever over the player to the one, and over the drum
 # lies the spring that holds both together
@@ -395,6 +456,29 @@ def sign(group, name, x, y, z, yaw, k=1.0):
 
 
 sign('Hall/Signs', 'Brake', EAST - 150, Y0 + 1, LOW + 190, 90)
+# Outside beside the door hangs a gauge, higher than three men: where the lift stands on its way of 452 m, for whoever holds the brake. Nobody holds it any more, but its line still follows the lift
+GAUGE, G_LOW, G_HIGH = 4690, Z + 236, Z + 776
+iron('Hall/Front_Gauge', GAUGE - 46, GAUGE + 46, -W + 46, -W + 50, G_LOW - 26, G_HIGH + 26)
+for x in (GAUGE - 46, GAUGE + 40):
+    iron('Hall/Front_Gauge', x, x + 6, -W + 47, -W + 58, G_LOW - 26, G_HIGH + 26)
+for z in (G_LOW - 26, G_HIGH + 20):
+    iron('Hall/Front_Gauge', GAUGE - 41, GAUGE + 41, -W + 47, -W + 57, z, z + 6)
+for z in (G_LOW + 60, (G_LOW + G_HIGH) / 2, G_HIGH - 60):
+    for x in (GAUGE - 30, GAUGE + 22):
+        iron('Hall/Front_Gauge', x, x + 8, -W, -W + 47, z - 4, z + 4)
+for i in range(31):
+    wide = 44 if i % 5 == 0 else 20
+    p.add('Hall/Front_Gauge', 'SM_LightStrip_Dead', GAUGE - 34 + wide / 2, -W + 51, G_HIGH - i * (G_HIGH - G_LOW) / 30, yaw=90, scale=(0.2, wide / 400, 0.17 if i % 5 else 0.3))
+for (low, high), side in zip(((-7900, -6500), (-24600, -20300), (-39600, -38200)), (0, 0, 0)):       # the three openings on the way down, as in place_descent.py
+    z0, z1 = (G_HIGH + (G_HIGH - G_LOW) * z / 45200 for z in (low, high))
+    p.add('Hall/Front_Gauge', 'SM_LightStrip_Dead', GAUGE + 27, -W + 51, (z0 + z1) / 2, yaw=90, scale=(0.2, 0.05, max(z1 - z0, 9) / 24))
+gauge = p.spawn(unreal.StratumGauge, 'Gauge_Hall', f'{p.tag}/Mechanisms', GAUGE, -W + 54, G_HIGH, 90)
+pointer = gauge.get_editor_property('pointer')
+pointer.set_static_mesh(p.mesh('SM_LightStrip'))
+pointer.set_relative_scale3d(unreal.Vector(0.2, 0.19, 0.2))
+p.put(gauge, travel=unreal.Vector(0, 0, G_LOW - G_HIGH))
+p.link(gauge, mover=L('Lift_Descent'))
+sign('Hall/Front_Gauge', 'Lift', GAUGE, -W + 47, G_HIGH + 100, 90, 0.5)
 
 # Upper floor: up on the east side, along the back wall over a gap, down in the west
 p.add('Hall/Stair', 'SM_Stair', 6320, -10900, Z - 0.5, yaw=-90, collide=True)
@@ -489,13 +573,18 @@ for x0, x1, top in ((*DOOR_2, Z + 280), (*GATE, Z + 290)):          # frames: an
     p.block('Loft/Frames', x0 - 44, x1 + 44, -W - 60, -W + 34, top + 3, top + 40)
 p.add('Loft/Irons', 'SM_Crane_Door_Leaf', WEST, -W + 46, Z, collide=True)
 for i, (z, k) in enumerate(((262, 0.62), (270, 0.42))):              # cables go in through the corner of the door and up to the roof
-    line = [(WEST - 420, -W + 60, Z + 350 + 14 * i), (WEST - 160, -W + 92, Z + 322 + 12 * i), (WEST - 104, -W + 40, Z + z - 4), (WEST - 104, RY1 - 40, Z + z), (WEST - 140, RY1 - 240, Z + 420), (WEST - 160, RY1 - 330, ROOF - 60)]
+    line = [(WINDOW[1] + 25, -W + 86, Z + 350 + 14 * i), (WEST - 160, -W + 92, Z + 322 + 12 * i), (WEST - 104, -W + 40, Z + z - 4), (WEST - 104, RY1 - 40, Z + z), (WEST - 140, RY1 - 240, Z + 420), (WEST - 160, RY1 - 330, ROOF - 60)]
     for u, v in zip(line, line[1:]):
         cable('Loft/Cables', u, v, k)
 for x in (WINDOW[0], (WINDOW[0] + WINDOW[1]) / 2, WINDOW[1]):
     p.block('Loft/Frames', x - 9, x + 9, -W - 40, -W + 8, WINDOW[2] - 30, WINDOW[3] + 30, collide=False)
+iron('Loft/Cables', WINDOW[1] + 8, WINDOW[1] + 42, -W + 77, -W + 99, Z + 332, Z + 382)        # the box they come from, on the frame of the window
 for z in (WINDOW[2] - 14, WINDOW[3] + 14):
-    p.block('Loft/Frames', WINDOW[0] - 50, WINDOW[1] + 50, -W - 58, -W + 78, z - 18, z + 18, collide=False)
+    p.block('Loft/Frames', WINDOW[0] - 56, WINDOW[1] + 56, -W - 58, -W + 82, z - 20, z + 20, collide=False)
+for x in (WINDOW[0] - 25, WINDOW[1] + 25):      # both ends of the sill carry a post, and stand on a foot
+    p.block('Loft/Frames', x - 25, x + 25, -W - 58, -W + 77, WINDOW[2] + 5, WINDOW[3] - 5, collide=False)
+    p.block('Loft/Frames', x - 21, x + 21, -W - 58, -W + 66, Z - 40, WINDOW[2] - 33)
+p.block('Loft/Frames', WINDOW[1] + 45, DOOR_2[0] - 43, -W - 58, -W + 58, Z - 40, Z + 34)        # the pipes of the wall end in it
 wall('Loft/Walls', '-y', RY1, RX0, RX1, LOWER - 60, ROOF, [(*DOOR_2, Z, Z + 280), WINDOW, (*GATE, Z, Z + 290)], thick=4, skin=False)
 wall('Loft/Walls', '+x', RX0, RY0, RY1, LOWER - 60, ROOF)
 wall('Loft/Walls', '-x', RX1, RY0, RY1, LOWER - 60, ROOF)
@@ -538,8 +627,11 @@ for y in (GY - 112, GY + 112):
     p.block('Loft/Wheel', GX - 26, GX + 26, y - 13, y + 13, LOWER, GZ + 60)
     p.block('Loft/Wheel', GX - 70, GX + 70, y - 24, y + 24, LOWER, LOWER + 30, collide=False)
 p.block('Loft/Wheel', GX - 17, GX + 17, GY - 124, GY + 124, GZ - 17, GZ + 17, collide=False)
-for x in (GX - 386, GX + 386):                       # its rope, down from the roof and up again. The groove does not lie in the middle of the wheel
-    p.block('Loft/Wheel', x - 7, x + 7, GY - 42, GY - 28, GZ, ROOF, collide=False)
+# Its rope, down from the roof, around below the wheel and up again. The groove does not lie in the middle of the wheel
+rope_lib.run(p, 'Follow_Loft', 'Loft_Wheel', [p.single('Loft_Rope', 'SM_Rope_Loft', *rope_lib.loft().parts[0][0][0], folder='Mechanisms')], thick=7.0, source_radius=386.0)
+for x in (GX - 386, GX + 386):                       # irons around the holes in the roof
+    for x0, x1, y0, y1 in ((-22, -11, -22, 22), (11, 22, -22, 22), (-12, 12, -22, -11), (-12, 12, 11, 22)):
+        iron('Loft/Wheel', x + x0, x + x1, GY - 35 + y0, GY - 35 + y1, ROOF - 9, ROOF + 2)
 for y in (GY - 128, GY + 128):
     p.rail('Loft/Rail', GX - 440, y, GX + 440, y, LOWER)
 # The chain, and what hangs on it
@@ -576,11 +668,16 @@ p.ledge('West', '+x', -W, -5479, -3010, FLOOR, 420, rails=[(-4900, -4250), (-375
 for i in range(6):                          # back up to the gantry, for whoever comes down before both levers are used
     p.block('West/Steps', -W + 40, -W + 290, -5479 + 36 * i, -5443 + 36 * i, FLOOR, FLOOR + 206 - 34 * i)
 p.block('West/End', -W, -W + 430, -3010, -2960, FLOOR - 200, FLOOR + 300)
-for y0, y1, z0, z1 in ((-5015, -4150, -5005, -3995), (-3850, -2985, -5005, -3995), (-4150, -3850, -5005, FLOOR), (-4150, -3850, -4440, -3995)):
+NOTCH = -4100, -4020, -4384, -4130          # the rope of the winch comes in over the door, around a wheel that stands half in the wall
+for y0, y1, z0, z1 in ((-5015, -4150, -5005, -3995), (-3850, -2985, -5005, -3995), (-4150, -3850, -5005, FLOOR), (-4150, NOTCH[0], -4440, -3995), (NOTCH[1], -3850, -4440, -3995), (*NOTCH[:2], -4440, NOTCH[2]),
+                       (*NOTCH[:2], NOTCH[3], -3995)):
     p.block('Lobby/Front', -W - 60, -W, y0, y1, z0, z1)
 for y in (-4260, -3740):
     p.block('Lobby/Front', -W - 60, -W + 60, y - 55, y + 55, FLOOR, -4250)
-p.block('Lobby/Front', -W - 60, -W + 70, -4330, -3670, -4400, -4250)
+for y0, y1, z1 in ((-4330, NOTCH[0], -4250), (NOTCH[1], -3670, -4250), (*NOTCH[:2], NOTCH[2])):
+    p.block('Lobby/Front', -W - 60, -W + 70, y0, y1, -4400, z1)
+for y0, y1 in ((NOTCH[0] - 14, NOTCH[0] + 2), (NOTCH[1] - 2, NOTCH[1] + 14)):       # sheets of steel on its edges
+    iron('Lobby/Sheave', -W - 66, -W + 76, y0, y1, NOTCH[2] - 6, -4246)
 for y in (-4800, -3200):
     p.block('Lobby/Front', -W, -W + 30, y - 40, y + 40, -5005, -3995, collide=False)
 
@@ -589,7 +686,7 @@ for y in (-4800, -3200):
 LX, CEIL = -11200, -4260                        # the lift begins there, it belongs to `descent`
 p.room('Lobby/Walls', LX, -W - 60, -4900, -3100, FLOOR, CEIL, [('-x', -4000 - 270, -4000 + 270, 420), ('+y', -10500, -10240, 270)], wall=60, sides='-x-y+y', ceiling=False)
 OPEN = (-11165, -10790, -3500, -3118)           # the hole in its ceiling, over the corner that has come down
-for q in ((LX - 60, -W, -4960, OPEN[2]), (LX - 60, -W, OPEN[3], -3040), (LX - 60, OPEN[0], OPEN[2], OPEN[3]), (OPEN[1], -W, OPEN[2], OPEN[3])):
+for q in ((LX - 60, -W - 55, -4960, OPEN[2]), (LX - 60, -W, OPEN[3], -3040), (LX - 60, OPEN[0], OPEN[2], OPEN[3]), (OPEN[1], -W, OPEN[2], OPEN[3])):
     p.block('Lobby/Walls', *q, CEIL, CEIL + 60)
 for x in (-10300, -10700):
     for y in (-4640, -3360):
@@ -660,20 +757,29 @@ rod((-10800, -3150, MIDDLE + 24), (-10904, -3146, MIDDLE + 18), (-10934, -3140, 
 p.add('Lobby/Above', 'SM_Pipe', AX1 + 4, AY1 - 34, CEIL + 205, pitch=90, scale=(0.2, 0.2, (AX1 - AX0 + 8) / 1000))
 p.add('Lobby/Above', 'SM_Pipe', AX0 + 40, AY1 + 4, MIDDLE + 190, yaw=90, pitch=90, scale=(0.3, 0.3, (AY1 - AY0 + 8) / 1000))
 cable('Lobby/Above', (AX0 - 2, AY1 - 70, CEIL + 160), (AX1 + 2, AY1 - 58, CEIL + 128), 0.5)
-# The rope of the winch comes in above the door and runs below the ceiling to the lift
-cable('Lobby/Cable', (-W + 20, LOBBY[1] - 60, CEIL - 74), (LX + 4, LOBBY[1] - 60, CEIL - 74), 3.4)
-for x in (-10250, -10920):
-    p.add('Lobby/Cable', 'SM_Crane_Sheave', x, LOBBY[1] - 60, CEIL - 118, yaw=0, scale=(0.36, 0.8, 0.36))
-    for y in (-34, 34):
-        p.block('Lobby/Cable', x - 9, x + 9, LOBBY[1] - 60 + y - 5, LOBBY[1] - 60 + y + 5, CEIL - 130, CEIL, collide=False)
-for x0, x1, wide, high in ((-W - 84, -W - 58, 150, 96), (LX - 1, LX + 24, 130, 90)):
-    p.block('Lobby/Cable', x0, x1, LOBBY[1] - 60 - wide / 2, LOBBY[1] - 60 + wide / 2, CEIL - 74 - high / 2, CEIL - 74 + high / 2, collide=False)
+# The rope of the winch comes in above the door and runs below the ceiling to the lift, on three rollers. `descent` has the wheel at its end, over the cabin
+RUN = -4344                                     # middle of the rope
+for i, x in enumerate((-10250, -10585, -10920)):
+    a = p.single(f'Winch_Roller_{i}', 'SM_Rope_Roller', x, LOBBY[1] - 60, RUN - 35.5, yaw=180, folder='Mechanisms')
+    turning.append((a, -15.0))
+    for y in (-41, 41):
+        iron('Lobby/Cable', x - 8, x + 8, LOBBY[1] - 60 + y - 3, LOBBY[1] - 60 + y + 3, RUN - 50, CEIL)
+        iron('Lobby/Cable', x - 20, x + 20, LOBBY[1] - 60 + y - 13, LOBBY[1] - 60 + y + 13, CEIL - 5, CEIL + 2)
+    iron('Lobby/Cable', x - 6, x + 6, LOBBY[1] - 60 - 44, LOBBY[1] - 60 + 44, RUN + 30, RUN + 40)
+p.cut_block('Lobby/Walls', (LX - 30, LOBBY[1] - 60, RUN), 84, 60, RUN - 28, RUN + 40, along='y')          # over the door of the lift
+for y0, y1, z0, z1 in ((-60, -39, -38, 56), (39, 60, -38, 56), (-40, 40, -38, -27), (-40, 40, 37, 56)):
+    iron('Lobby/Cable', LX - 66, LX + 8, LOBBY[1] - 60 + y0, LOBBY[1] - 60 + y1, RUN + z0, RUN + z1)
+rope_lib.run(p, 'Follow_Winch', 'Winch_Drum', winch_rope, turning, source_radius=277.5)
 
-sign('Lobby/Signs', 'Lift', LX + 121, -4355, FLOOR + 322, 0, 1.1)            # the same sign as at the upper lever. On the pillar beside the lift, 170 wide, over the button that calls it
+sign('Lobby/Signs', 'Lift', LX + 121, -4355, FLOOR + 362, 0, 1.0)            # the same sign as at the upper lever. On the pillar beside the lift, 170 wide, over the button that calls it
 # Between sign and button: what the lift still waits for, the two signs of the engine hall, each with its lamp. They come on with the levers there
-for i, (name, y) in enumerate((('Brake', -4396), ('Lift', -4309))):
-    sign('Lobby/Signs', name, LX + 121, y, FLOOR + 204, 0, 0.4)
-    p.light_row(f'Row_Lobby_{i}', [(LX + 160, y, FLOOR + 158, 0)], length=54, high=0.45, cold=True)
+for i, (name, y) in enumerate((('Brake', -4400), ('Lift', -4306))):
+    # Each on a plate of its own, with an iron edge and a hood over the lamp, and a conduit that leaves the button between them. So one takes them for something to read, not for light
+    iron('Lobby/Signs', LX + 119, LX + 122, y - 43, y + 43, FLOOR + 139, FLOOR + 248)
+    for y0, y1, z0, z1, out in ((y - 45, y - 41, 137, 250, 6), (y + 41, y + 45, 137, 250, 6), (y - 42, y + 42, 246, 250, 6), (y - 42, y + 42, 137, 141, 6), (y - 38, y + 38, 163.5, 166, 14)):
+        iron('Lobby/Signs', LX + 120, LX + 122 + out, y0, y1, FLOOR + z0, FLOOR + z1)
+    sign('Lobby/Signs', name, LX + 122, y, FLOOR + 207, 0, 0.4)
+    p.light_row(f'Row_Lobby_{i}', [(LX + 160, y, FLOOR + 152, 0)], length=68, high=0.75, cold=True)
 
 SX, SY = -10800, -1500                          # the small lift
 A0, A1 = -10500, -10240                         # corridor from the lobby
@@ -723,45 +829,38 @@ def soft(label, x, y, z, out, size):
 
 
 x, y = (v + o for v, o in zip(rp.curve_points(way, 'bridge', 30, 400)[3][:2], (190, 0)))      # only its strip shines, 25 real lights are the limit
-p.add('Pier/Lamp', 'SM_LightStrip_Warm', x, y, Z + 250, scale=(1, 0.35, 0.6))
+p.on_trail('Pier_0', 'SM_Lamp_Trail', (x, y, Z + 250), (x + 30, y, Z + 250), 0, 900, scale=(1, 0.35, 0.6), reach=900, air=(168, 0))
 p.block('Pier/Lamp', x - 5, x + 5, y - 5, y + 5, Z, Z + 244, collide=False)
-soft('Pier_0', x, y, Z + 255, 0, 240)
-pier = p.post_lamp('Pier_1', PX + 330, Y_END - 120, Z, 90, 20, 2100, 270, shadows=True)
-p.light_area(pier, ['Here_crane_0', 'Here_crane_1', 'Here_power_0', 'Here_power_2', 'Here_rim_5'])              # else the shaft would draw its shadows from everywhere
-soft('Pier_1', PX + 330, Y_END - 120, Z + 265, 90, 240)
+p.post_lamp('Pier_1', PX + 330, Y_END - 120, Z, 90, 20, 2100, 270, trail=True, reach=1000, air=(168, 0))      # without shadows: one sees it from the whole shaft, and they would be drawn from everywhere
 for i, x in enumerate((-4300, 1900, -2100, 3500)):               # passing lamps for the ride, the second one in the narrow part
-    p.wall_lamp(f'Ride_{i}', x, -W + 40, Z + 540 - 160 * (i % 2), 90, 26, 2600, 200, light=i != 3)
-    soft(f'Ride_{i}', x, -W, Z + 540 - 160 * (i % 2), 90, 300)
-p.wall_lamp('Dock', EAST, -W + 40, Z + 440, 90, 26, 1500, 170)                      # over the door of the hall
-soft('Dock', EAST, -W, Z + 440, 90, 260)
+    p.wall_lamp(f'Ride_{i}', x, -W + 40, Z + 540 - 160 * (i % 2), 90, 26, 2600, 200, light=i != 3, trail=True, reach=1800, air=(174, 110))
+p.wall_lamp('Dock', EAST, -W + 40, Z + 440, 90, 26, 1500, 170, trail=True, reach=1800, air=(174, 110))                      # over the door of the hall
 # Beside the red leaf and low below the red shutters of the window. Their light stands away from the wall, or it only grazes what is red
 for label, x, z, power, reach, length in (('Loft_Door', WEST + 560, Z + 360, 26, 1350, 160), ('Loft_Red', -6420, Z + 62, 22, 850, 140)):
-    p.wall_lamp(label, x, -W + 50, z, 90, length=length, light=False)
-    p.lamp(f'Crane_{label}', x - 40, -W + 260, z + 20, power, reach, strip=0)
-p.wall_lamp('Loft', -5260, -10500, Z + 330, 180, 16, 1800, 120, light=False)         # the lights of these two are made here, because only a light that is there can have an area
-p.light_area(p.lamp('Crane_Loft', -5260, -10500, Z + 330, 16, 1800, shadows=True, strip=0), ['Here_crane_2', 'Here_crane_4', 'Here_crane_7'])
-p.wall_lamp('Loft_Low', GX - 640, RY1 - 5, LOWER + 330, -90, 30, 1300, 150)         # low and from the side, so that every tooth of the wheel has a bright edge
+    p.wall_lamp(label, x, -W + 50, z, 90, power, reach, length, trail=True, reach=1800, shine=(x - 40, -W + 260, z + 20))
+p.wall_lamp('Loft', -5260, -10500, Z + 330, 180, 7.2, 1800, 120, light=False, color=COLD)         # the lights of these two are made here, because only a light that is there can have an area
+p.light_area(p.lamp('Crane_Loft', -5260, -10500, Z + 330, 7.2, 1800, shadows=True, strip=0, color=COLD), ['Here_crane_2', 'Here_crane_4', 'Here_crane_7'])
+p.wall_lamp('Loft_Low', GX - 640, RY1 - 5, LOWER + 330, -90, 13.5, 1300, 150, color=COLD)         # low and from the side, so that every tooth of the wheel has a bright edge
 p.light_area(p.lamp('Crane_Loft_Pale', -6250, RY0 + 170, Z - 40, 85, 1500, color=COLD, strip=0), ['Here_crane_2', 'Here_crane_4', 'Here_crane_7'])       # what falls in through the openings
-p.ceiling_lamp('Loft_Under', -5480, -10470, LOWER + 100, 0, 9, 1100, 110)            # below the gallery behind the wheel, where one saw a black hole
-p.wall_lamp('Loft_Chain', -7330, RY0 + 60, Z + 330, 90, 16, 1400, 120)
-p.wall_lamp('Hall_Door', EAST - 420, Y1 - 5, Z + 300, -90, 12, 1700, 140, light=False)
-p.light_area(p.lamp('Crane_Hall_Door', EAST - 420, Y1 - 35, Z + 300, 26, 1900, shadows=True, strip=0), ['Here_crane_3', 'Here_crane_6'])
+p.trail_zones |= {'Loft': ['Here_crane_2', 'Here_crane_4', 'Here_crane_7'], 'Hall': ['Here_crane_3', 'Here_crane_6']}
+p.ceiling_lamp('Loft_Under', -5480, -10470, LOWER + 100, 0, 9, 1100, 110, trail='Loft', reach=850)            # below the gallery behind the wheel, where one saw a black hole
+p.wall_lamp('Loft_Chain', -7330, RY0 + 60, Z + 330, 90, 16, 1400, 120, trail='Loft', reach=1000)
+p.wall_lamp('Hall_Door', EAST - 420, Y1 - 5, Z + 300, -90, 5.4, 1700, 140, light=False, color=COLD)
+p.light_area(p.lamp('Crane_Hall_Door', EAST - 420, Y1 - 35, Z + 300, 11.7, 1900, shadows=True, strip=0, color=COLD), ['Here_crane_3', 'Here_crane_6'])
 for i, (x, power) in enumerate(((3960, 50), (5420, 95))):                            # what falls in through the two openings behind the winch
-    p.lamp(f'Crane_Hall_Pale_{i}', x, Y0 + 150, LOW + 330, power, 1500, strip=0, color=(255, 219, 168))
-p.wall_lamp('Hall_Brake', EAST - 488, Y0 + 5, LOW + 440, 90, 30, 1500, 70)         # over the lever, onto the brake
-p.wall_lamp('Hall_East', X1 - 5, -11300, Z + 420, 180, 18, 1200, 140)
-p.wall_lamp('Hall_Up', X0 + 5, PLAN[0], UP + 420, 0, 11, 900, 160)                   # over the plan
-p.wall_lamp('West_Dock', -9000, -W + 40, Z + 330, 90, 18, 2000, 160)
-soft('West_Dock', -9000, -W, Z + 330, 90, 260)
-p.wall_lamp('', -W + 40, -8760, Z + 300, 0, length=200)                                # only a strip: where the way goes on
-p.wall_lamp('West_Stair', -W + 40, -6700, Z + 100, 0, 18, 1900, 160)
-soft('West_Stair', -W, -6700, Z + 100, 0, 260)
-p.wall_lamp('Lobby_Door', -W + 40, -4900, FLOOR + 400, 0, 18, 1900, 160)
-p.wall_lamp('Lift_Long', LX, -3830, FLOOR + 470, 0, 26, 1300, 170)                   # over the way on. The corridor on the right only leads back up, its first half stays dark
-p.wall_lamp('Lobby', -10560, -4895, FLOOR + 330, 90, 8, 1300, 120)
-p.wall_lamp('Corridor', A1 - 5, -1800, FLOOR + 215, 180, 6, 560, 90, high=0.7)
-p.wall_lamp('Short_Top', -10330, SY + 115, 215, -90, 7, 1000, 90, high=0.7)
-p.wall_lamp('Hall_Pit', EAST + 260, FRONT - 5, LOW + 330, -90, 22, 1700, 170)      # behind the drum: it stands in front of this light, and one sees where the wall is
+    p.lamp(f'Crane_Hall_Pale_{i}', x, Y0 + 150, LOW + 330, power * 0.9, 1500, strip=0, color=COLD)
+p.wall_lamp('Hall_Brake', EAST - 488, Y0 + 5, LOW + 440, 90, 13.5, 1500, 70, color=COLD)         # over the lever, onto the brake
+p.wall_lamp('Hall_East', X1 - 5, -11300, Z + 420, 180, 8.1, 1200, 140, color=COLD)
+p.wall_lamp('Hall_Up', X0 + 5, PLAN[0], UP + 420, 0, 11, 900, 160, trail='Hall')                   # over the plan
+p.wall_lamp('West_Dock', -9000, -W + 40, Z + 330, 90, 18, 2000, 160, trail=True, reach=1500, air=(174, 110))
+p.wall_lamp('West_Next', -W + 40, -8760, Z + 300, 0, length=200, light=False, trail=True, reach=1200)                                # only a strip: where the way goes on
+p.wall_lamp('West_Stair', -W + 40, -6700, Z + 100, 0, 18, 1900, 160, trail=True, reach=1750, air=(174, 110))
+p.wall_lamp('Lobby_Door', -W + 40, -4900, FLOOR + 400, 0, 18, 1900, 160, trail=True, reach=1300)
+p.wall_lamp('Lift_Long', LX, -3830, FLOOR + 470, 0, 26, 1300, 170, trail=True, reach=1500)                   # over the way on. The corridor on the right only leads back up, its first half stays dark
+p.wall_lamp('Lobby', -10560, -4895, FLOOR + 330, 90, 8, 1300, 120, trail=True, reach=900)
+p.wall_lamp('Corridor', A1 - 5, -1800, FLOOR + 215, 180, 6, 560, 90, high=0.7, trail=True)
+p.wall_lamp('Short_Top', -10330, SY + 115, 215, -90, 7, 1000, 90, high=0.7, trail=True)
+p.wall_lamp('Hall_Pit', EAST + 260, FRONT - 5, LOW + 330, -90, 9.9, 1700, 170, color=COLD)      # behind the drum: it stands in front of this light, and one sees where the wall is
 p.haze('Crane_Hall', DX, DY, LOW + 60, 1200, 700, 420, (0.022, 0.018, 0.013), noise=-1.0)
 
 # --- Sound, zones --------------------------------------------------------------------------------------------------------------------
@@ -873,11 +972,13 @@ p.go('shot', '12_Shutters', 42, 22)
 p.go('wait', 'Loft_Gate', 1)
 p.go('walk', sum(GATE) / 2, -10300, Z)
 p.go('walk', sum(GATE) / 2, -9810, Z)
+p.go('shot', '12b_Wreck', 118, 2)
 p.go('walk', -7700, -9810, Z)
 p.go('jump', -7860, -9810, -8230, -9810, Z)
 p.go('walk', -8700, -9810, Z)
 p.go('walk', -9810, -9500, Z)
 p.go('shot', '13_West', 85, 0)
+p.go('shot', '13b_WestWreck', 45, -4)
 p.go('jump', -9810, -8330, -9810, -7980, Z - 60)
 p.go('walk', -9810, -7080, Z - 60)
 p.go('walk', -9810, -6120, Z - 560)
@@ -915,7 +1016,7 @@ p.bench('413_Hall', EAST, -10300, Z + 165, -80, -4)
 p.bench('414_West', -9800, -9300, Z + 165, 80, 4)
 p.bench('415_Lobby', -10150, -4000, FLOOR + 165, 180, 0)
 # Lights and mist of the halls only shine while one can see them
-look.only_from(p, 'Hall', ('Crane_Hall_Pale_*', 'Haze_Crane_Hall_Pale_*', 'Haze_Crane_Hall', 'Crane_Hall_Brake', 'Crane_Hall_East', 'Crane_Hall_Up', 'Crane_Hall_Pit'), ('Here_crane_3', 'Here_crane_6'))
-look.only_from(p, 'Loft', ('Haze_Loft_Pale_*', 'Crane_Loft_Low', 'Crane_Loft_Chain'), ('Here_crane_2', 'Here_crane_4', 'Here_crane_7'))
+look.only_from(p, 'Hall', ('Crane_Hall_Pale_*', 'Haze_Crane_Hall_Pale_*', 'Haze_Crane_Hall', 'Crane_Hall_Brake', 'Crane_Hall_East', 'Crane_Hall_Pit'), ('Here_crane_3', 'Here_crane_6'))
+look.only_from(p, 'Loft', ('Haze_Loft_Pale_*', 'Crane_Loft_Low'), ('Here_crane_2', 'Here_crane_4', 'Here_crane_7'))
 RESULT = p.finish()
 RESULT['look'] = look.dress(p, look.CRANE)

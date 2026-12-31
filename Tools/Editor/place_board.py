@@ -52,6 +52,7 @@ TOP = FLOOR + ROW * ROWS                    # ceiling, 1000
 COLUMN = 950.0
 WIDE = 480                                  # of the ledges below the overhanging wall. It bends down over them, so half a meter of it is lost for the head
 PROP = 130.0                                # height from the foot of a buttress to where one steps on it
+BASE_END = 48.0                             # length of SM_Board_Base_End_L and _R
 
 L1, L2, L3, L4, DECK, STATION = -850, -1350, -2200, -3050, -4050, -410
 P1, P2, P3 = 3000, 9400, 4400               # x of the buttresses that are the way
@@ -151,6 +152,25 @@ def ledge(group, side, x0, x1, z, wide, rails=(), hold=None, every=460):
             p.block(f'{group}/Hold', x - 11, x + 11, y0 + 8, y1, z - 66, z - 39.5, collide=False)
     for a, b in rails:
         p.rail(f'{group}/Rail', a, edge - out * 9, b, edge - out * 9, z)
+
+
+def base(side, x0, x1, z, skip=(), ends='LR'):
+    """A low base along the foot of a leaning wall: courses, anchors and slabs of the panels are cut by the floor in the middle. `skip`: (from, to, ends) where something goes through.
+    `ends`: L and R where it ends in the open, else it goes on into what stands there. Low enough to step on, so it is in nobody's way."""
+    free, at, first = [], x0, 'L' in ends
+    for a, b, open_ends in sorted(skip):
+        free.append((at, a, first, open_ends))
+        at, first = b, open_ends
+    free.append((at, x1, first, 'R' in ends))
+    foot, yaw = (lower(z), 0) if side == 'low' else (upper(z), 180)
+    for a, b, left, right in free:
+        for on, x, name in ((left, a + BASE_END, 'L' if yaw == 0 else 'R'), (right, b - BASE_END, 'R' if yaw == 0 else 'L')):
+            if on:
+                p.add('Walls/Base', f'SM_Board_Base_End_{name}', x, foot, z, yaw=yaw, collide=True)
+        a, b = a + BASE_END * left, b - BASE_END * right
+        n = max(1, round((b - a) / 340))
+        for i in range(n):
+            p.add('Walls/Base', 'SM_Board_Base', a + (b - a) * (i + 0.5) / n, foot, z, yaw=yaw, scale=((b - a) / n / 340, 1, 1), collide=True)
 
 
 def broken(group, x, y0, y1, z, out):
@@ -311,6 +331,22 @@ ledge('Way/Ledge5', 'high', 4580, 5300, L3, WIDE, rails=((4880, 5200),))
 ledge('Way/Ledge5', 'high', 4225, 4585, L3, 337, hold=(4242,))
 ledge('Way/Ledge6', 'low', 2590, 4600, L4, 360, rails=((3300, 3960),))
 
+def passes(x):
+    """The foot of a buttress on the ledge below the upper wall: the base goes on right up to it. On the lower wall it stands more than half a meter below the floor."""
+    return x - 131, x + 131, False
+
+
+base('high', 150, 3326, 0, [passes(P1)], 'R')
+base('low', 2704, 3996, L1)
+base('low', 4284, 4612, L1, ends='L')       # then comes the step below the station
+base('low', 6108, 7416, L2)
+base('high', 8730, 9576, L2, [passes(P2)])
+base('low', 8704, 9604, L3, ends='L')       # then the front of the gate
+base('high', 7604, 9146, L3)
+base('high', 6604, 7316, L3)
+base('high', 4229, 5596, L3, [passes(P3)])
+base('low', 2594, 4596, L4, [(2700, 3100, True)])
+
 # --- 3. Inside the lower wall: tight and steep, and out onto the deck --------------------------------------------------------------
 
 G = 'Inside'
@@ -372,6 +408,7 @@ p.block(G, 1210, EDGE - 10, 1380, 1420, DECK - 100, DECK - 39.5, collide=False)
 for a in ((1209, 345, 1209, 742), (1209, 1058, 1209, 1893), (1209, 1893, 3290, 1893), (EDGE - 9, 345, EDGE - 9, 1522)):
     p.rail(G + '/Rail', *a, DECK)
 p.block(G + '/Post', 2510, 2550, 575, 705, DECK - 5, DECK + 215)
+p.sphere('Sphere_Leaning', WEST, 335, 0, 0, view=0, touch=560)          # the furthest way through the door passes it at 430. Right behind the entrance, before the first narrow way over the depth. The way on is the same before and after the lever
 p.sphere('Sphere_Board', 2550, 640, DECK, 0, view=42, later=[(L('Lever_Supply'), 60)])
 
 p.add('Plate', 'SM_Board_Plate', PLATE_X, PLATE_Y, DECK, yaw=180, collide=True)
@@ -558,6 +595,9 @@ p.block('Lift/Call', 7984, 8014, 372, 432, DECK, DECK + 165)
 p.button('Button_Board_Lift_Start', 7984, 402, DECK + 125, 180, [(L('Board_Lift'), ACT.MOVE_TO_START, 0)])
 p.block('Lift/Call', 7990, 8020, -1745, -1685, STATION, STATION + 165)
 p.button('Button_Board_Lift_End', 7990, -1715, STATION + 125, 180, [(L('Board_Lift'), ACT.MOVE_TO_END, 0)])
+# Whoever steps off on the way and falls is down here again, and the lift went on without them: it comes back by itself, also when one starts again in front of the bridge. The first guest
+# lost track there. The box covers the whole floor from wall to edge, but not the lift, so riding never calls it. Below it is no floor, nobody can stand there
+p.trigger('Board_Lift_Return', 1000, LIFT_X - 262, WALL - 30, 1930, DECK - 40, DECK + 330, [(L('Board_Lift'), ACT.MOVE_TO_START, 0.6)], once=False)
 
 # Both ways round. Nothing here has a delay, so that one save holds all of it
 LAMPS_B = [m[0].get_actor_label() for m in glow_b] + ['Board_Glow_Lift']
@@ -622,8 +662,8 @@ for name in ('Scale', 'Marks', 'Marks_Old', 'Pot_Paint', 'Pot', 'Rule'):
     p.add('Plumb/Scale', f'SM_Board_{name}', px, py, DECK)
 p.add('Plumb/Gauge', 'SM_Board_Gauge', px, py, DECK, collide=True)
 rows, spot = rp.bracket_lamp(px - 165, py + 169.5, DECK + 190, 90, 46)       # on a post of the frame, over the last marks
-p.rows('Plumb/Gauge', rows)
-p.lamp(p.name_of('Plumb_Work'), *spot, 7, 620, strip=0)
+p.rows('Plumb/Gauge', [('SM_Lamp_Cage_Cold', *row[1:]) if row[0] == 'SM_Lamp_Cage_Glow' else row for row in rows])
+p.lamp(p.name_of('Plumb_Work'), *spot, 3.2, 620, color=(204, 224, 208), strip=0)
 wire('Plumb/Gauge', (px - 170.5, py + 165, DECK + 186), (px - 170.5, py + 165, DECK + 1), 0.25)
 wire('Plumb/Gauge', (px - 170.5, py + 165, DECK + 1.5), (px - 170.5, lower(DECK) + 10, DECK + 1.5), 0.25)
 p.rows('Plumb/Things', rp.thing('SM_Stool', px - 330, 1300, DECK, -40))
@@ -641,6 +681,8 @@ ledge(G, 'low', 5260, 7660, STATION, 420, rails=((5700, 6380), (6820, 7500)))
 ledge(G, 'low', 7655, LIFT_X - 255, STATION, 645, hold=(7700, 7990))
 p.block(G, 7285, 7415, lower(STATION) - 90, -1700, STATION - 5, STATION + 215)
 p.sphere('Sphere_Supply', 7350, -1700, STATION, 90, view=172, later=[(L('Lever_Supply'), 180)])
+p.block('Way/Ledge5', 8535, 8665, 1738, 1880, L3 - 5, L3 + 215)
+p.sphere('Sphere_Prop', 8600, 1738, L3, -90, view=180, reach=1250)          # behind the second bridge, before the ledge that is broken
 p.block(G, 6570, 6630, -1366, -1334, STATION - 5, STATION + 172)
 p.block(G, 6588, 6612, -1640, -1350, STATION - 3, STATION + 2.2, collide=False)    # a cover over its wire
 
@@ -810,27 +852,27 @@ def lit_frame(label, x, y, z, out, intensity=13, radius=1500):
 
 
 p.wall_lamp('', 150, 0, 420, 0, light=False, length=200, color=DIM)
-on_wall('Ledge0', 'high', 1000, 250, 12, 1900, 200, color=DIM)
+on_wall('Ledge0', 'high', 1000, 250, 26.7, 1900, 200, trail=True, reach=1100)
 way_on('Prop1', P1, L1)
 on_wall('Landing', 'low', 4950, L1 + 420, 7, 1400, 200, color=DIM)
-on_wall('', 'low', 6480, L2 + 240, light=False, length=200, color=DIM)
+on_wall('Ledge2', 'low', 6480, L2 + 240, light=False, length=200, trail=True, reach=1000)
 lit_frame('Cross1', CROSS1, upper(L2) - WIDE + 14, L2, 1)
-on_wall('', 'high', 6600, L2 + 240, light=False, length=200, color=DIM)      # beside the window
-on_wall('Ledge3b', 'high', 9080, L2 + 240, 7, 1300, 200, color=DIM)
+on_wall('Ledge3a', 'high', 6600, L2 + 240, light=False, length=200, trail=True, reach=1000)      # beside the window
+on_wall('Ledge3b', 'high', 9080, L2 + 240, 15.6, 1300, 200, trail=True, reach=1100)
 way_on('Prop2', P2 - 60, L3)
 p.wall_lamp('Gate', GATE_X, face + 60, L3 + 672, 90, 9, 1500, 260, color=DIM)
 lit_frame('Cross2', CROSS2, upper(L3) - WIDE + 14, L3, 1)
-on_wall('', 'high', 7930, L3 + 240, light=False, length=200, color=DIM)
-on_wall('Ledge5b', 'high', 5080, L3 + 240, 7, 1300, 200, color=DIM)
+on_wall('Ledge5a', 'high', 7930, L3 + 240, light=False, length=200, trail=True, reach=1000)
+on_wall('Ledge5b', 'high', 5080, L3 + 240, 15.6, 1300, 200, trail=True, reach=1100)
 way_on('Prop3', P3, L4)
-on_wall('', 'low', 3620, L4 + 240, light=False, length=200, color=DIM)
-p.wall_lamp('Inside', 1620, -1010, DECK + 760, 90, 5, 1100, 120, color=DIM)
-p.post_lamp('Deck', 2050, 420, DECK, 90, 12, 1500, color=DIM)
+on_wall('Ledge6', 'low', 3620, L4 + 240, light=False, length=200, trail=True, reach=1000)
+p.wall_lamp('Inside', 1620, -1010, DECK + 760, 90, 11.1, 1100, 120, trail=True, reach=900)
+p.post_lamp('Deck', 2050, 420, DECK, 90, 26.7, 1500, trail=True, reach=1000)
 on_wall('Plate', 'low', 3240, DECK + 300, 17, 1600, 240, color=DIM)
 on_wall('Plumb', 'low', 5950, DECK + 260, 11, 1600, 260, color=DIM)
 on_wall('Station', 'low', 6900, STATION + 245, 9, 1500, 240, color=DIM)
-p.ceiling_lamp('Lobby', 10300, -1150, L3 + 300, 0, 5, 1000, color=DIM)
-p.ceiling_lamp('Corridor', 11800, -1800, L3 + 160, 0, 5, 1500, color=DIM)
+p.ceiling_lamp('Lobby', 10300, -1150, L3 + 300, 0, 11.1, 1000, trail=True, reach=800)
+p.ceiling_lamp('Corridor', 11800, -1800, L3 + 160, 0, 11.1, 1500, trail=True, reach=800)
 on_wall('', 'low', 7000, FLOOR + 130, light=False, length=380, color=DIM)
 # Only to see how large and how crooked it is: strips without a light of their own
 for side, x, z in (('low', 5600, FLOOR + 110), ('low', 8400, FLOOR + 120), ('low', 9900, FLOOR + 115), ('low', 3900, FLOOR + 120), ('low', 11050, FLOOR + 118), ('high', 4600, FLOOR + 140), ('high', 6700, FLOOR + 130),
@@ -838,9 +880,9 @@ for side, x, z in (('low', 5600, FLOOR + 110), ('low', 8400, FLOOR + 120), ('low
                    ('low', 10900, L2 + 120), ('low', 10080, L1 + 300), ('high', 10900, L4 + 200), ('high', 10200, L1 + 100), ('high', 5200, L1 + 120), ('low', 1600, L1 - 200), ('low', 1300, L4 + 400),
                    ('high', 1900, L4 + 100), ('high', 11000, L2 - 300), ('low', 8000, L4 - 300), ('low', 5400, L4 + 120), ('high', 3500, L2 - 100)):
     on_wall('', side, x, z, length=r.choice((180, 260, 360)), dead=r.random() < 0.2, color=DIM)
-p.ceiling_lamp('', 2900, -480, L4 + 160, 0, length=110, color=DIM)
-p.ceiling_lamp('', 2800, -160, DECK + 160, 0, length=110, color=DIM)
-p.ceiling_lamp('', 11800, -2560, L3 + 160, 90, length=120, color=DIM)
+p.ceiling_lamp('Inside_2', 2900, -480, L4 + 160, 0, length=110, light=False, trail=True)
+p.ceiling_lamp('Inside_3', 2800, -160, DECK + 160, 0, length=110, light=False, trail=True)
+p.ceiling_lamp('Corridor_2', 11800, -2560, L3 + 160, 90, length=120, light=False, trail=True)
 
 p.light_row('Row_Board', [leaning('low', 5480, STATION + 235), leaning('low', 5080, L1 + 480), leaning('low', 6900, L2 + 240), leaning('high', 7165, -600),
                           leaning('high', 8860, -900), (9880, face + 60, L3 + 560, 90), (10720, face + 60, L3 + 560, 90)],
@@ -878,9 +920,12 @@ for i in range(4):
 p.block(G, 11300, 11380, 90, 1050, -2700 - 30, -2699, collide=False)
 p.add('Light', 'SM_LightStrip', 11200, 570, -2280, yaw=180, scale=(1, 0.7, 0.8))
 p.block(G, 11200, EAST, 565, 575, -2284, -2274, collide=False)
-# and the cable that comes through the wall at the gate goes on to them
-wire(G, (11240, 180, -2690), (11240, -545, -2300), 2.4)
-wire(G, (11290, 180, -2690), (11290, -545, -2240), 2.4)
+# and the cable that comes through the wall at the gate goes on to them, out of a box on the leaning wall
+wire(G, (11240, 180, -2690), (11240, -752, -2189), 2.4)
+wire(G, (11290, 180, -2690), (11290, -815, -2072), 2.4)
+p.add(G, 'SM_Block', 11265, lower(-2140) + 14 * C, -2140 + 14 * S, yaw=90, pitch=LEAN, scale=(0.72, 1.5, 2.6))
+for z in (-2245, -2035):
+    p.add(G, 'SM_Block', 11265, lower(z) + 18 * C, z + 18 * S, yaw=90, pitch=LEAN, scale=(0.76, 1.62, 0.12))
 
 # Far behind the window, on its left, the space of place_deep.py would end: more of its ceiling, and two paler pillars. Meters, meshes of build_kit_deep.py.
 # (x, y) in the coordinates of that place. Seen from the ledge they are 1.1 and 1.7 km away
@@ -956,6 +1001,7 @@ def down(y, z0, edge):
 
 p.go('walk', 420, 0, 0)
 p.go('shot', '01_Entrance', 4, -10)
+p.go('expect', 'Sphere_Leaning')
 p.go('walk', 780, 60, 0)
 p.go('walk', 960, 380, 0)
 p.go('walk', 2600, 380, 0)
@@ -1006,6 +1052,7 @@ p.go('walk', CROSS2, -300, L3)
 p.go('walk', CROSS2, 1540, L3)
 p.go('walk', 8760, 1590, L3)
 p.go('walk', 7800, 1590, L3)
+p.go('expect', 'Sphere_Prop')
 p.go('jump', 7630, 1590, 7270, 1590, L3)
 p.go('walk', 6800, 1560, L3)
 p.go('walk', 6680, 1330, L3)

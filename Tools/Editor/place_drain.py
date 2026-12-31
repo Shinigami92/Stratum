@@ -168,8 +168,9 @@ class Pipe:
                     p.turned('Pipe/Conduit', x, y, self.z + up + 9, 7, 26, 18, yaw, collide=False)
 
     def lamp(self, label, leg, s, side, up=205, intensity=10, radius=1200, length=130, **more):
-        """On the wall of the pipe. `side`: 1 right, -1 left."""
-        p.wall_lamp(label, *self.at(leg, s), self.z + up, self.heading[leg] - 90 * side, intensity, radius, length, **more)
+        """On the wall of the pipe, which leans over it up there. `side`: 1 right, -1 left."""
+        lean = -math.degrees(math.asin((up - rp.PIPE_AXIS) / rp.PIPE_RADIUS))
+        p.wall_lamp(label, *self.at(leg, s), self.z + up, self.heading[leg] - 90 * side, intensity, radius, length, lean=lean, **more)
 
     def puddle(self, leg, s, long=300, wide=88, side=0.0):
         water(*self.at(leg, s, side), self.z + r.uniform(1.4, 1.9), wide, long, self.heading[leg])
@@ -283,12 +284,10 @@ for leg, s, long, wide, side in ((0, 420, 260, 80, 20), (1, 700, 420, 90, -10), 
 top.conduit(1)
 for leg, s, long, side in ((0, 950, 460, -92), (1, 260, 640, -96), (1, 900, 610, -88), (2, 380, 690, -96), (2, 1070, 720, -90), (3, 1340, 420, -94)):
     hanging('Pipe/Cables', top, leg, s, long, side)
-for i in (-1, 1):                           # what holds the dead lamp, and its torn cable
-    p.turned('Pipe/Bracket', *top.at(1, 480 + 44 * i, -183), 226, 9, 42, 36, top.heading[1], collide=False)
-p.turned('Pipe/Bracket', *top.at(1, 480, -166), 223, 112, 5, 9, top.heading[1], collide=False)
-cable('Pipe/Cables', (*top.at(1, 424, -174), 214), (*top.at(1, 372, -152), 276), 0.25)
+# The torn cable of the dead lamp, out of both of its ends
+cable('Pipe/Cables', (*top.at(1, 409, -185), 197), (*top.at(1, 372, -152), 276), 0.25)
 cable('Pipe/Cables', (*top.at(1, 372, -152), 276), (*top.at(1, 262, -96), 322), 0.25)
-cable('Pipe/Cables', (*top.at(1, 536, -174), 214), (*top.at(1, 552, -170), 141), 0.25)
+cable('Pipe/Cables', (*top.at(1, 551, -185), 196), (*top.at(1, 556, -190), 118), 0.25)
 
 # --- 3. The silo: a lid on the stairs, and the pipe that breaks off ----------------------------------------------------------------
 
@@ -309,9 +308,10 @@ for i in range(4):                          # over the gap between the stairs an
     p.turned('Silo/Bridge', *d(SILO, STAIR_AT - 22.5 + 15 * i, 322), -0.2 - 0.7 * (i % 2), 70, 90, 6, STAIR_AT - 22.5 + 15 * i)
 round_rail('Silo/Rail', SILO, 364, STAIR_AT + 32, STAIR_AT + 328, 0)
 for i in range(30):                         # worn iron edges on the upper treads, so that one sees from above that this is a stair
-    p.turned('Silo/Edges', *d(SILO, STAIR_AT - 29.3 - 15 * i, 192), 1.6 - rp.SPIRAL_TURN / 24 * max(i - 0.5, 0), 196, 6, 5, STAIR_AT - 29.3 - 15 * i, collide=False)
+    p.turned('Silo/Edges', *d(SILO, STAIR_AT - 29.3 - 15 * i, 179), 1.6 - rp.SPIRAL_TURN / 24 * max(i - 0.5, 0), 222, 6, 5, STAIR_AT - 29.3 - 15 * i, collide=False)
 for a in (-14, 0, 14):
-    p.turned('Silo/Edges', *d(SILO, STAIR_AT + a, 205), 1.2, 226, 5, 4, STAIR_AT + a, collide=False)
+    p.turned('Silo/Edges', *d(SILO, STAIR_AT + a, 195), 1.2, 246, 5, 4, STAIR_AT + a, collide=False)
+p.add('Silo/Edges', 'SM_Drain_Cap', *SILO, 0, collide=False)                # on the end of the column, over the edge of the landing
 
 lid = p.mover('Drain_Lid', 'SM_Drain_Lid', *SILO, 0, (0, 0, LID_LIFT), LID_SPEED, sounds='weight', acceleration=40.0, start_sound='Chain_Tighten', sound_radius=4500.0)
 p.attach(p.single('Drain_Lid_Cable', 'SM_Cable', *SILO, kit.LID_HUB + 18, pitch=90, scale=(0.75, 2.4, 2.4)), lid)            # its upper end stays in the drum, also when the lid is up
@@ -375,14 +375,15 @@ p.ring_of_blocks('Dark/Hoops', *DARK, LOW + 430, 574, 60, 40, 24)
 p.add('Dark/Column', 'SM_Drain_Column', *DARK, LOW + BASE - 1, scale=(1.25, 1.25, 0.63), collide=True)               # so that nobody sees all of them at once
 p.ring_of_blocks('Dark/Column', *DARK, LOW + 26, 118, 40, 40, 12, collide=True)
 p.ring_of_blocks('Dark/Column', *DARK, LOW + 620, 126, 60, 60, 12)
-for a, long in ((195, 620), (240, 260), (330, 380), (15, 700)):         # these end at a wall. The third one at a grate, the last one was somebody's
+DEAD = 440                                  # the first one ends before it meets the pipe with the grate, which comes from the other line
+for a, long in ((195, DEAD), (240, 260), (330, 380), (15, 700)):        # these end at a wall. The third one at a grate, the last one was somebody's
     collar(DARK, a, LOW, small=True)
     duct('Dark/Pipes', (*d(DARK, a, END), LOW), (*d(DARK, a, END + long), LOW))
     p.turned('Dark/Pipes', *d(DARK, a, END + long + 32), LOW + 262, 60, 330, 330, a)
 collar(DARK, RIGHT_ONE, LOW, small=True)
 duct('Dark/Pipes', (*d(DARK, RIGHT_ONE, END), LOW), (*d(DARK, RIGHT_ONE, apart - kit.SIDE_OUT - 10), LOW))
 p.add('Dark/Pipes', 'SM_Drain_Grate', *d(DARK, 330, END + 318), LOW, yaw=150, collide=True)
-p.add('Dark/Pipes', 'SM_Pipe', *d(DARK, 195, END + 612), LOW + 96, yaw=195, pitch=90, scale=(0.5, 0.5, 0.03))
+p.add('Dark/Pipes', 'SM_Pipe', *d(DARK, 195, END + DEAD - 8), LOW + 96, yaw=195, pitch=90, scale=(0.5, 0.5, 0.03))
 water(*d(DARK, 262, 330), LOW + BASE + 1.7, 150, 210, 40)
 water(*d(DARK, 20, 380), LOW + BASE + 1.4, 90, 170, -30)
 NICHE = d(DARK, 15, END + 560)              # somebody waited here
@@ -576,8 +577,43 @@ for s, t, size, top_z in ((52, 60, 0.18, TOWER[2]), (116, 44, 0.13, -286), (34, 
         z += high
 for s, t, z, size in ((12, 22, -330, 0.13), (112, 50, -372, 0.18), (40, 132, -402, 0.2), (78, -48, -420, 0.18), (30, 60, -440, 0.24)):
     far('Towers', f'Mass_{r_own.choice("AB")}', *below_crack(s, t, z), yaw=r_own.uniform(0, 360), scale=(size, size, size))
-for i, (s, t, z, size) in enumerate(((172, -84, -372, 0.10), (-84, 60, -404, 0.11), (110, 190, -430, 0.13), (30, -160, -436, 0.12))):              # what is left of two layers
-    far('Layer', f'Ceiling_{"AB"[i % 2]}', *below_crack(s, t, z), yaw=r_own.uniform(0, 360), scale=(size, size, 0.05))
+
+
+def far_town():
+    """What was there before the pipes: pieces of two layers, and towers with spires all around, so that there is something in every direction one can look down. None comes near the lake"""
+    TOWN = place_lib.lib.does_asset_exist(f'{place_lib.KIT}/SM_Fans_Far_Spires_A')           # build_kit_deep.py has to run before
+    for i, (s, t, z, size) in enumerate(((172, -84, -372, 0.10), (-84, 60, -404, 0.11), (110, 190, -430, 0.13), (30, -160, -436, 0.12))):              # what is left of two layers
+        turn = r_own.uniform(0, 360)
+        far('Layer', f'Ground_{"AB"[i % 2]}', *below_crack(s, t, z), yaw=turn, roll=180, scale=(size, size, 0.13))
+        if TOWN:
+            far('Town', 'Minster', *below_crack(s + (7, -6, 4, -8)[i], t + (-5, 6, 8, -3)[i], z), yaw=turn + 90 * (i % 2), scale=(3.4 * size, 3.4 * size, 3.0 * size))
+    # What was there before the pipes: towers with spires all around, some with arches between them, so that there is something in every direction one can look down. None comes near the lake
+    town, spots = random.Random('drain town'), []
+    while TOWN and len(spots) < 34:
+        a, out = town.uniform(0, math.tau), town.uniform(95, 430)
+        s, t = 45 + out * math.cos(a), 45 + out * math.sin(a)
+        if all(math.dist((s, t), q[:2]) > 48 + 0.12 * out for q in spots):
+            spots.append((s, t, town.uniform(-0.50, -0.22) * (out - 95) - town.uniform(215, 275) if out < 250 else town.uniform(-345, -235)))
+    for i, (s, t, peak) in enumerate(spots):
+        kind, size, turn = ('Keep_A', 'Spires_A', 'Keep_B', 'Spires_B', 'Crown_A', 'Crown_B')[i % 6], town.uniform(0.30, 0.52), town.uniform(0, 360)
+        tall = {'K': 190, 'S': 150, 'C': 90}[kind[0]] * size
+        x, y, foot = below_crack(s, t, peak - tall)
+        far('Town', kind, x, y, foot, yaw=turn, scale=(size, size, size))
+        z = foot
+        while z > -620:
+            high = min(400 * size * 1.1, z + 640)
+            z -= high
+            far('Town', f'Trunk_{town.choice("ABC")}', x, y, z, yaw=90 * town.randrange(4) + town.uniform(-5, 5), scale=(0.34 * size + 0.02, 0.34 * size + 0.02, high / 400))
+    near = [q for q in spots if math.dist(q[:2], (45, 45)) < 330]
+    for q in near[::3]:                         # a viaduct to the closest one behind it
+        others = [o for o in spots if 90 < math.dist(o[:2], q[:2]) < 210]
+        if others:
+            o = min(others, key=lambda v: math.dist(v[:2], q[:2]))
+            level = min(q[2], o[2]) - 74
+            far_line('Viaduct', below_crack(*q[:2], level), below_crack(*o[:2], level - town.uniform(0, 12)), 0.20)
+
+
+far_town()
 order, u = [], r_own.uniform
 
 
@@ -864,48 +900,48 @@ p.door('Drain_Door', XE - 34, YE, WELL, 0, areas=['drain', 'cistern'], stays=Tru
 
 # --- Light ------------------------------------------------------------------------------------------------------------------------------------------
 
-p.wall_lamp('Inlet', *d(INLET, 217.5, 575), 300, 37.5, 18, 1500, 88, glow=130)            # on the side of the hole and the steps
-p.wall_lamp('', *d(INLET, 142.5, 575), 300, -37.5, light=False, length=88)
+p.wall_lamp('Inlet', *d(INLET, 217.5, 575), 300, 37.5, 18, 1500, 88, glow=130, trail=True, reach=1100)            # on the side of the hole and the steps
+p.wall_lamp('Inlet_2', *d(INLET, 142.5, 575), 300, -37.5, light=False, length=88, trail=True, reach=1000)
 top.skylight('Top_0', 0, 760)
-top.lamp('Side', 1, SIDE - 620, 1, intensity=9, radius=1100)             # only some of the lamps in the pipes really give light, there is a limit for a place
+top.lamp('Side', 1, SIDE - 620, 1, intensity=9, radius=1100, trail=True, reach=800)             # only some of the lamps in the pipes really give light, there is a limit for a place
 top.lamp('', 1, 480, -1, up=196, light=False, dead=True)
-p.wall_lamp('Grate', *in_side(300, 0), 165, SIDE_YAW + 90, 6, 750, 80)
-top.lamp('Middle', 2, 1050, -1, intensity=9, radius=1300)
+p.wall_lamp('Grate', *in_side(300, 0), 165, SIDE_YAW + 90, 6, 750, 80, trail=True, reach=600)
+top.lamp('Middle', 2, 1050, -1, intensity=9, radius=1300, trail=True, reach=800)
 top.skylight('Top_1', 3, 950)
-p.wall_lamp('Silo', *d(SILO, 247.5, 575), 300, 67.5, 16, 1400, 88, glow=130)              # behind the chain, so that it hangs black in front of the light
+p.wall_lamp('Silo', *d(SILO, 247.5, 575), 300, 67.5, 7.2, 1400, 88, glow=130, color=COLD)              # behind the chain, so that it hangs black in front of the light
 p.wall_lamp('', *d(SILO, 112.5, 575), 300, 292.5, light=False, dead=True, length=88)
-p.wall_lamp('', *d(SILO, 67.5, 575), 300, 247.5, light=False, length=88)
+p.wall_lamp('Silo_2', *d(SILO, 67.5, 575), 300, 247.5, light=False, length=88, trail=True, reach=1000)
 p.wall_lamp('Break', 11250, SILO[1], 205, -90, 15, 1500, 110, color=COLD)                 # from the hall one sees by it where the pipe was torn off
 p.light_row('Row_Drain_Stairs', [(*d(SILO, a, 575), z, a + 180) for a, z in ((67.5, LOW + 760), (337.5, LOW + 560), (292.5, LOW + 330), (202.5, LOW + 270), (112.5, LOW + 330))], length=88, high=0.8, interval=0.7,
             thud=False, max_lights=2, light_intensity=20, light_radius=1500.0)
 below.skylight('Below', 0, LIGHT_AT)
-p.wall_lamp('Well', *d(WELL_AT, 322.5, 575), WELL + 300, 142.5, 15, 1500, 88, glow=130)
+p.wall_lamp('Well', *d(WELL_AT, 322.5, 575), WELL + 300, 142.5, 15, 1500, 88, glow=130, trail=True, reach=1000)
 p.wall_lamp('', *d(WELL_AT, FLAP_AT, MOUTH + 130), WELL + SILL + 165, FLAP_AT + 90, light=False, length=80, color=COLD)       # one sees it through the eye of the flap. Cold: not a way yet
-p.wall_lamp('Nest', *d(NEST, 37.5, 575), NEST_Z + 300, 217.5, 13, 1300, 88, glow=130)
-p.wall_lamp('', *d(INLET, BACK, 850), slope_up(850) + 122, BACK + 90, light=False, length=80)     # beside the button. It makes the open end in the wall of the inlet visible
+p.wall_lamp('Nest', *d(NEST, 37.5, 575), NEST_Z + 300, 217.5, 13, 1300, 88, glow=130, trail=True, reach=900)
+p.wall_lamp('', *d(INLET, BACK, 850), slope_up(850) + 122, BACK + 90, light=False, length=80, color=COLD)     # beside the button. It makes the open end in the wall of the inlet visible
 deep.skylight('Deep', 0, 620)
 x, y = deep.at(1, CRACK, 420)
 p.lamp(p.name_of('Light_Crack_Top'), x, y, CRACK_TOP - 70, 10, 1400, False, yaw, GREEN, strip=0)
 # What comes up from below: the broken layers get light from there, and a bright line runs across the roof of the crack
 p.spot(p.name_of('Light_Crack'), *deep.at(1, CRACK), -5200, (*deep.at(1, CRACK), WELL), 3000, 5200, 17, 9, True, PALE)
 p.add('Light/Skylights', 'SM_LightStrip', x, y, CRACK_TOP - 6, yaw=yaw, scale=(2.5, 0.45, 0.6))
-deep.lamp('Deep', 1, 2700, -1, intensity=9, radius=1200)
-p.wall_lamp('Hall_In', HX0, 1450 + 260, WELL + 290, 0, 8, 1300, 110)
-p.wall_lamp('Hall_Pipe', HX0, 3240, WELL + 290, 0, 16, 1700, 110, glow=130)
-p.wall_lamp('Hall_Way', CX, COLUMNS_Y[2] + 90, WELL + 300, 90, 14, 1500, 60)
-p.wall_lamp('Hall_Out', HX1, 2160, WELL + 290, 180, 26, 1900, 160, glow=210)              # where the way goes on. One sees it from the entrance, on the other side of the water
+deep.lamp('Deep', 1, 2700, -1, intensity=9, radius=1200, trail=True, reach=1300)
+p.wall_lamp('Hall_In', HX0, 1450 + 260, WELL + 290, 0, 8, 1300, 110, trail=True)
+p.wall_lamp('Hall_Pipe', HX0, 3240, WELL + 290, 0, 16, 1700, 110, glow=130, trail=True, reach=1000)
+p.wall_lamp('Hall_Way', CX, COLUMNS_Y[2] + 90, WELL + 300, 90, 14, 1500, 60, trail=True, reach=1100)
+p.wall_lamp('Hall_Out', HX1, 2160, WELL + 290, 180, 11.7, 1900, 160, glow=210, color=COLD)              # where the way goes on. One sees it from the entrance, on the other side of the water
 p.spot('Drain_Light_Drops', DROPS[0][0] - 300, DROPS[0][1] + 200, ROOF - 100, (*DROPS[0], WATER), 500, 2600, 24, 6, False, GREEN)
 # The one large light, and the only one here with shadows. It stands low in the next hall and shines through the torn wall: every column gets an edge, the walls behind them are lit
 p.spot('Drain_Light_Torn', 12650, 7300, -150, (14100, 2300, -560), 5500, 10000, 42, 14, True, PALE)
 for x, y, out in ((CX - 90, COLUMNS_Y[1], 180), (COLUMNS_X[0] + 90, COLUMNS_Y[0], 0), (COLUMNS_X[1] - 90, COLUMNS_Y[1], 180), (COLUMNS_X[1], COLUMNS_Y[0] + 90, 90), (COLUMNS_X[0], COLUMNS_Y[2] - 90, -90)):
     p.wall_lamp('', x, y, WELL + 480, out, light=False, length=60, color=COLD, high=0.8)              # only their images in the water matter
-last.lamp('', 1, 500, 1, light=False)
+last.lamp('Last', 1, 500, 1, light=False, trail=True, reach=800)
 last.skylight('Last_1', 2, 850)
 last.skylight('Last_2', 4, 1050, 110)
 p.spot('Drain_Light_Pool', *LAST_AT, WELL + 930, (*LAST_AT, WELL), 170, 1500, 34, 5, False, GREEN)
 p.add('Light/Skylights', 'SM_LightStrip', *LAST_AT, WELL + 1010, scale=(5, 0.25, 0.6))
-p.wall_lamp('', *d(LAST_AT, 322.5, 575), WELL + 300, 142.5, light=False, length=88)
-p.ceiling_lamp('Exit', 22660, YE, WELL + 200, 0, 7, 900, 120)
+p.wall_lamp('Last_2', *d(LAST_AT, 322.5, 575), WELL + 300, 142.5, light=False, length=88, trail=True, reach=1000)
+p.ceiling_lamp('Exit', 22660, YE, WELL + 200, 0, 7, 900, 120, trail=True, reach=800)
 # A grate high in the well and what falls through it, beside the way. So one sees from above how deep it is
 x, y = d(WELL_AT, 292, 350)
 GRATE_Z = WELL + 1290
@@ -928,12 +964,13 @@ p.haze('Drain_Hall_Middle', 13500, 1600, -640, 1150, 950, 500, (0.007, 0.023, 0.
 
 # --- Sound ------------------------------------------------------------------------------------------------------------------------------------------------
 
-p.sound('Drain_Hall', 'Cistern_Loop', 14000, 2600, WELL + 200, 0.8, 5200, 0.85)
-p.sound('Drain_Well', 'Water_Drain_Loop', *d(WELL_AT, 60, 380), WELL + 60, 0.35, 1900, 1.2)
+# Quiet on purpose: the first guest found all of this far too loud in the headset
+p.sound('Drain_Hall', 'Cistern_Loop', 14000, 2600, WELL + 200, 0.25, 5200, 0.85)
+p.sound('Drain_Well', 'Water_Rain_Loop', *d(WELL_AT, 60, 380), WELL + 60, 0.4, 1900, 0.9)
 p.link(p.sound('Drain_Flap', 'Wind_Loop', *d(WELL_AT, FLAP_AT, 680), WELL + 130, 0.9, 2300, 1.15, closed_volume=0.42), door=L('Flap_Drain'))
 p.sound('Drain_Crack', 'Cavern_Loop', *deep.at(1, CRACK), -1700, 0.55, 2400, 0.75)
-p.sound('Drain_Drips', 'Drips_Loop', *deep.at(1, CRACK, 300), -1700, 0.8, 2600)
-p.link(p.sound('Drain_Lake', 'Cistern_Loop', XE + 500, YE, WELL + 200, 0.9, 4200, 0.65, closed_volume=0.4), door=L('Drain_Door'))        # the first echo of the lake
+p.sound('Drain_Drips', 'Drips_Loop', *deep.at(1, CRACK, 300), -1700, 0.25, 2600)
+p.link(p.sound('Drain_Lake', 'Cistern_Loop', XE + 500, YE, WELL + 200, 0.28, 4200, 0.65, closed_volume=0.12), door=L('Drain_Door'))        # the first echo of the lake
 
 # --- Zones ------------------------------------------------------------------------------------------------------------------------------------------------------
 

@@ -111,18 +111,6 @@
    ]
   ],
   [
-   "Area_Light_Cell_Kitchen",
-   "zones",
-   [
-    {
-     "L": "Here_cell_0"
-    },
-    {
-     "L": "Here_cell_1"
-    }
-   ]
-  ],
-  [
    "Cell_Chalk",
    "effects",
    [
@@ -151,6 +139,94 @@
   ],
   [
    "Area_Light_Cell_Model",
+   "zones",
+   [
+    {
+     "L": "Here_cell_1"
+    },
+    {
+     "L": "Here_cell_2"
+    }
+   ]
+  ],
+  [
+   "Cell_Places",
+   "spheres",
+   [
+    {
+     "L": "Sphere_Rim"
+    },
+    {
+     "L": "Sphere_Power"
+    },
+    {
+     "L": "Sphere_Crane"
+    },
+    {
+     "L": "Sphere_Deep"
+    },
+    {
+     "L": "Sphere_Pit"
+    },
+    {
+     "L": "Sphere_Wheel"
+    },
+    {
+     "L": "Sphere_Leaning"
+    },
+    {
+     "L": "Sphere_Yard"
+    },
+    {
+     "L": "Sphere_Drain"
+    },
+    {
+     "L": "Sphere_Lake"
+    },
+    {
+     "L": "Sphere_Spiral"
+    },
+    {
+     "L": "Sphere_Fans"
+    },
+    {
+     "L": "Sphere_Seam"
+    },
+    {
+     "L": "Sphere_Rift"
+    },
+    {
+     "L": "Sphere_Dawn"
+    },
+    {
+     "L": "Sphere_Mist"
+    },
+    {
+     "L": "Sphere_Stacks"
+    },
+    {
+     "L": "Sphere_Chain"
+    },
+    {
+     "L": "Sphere_Center"
+    },
+    {
+     "L": "Sphere_Rise"
+    },
+    {
+     "L": "Sphere_Ring"
+    }
+   ]
+  ],
+  [
+   "Cell_Places",
+   "last",
+   {
+    "L": "Lever_Ring"
+   }
+  ],
+  [
+   "Area_Light_Cell_Places",
    "zones",
    [
     {
@@ -276,6 +352,18 @@
       },
       "delay": 5.6000000000000005
      }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Name_Music"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
     }
    ]
   ],
@@ -335,6 +423,18 @@
       },
       "delay": 5.6000000000000005
      }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Name_Music"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
     }
    ]
   ],
@@ -368,6 +468,18 @@
    {
     "L": "Door_Cell"
    }
+  ],
+  [
+   "Area_Light_Cell_Trail_Kitchen",
+   "zones",
+   [
+    {
+     "L": "Here_cell_0"
+    },
+    {
+     "L": "Here_cell_1"
+    }
+   ]
   ],
   [
    "Area_cell",

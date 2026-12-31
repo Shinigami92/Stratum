@@ -30,6 +30,7 @@ r = p.rng
 CX, DEEP, PIT, TOP = 320, -45200, -45560, 760
 X0, X1, Y0, Y1 = -20, 660, -340, 340                    # inside of the lift shaft. The platform is 5 x 5 m
 VIEWS = {'-x': (-7900, -6500), '+x': (-24600, -20300), '-y': (-39600, -38200)}          # the openings, from and to
+ABOVE = 1420                                    # the last opening is the hall below: from so high above its floor one looks down into it
 CORNER = 300                                    # the second one goes around the corner: from this x the wall at -Y is open too
 WALL = 100
 
@@ -55,12 +56,12 @@ HALF = 330                                      # half width of the openings
 low, high = VIEWS['-x']
 wall('-x', high, -60)
 wall('-x', PIT, low)
-wall('-x', 480, TOP)
+wall('-x', 500, TOP)                              # the rope of the winch comes in just below
 for a, b in ((Y0, -HALF), (HALF, Y1)):
     wall('-x', low, high, a, b)
 low, high = VIEWS['+x']
 wall('+x', high, TOP)
-wall('+x', DEEP + 330, low)
+wall('+x', DEEP + ABOVE, low)
 wall('+x', PIT, DEEP - 40)
 low, high = VIEWS['-y']
 wall('-y', VIEWS['+x'][1], TOP)
@@ -72,15 +73,18 @@ for a, b in ((X0 - WALL, CX - HALF), (CX + HALF, X1 + WALL)):
 wall('+y', PIT, TOP)
 for a, b in ((Y0, -150), (150, Y1)):
     wall('+x', DEEP - 40, DEEP + 330, a, b)
+for a, b in ((Y0, -HALF + 30), (HALF - 30, Y1)):
+    wall('+x', DEEP + 330, DEEP + ABOVE, a, b)
+p.block('Shaft/Walls', X1 + 4, X1 + WALL, -HALF + 30, HALF - 30, DEEP + 330, DEEP + 396)         # over the door
 p.block('Shaft/Walls', X0 - WALL, X1 + WALL, Y0 - WALL, Y1 + WALL, TOP, TOP + 60)
 p.block('Shaft/Walls', X0 - WALL, X1 + WALL, Y0 - WALL, Y1 + WALL, PIT - 60, PIT)
 for a, b in ((Y0, -270), (270, Y1)):            # beside the opening to the lobby
-    p.block('Shaft/Walls', X0 - WALL, X0, a, b, -60, 480)
+    p.block('Shaft/Walls', X0 - WALL, X0, a, b, -60, 500)
 
 
 def free(z0, z1, side):
     """No opening of this wall between these heights."""
-    views = [VIEWS.get(side, (1, 0)), VIEWS['+x'] if side == '-y' else (1, 0), (-80, 520) if side == '-x' else (1, 0), (DEEP - 60, DEEP + 420) if side == '+x' else (1, 0)]
+    views = [VIEWS.get(side, (1, 0)), VIEWS['+x'] if side == '-y' else (1, 0), (-80, 520) if side == '-x' else (1, 0), (DEEP - 60, DEEP + ABOVE + 40) if side == '+x' else (1, 0)]
     return all(z1 < a or z0 > b for a, b in views if a < b)
 
 
@@ -102,6 +106,11 @@ SIDES = ('-x', '+x', '-y', '+y')
 def span(side):
     return (Y0, Y1) if side[1] == 'x' else (X0, X1)
 
+
+# Where the lift stands one looks at these walls for longer: slabs and ribs as in the shaft outside, flat enough for what runs along them
+for i, (x, y, yaw, wide, z, tall, deep) in enumerate(((CX, Y1, -90, Y1 - Y0, -280, 0.98, 0.5), (CX, Y0, 90, Y1 - Y0, -280, 0.98, 0.5), (X1, 0, 180, Y1 - Y0, -280, 0.98, 0.3),
+                                                      (CX, Y1, -90, Y1 - Y0, DEEP - 60, 0.74, 0.5), (CX, Y0, 90, Y1 - Y0, DEEP - 60, 0.74, 0.5), (X0, 0, 0, Y1 - Y0, DEEP - 60, 0.74, 0.5))):
+    p.add('Shaft/Skin', f'SM_Wall_Shaft_{"ABABAB"[i]}', x, y, z, yaw=yaw, scale=(deep, wide / 1000, tall))
 
 # Four kinds of rock on the way. First plain plates, then an iron frame, then old bricks that stick out, then smooth rings
 z = -300
@@ -169,12 +178,20 @@ for y in (-26, 0, 26):                          # those of the counterweight. Wh
     p.add('Shaft/Ropes', 'SM_Cable', X0 + 24, 210 + y, PIT + 10, pitch=90, scale=((TOP - PIT - 5) / 1000, 0.5, 0.5))
 p.block('Shaft/Top', X0 + 24 - 16, X0 + 24 + 16, 210 - 46, 210 + 46, TOP - 11, TOP + 5, collide=False)
 # The end of the shaft: two beams from wall to wall, and between them the iron through which the ropes go up to the winch
-for y in (-72, 72):
+for y in (-72, 146):
     p.add('Shaft/Top', 'SM_Beam', X0 - 5, y, TOP - 22, scale=((X1 - X0 + 10) / 1000, 0.55, 0.9))
     for x in (X0 + 60, X1 - 60):
         p.block('Shaft/Top', x - 12, x + 12, y - 12, y + 12, TOP - 24, TOP + 5, collide=False)
 p.block('Shaft/Top', CX - 48, CX + 48, -62, 62, TOP - 44, TOP + 5, collide=False)
 p.block('Shaft/Top', CX - 34, CX + 34, -34, 34, TOP - 58, TOP - 43, collide=False)
+
+# The rope of the winch: it comes in over the door, passes above the cabin, around its last wheel and up through the ceiling, where the drum of the lift is. It and the wheel belong to
+# place_crane.py, see winch() in rope_lib.py
+E = 375, 60, 551
+for y in (E[1] - 52, E[1] + 52):
+    p.add('Shaft/Top', 'SM_Rope_Arm_Long', E[0], y, TOP, pitch=-90)
+for x0, x1, y0, y1 in ((-46, -24, -46, 46), (24, 46, -46, 46), (-25, 25, -46, -24), (-25, 25, 24, 46)):
+    p.add('Shaft/Top', 'SM_Bar', E[0] + 95 + (x0 + x1) / 2, E[1] + (y0 + y1) / 2, TOP - 5, scale=((x1 - x0) / 100, (y1 - y0) / 100, 0.12))
 
 # Small lamps: one every 15 m, some of them dead, a few warm
 for i, z in enumerate(range(-1300, DEEP + 900, -1500)):
@@ -185,6 +202,15 @@ for i, z in enumerate(range(-1300, DEEP + 900, -1500)):
     mesh = 'SM_LightStrip_Dead' if r.random() < 0.2 else 'SM_LightStrip_Warm' if i % 7 == 3 else 'SM_LightStrip'
     p.add('Shaft/Lamps', mesh, CX, y, z, yaw=out, scale=(1, 0.24, 0.9))
     p.block('Shaft/Lamps', CX - 62, CX + 62, *sorted((y + (12 if out < 0 else -12), y + (2 if out < 0 else -2))), z - 18, z + 18, collide=False)
+
+# Doors that nobody opens any more, each below one of the lamps: people stopped here on the way. One of them is a floor of its own, with light behind the leaf
+for i in (1, 4, 9, 11, 17, 20, 23, 28):
+    z = -1300 - 1500 * i - 330
+    side = ('+y', '-y')[i % 2]
+    if not free(z - 60, z + 420, side):
+        side = '+y'
+    y, out = (Y1 + 2, -90) if side == '+y' else (Y0 - 2, 90)
+    p.add('Shaft/Doors', 'SM_Descent_Hatch', CX, y, z, yaw=out)
 
 # --- First opening: back to the shaft, from below --------------------------------------------------------
 
@@ -221,9 +247,165 @@ p.block('View_2/Cave', CORNER - 120, 5200, LEFT - 100, LEFT, C0, C1)            
 for z0, z1 in ((C0 - 100, C0), (C1, C1 + 100)):
     p.block('View_2/Cave', B0 + 100, B1, Y0 - WALL, RIGHT + 100, z0, z1)
     p.block('View_2/Cave', CORNER - 120, B1, LEFT - 100, Y0 - WALL, z0, z1)
-for x, y, z, yaw, s in ((B1 + 90, 7400, -20700, 180, 1.0), (B1 + 90, 7000, -28700, 180, 0.72), (B1 + 90, 1700, -31500, 180, 0.85), (4100, LEFT - 60, -28000, 90, 0.9), (4500, LEFT - 60, -20300, 90, 0.76),
+for x, y, z, yaw, s in ((B1 + 90, 7400, -20700, 180, 1.0), (B1 + 90, 7000, -28700, 180, 0.72), (B1 + 90, 1700, -32350, 180, 0.85),
                            (7000, LEFT + 40, C0 - 2300, -90, 0.7)):                                   # the last one is for `board`: from its window one sees this corner from outside
     p.add('View_2/Masses', 'SM_Mega_A' if s < 1 else 'SM_Mega_B', x, y, z, yaw=yaw, scale=(0.4, s, s))         # its ends are torn: they stick in the walls and reach into the picture
+# Its floor ends 90 m away at the space without end. Somebody worked there: a track leads to a small crane at the edge, with the house of whoever watched over it. Dark against the mist, so one
+# sees how large everything behind it is
+EDGE, FLOOR_2 = B1 - 90, C0
+for y0, y1 in ((-7200, -3700), (-3700, -300), (-300, 640), (1130, 3400), (3400, 6200)):          # in the gap something went over the edge
+    p.block('View_2/Edge', EDGE - 60, EDGE + 60, y0, y1, FLOOR_2, FLOOR_2 + 46, collide=False)
+    for h in (92, 140):
+        p.block('View_2/Edge', EDGE - 5, EDGE + 5, y0, y1, FLOOR_2 + h - 8, FLOOR_2 + h, collide=False)
+    n = max(2, round((y1 - y0) / 260))
+    for i in range(n + 1):
+        y = y0 + 6 + (y1 - y0 - 12) * i / n
+        p.block('View_2/Edge', EDGE - 6, EDGE + 6, y - 6, y + 6, FLOOR_2 + 40, FLOOR_2 + 146, collide=False)
+for h, pitch in ((104, -22), (74, -31)):        # its bars still hang there, bent outwards
+    p.turned('View_2/Edge', EDGE + 60, 760, FLOOR_2 + h, 250, 9, 8, 62, pitch=pitch, collide=False)
+for y in (-1175, -1025):                        # the track
+    p.block('View_2/Edge', 1300, EDGE - 420, y - 7, y + 7, FLOOR_2, FLOOR_2 + 16, collide=False)
+for x in range(1400, EDGE - 420, 420):
+    p.block('View_2/Edge', x - 14, x + 14, -1230, -970, FLOOR_2, FLOOR_2 + 7, collide=False)
+p.block('View_2/Edge', EDGE - 440, EDGE - 400, -1240, -960, FLOOR_2, FLOOR_2 + 120, collide=False)        # a buffer
+JX, JY, K = EDGE - 420, -1700, 1.5              # the crane: a mast with its machine, a boom that reaches out, a tie and a hook on a long rope. K: how large
+YAW_J = 28                                      # it is turned a little to the side, so the boom is seen in its full length
+bx, by = math.cos(math.radians(YAW_J)), math.sin(math.radians(YAW_J))
+
+
+def jib(x0, x1, y0, y1, z0, z1):
+    p.block('View_2/Edge', JX + x0 * K, JX + x1 * K, JY + y0 * K, JY + y1 * K, FLOOR_2 + z0 * K, FLOOR_2 + z1 * K, collide=False)
+
+
+def jib_bar(along, aside, z, long, wide, thick, yaw=0.0, pitch=0.0):       # the middle of its upper face: `along` the boom, `aside` of it, at the height `z`
+    p.turned('View_2/Edge', JX + (along * bx - aside * by) * K, JY + (along * by + aside * bx) * K, FLOOR_2 + z * K, long * K, wide * K, thick * K, YAW_J + yaw, pitch=pitch, collide=False)
+
+
+def rope_2(a, b, thick):
+    flat = math.dist(a[:2], b[:2])
+    p.add('View_2/Edge_Ropes', 'SM_Cable', *a, yaw=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), pitch=math.degrees(math.atan2(b[2] - a[2], flat)), scale=(math.dist(a, b) / 1000, thick, thick))
+
+
+jib(-150, 150, -150, 150, 0, 50)
+for dx, dy in ((-48, -48), (48, -48), (-48, 48), (48, 48)):
+    jib(dx - 9, dx + 9, dy - 9, dy + 9, 45, 1010)
+for k in range(9):
+    side = 1 if k % 2 else -1
+    p.turned('View_2/Edge', JX, JY - 48 * K, FLOOR_2 + (170 + 100 * k) * K, 138 * K, 7 * K, 9 * K, 0, pitch=46 * side, collide=False)
+    p.turned('View_2/Edge', JX - 48 * K, JY, FLOOR_2 + (170 + 100 * k) * K, 138 * K, 7 * K, 9 * K, 90, pitch=46 * side, collide=False)
+jib(-60, 60, -60, 60, 1000, 1024)
+jib(-175, 40, -80, 80, 560, 760)
+rise = math.degrees(math.atan2(570, 1250))
+for s in (-1, 1):
+    jib_bar(625, s * 22, 1085, math.hypot(1250, 570), 13, 18, yaw=-s * 1.1, pitch=rise)
+for k in range(1, 12):
+    jib_bar(1250 * k / 12, 0, 802 + 570 * k / 12, 72 - 46 * k / 12, 8, 12, yaw=90)
+jib_bar(-210, 0, 868, 430, 40, 26, pitch=-8)
+jib_bar(-420, 0, 910, 110, 120, 130)            # its weight
+for s in (-1, 1):
+    jib_bar(s * 15, 0, 1140, 250, 12, 12, pitch=-s * 83)
+HEAD, TIP, BACK = ((JX + along * bx * K, JY + along * by * K, FLOOR_2 + z * K) for along, z in ((0, 1255), (1250, 1366), (-420, 905)))
+rope_2(HEAD, TIP, 1.3)
+rope_2(HEAD, BACK, 1.3)
+rope_2(TIP, (TIP[0], TIP[1], FLOOR_2 - 900), 1.0)
+p.add('View_2/Edge_Lamps', 'SM_LightStrip', TIP[0], TIP[1], TIP[2] + 14, yaw=90, scale=(1.0, 0.16, 1.4))
+for k in range(2):                              # the corner that `board` sees from outside has a face on this side as well
+    p.add('View_2/Left_Skin', f'SM_Wall_Shaft_{"CB"[k]}', 6088 + 1824 * k, LEFT + 46, C0, yaw=90, scale=(1.4, 1.824, 1.17))
+p.block('View_2/Edge', 5170, 8830, LEFT + 20, LEFT + 90, C0 + 1170, C0 + 1215, collide=False)
+for x0, x1 in ((5200, 8800),):
+    for h in (55, 108):
+        p.block('View_2/Edge', x0, x1, LEFT + 70, LEFT + 78, C0 + 1215 + h - 8, C0 + 1215 + h, collide=False)
+    for i in range(16):
+        p.block('View_2/Edge', x0 + 240 * i - 5, x0 + 240 * i + 5, LEFT + 69, LEFT + 79, C0 + 1210, C0 + 1320, collide=False)
+p.add('View_2/Left_Lamps', 'SM_LightStrip', 6900, LEFT + 72, C0 + 900, yaw=90, scale=(1.4, 0.5, 1.3))
+HOUSE = EDGE - 700, 1850                        # the house: one lamp above its door, one window
+p.block('View_2/Edge', HOUSE[0] - 210, HOUSE[0] + 210, HOUSE[1] - 260, HOUSE[1] + 260, FLOOR_2, FLOOR_2 + 300, collide=False)
+p.block('View_2/Edge', HOUSE[0] - 250, HOUSE[0] + 240, HOUSE[1] - 290, HOUSE[1] + 290, FLOOR_2 + 300, FLOOR_2 + 322, collide=False)
+p.block('View_2/Edge', HOUSE[0] - 40, HOUSE[0] + 20, HOUSE[1] + 120, HOUSE[1] + 180, FLOOR_2 + 320, FLOOR_2 + 470, collide=False)
+p.add('View_2/Edge_House', 'SM_Door_Blind', HOUSE[0] - 212, HOUSE[1] - 110, FLOOR_2, yaw=180, scale=(0.4, 0.42, 0.5))
+p.add('View_2/Edge_Lamps', 'SM_LightStrip', HOUSE[0] - 222, HOUSE[1] - 110, FLOOR_2 + 262, yaw=180, scale=(1.2, 0.3, 1.0))
+p.add('View_2/Edge_Lamps', 'SM_LightStrip', HOUSE[0] - 213, HOUSE[1] + 120, FLOOR_2 + 165, yaw=180, scale=(0.3, 0.26, 2.6))
+masts = (EDGE - 130, -3300), (EDGE - 130, 3000), (EDGE - 130, 5200)       # masts with a lamp each, and a line from one to the next
+for k, (x, y) in enumerate(masts):
+    p.block('View_2/Edge', x - 9, x + 9, y - 9, y + 9, FLOOR_2, FLOOR_2 + 760, collide=False)
+    p.block('View_2/Edge', x - 130, x + 9, y - 6, y + 6, FLOOR_2 + 700, FLOOR_2 + 714, collide=False)
+    p.add('View_2/Edge_Lamps', 'SM_LightStrip_Dead' if k == 2 else 'SM_LightStrip', x - 90, y, FLOOR_2 + 694, yaw=90, scale=(1.2, 0.3, 1.0))
+for a, b in ((masts[0], (JX, JY)), ((JX, JY), masts[1]), masts[1:]):
+    a, b = (a[0], a[1], FLOOR_2 + 752), (b[0], b[1], FLOOR_2 + 752)
+    m = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, FLOOR_2 + 752 - math.dist(a, b) * 0.04
+    rope_2(a, m, 0.7)
+    rope_2(m, b, 0.7)
+
+# The wall to the left of the opening goes past at arm's length and then far into the picture. Slabs and ribs as in the shaft, and a gallery along it, with lamps that somebody still changes
+SKIN, own_r = CORNER - 20, random.Random(71)
+for k in range(10):
+    for i in range(8):
+        p.add('View_2/Skin', 'SM_Wall_Shaft_' + own_r.choice('ABC'), SKIN, LIP - 510 - 1000 * k, -26400 + 1000 * i)
+# It ends at a wall that looks at the lift from 110 m away. A house for machines grew out of it, with galleries around it, so one sees how far away it is: a door on them is as high as a finger is wide
+ACROSS = ((180, 1880), (1880, 3560), (3560, 5200))
+for (x0, x1), names in zip(ACROSS, ('ABCABC', 'BCABCA', 'CABCAB')):
+    for k, name in enumerate(names):
+        p.add('View_2/Left_Skin', f'SM_Wall_Shaft_{name}', (x0 + x1) / 2, LEFT, C0 + (C1 - C0) * k / 6, yaw=90, scale=(1.8, (x1 - x0) / 1000, (C1 - C0) / 6000))
+
+
+def grown(x0, x1, deep, z0, z1):
+    """A house on that wall: a block, and the panels of the shaft on the three sides one sees."""
+    p.block('View_2/Left', x0 + 6, x1 - 6, LEFT - 20, LEFT + deep - 6, z0, z1, collide=False)
+    n = max(1, round((z1 - z0) / 1300))
+    for k in range(n):
+        z, tall = z0 + (z1 - z0) * k / n, (z1 - z0) / n / 1000
+        p.add('View_2/Left_Skin', f'SM_Wall_Shaft_{"BCA"[(k + int(x0)) % 3]}', (x0 + x1) / 2, LEFT + deep, z, yaw=90, scale=(1.0, (x1 - x0) / 1000, tall))
+        for x, yaw in ((x0, 180), (x1, 0)):
+            p.add('View_2/Left_Skin', f'SM_Wall_Shaft_{"CAB"[k % 3]}', x, LEFT + deep / 2, z, yaw=yaw, scale=(1.0, deep / 1000, tall))
+    p.block('View_2/Left', x0 - 40, x1 + 40, LEFT - 20, LEFT + deep + 40, z1 - 10, z1 + 60, collide=False)          # its roof, and the edge it stands on
+    p.block('View_2/Left', x0 - 40, x1 + 40, LEFT - 20, LEFT + deep + 40, z0 - 60, z0 + 10, collide=False)
+    for x in (x0 + 120, (x0 + x1) / 2, x1 - 120):         # raked beams carry it
+        long = math.hypot(deep - 60, deep)
+        p.turned('View_2/Left', x, LEFT + deep / 2 - 20, z0 - 60 - deep / 2 + 40, long, 70, 80, 90, pitch=math.degrees(math.atan2(deep, deep - 60)), collide=False)
+
+
+def gallery(x0, x1, y, z, out=170):
+    """A walkway along a wall that looks to +Y: slab, brackets, railing."""
+    p.block('View_2/Left_Gallery', x0, x1, y - 10, y + out, z - 26, z, collide=False)
+    for h in (55, 108):
+        p.block('View_2/Left_Gallery', x0, x1, y + out - 9, y + out - 1, z + h - 8, z + h, collide=False)
+    n = round((x1 - x0) / 230)
+    for i in range(n + 1):
+        x = x0 + 5 + (x1 - x0 - 10) * i / n
+        p.block('View_2/Left_Gallery', x - 5, x + 5, y + out - 10, y + out, z, z + 104, collide=False)
+        if i % 2:
+            p.turned('View_2/Left_Gallery', x, y + out / 2, z - 74, out + 40, 14, 20, 90, pitch=40, collide=False)
+
+
+grown(2050, 3450, 900, -24150, -20300)
+grown(700, 1500, 480, -26900, -24900)
+grown(3900, 4900, 620, -20900, -18300)
+for q in ((330, 2050, LEFT + 40, -23650), (2000, 3500, LEFT + 900, -23650), (2000, 3500, LEFT + 900, -21650), (3450, 5150, LEFT + 40, -22700), (330, 2050, LEFT + 40, -21000)):
+    gallery(*q)
+for x, y, z in ((1180, LEFT + 60, -23650), (2420, LEFT + 912, -23650), (3080, LEFT + 912, -21650), (4300, LEFT + 60, -22700), (900, LEFT + 60, -21000)):
+    p.add('View_2/Left_Gallery', 'SM_Door_Blind', x, y, z, yaw=90, scale=(0.4, 0.42, 0.5))
+for x, y, z, long in ((1180, LEFT + 60, -23360, 0.5), (640, LEFT + 60, -23360, 0.35), (2420, LEFT + 925, -23350, 0.5), (3260, LEFT + 925, -23350, 0.35), (3080, LEFT + 925, -21350, 0.5), (4300, LEFT + 60, -22400, 0.5), (900, LEFT + 60, -20700, 0.4)):
+    p.add('View_2/Left_Lamps', 'SM_LightStrip', x, y, z, yaw=90, scale=(1.4, long, 1.3))
+for x, y, k in ((1700, LEFT + 130, 1.5), (1890, LEFT + 80, 0.8), (3640, LEFT + 150, 1.9), (3820, LEFT + 80, 0.7), (450, LEFT + 80, 0.9)):
+    for i in range(6):
+        p.add('View_2/Left_Pipes', 'SM_Pipe', x, y, C0 + (C1 - C0) * i / 6, yaw=90, scale=(k, k, (C1 - C0) / 6000))
+p.lamp('Descent_View_2', 2150, LEFT + 2300, -25300, 70, 4600, strip=0, color=COLD)           # from below and from the side, so everything that stands out throws its edge up
+for z in (-23500, -21300):
+    for k in range(6):
+        y = LIP - 60 - 1000 * k
+        p.block('View_2/Gallery', SKIN + 20, SKIN + 210, y - 1000, y, z - 26, z, collide=False)
+        for u in (y - 250, y - 750):
+            p.turned('View_2/Gallery', SKIN + 120, u, z - 78, 230, 16, 22, 0, pitch=36, collide=False)
+        for h in (55, 108):
+            p.block('View_2/Gallery', SKIN + 200, SKIN + 206, y - 1000, y, z + h - 6, z + h, collide=False)
+        for u in range(5):
+            p.block('View_2/Gallery', SKIN + 200, SKIN + 206, y - 200 * u - 103, y - 200 * u - 97, z, z + 104, collide=False)
+        if (k + (z > -22000)) % 2:
+            p.add('View_2/Gallery', 'SM_LightStrip', SKIN + 54, y - 500, z + 270, scale=(1, 0.5, 1.2))
+for y, size in ((-1500, 0.7), (-1640, 0.4), (-4300, 1.0)):
+    for z in range(-26400, -18400, 2000):
+        p.add('View_2/Skin', 'SM_Pipe', SKIN + 50 + 60 * size, y, z, scale=(size, size, 2))
+
 # A machine that hangs from the ceiling, 78 m tall. It stands right in front of the opening. When the lift comes, it rolls away to the right, and what it has hidden is there
 MX, MZ, GOES = 5300, -18700, 8000
 for x in (MX - 500, MX + 500):
@@ -311,6 +493,54 @@ for i in range(STEPS):
             across('View_3/Lamps', d0 + 400, d0 + 520, s * half - 8, s * half + 8, (z0 + z1) / 2 - 120, (z0 + z1) / 2 + 120, collide=False)
             p.add('View_3/Lamps', 'SM_LightStrip_Warm', CX + WAY[0] * (d0 + 460) - WAY[1] * s * (half - 11), WAY[1] * (d0 + 460) + WAY[0] * s * (half - 11), (z0 + z1) / 2,
                   yaw=AIM - 90 * s, scale=(1, 0.12, 3))
+# A drive shaft as thick as a man is wide comes out of the hall of the wheel, through the whole funnel, on bearings that get taller with every step. It turns, slowly, and nothing is on its end any
+# more than two gears that turn each other. It lies to the left and low, so the wheel stays free, and its lines lead there
+AXLE_D, AXLE_U, AXLE_Z = 800, -222, low + 505                # its near end: along, across, height
+AXLE, FIRST, APART, BEARINGS = 7000, 560, 1300, 5            # as in build_kit_descent.py
+
+
+def funnel(d, u):
+    return CX + WAY[0] * d - WAY[1] * u, WAY[1] * d + WAY[0] * u
+
+
+GEAR = 0.215                                                # its teeth reach to 148
+for i, (d, down, turn) in enumerate(((AXLE_D - 30, 0, 11.0), (AXLE_D - 30, 2 * 656 * GEAR, -11.0))):
+    a = p.drifter(f'Descent_Gear_{i}', 'SM_Shaft_Gear', *funnel(d, AXLE_U), AXLE_Z - down, turn=turn, rotation=unreal.Rotator(pitch=-90, yaw=AIM, roll=0), scale=(GEAR, GEAR, 0.42))
+    if i:
+        a.add_actor_local_rotation(unreal.Rotator(yaw=7.5), False, False)       # a gap where the other one has a tooth
+p.drifter('Descent_Axle', 'SM_Descent_Axle', *funnel(AXLE_D, AXLE_U), AXLE_Z, turn=11.0, rotation=unreal.Rotator(pitch=-90, yaw=AIM, roll=0))
+across('View_3/Axle', AXLE_D - 60, AXLE_D + 210, AXLE_U - 60, AXLE_U + 60, low + 38, AXLE_Z - 2 * 656 * GEAR - 60, collide=False)              # the second gear sits on a block
+across('View_3/Axle', AXLE_D + 20, AXLE_D + 200, AXLE_U - 44, AXLE_U + 44, low + 38, AXLE_Z - 2 * 656 * GEAR + 40, collide=False)
+for i in range(BEARINGS):
+    d = AXLE_D + FIRST + APART * i
+    x, y = funnel(d, AXLE_U)
+    p.add('View_3/Axle', 'SM_Descent_Bearing', x, y, AXLE_Z, yaw=AIM)
+    floor, head = step(min(int((d - FROM) / ((UNTIL - FROM) / STEPS)), STEPS - 1))[1] - 4, AXLE_Z - 118
+    across('View_3/Axle', d - 70, d + 70, AXLE_U - 150, AXLE_U + 150, head - 44, head, collide=False)
+    tall = head - 40 - floor
+    lean = min(0.16 * tall, 190)
+    for s in (-1, 1):                                       # two legs that stand apart, and what holds them together
+        long = math.hypot(tall, lean)
+        p.turned('View_3/Axle', *funnel(d, AXLE_U + s * (112 + lean / 2)), (floor + head - 40) / 2 + 26 * math.sin(math.atan2(lean, tall)), long, 60, 52, AIM + 90, pitch=-s * math.degrees(math.atan2(tall, lean)), collide=False)
+        across('View_3/Axle', d - 60, d + 60, AXLE_U + s * (112 + lean) - 60, AXLE_U + s * (112 + lean) + 60, floor - 2, floor + 34, collide=False)
+    n = round(tall / 420)
+    for k in range(1, n):
+        z = head - 40 - tall * k / n
+        half_ = 112 + lean * k / n
+        across('View_3/Axle', d - 18, d + 18, AXLE_U - half_, AXLE_U + half_, z - 34, z, collide=False)
+# Ribs and trays on both sides of the funnel. From the lift one sees its walls flat, so they need something that stands out
+for i in range(STEPS):
+    half, z0, z1 = step(i)
+    d0, d1 = FROM + (UNTIL - FROM) * i / STEPS, FROM + (UNTIL - FROM) * (i + 1) / STEPS
+    for s in (-1, 1):
+        for part in (0.3, 0.72):
+            if s > 0 or i not in HOLES or part < 0.5 and i == 6:
+                d = d0 + (d1 - d0) * part
+                across('View_3/Relief', d - 34, d + 34, *sorted((s * (half + 4), s * (half - 34))), z0, z1, collide=False)
+        for h, out in ((0.30, 58), (0.74, 40)):
+            if s > 0 or i not in HOLES:
+                z = z0 + (z1 - z0) * h
+                across('View_3/Relief', d0, d1, *sorted((s * (half + 4), s * (half - out))), z - 30, z, collide=False)
 for i, at in ((0, 1.5), (1, 4.45), (3, 0.35)):             # on its left side, or that half of the picture is black. The light grazes the steps, so one sees that it gets wider
     d, (half, z0, z1) = FROM + (UNTIL - FROM) * at / STEPS, step(int(at))
     p.wall_lamp(f'View_3_{i}', CX + WAY[0] * d + WAY[1] * (half - 60), WAY[1] * d - WAY[0] * (half - 60), (low + high) / 2 + 250, AIM + 90, *{0: (9, 1500), 1: (17, 2100), 3: (7, 1200)}[i], 200, slope=90, color=COLD)
@@ -377,17 +607,32 @@ for k, (x, y) in enumerate(((-15, -15), (-15, 15), (15, -15), (15, 15))):       
 
 # --- The hall below --------------------------------------------------------------------------------------------------------------
 
-HX0, HX1, HY, CEIL = X1 + WALL, 1340, 430, DEEP + 400
+HX0, HX1, HY, CEIL = X1 + WALL, 1340, 430, DEEP + ABOVE + 60
 UNDER = 70                                      # just in front of the door
 p.room('Hall/Walls', HX0, HX1, -HY, HY, DEEP, CEIL, [('+x', -120, 120, 290), ('-y', 970, 1210, 260)], wall=60, sides='+x-y+y')
 p.block('Hall/Floor', CX + 254, HX0, -150, 150, DEEP - 60, DEEP)
-for y0, y1, z0, z1 in ((-HY, -150, DEEP, CEIL), (150, HY, DEEP, CEIL), (-150, 150, DEEP + 330, CEIL)):
+for y0, y1, z0, z1 in ((-HY, -150, DEEP, DEEP + 330), (150, HY, DEEP, DEEP + 330), (-HY, HY, DEEP + 330, DEEP + 396), (-HY, -HALF + 30, DEEP + 396, CEIL), (HALF - 30, HY, DEEP + 396, CEIL), (-HALF + 30, HALF - 30, DEEP + ABOVE, CEIL)):
     p.block('Hall/Walls', HX0 - 1, HX0 + 24, y0, y1, z0, z1)
 for x in (HX0 + 150, HX0 + 330, HX0 + 510):
     for s in (-1, 1):
         if s > 0 or x != 1090:                  # Door_Foot is there
             p.block('Hall/Ribs', x - 13, x + 13, *sorted((s * HY, s * (HY - 34))), DEEP, CEIL)
     p.block('Hall/Ribs', x - 13, x + 13, -HY + 34, HY - 34, CEIL - 40, CEIL, collide=False)
+# High above the way out hangs another gear like those of the drive, in reserve. One comes down past it and walks below it. It hangs a little askew, and a lamp that is behind it from the lift draws its teeth
+SPARE, ASKEW = (HX0 + 375, -20, DEEP + 930), 32.0
+p.single('Descent_Spare_Gear', 'SM_Shaft_Gear', *SPARE, ASKEW, 90, scale=(0.5, 0.5, 0.62))
+for s in (-1, 1):
+    x, y = SPARE[0] - s * 130 * math.sin(math.radians(ASKEW)), SPARE[1] + s * 130 * math.cos(math.radians(ASKEW))
+    p.block('Hall/Hoist', HX0 + 24, HX1, y - 14, y + 14, CEIL - 96, CEIL - 38, collide=False)
+    p.add('Hall/Hoist', 'SM_Chain', x, y, SPARE[2] + 270, yaw=ASKEW + 90 * (s > 0), scale=(1.6, 1.6, (CEIL - 96 - SPARE[2] - 270) / 100))
+    p.block('Hall/Hoist', x - 30, x + 30, y - 26, y + 26, CEIL - 120, CEIL - 95, collide=False)
+p.add('Hall/Upper_Skin', 'SM_Wall_Shaft_B', HX1, 0, DEEP + 396, yaw=180, scale=(0.4, 2 * HY / 1000, (CEIL - DEEP - 396) / 1000))
+p.wall_lamp('Hoist', HX1 - 62, HY - 5, DEEP + 1130, -90, 5, 900, 90, color=COLD)
+for s in (-1, 1):                               # what carries its weight from below, folded up at the walls, and what runs down there
+    p.block('Hall/Hoist', HX0 + 24, HX1, *sorted((s * HY, s * (HY - 60))), DEEP + 452, DEEP + 492, collide=False)
+    for x, k in ((HX0 + 66, 0.5), (HX0 + 120, 0.3), (HX0 + 455, 0.4)):
+        for i in range(2):
+            p.add('Hall/Pipes', 'SM_Pipe', x, s * (HY - 12 - 60 * k), DEEP + 492 + (CEIL - DEEP - 492) * i / 2, scale=(k, k, (CEIL - DEEP - 492) / 2000))
 p.add('Hall/Frame', 'SM_Portal', HX1, 0, DEEP, yaw=180, collide=True)
 door = p.door('Door_Works', HX1 + 85, 0, DEEP, 0, areas=['descent', 'weights'], stays=True, height=290, reach=1250)       # goes up while the lift arrives: the light of the works is the way on
 p.light_row('Row_Deep', [(HX0 + 240, -HY + 5, DEEP + 300, 90), (HX0 + 240, HY - 5, DEEP + 300, -90), (HX0 + 420, -HY + 5, DEEP + 300, 90), (HX0 + 420, HY - 5, DEEP + 300, -90)], length=110, interval=0.5,
@@ -572,11 +817,11 @@ for name, x0, x1, y0, y1 in (('Corner', -9560, -7500, 7500, 9560), ('Ledge', -99
     p.trigger(f'Trigger_Foot_{name}', a[0], b[0], a[1], b[1], LEVEL[3] + 4750, LEVEL[0] + 5200, CLIMB_ON, look_at='Row_Foot', look_angle=48, look_patience=6)
 
 # Light only where somebody could stand
-p.wall_lamp('Foot_Corner', *own(*corner(900)), Z + 4800 + 440, 135, 14, 1500, 260)
+p.wall_lamp('Foot_Corner', *own(*corner(900)), Z + 4800 + 440, 135, 14, 1500, 260, trail=True, reach=1000)
 for name, y, k in (('Stair_1', 6750, 0), ('Stair_2', 3150, 1)):
-    p.wall_lamp(f'Foot_{name}', *own(-W + 160, y), LEVEL[k] + 4800 + 250, 180, 12, 1200, 200)
-p.wall_lamp('Foot_Hall', *own(-W + 160, IN_Y), LEVEL[3] + 4800 + 400, 180, 14, 1400, 220)
-p.ceiling_lamp('Foot_Tunnel', *own(-11300, IN_Y), LEVEL[3] + 4800 + 150, 0, 8, 1200)
+    p.wall_lamp(f'Foot_{name}', *own(-W + 160, y), LEVEL[k] + 4800 + 250, 180, 12, 1200, 200, trail=True, reach=900)
+p.wall_lamp('Foot_Hall', *own(-W + 160, IN_Y), LEVEL[3] + 4800 + 400, 180, 14, 1400, 220, trail=True, reach=1000)
+p.ceiling_lamp('Foot_Tunnel', *own(-11300, IN_Y), LEVEL[3] + 4800 + 150, 0, 8, 1200, trail=True, reach=800)
 for x, y, z, yaw in ((-1800, W, -47600, -90), (W, -2100, -50300, 180), (2300, -W, -46700, 90), (W, 8300, -53200, 180)):          # far away, only to see how large it is
     fadd('Far_Balcony', 'SM_Balcony', x + 60 * round(math.cos(math.radians(yaw))), y + 60 * round(math.sin(math.radians(yaw))), z, yaw)
     fadd('Far_Balcony', 'SM_LightStrip_Warm', x + 66 * round(math.cos(math.radians(yaw))), y + 66 * round(math.sin(math.radians(yaw))), z + 260, yaw, scale=(2, 0.6, 1.4))
@@ -625,12 +870,14 @@ p.go('walk', X0 - WALL - 160, 60, 0)
 p.go('walk', CX, 0, 0)
 p.go('shot', '01_Lift', 90, -10)
 p.go('use', 'Button_Lift_Descent')
+p.go('ride', 'Lift_Descent', 0.0685, '01b_Hatch', -90, -4)
 p.go('ride', 'Lift_Descent', 0.166, '02_Shaft', 180, 10)
 p.go('ride', 'Lift_Descent', 0.462, '03_Machine', 10, -4)
 p.go('ride', 'Lift_Descent', 0.494, '03_Space', 0, -4)
 p.go('ride', 'Lift_Descent', 0.506, '03_SpaceLeft', -46, -6)
 p.go('ride', 'Lift_Descent', 0.525, '03_SpaceBelow', -8, -18)
 p.go('ride', 'Lift_Descent', 0.861, '04_Wheel', AIM, -8)
+p.go('ride', 'Lift_Descent', round(1 - 760 / -DEEP, 4), '05_HallFromAbove', 0, -14)
 p.go('wait', 'Lift_Descent', 1)
 p.go('shot', '05_Arrival', 0, -3)
 p.go('walk', HX0 + 80, 0, DEEP)

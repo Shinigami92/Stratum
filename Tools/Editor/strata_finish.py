@@ -2,7 +2,7 @@
 
 - Everything written as L('label') in any place, also when the other place was built later
 - Which place is loaded where: strata.needed_in()
-- What a sphere takes for granted when the game starts at it (-StratumStart): every control used before it on the route
+- What a sphere takes for granted when the game starts at it (-StratumStart): every control used before it on the route, and the lamps along the way (StratumTrail) that came on
 - The end card at the last finished stage
 """
 import glob
@@ -55,15 +55,20 @@ for name in data:
 done = [n for n in strata.ORDER if n in data]
 route = strata_route.write(done, problems)
 used = [label for label in ('Cell_Dark', 'Shaft_Dark') if label in actors]           # in the order of use, twice when used twice. These two happen by themselves at the beginning
+trail = strata_route.Trail(a for a in actors.values() if isinstance(a, unreal.StratumTrail))
 for line in route:
     word, *rest = line.split()
+    trail.follow(word, rest)
     if word in ('use', 'crank') and rest and isinstance(actors.get(rest[0]), (unreal.StratumControl, unreal.StratumLampPickup)):
         used.append(rest[0])
     elif word == 'expect' and rest and rest[0] in actors:
         sphere = actors[rest[0]]
         sphere.modify(True)
         sphere.set_editor_property('before', [unreal.Name(label) for label in used])
+        sphere.set_editor_property('trail_before', [unreal.Name(name) for name in trail.on])
         used.append(rest[0])
+if trail.left:
+    unreal.log(f'Lamps along the way that the route does not pass: {", ".join(sorted(trail.left))}')
 
 ends = {}
 for label, a in actors.items():
@@ -101,4 +106,4 @@ actors['Atmosphere'].set_editor_property('bounces', halls)
 levels.save_current_level()
 unreal.EditorAssetLibrary.save_directory('/Game/Stratum/Maps', only_if_is_dirty=True)
 RESULT = {'problems': problems, 'places': done, 'labels not there yet': missing, 'spheres': [k for k, a in actors.items() if isinstance(a, unreal.StratumLightSphere)],
-          'meters': strata_route.meters(route), 'skins': skins, 'loaded_together': {n: strata.needed_in(n) for n in done}}
+          'meters': strata_route.meters(route), 'lamps along the way': len(trail.on), 'of them not passed': sorted(trail.left), 'skins': skins, 'loaded_together': {n: strata.needed_in(n) for n in done}}

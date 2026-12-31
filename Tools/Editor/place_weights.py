@@ -23,9 +23,11 @@ if HERE not in sys.path:
     sys.path.append(HERE)
 import place_lib
 import round_place as rp
+import rope_lib
 import works_look
 importlib.reload(place_lib)
 importlib.reload(rp)
+importlib.reload(rope_lib)
 importlib.reload(works_look)
 from place_lib import ACT, CLIP, COLD, L
 
@@ -355,7 +357,7 @@ p.cut_block('Gallery/East', (GX1 + 20, -3550, BRIDGE + 150), 500, 40, BRIDGE + 9
 p.cut_block('Gallery/East', (GX1 + 20, -5080, PIT + 100), 240, 40, PIT, PIT + 290, along='y')
 p.block('Gallery/Floor', GX1, WEST - 100, -4620, -4380, BRIDGE - 60, BRIDGE)
 p.block('Gallery/Floor', GX1, WEST - 100, -5200, -4960, PIT - 60, PIT)
-for y in (-2000, -2850, -3950, -4790):
+for y in (-1976, -2784, -3986, -4794):         # above the ropes, or those would hold on to an edge
     p.block('Gallery/Ribs', GX0, GX0 + 40, y - 30, y + 30, BRIDGE, GTOP)
     p.block('Gallery/Ribs', GX1 - 30, GX1, y - 30, y + 30, BRIDGE, GTOP)
     p.block('Gallery/Ribs', GX0, GX1, y - 34, y + 34, GTOP - 90, GTOP, collide=False)
@@ -365,10 +367,11 @@ for y in (-2380, -3400, -4390):             # rope wheels that no longer turn
         p.block('Gallery/Wheels', x - 34, x + 34, y - 66, y + 66, BRIDGE + 1000, GTOP, collide=False)
         p.block('Gallery/Wheels', x - 22, x + 22, y - 40, y + 40, BRIDGE, BRIDGE + 460)
     p.block(CLIP, 834, 926, y - 350, y + 350, BRIDGE + 61, BRIDGE + 500)          # the wheel, for whoever climbs onto its foundation
-    for x in (870, 890):
-        for s in (-1, 1):
-            if (y, s) != (-3400, 1):        # this one snapped
-                cable('Gallery/Ropes', (x, y + s * 404, BRIDGE + 500), (x, y + s * 404, GTOP + 5), 1.3)
+    for s in (-1, 1):
+        top = GTOP - (90 if (y, s) != (-3400, -1) else 0)          # all but one hang from a beam
+        p.add('Gallery/Ropes', 'SM_Rope_End', 880, y + s * 404, top)
+        for x in (870, 890) if (y, s) != (-3400, 1) else ():       # these two snapped
+            cable('Gallery/Ropes', (x, y + s * 404, BRIDGE + 500), (x, y + s * 404, top - 34), 1.3)
 p.block('Gallery/Foundation', 720, 1040, -4860, -1900, BRIDGE, BRIDGE + 60)        # foundation of the wheels
 for i in range(2):
     cable('Gallery/Ropes', (870 + 20 * i, -2996, BRIDGE + 501), (868 + 24 * i, -2968 + 9 * i, BRIDGE + 62), 1.3)
@@ -446,7 +449,7 @@ HOLE = 2250, 2650, SOUTH, -6350             # in front of the slot, so that one 
 slab('Way/Top', WEST - 40, HOLE[0], SOUTH - 40, -6010, HIGH)
 slab('Way/Top', HOLE[0], HOLE[1], HOLE[3], -6010, HIGH)
 slab('Way/Top', HOLE[1], 3450, SOUTH - 40, -6010, HIGH)
-for a in ((HOLE[0] - 9, SOUTH + 5, HOLE[0] - 9, HOLE[3]), (HOLE[1] + 9, SOUTH + 5, HOLE[1] + 9, HOLE[3]), (HOLE[0] - 9, HOLE[3] + 9, HOLE[1] + 9, HOLE[3] + 9),
+for a in ((HOLE[0] - 9, SOUTH + 5, HOLE[0] - 9, HOLE[3] + 9), (HOLE[1] + 9, SOUTH + 5, HOLE[1] + 9, HOLE[3] + 9), (HOLE[0] - 9, HOLE[3] + 9, HOLE[1] + 9, HOLE[3] + 9),
           (WEST + 5, -6019, 2608, -6019), (2872, -6019, 3412, -6019)):
     p.rail('Way/Rail', *a, HIGH)
 for x in (1720, 2180, 2720, 3340):
@@ -498,9 +501,19 @@ p.block('Way/Hoist', x - 3, x + 3, y - 12, y + 12, z - 3, z + 3, collide=False)
 p.attach(p.single('Weights_Glow_Hoist', 'SM_LightStrip_Dead', HOIST0[0], HOIST0[1], HOIST0[2] + 338, scale=(0.8, 0.2, 0.5)), hoist)
 p.attach(p.light_row('Row_Weights_Hoist', [(HOIST0[0] - 8, HOIST0[1], HOIST0[2] + 338, 0)], fix=None, length=80, high=0.5, dead=False, cold=True, max_lights=1,
     light_intensity=7, light_radius=1000.0, light_color=unreal.Color(r=COLD[0], g=COLD[1], b=COLD[2], a=255)), hoist)
-p.button('Button_Weights_Hoist_End', 3410, HOIST1[1] + 188, HIGH + 125, 180, [(L('Weights_Hoist'), ACT.MOVE_TO_END, 0)])
+p.button('Button_Weights_Hoist_End', 3407.5, HOIST1[1] + 188, HIGH + 125, 180, [(L('Weights_Hoist'), ACT.MOVE_TO_END, 0)])
 p.block('Way/Hoist', EAST + 24, EAST + 50, HOIST0[1] - 216, HOIST0[1] - 184, SILL, SILL + 160)
 p.button('Button_Weights_Hoist_Start', EAST + 50, HOIST0[1] - 200, SILL + 125, 0, [(L('Weights_Hoist'), ACT.MOVE_TO_START, 0)])
+# A hood over each of its buttons until Lever_Wheel_Gate gives power: the first guest pressed two of them for nothing. They come up to it once more, for a save from before there were any
+for i, (x, y, z, yaw, on) in enumerate(((HOIST0[0] + 60, HOIST0[1] - 148, HOIST0[2] + 125, 90, hoist), (EAST + 50, HOIST0[1] - 200, SILL + 125, 0, None), (3407.5, HOIST1[1] + 188, HIGH + 125, 180, None))):
+    hood = p.mover(f'Weights_Hoist_Cover_{i}', 'SM_Works_Cover', x, y, z, (0, 0, -48), 40, yaw, sounds=None, acceleration=70.0, start_sound='Bolt_Stop', stop_sound='Crank_Latch', sound_radius=1500.0)
+    rails = p.single(f'Weights_Hoist_Cover_Rails_{i}', 'SM_Works_Cover_Rails', x, y, z, yaw=yaw, folder='Mechanisms')
+    if on:
+        p.attach(hood, on)
+        p.attach(rails, on)
+p.controls = [row for row in p.controls if not row[1].startswith('Button_Weights_Hoist')]        # they sit where they are, or fit_controls() takes the hood for a wall and puts them in front of it
+for name, box in (('High', (EAST - 520, EAST + 420, HOIST0[1] - 420, HOIST0[1] + 420, SILL - 60, SILL + 330)), ('Low', (3000, 3900, HOIST1[1] - 420, HOIST1[1] + 420, HIGH - 60, HIGH + 330))):
+    p.trigger(f'Weights_Hoist_Covers_{name}', *box, [(L(f'Weights_Hoist_Cover_{i}'), ACT.MOVE_TO_END, 0) for i in range(3)], once=False, after=['Lever_Wheel_Gate'])
 p.mover('Weights_Hoist_Gate', 'SM_Block', 3427, HOIST1[1], HIGH + 102, (0, 0, -122), 60, sounds='door', scale=(0.1, 3.52, 0.14), acceleration=60.0)
 
 # --- 7. Four weights ------------------------------------------------------------------------------------------------------------------------------------
@@ -634,23 +647,31 @@ for side in (-1, 1):                        # and the pressure that held them op
 RX, RY = 2360, -6500                        # it comes down here, behind the lever for whoever stands at it, a little to the right
 cable('Rope', (CX - 60, CY - 90, TOP - 330), (RX + 30, RY + 200, TOP - 330), 3.4)           # below the girders, from box to box
 p.add('Hall/Sheaves', 'SM_Works_Sheave', RX, RY + 90, TOP, yaw=90, scale=(1, 1, 1.5))
-cable('Rope', (RX, RY, TOP - 170), (RX, RY, 2650), 3.4)
-CLAMP = 2000, -10500, 1000                  # lowest point of the wheel in the next hall
-wy, wz = RY - 100, 2650                     # middle of the pulley
-turn = math.atan2(wz - CLAMP[2], wy - CLAMP[1])
-start = RX, wy + 100 * math.sin(turn), wz - 100 * math.cos(turn)
-part = (start[1] - (SOUTH - 100)) / (start[1] - CLAMP[1])
-cable('Rope', start, [start[k] + (CLAMP[k] - start[k]) * part for k in range(3)], 3.4)       # `wheel` goes on from here to the clamp
-p.add('Rope/Pulley', 'SM_Crane_Sheave', RX, wy, wz, yaw=90)
-for x in (RX - 62, RX + 40):
+# Around the wheel in the slot and up. It runs with the lever, and the wheel turns with it. `wheel` goes on from the wall to the clamp. See weights() in rope_lib.py
+_, wy, wz = rope_lib.PULLEY
+rope = p.single('Weights_Rope_Run', 'SM_Rope_Weights', *rope_lib.weights(SOUTH - 100, TOP - 170).parts[0][0][0], folder='Mechanisms')
+pulley = p.single('Weights_Rope_Wheel', 'SM_Rope_Wheel', RX, wy, wz, yaw=90, scale=(rope_lib.SMALL, 1, rope_lib.SMALL), folder='Mechanisms')
+rope_lib.run(p, 'Follow_Weights_Rope', 'Weights_Rope', [rope], [(pulley, -rope_lib.GROOVE * rope_lib.SMALL - rope_lib.THICK)])
+for x in (RX - 72, RX + 50):
     p.block('Rope/Pulley', x, x + 22, SOUTH - 30, wy + 40, wz - 24, wz + 24, collide=False)
 p.block('Rope/Pulley', 2290, 2610, SOUTH - 52, SOUTH - 16, wz - 32, wz + 32, collide=False)          # a beam across the slot holds it
-knot = p.mover('Weights_Rope', 'SM_Block', RX, RY, HIGH + 20, (0, 0, 250), 140, sounds=None, scale=(0.42, 0.34, 0.9), acceleration=120.0, start_sound=heard('Chain_Tighten', 'Creak_2'), sound_radius=3000.0)
-p.attach(p.single('Weights_Rope_Mark', 'SM_LightStrip_Warm', RX, RY + 18, HIGH + 20, yaw=90, scale=(0.3, 0.07, 1.6)), knot)
+knot = p.mover('Weights_Rope', 'SM_Block', RX, RY, HIGH + 100, (0, 0, 250), 140, sounds=None, scale=(0.42, 0.34, 0.9), acceleration=120.0, start_sound=heard('Chain_Tighten', 'Creak_2'), sound_radius=3000.0)
+p.attach(p.single('Weights_Rope_Mark', 'SM_LightStrip_Warm', RX, RY + 18, HIGH + 100, yaw=90, scale=(0.3, 0.07, 1.6)), knot)
+
+# What holds the rope until then: a brake on a beam across the hole. The lever stands at the railing right beside it, and a red rod goes from the one to the other
+p.block('Rope/Brake', HOLE[0] - 20, HOLE[1] + 20, RY + 34, RY + 78, HIGH - 78, HIGH - 38, collide=False)
+for x in (HOLE[0] - 6, HOLE[1] + 6):
+    p.block('Rope/Brake', x - 14, x + 14, RY + 22, RY + 90, HIGH - 90, HIGH - 26, collide=False)
+p.block('Rope/Brake', RX - 40, RX + 40, RY + 36, RY + 76, HIGH - 39, HIGH + 26, collide=False)
+p.block('Rope/Brake', RX - 9, RX + 9, RY + 76, RY + 88, HIGH - 30, HIGH + 18, collide=False)
+for side in (-1, 1):                        # its two jaws, they let go of the rope
+    p.mover(f'Weights_Rope_Jaw_{side}', 'SM_Block', RX + side * 33, RY + 14, HIGH - 6, (side * 16, 0, 0), 24, sounds=None, scale=(0.24, 0.72, 0.5))
+    for z in (-24, 12):                     # the bolts they slide on
+        p.add('Rope/Brake', 'SM_Bar', RX + side * 58, RY + 50, HIGH + z, scale=(0.5, 0.05, 0.05))
 
 # It faces whoever comes from the stairs. From where one stands, at (2655, -6185), the rope and the clamp in the next hall are seen through the slot: only the strip north of the
 # hole has this view
-LX, LY, LYAW = 2575, -6235, 32
+LX, LY, LYAW = 2640, -6288, 60
 c, s = math.cos(math.radians(LYAW)), math.sin(math.radians(LYAW))
 p.turned('Lever/Post', LX - 13 * c, LY - 13 * s, HIGH + 172, 26, 62, 172, LYAW)
 p.turned('Lever/Post', LX - 13 * c, LY - 13 * s, HIGH + 12, 60, 84, 12, LYAW, collide=False)
@@ -666,13 +687,19 @@ p.turned('Lever/Back', *behind(8, -6), HIGH + 138, 14, 28, 38, LYAW, collide=Fal
 for k, aside in enumerate((-13, -5, 3)):
     p.turned('Lever/Back', *behind(6.4, aside), HIGH + 101, 3.4 - 0.5 * k, 3.4 - 0.5 * k, 104, LYAW, collide=False)
 p.turned('Lever/Back', *behind(5, -5), HIGH + 46, 6.4, 26, 4, LYAW, collide=False)
+a, b = (*behind(4, 14), HIGH + 52), (RX + 36, RY + 66, HIGH + 6)          # the rod to the brake, between the bars of the railing
+long, flat = math.dist(a, b), math.dist(a[:2], b[:2])
+yaw, lean = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), math.degrees(math.atan2(b[2] - a[2], flat))
+p.single('Weights_Lever_Rod', 'SM_Bar', *((u + v) / 2 for u, v in zip(a, b)), yaw=yaw, pitch=lean, scale=(long / 100, 0.055, 0.055), folder='Lever')
+for q, k in enumerate((0.0, 1.0)):          # a fork at both ends
+    p.single(f'Weights_Lever_Fork_{q}', 'SM_Bar', *(u + (v - u) * k for u, v in zip(a, b)), yaw=yaw, pitch=lean, scale=(0.2, 0.11, 0.11), folder='Lever')
 p.lever('Lever_Weights', LX, LY, HIGH + 125, LYAW, [
     (L('Weights_Jet_-1'), ACT.POWER_ON, 0.25), (L('Weights_Jet_1'), ACT.POWER_ON, 0.45),
     *((L(f'Weights_Claw_{i}'), ACT.MOVE_TO_END, 0.1) for i in range(4)),                       # caught, wherever it is
     *((L(n), ACT.POWER_OFF, 0.4) for n in ('Weights_Load', 'Weights_Load_Step', 'Weights_Strike', 'Weights_Jolt_0', 'Weights_Jolt_1', 'Weights_Jolt_2', 'Weights_Ring', 'Weights_Dust',
                                            'Weights_Push', 'Weights_Push_Back')),
     (L('Weights_Dust_Away'), ACT.MOVE_TO_END, 0.5),
-    (L('Weights_Rope'), ACT.MOVE_TO_END, 1.4),
+    (L('Weights_Rope_Jaw_-1'), ACT.MOVE_TO_END, 1.0), (L('Weights_Rope_Jaw_1'), ACT.MOVE_TO_END, 1.0), (L('Weights_Rope'), ACT.MOVE_TO_END, 1.4),
     (L('Clamp_Wheel'), ACT.MOVE_TO_END, 2.0),                                                   # in the next hall, seen through the slot
     (L('Weights_Bolt'), ACT.MOVE_TO_END, 3.4),
     (L('Weight_Lift'), ACT.POWER_ON, 14.0), (L('Weights_Gate'), ACT.MOVE_TO_END, 14.0)])          # later than the door, which is the way on
@@ -684,7 +711,10 @@ for x in (1846, 2154):                      # what the bolt slides through
     p.block('Lever/Bolt', x - 14, x + 14, SOUTH, SOUTH + 74, HIGH + 135, HIGH + 146, collide=False)
     p.block('Lever/Bolt', x - 14, x + 14, SOUTH + 68, SOUTH + 80, HIGH + 88, HIGH + 148, collide=False)
 
-p.sphere('Sphere_Weights', WEST, -215, 0, 0, view=-68, later=[(L('Lever_Weights'), 10)])        # later the lift is the way on
+first = p.sphere('Sphere_Weights', WEST, -215, 0, 0, view=-68, later=[(L('Lever_Weights'), 10)])        # later the lift is the way on
+first.get_component_by_class(unreal.PointLightComponent).set_editor_property('attenuation_radius', 1250.0)          # it throws no shadows and shone through the wall onto the stairs of the gallery
+pier = p.sphere('Sphere_Balance', 4545, SOUTH, LAND, 90, view=180)          # the first floor that stays where it is after the moving weights
+pier.get_component_by_class(unreal.PointLightComponent).set_editor_property('attenuation_radius', 1250.0)          # behind this wall is the hall of the wheel
 
 # --- Light --------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -709,26 +739,27 @@ p.haze('Weights_Pit', 2750, -3100, BOTTOM + 300, 1500, 4600, 1500, (0.0135, 0.01
 for y, z in ((-850, -2200), (-850, -3300), (-850, -4400), (-4450, -2200), (-4450, -3300), (-4450, -4400)):      # they get smaller and duller on the way down
     p.wall_lamp('', WEST + 60, y, z, 0, light=False, length=150, high=0.8, gap=40, color=PALE)
 
-p.ceiling_lamp('Corridor', 545, 0, 300, 90, 4, 1000, 130, color=PALE)
-p.wall_lamp('Ante', 1390, 470, 270, -90, 5, 1000, 100, high=0.7, color=PALE)
-p.post_lamp('First', 2245, 20, 0, 0, 13, 2300, 260, color=PALE)
-p.post_lamp('Stairs', 1912, -2612, LOW, 0, 10, 1700, 250, color=PALE)
-p.post_lamp('Bridge_1', 3560, -2235, LOW, 90, 13, 1700, 240, color=PALE)
-p.post_lamp('Dam_1', 4840, -2030, DAM, 90, 13, 2000, 250, color=PALE)
-p.post_lamp('Dam_2', 4900, -4690, BRIDGE, 90, 13, 1400, 250, color=PALE)
+p.ceiling_lamp('Corridor', 545, 0, 300, 90, 8.9, 1000, 130, trail=True)
+p.wall_lamp('Ante', 1390, 470, 270, -90, 11.1, 1000, 100, high=0.7, trail=True)
+p.post_lamp('First', 2245, 20, 0, 0, 28.9, 2300, 260, trail=True, reach=1000)
+p.post_lamp('Stairs', 1912, -2612, LOW, 0, 22.2, 1700, 250, trail=True, reach=1100)
+p.post_lamp('Bridge_1', 3560, -2235, LOW, 90, 28.9, 1700, 240, trail=True, reach=1400)
+p.post_lamp('Dam_1', 4840, -2030, DAM, 90, 28.9, 2000, 250, trail=True, reach=1500)
+p.post_lamp('Dam_2', 4900, -4690, BRIDGE, 90, 28.9, 1400, 250, trail=True, reach=1500)
 p.post_lamp('Bridge_Load', 3470, -4668, BRIDGE, 90, 24, 2400, 260, color=PALE)       # behind whoever watches the load come down
 p.wall_lamp('Bridge_2', WEST + 5, -4830, BRIDGE + 250, 0, light=False, length=130, color=PALE)
-p.wall_lamp('Gallery_0', GX0 + 5, -2430, PIT + 260, 0, 8, 1600, 150, color=PALE)
-p.wall_lamp('Gallery_1', GX0 + 5, -4380, PIT + 260, 0, 8, 1600, 150, color=PALE)
-p.wall_lamp('Gallery_2', GX1 - 5, -2430, BRIDGE + 250, 180, light=False, length=130, color=PALE)
+p.wall_lamp('Gallery_0', GX0 + 5, -2430, PIT + 260, 0, 17.8, 1600, 150, trail=True, reach=1000)
+p.wall_lamp('Gallery_1', GX0 + 5, -4380, PIT + 260, 0, 17.8, 1600, 150, trail=True, reach=1000)
+p.wall_lamp('Gallery_Foot', GX1 - 5, -1790, BRIDGE + 255, 180, light=False, length=130, trail=True, reach=900)          # at the foot of the stairs
+p.wall_lamp('Gallery_2', GX1 - 5, -2430, BRIDGE + 250, 180, light=False, length=130, trail=True, reach=900)
 p.wall_lamp('Window', WEST + 5, -3550, BRIDGE + 520, 0, 42, 2300, 300, high=1.4, gap=50, color=PALE)       # above the long window, onto the load and the sole it strikes
 p.wall_lamp('Pit', WEST + 5, -5640, PIT + 280, 0, 11, 1900, 130, color=PALE)
-p.post_lamp('Land', 3870, -5060, LAND, 0, 13, 2000, 250, color=PALE)
-p.post_lamp('Stairs_Top', 4585, -6095, LAND, 0, 9, 1500, 250, color=PALE)
+p.post_lamp('Land', 3870, -5060, LAND, 0, 28.9, 2000, 250, trail=True, reach=1600)
+p.post_lamp('Stairs_Top', 4585, -6095, LAND, 0, 20, 1500, 250, trail=True, reach=1500)
 p.wall_lamp('Exit', 2000, SOUTH + 5, HIGH + 402, 90, 10, 1500, 150, color=PALE)
 p.wall_lamp('Slot', 2450, SOUTH + 5, HIGH + 402, 90, 20, 1400, 260, high=1.2, gap=60, color=PALE)       # onto the rope and the pulley, that is what the lever moves
-p.wall_lamp('Stairs_Wall', 3860, SOUTH + 60, LAND + 500, 90, 8, 900, 100, high=0.7, color=PALE)          # onto the steps
-p.post_lamp('Top', 3395, -6070, HIGH, 0, 11, 1900, 250, color=PALE)
+p.wall_lamp('Stairs_Wall', 3860, SOUTH + 60, LAND + 500, 90, 17.8, 900, 100, high=0.7, trail=True, reach=1000)          # onto the steps
+p.post_lamp('Top', 3395, -6070, HIGH, 0, 24.4, 1900, 250, trail=True, reach=1100)
 
 # --- Sound --------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -836,6 +867,7 @@ p.go('walk', 3720, -5700, LAND)
 p.go('walk', 3720, -6215, LAND)
 p.go('walk', 4445, -6215, LAND)
 p.go('walk', 4445, -6545, LAND)
+p.go('expect', 'Sphere_Balance')
 p.go('walk', 3390, -6545, HIGH)
 p.go('walk', 3200, -6250, HIGH)
 p.go('walk', 2655, -6180, HIGH)
@@ -884,4 +916,4 @@ p.bench('422_Top', 2700, -5000, HIGH + 165, 60, -30)
 RESULT = p.finish()
 # Red is what moves: the loads, and everything that the lever sets going
 RESULT['look'] = works_look.dress(p, works_look.WEIGHTS, {**{name: works_look.LOAD for name in ('Weight_1', 'Weight_2', 'Weight_3', 'Weight_4', 'Weights_Load')},
-                                                          **{name: works_look.LOAD_BLOCK for name in ('Weights_Rope', 'Weights_Bolt', 'Weights_Gate')}})
+                                                          **{name: works_look.LOAD_BLOCK for name in ('Weights_Rope', 'Weights_Bolt', 'Weights_Gate', 'Weights_Rope_Jaw_-1', 'Weights_Rope_Jaw_1', 'Weights_Lever_Rod', 'Weights_Lever_Fork_0', 'Weights_Lever_Fork_1')}})

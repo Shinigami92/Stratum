@@ -181,33 +181,6 @@
    ]
   ],
   [
-   "Area_Light_Rim_Hoist_Climb",
-   "zones",
-   [
-    {
-     "L": "Here_rim_3"
-    },
-    {
-     "L": "Here_rim_4"
-    }
-   ]
-  ],
-  [
-   "Area_Light_Rim_Old_1",
-   "zones",
-   [
-    {
-     "L": "Here_rim_2"
-    },
-    {
-     "L": "Here_rim_3"
-    },
-    {
-     "L": "Here_rim_4"
-    }
-   ]
-  ],
-  [
    "Area_Light_rim_Tank",
    "zones",
    [
@@ -236,6 +209,42 @@
   ],
   [
    "Area_Light_rim_Old",
+   "zones",
+   [
+    {
+     "L": "Here_rim_3"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Rim_Trail_Tank",
+   "zones",
+   [
+    {
+     "L": "Here_rim_0"
+    },
+    {
+     "L": "Here_rim_1"
+    },
+    {
+     "L": "Here_rim_2"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Rim_Trail_Hoist",
+   "zones",
+   [
+    {
+     "L": "Here_rim_3"
+    },
+    {
+     "L": "Here_rim_4"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Rim_Trail_Old",
    "zones",
    [
     {

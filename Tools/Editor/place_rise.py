@@ -25,8 +25,10 @@ if HERE not in sys.path:
     sys.path.append(HERE)
 import country
 import place_lib
+import rope_lib
 importlib.reload(country)
 importlib.reload(place_lib)
+importlib.reload(rope_lib)
 import build_kit_rise as kit
 import round_place as rp
 import strata
@@ -117,11 +119,22 @@ for name in ('Panes', 'Lamps', 'Ropes', 'Paint_Blue', 'Paint_Green'):
     rides(p.single(f'Rise_{name}', f'SM_Rise_{name}', 0, 0, -DEEP, folder='Town'))
 x, y, z, yaw = kit.CHAIR
 rides(p.single('Rise_Chair', 'SM_Chair_Wood', x, y, z + 0.5 - DEEP, yaw, folder='Town', only_seen=False))              # the one that went around in the wheel
+rides(p.single('Rise_Chair_Front', 'SM_Chair_Wood', 3528, 292, 0.5 - DEEP, -16, folder='Town', only_seen=False))              # somebody has watched the planet come nearer
 rides(p.single('Rise_Bird_Cage', 'SM_Rise_Cage', *kit.CAGE[:2], kit.CAGE[2] - DEEP, 70, folder='Town'))
-rides(p.single('Rise_Plant', 'SM_Rise_Plant', *kit.PLANT[:2], kit.PLANT[2] - DEEP, 15, folder='Town'))
+for i, (x, y, z) in enumerate((kit.PLANT, *kit.MORE_PLANTS)):
+    rides(p.single('Rise_Plant' if i == 0 else f'Rise_Plant_{i}', 'SM_Rise_Plant', x, y, z - DEEP, (15, 160, 250)[i], folder='Town', scale=((1.0, 0.85, 1.15)[i],) * 3))
+for name in ('Basin', 'Basin_Dirt', 'Basin_Water', 'Leaves_Dry', 'Tree'):                                               # nobody has planted that one
+    rides(p.single(f'Rise_{name}', f'SM_Rise_{name}', *kit.BASIN, -DEEP, folder='Town'))
+for name in ('Bench', 'Bench_Iron'):
+    rides(p.single(f'Rise_{name}', f'SM_Rise_{name}', kit.BASIN[0] - 225, -60, -DEEP, 2, folder='Town'))
+rides(p.single('Rise_Washing', 'SM_Rise_Washing', 0, 0, -DEEP, folder='Town'))
+for name, x, y, z, yaw in (('SM_Kettle', 987, -102, 474.6, 30), ('SM_Kettle_Grip', 987, -102, 474.6, 30), ('SM_Cup', 1003, -76, 474.6, 70), ('SM_Stool', 962, -28, 400.6, 15), ('SM_Cup', 2560, -462, 875, 200),
+                           ('SM_Coat', 2833, -560, 988, 180), ('SM_Coat_Hook', 2833, -560, 988, 180), ('SM_Kettle', 1218, 1064, 88, 120), ('SM_Kettle_Grip', 1218, 1064, 88, 120), ('SM_Thermos', 3512, 338, 0.5, 40),
+                           ('SM_Cup', 3536, 346, 0.5, 200)):
+    rides(p.single(f'Rise_{name[3:]}_{x}', name, x, y, z - DEEP, yaw, folder='Town'))
 for name, x, y, z, intensity, radius in kit.LAMPS:
     if name == 'Room':                                      # the only cold one of the town
-        rides(p.lamp('Rise_Room', x, y, z - 16 - DEEP, 5, radius, strip=0, color=COLD))
+        rides(p.lamp('Rise_Room', x, y, z - 16 - DEEP, intensity, radius, strip=0, color=COLD))
         rides(p.single('Rise_Room_Tube', 'SM_LightStrip', x, y, z + 5 - DEEP, folder='Town', scale=(0.4, 0.35, 0.25)))
         continue
     rides(p.lamp(f'Rise_{name}', x, y, z - 16 - DEEP, intensity, radius, strip=0))
@@ -192,8 +205,14 @@ for side in (-1, 1):
         inner = (TOWER_X - 1900, TOWER_X - 2900, WALL_X)[k]
         panel('Towers/Foot_Fronts', inner, mid, z - high, 0, (0.5, wide / 2000 * 0.97, (TOWER_X - back - inner) / 2000), -90)
     panel('Towers/Foot_Fronts', TOWER_X - 900, side * (TOWER_Y + TOWER_WIDE / 2 + 20), FOOT[side], 0, (0.5, TOWER_WIDE / 2000 * 0.96, 0.42), -90)
-    for q, x, long, thick in ((0.15, -1700, 1500, 1.5), (0.42, -2700, 2600, 2.2), (0.46, -2760, 2100, 1.4), (0.80, -700, 900, 1.8), (0.66, -2900, 3300, 1.4)):      # what was never taken up again
-        p.add('Towers/Foot_Ropes', 'SM_Cable', x, side * (TOWER_Y + TOWER_WIDE * q), FOOT[side] - 1200, pitch=-90, scale=(long / 1000 + 0.6, thick, thick))
+    # What was never taken up again. On the right `blinds` has its stairs and walkways right below, up to x -2640: there they hang outside of the railings, and two are tied to a holder of place_blinds.py
+    loose = ((0.15, -1700, 1500, 1.5), (0.42, -2700, 2600, 2.2), (0.46, -2760, 2100, 1.4), (0.80, -700, 900, 1.8), (0.66, -2900, 3300, 1.4))
+    if side < 0:
+        loose = (loose[0], (1100 / TOWER_WIDE, 6604 - 9200, 1900 - 40 * 2.2, 2.2), (1205 / TOWER_WIDE, 6604 - 9200, 1900 - 40 * 1.4, 1.4), loose[3], (0.66, -2500, 3300, 1.4))
+    for q, x, long, thick in loose:
+        y, low = side * (TOWER_Y + TOWER_WIDE * q), FOOT[side] - 1800 - long
+        p.add('Towers/Foot_Ropes', 'SM_Cable', x, y, FOOT[side] - 1200, pitch=-90, scale=(long / 1000 + 0.6, thick, thick))
+        p.add('Towers/Foot_Ropes/Sockets', 'SM_Rise_Socket', x, y, low - 40 * thick, pitch=90, scale=(thick,) * 3)
 for k in range(17):                                         # the wall behind it
     for i in range(2):
         panel('Towers/Wall', WALL_X, -1000 + 2000 * i, 3420 + 1987 * k, 0, (r.uniform(0.7, 1.15), 1.0, 0.9935))
@@ -228,8 +247,8 @@ p.block('Other/Ropes', -900, -380, TOWER_Y - 220, TOWER_Y + 41, z1 + 81, z1 + 15
 p.block('Other/Bench', 40, 250, 2900, 2945, z0 + 38, z0 + 46, collide=False)
 for x in (60, 215):
     p.block('Other/Bench', x, x + 18, 2904, 2941, z0 - 1, z0 + 39, collide=False)
-p.wall_lamp('Other', 120, 2950, z0 + 330, -90, 26, 2100, 190)
-p.haze('Other', -400, 2700, z0 + 420, 900, 420, 420, (0.050, 0.034, 0.018))
+p.wall_lamp('Other', 120, 2950, z0 + 330, -90, 11.7, 2100, 190, color=COLD)
+p.haze('Other', -400, 2700, z0 + 420, 900, 420, 420, (0.024, 0.032, 0.044))
 
 # Another town, far out and dark. One of its lamps is still on
 SX, SY, SZ = 7800, -9400, 16800
@@ -338,10 +357,16 @@ for x, y in kit.ROPES:                                      # where the ropes go
 for y in (-850, 850):
     p.block('Dock/Winch', -400, -100, y - 200, y + 200, TOP - 300, TOP - 160, collide=False)
 for i, z in enumerate((UNDER + 320, UNDER + 960, UNDER + 1560)):    # lamps that pass by
-    p.add('Dock/Lamps', 'SM_LightStrip_Warm' if i == 2 else 'SM_LightStrip', HX1 - 14, (-700, 700, -700)[i], z, yaw=180, scale=(2, 1.0, 1.6))      # flat on the wall and not beside the open edge: a head passes them at 4 m/s
+    p.add('Dock/Lamps', 'SM_LightStrip', HX1 - 14, (-700, 700, -700)[i], z, yaw=180, scale=(2, 1.0, 1.6))      # flat on the wall and not beside the open edge: a head passes them at 4 m/s
     p.add('Dock/Lamps', 'SM_LightStrip', 900 + 800 * i, -HY + 52, z + 200, yaw=90, scale=(2, 1.0, 1.6))
 pipes('Dock/Pipes', '-x', HX1, (-1455, 1455), UNDER, TOP - 170)          # in the corners, out of reach of a head at the railing
 pipes('Dock/Pipes', '+y', -HY, (400, 460, 2700, 2770, 2830), UNDER, TOP - 170)
+for side, xs in ((1, (1630, 2330)), (-1, (1300, 2100))):     # what the town is guided by. One passes them close by, so one sees how fast it still is
+    for x in xs:
+        for k in range(2):
+            p.add('Dock/Guides', 'SM_Works_Rail', x, side * (HY - 1), UNDER + 1 + 929 * k, yaw=-90 * side, scale=(0.6, 0.75, 0.929))
+    for k in range(5):
+        p.block('Dock/Guides', HX0, HX1, *sorted((side * (HY - 9), side * (HY + 4))), UNDER + 170 + 372 * k, UNDER + 196 + 372 * k, collide=False)
 
 p.block('Quay/Floor', HX0, HX1, QUAY_Y, BACK_Y + 1, F - 90, F)
 p.block('Quay/Floor', HX0, HX1, QUAY_Y - 1, QUAY_Y + 30, F - 140, F - 0.5, collide=False)
@@ -390,25 +415,25 @@ K, AXIS = 1.25, F + 640                                     # the drums: how muc
 MX = 1700
 for i, y in enumerate((3230, 4900)):
     tip = 90 * (-1) ** i                                    # the second one lies the other way round, so its ropes pass beside those of the first
-    d = p.drifter(f'Rise_Drum_{i}', 'SM_Crane_Drum', MX, y, AXIS, turn=18.0, rotation=unreal.Rotator(pitch=tip, yaw=0, roll=0))
+    d = p.drifter(f'Rise_Drum_{i}', 'SM_Crane_Drum', MX, y, AXIS, turn=18.0 * (-1) ** i, rotation=unreal.Rotator(pitch=tip, yaw=0, roll=0))        # both let the rope go
     p.scenery.remove(d)                                     # they turn from then on, also after loading
     d.set_actor_scale3d(unreal.Vector(K, K, K))
     p.put(d, powered=False, start_time=4.0)
-    p.attach(p.single(f'Rise_Drum_{i}_Rope', 'SM_Rise_Drum_Rope', MX, y, AXIS, pitch=tip, scale=(K, K, K), folder='Mechanisms'), d, part='mesh')
     for x in (MX - 940, MX + 940):
         p.add('Drums/Bearings', 'SM_Crane_Bearing', x, y, F, scale=(1, 0.72, (AXIS - F + 96) / 696), collide=True)
     p.block('Drums/Foot', MX - 1060, MX + 1060, y - 230, y + 230, F - 1, F + 34)
-    at, low, wheel = y - 263 * K, AXIS - 8, HIGH - 340         # its ropes leave the turns on it at the side, half as high as the drum, go up, over a wheel and through the wall into the hall of the town
-    for turn in (1, 20, 39, 58):                            # those turns of SM_Rise_Drum_Rope from which a rope goes up
-        x = MX + (-1) ** i * K * (456 - kit.TURN * (turn + 0.5))
-        p.add('Drums/Ropes', 'SM_Cable', x, at, low, pitch=90, scale=((wheel - low) / 1000, 1.1, 1.1))
-        p.add('Drums/Ropes', 'SM_Cable', x, at, low + 4, yaw=90, pitch=-73, scale=(0.15, 1.1, 1.1))          # and its end goes in between the turns
-        p.add('Drums/Sheaves', 'SM_Crane_Sheave', x, at - 72, wheel, yaw=90, scale=(0.8, 0.8, 0.8))
-        p.add('Drums/Ropes', 'SM_Cable', x, at - 72, wheel + 72, yaw=-90, scale=((at - 72 - DY0 + 10) / 1000, 1.1, 1.1))
-        for q in (-32, 26):                                 # what the wheel hangs from
-            p.block('Drums/Sheaves', x + q, x + q + 6, at - 82, at - 62, wheel - 16, HIGH + 1, collide=False)
-        p.block('Drums/Sheaves', x - 40, x + 40, at - 92, at - 52, HIGH - 14, HIGH + 1, collide=False)
+    # Four ropes on each, one beside the other. They come off its side, go up over a wheel and through the wall into the hall of the town. All of them run once it turns, see rope_lib.py
+    run, first = rope_lib.RISE, rope_lib.rise(i).parts[0][0][0]
+    assert (y, DY0 - 10) == (run['drums'][i], run['wall'])
+    ropes, wheels, at, wheel = [], [], y - run['on'] - run['wheel'], AXIS + run['up']
+    for k, x in enumerate(MX + (-1) ** i * apart for apart in run['apart']):
+        ropes.append(p.single(f'Rise_Drum_{i}_Rope_{k}', f'SM_Rope_Rise_{i}', x + first[0], y + first[1], AXIS + first[2], folder='Mechanisms'))
+        wheels.append((p.single(f'Rise_Drum_{i}_Wheel_{k}', 'SM_Crane_Sheave', x, at, wheel, yaw=90, scale=(0.8, 1.2, 0.8), folder='Mechanisms'), -run['wheel']))
+        for q in (-37, 31):                                 # what the wheel hangs from
+            p.block('Drums/Sheaves', x + q, x + q + 6, at - 10, at + 10, wheel - 16, HIGH + 1, collide=False)
+        p.block('Drums/Sheaves', x - 45, x + 45, at - 20, at + 20, HIGH - 14, HIGH + 1, collide=False)
         p.block('Drums/Sheaves', x - 16, x + 16, DY0 + 17, DY0 + 27, wheel + 56, wheel + 88, collide=False)
+    rope_lib.run(p, f'Follow_Rise_Drum_{i}', f'Rise_Drum_{i}', ropes, wheels, run['thick'], source_radius=run['on'])
 W_Y = 4060                                                  # the way between them
 p.block('Drums/Landing', DOOR_G[0] - 60, DOOR_G[1] + 60, DY0 - 104, W_Y + 200, G - 40, G)
 for y in (2700, 3400, 4160):
@@ -506,11 +531,11 @@ for x0, x1, y0, y1, h in ((OUT, OUT + 90, SIDE_0, SIDE, 70), (-2700, -1900, 3500
     p.block('Window/Things', x0, x1, y0, y1, LOW - 1, LOW + h, collide=False)
 for i, y in enumerate((3180, 3260, 4420, 4540, 4640)):
     p.add('Window/Pipes', 'SM_Pipe', DX0 - 100, y, LOW + 50, pitch=90, scale=((0.5, 0.36, 0.6, 0.36, 0.3)[i],) * 2 + ((DX0 - 100 - OUT) / 1000,))
-p.wall_lamp('Window', DX0 - 130, 4440, G + 320, 180, 16, 1700, 190)
+p.wall_lamp('Window', DX0 - 130, 4440, G + 320, 180, 16, 1700, 190, trail=True, reach=1100)
 p.lamp('Rise_Window_In', DX0 - 260, 3450, F + 820, 34, 2100, strip=0, color=(214, 190, 214))                # the light of the mist on the landing: whoever comes in turns their head
 p.lamp('Rise_Window_Gold', OUT - 1500, 2500, G - 1500, 60, 3600, strip=0, color=(255, 190, 112))       # what comes up from below
 
-p.post_lamp('Window_End', END[1] - 34, END[3] - 34, G, 45, 9, 800)
+p.post_lamp('Window_End', END[1] - 34, END[3] - 34, G, 45, 9, 800, trail=True, reach=900)
 
 # Somebody stood here too, and looked back at the roof in `dawn` where the first spyglass stands
 SX, SY = END[0] + 105, 2830
@@ -663,17 +688,17 @@ p.link(keeper, door=L('Rise_Door_Drums'), approach=[L('Near_Rise_Door_Drums')], 
 
 # --- 5. Lamps that stand still ----------------------------------------------------------------------------------------------------------------
 
-p.wall_lamp('Quay_1', 2600, BACK_Y - 60, F + 300, -90, 18, 1700, 190)
-p.wall_lamp('Quay_2', 900, BACK_Y - 60, G + 300, -90, 15, 1500, 160)
-p.wall_lamp('Door', 420, BACK_Y - 60, G + 250, -90, 9, 900, 120)
-p.wall_lamp('Drums_1', 500, DY0 + 80, G + 330, 90, 24, 2100, 190)
-p.wall_lamp('Drums_2', 3250, DY0 + 80, G + 330, 90, 20, 1900, 190)
-p.wall_lamp('Drums_3', DX0 + 60, 5350, F + 330, 0, 20, 2000, 180)
-p.wall_lamp('Exit', EXIT_X, DY1 - 60, F + 420, -90, 20, 1600, 200)
-p.lamp('Rise_Drums_Cold', MX, W_Y, HIGH - 300, 42, 2600, strip=0, color=COLD)
-p.add('Drums/Lamp', 'SM_LightStrip', MX, W_Y, HIGH - 262, scale=(0.8, 1.4, 0.7))
-p.block('Drums/Lamp', MX - 6, MX + 6, W_Y - 6, W_Y + 6, HIGH - 256, HIGH - 189, collide=False)
-p.lamp('Rise_Dock_Cold', 1660, 0, TOP - 330, 30, 2600, strip=0, color=COLD)
+p.wall_lamp('Quay_1', 2600, BACK_Y - 60, F + 300, -90, 12, 1700, 190, trail=True, reach=2500)
+p.wall_lamp('Quay_2', 900, BACK_Y - 60, G + 300, -90, 10, 1500, 160, trail=True, reach=1100)
+p.wall_lamp('Door', 420, BACK_Y - 60, G + 250, -90, 9, 900, 120, trail=True)
+p.wall_lamp('Drums_1', 500, DY0 + 80, G + 330, 90, 17, 2100, 190, trail=True, reach=1200)
+p.wall_lamp('Drums_2', 3250, DY0 + 80, G + 330, 90, 6.8, 1900, 190, color=COLD)
+p.wall_lamp('Drums_3', DX0 + 60, 5350, F + 330, 0, 6.8, 2000, 180, color=COLD)
+p.wall_lamp('Exit', EXIT_X, DY1 - 60, F + 420, -90, 9, 1600, 200, color=COLD)
+p.lamp('Rise_Drums_Cold', MX - 70, W_Y, HIGH - 300, 32, 2600, strip=0, color=COLD)         # between two of the ropes
+p.add('Drums/Lamp', 'SM_LightStrip', MX - 70, W_Y, HIGH - 262, scale=(0.8, 1.4, 0.7))
+p.block('Drums/Lamp', MX - 76, MX - 64, W_Y - 6, W_Y + 6, HIGH - 256, HIGH - 189, collide=False)
+p.lamp('Rise_Dock_Cold', 1660, 0, TOP - 330, 20, 2600, strip=0, color=COLD)
 p.add('Dock/Lamps', 'SM_LightStrip', 1660, 0, TOP - 290, scale=(0.8, 1.6, 0.8))
 p.haze('Rise_Dock', 1700, -200, F + 500, 1900, 1200, 900, (0.010, 0.013, 0.018), noise=0.3)
 p.haze('Rise_Drums', MX, 4060, F + 260, 1700, 1300, 420, (0.016, 0.015, 0.014), noise=0.4)

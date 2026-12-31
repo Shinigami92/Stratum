@@ -11,12 +11,32 @@
    []
   ],
   [
+   "Sphere_Garden",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Garden",
+   "later_views",
+   []
+  ],
+  [
    "Sphere_Roofs",
    "lights",
    []
   ],
   [
    "Sphere_Roofs",
+   "later_views",
+   []
+  ],
+  [
+   "Sphere_Corner",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Corner",
    "later_views",
    []
   ],
@@ -99,7 +119,7 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 0.8
+      "delay": 0.5
      }
     },
     {
@@ -111,7 +131,7 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 1.4
+      "delay": 0.9
      }
     },
     {
@@ -123,7 +143,7 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 1.4
+      "delay": 0.9
      }
     },
     {
@@ -135,7 +155,7 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 7.0
+      "delay": 4.6
      }
     },
     {
@@ -147,7 +167,7 @@
       "action": {
        "A": "MOVE_TO_START"
       },
-      "delay": 30.0
+      "delay": 15.4
      }
     },
     {
@@ -159,7 +179,7 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 45.6
+      "delay": 24.1
      }
     },
     {
@@ -171,7 +191,7 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 45.75
+      "delay": 24.25
      }
     }
    ]
@@ -356,6 +376,7 @@
   "walk 991800 -40040 -34730",
   "walk 991010 -40040 -35200",
   "walk 990900 -40020 -35200",
+  "expect Sphere_Garden",
   "shot 15_FirstHouse 102 -5",
   "walk 991000 -39280 -35200",
   "jump 991000 -39186 991000 -38840 -35260",
@@ -363,6 +384,10 @@
   "walk 990980 -37760 -35260",
   "shot 16_TheAttic 102 -7",
   "fall 990980 -37470 Fall_Dawn_H2",
+  "walk 991000 -39280 -35200",
+  "jump 991000 -39186 991000 -38840 -35260",
+  "walk 990970 -38240 -35260",
+  "walk 990980 -37760 -35260",
   "jump 990985 -37632 990985 -37280 -35420",
   "walk 990840 -37060 -35420",
   "walk 990710 -36920 -35420",
@@ -398,6 +423,7 @@
   "jump 988660 -38666 988660 -39030 -35520",
   "walk 988710 -39420 -35520",
   "walk 988920 -40240 -35520",
+  "expect Sphere_Corner",
   "walk 989220 -40640 -35520",
   "shot 22_AroundTheCorner -2 4",
   "jump 989418 -40680 989770 -40680 -35560",

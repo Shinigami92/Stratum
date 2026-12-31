@@ -21,8 +21,10 @@ import unreal
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.append(HERE)
+import loose_lib
 import place_lib
 import round_place as rp
+importlib.reload(loose_lib)
 importlib.reload(place_lib)
 importlib.reload(rp)
 from place_lib import ACT, CLIP, COLD, L, WARM
@@ -271,18 +273,13 @@ for sx in (-1, 1):
     for sy in (-1, 1):
         p.block('Camp/Table', TX + sx * 50 - 4, TX + sx * 50 + 4, TY + sy * 36 - 4, TY + sy * 36 + 4, FLOOR, FLOOR + 38, collide=False)
 model, base = random.Random(5), FLOOR + 44
-STEP = 10.5                                                 # 1:480
-for k in range(6):
-    up, wide, deep = base + STEP * k, model.uniform(7.5, 13), model.uniform(7.5, 12)
-    for cx, cy in ((-1, -1), (1, -1), (1, 1), (-1, 1), (0, 0)):
-        if model.random() < 0.88 and (k < 5 or cx < 0):
-            s = model.uniform(2.4, 4.6)
-            p.turned('Camp/Model', TX + cx * wide, TY + cy * deep, up + STEP - 1.6, s, model.uniform(2.6, 3.4), STEP - 1.6, model.uniform(-4, 4), collide=False)
-    if k < 5:
-        p.turned('Camp/Model', TX + model.uniform(-4, 4), TY + model.uniform(-3, 3), up + STEP, model.uniform(22, 36), model.uniform(18, 28), 1.6, model.uniform(-5, 5), collide=False)
-for i in range(46):                                         # blocks that were cut and never used, in rows
-    p.turned('Camp/Model', TX - 48 + 7.2 * (i // 8) + model.uniform(-0.8, 0.8), TY - 36 + 8.2 * (i % 8) if i // 8 < 2 else TY - 38 + 5.4 * (i % 8) - (0 if i % 8 < 3 else 0),
-             base + 3.2 if i // 8 < 2 else FLOOR + 3.2, 4.4, 3.2, 3.2, model.uniform(-9, 9), collide=False)
+# It collapses when something hits it, and one can take it apart and build it up again: AStratumLooseStack
+blocks = loose_lib.tower()
+for i in range(46):                                         # blocks that were cut and never used, in rows. The first ones on the table, the others below it
+    line, k = i // 8, i % 8
+    at = (-48 + 7.2 * line, -36 + 8.2 * k, 0) if line < 2 else (-48 + 7.2 * line, -38 + 5.4 * k, -44)
+    blocks.append((f'SM_Loose_Cut_{model.choice((1, 1, 2))}', at[0] + model.uniform(-0.6, 0.6), at[1] + model.uniform(-0.5, 0.5), at[2], model.uniform(-9, 9)))
+p.loose_stack('Loose_Outside_Tower', TX, TY, base, blocks)
 p.rows('Camp', rp.thing('SM_Chair_Wood', TX - 6, 4290, FLOOR, 90))
 p.rows('Camp', rp.thing('SM_Blankets', -1134, 3930, FLOOR, 90))
 p.rows('Camp', rp.thing('SM_Books', -1196, 4052, FLOOR, 40))

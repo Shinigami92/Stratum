@@ -359,20 +359,20 @@ def way(name, start, points, end, wide, high, looks='nn', ribs=True, zs=None, fo
     return ALL_WAYS[name]
 
 
-def dim(label, room, side, a, up=190.0, color=COLD, intensity=DIM, length=40, radius=750, light=True, dead=False):
+def dim(label, room, side, a, up=190.0, color=COLD, intensity=DIM, length=40, radius=750, light=True, dead=False, **more):
     """A faint light in a room, that has gone on for longer than anybody could remember."""
     c, s = rp.direction(room.out(side))
     x, y = room.plane(side, a)
-    p.wall_lamp(label, x + 30 * c, y + 30 * s, room.z + up, room.out(side), intensity, radius, length, gap=5, color=color, light=light, dead=dead, high=0.45)
+    p.wall_lamp(label, x + 30 * c, y + 30 * s, room.z + up, room.out(side), intensity, radius, length, gap=5, color=color, light=light, dead=dead, high=0.45, **more)
 
 
-def dim_way(label, name, part, t=0.5, side=1, up=196.0, color=COLD, intensity=DIM, light=True, dead=False, length=40):
+def dim_way(label, name, part, t=0.5, side=1, up=196.0, color=COLD, intensity=DIM, light=True, dead=False, length=40, **more):
     """The same in a passage: `part` counts its straight pieces, `t` is where on it."""
     line = ALL_WAYS[name]
     (x0, y0, z0), (x1, y1, z1) = line[part], line[part + 1]
     out = math.degrees(math.atan2(y1 - y0, x1 - x0)) - 90 * side
     c, s = rp.direction(out)
-    p.wall_lamp(label, x0 + (x1 - x0) * t - 40 * c, y0 + (y1 - y0) * t - 40 * s, z0 + (z1 - z0) * t + up, out, intensity, 750, length, gap=5, color=color, light=light, dead=dead, high=0.45)
+    p.wall_lamp(label, x0 + (x1 - x0) * t - 40 * c, y0 + (y1 - y0) * t - 40 * s, z0 + (z1 - z0) * t + up, out, intensity, 750, length, gap=5, color=color, light=light, dead=dead, high=0.45, **more)
 
 
 def veins(points, out, piece=290.0):
@@ -410,6 +410,44 @@ def grown(group, cell, side, a, size, up=0.0, deep=1.0, kind=None):
     x, y = cell.plane(side, a)
     c, s = rp.direction(cell.out(side))
     p.add(group, kind or r.choice(('SM_Overgrown_A', 'SM_Overgrown_B')), x - 12 * c, y - 12 * s, cell.z + up, yaw=cell.out(side) + r.uniform(-7, 7), scale=(size * deep, size, size))
+
+
+def closed(cell, groups, u0, u1, high=300, step=45.0):
+    """Invisible walls along the right side of a room that follow what stands there: `groups` were placed before and have no collision of their own. One straight wall for all of it
+    stops the player in the middle of nowhere wherever the mass goes further back."""
+    import unreal
+    spatial, assets = unreal.GeometryScript_MeshSpatial, unreal.GeometryScript_AssetUtils
+    solids = []
+    for (group, name, _), items in p.batches.items():
+        if group in groups:
+            for x, y, z, yaw, pitch, roll, scale in items:
+                mesh = unreal.new_object(unreal.DynamicMesh)
+                assets.copy_mesh_from_static_mesh(p.mesh(name), mesh, unreal.GeometryScriptCopyMeshFromAssetOptions(), unreal.GeometryScriptMeshReadLOD())
+                unreal.GeometryScript_MeshTransforms.transform_mesh(mesh, unreal.Transform(unreal.Vector(x, y, z), unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw), unreal.Vector(*scale)))
+                found = spatial.build_bvh_for_mesh(mesh)
+                solids.append((mesh, next(v for v in (found if isinstance(found, tuple) else (found,)) if isinstance(v, unreal.GeometryScriptDynamicMeshBVH))))
+    side = cell.wide / 2
+    c, s = rp.direction(cell.yaw + 90)
+
+    def front(u, z):
+        """How far to the right one can go"""
+        x, y = cell.at(u, 0)
+        best = side
+        for mesh, tree in solids:
+            for hit in spatial.find_nearest_ray_intersection_with_mesh(mesh, tree, unreal.Vector(x, y, cell.z + z), unreal.Vector(c, s, 0), unreal.GeometryScriptSpatialQueryOptions()):
+                if isinstance(hit, unreal.GeometryScriptRayHitResult) and hit.get_editor_property('hit'):
+                    best = min(best, hit.get_editor_property('ray_parameter'))
+        return best
+
+    n = round((u1 - u0) / step)
+    walls = []
+    for i in range(n):
+        a, b = u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n
+        v = min(front(a + (b - a) * t, z) for t in (0.1, 0.5, 0.9) for z in (14, 45, 85, 125, 165))
+        walls.append(round(v))
+        if v < side - 12:
+            cell.solid(a, b, v, side + 10, 0, high, CLIP)
+    print(f'Stratum {cell.name}: closed from {walls}')
 
 
 def pipe(group, a, b, scale=0.6, mesh='SM_Pipe'):
@@ -541,7 +579,7 @@ p.lamp_to_take('Lamp_Seam', HOOK[0], HOOK[1] + 46, 128, yaw=0, spare=True)
 p.turned('Rooms/Entry/Hook', HOOK[0] - 1.8, HOOK[1] + 26, 137, 2.4, 60, 2.4, 0, collide=False)       # goes through below its handle
 p.turned('Rooms/Entry/Hook', HOOK[0] - 1.8, HOOK[1] + 55, 141, 2.4, 2.4, 6, 0, collide=False)
 p.turned('Rooms/Entry/Hook', HOOK[0] - 1.8, HOOK[1] + 17, 146, 16, 5, 30, 0, collide=False)
-dim('Lamp_Hook', entry, 'l', 345, up=226, color=place_lib.WARM, intensity=4, length=50)
+dim('Lamp_Hook', entry, 'l', 345, up=226, color=place_lib.WARM, trail=True, reach=600, intensity=4, length=50)
 entry.mark('f', -130, 'Arrow', scale=1.0)
 for u, v, size in ((610, -190, 120), (560, -240, 90), (650, -120, 70)):       # the mass came through the corner
     x, y = entry.at(u, v)
@@ -566,11 +604,11 @@ for name, part, side in (('To_Room', 2, 1), ('Arm_1b', 2, -1), ('Out_3', 3, 1), 
 p.sphere('Sphere_Seam', *room.plane('l', 470), room.z, room.out('l'), view=room.yaw, touch=340)
 for a, size, up, deep in ((170, 0.085, -20, 0.8), (400, 0.12, -190, 0.95), (640, 0.1, -60, 1.0), (300, 0.07, -30, 1.3), (540, 0.075, -40, 1.5)):       # the mass came in at the right and took half of the room
     grown('Rooms/Room/Mass', room, 'r', a, size, up, deep)
-room.solid(100, 780, 235, 360, 0, 300, CLIP)
 for u, bend in ((180, 5), (430, -7), (690, 9)):         # its old beams gave way
     x, y = room.at(u, 40)
     p.turned('Rooms/Room/Beams', x, y, room.z + 388, 24, 720, 26, room.yaw + bend, collide=False)
 p.add('Rooms/Room/Columns', 'SM_Seam_Columns', *room.at(560, 250), room.z, yaw=20, scale=(0.9, 0.9, 420 / 520))
+closed(room, ('Rooms/Room/Mass', 'Rooms/Room/Columns'), 0, 860)
 dim('Room', room, 'l', 760, up=250, intensity=3.2, length=60)
 
 # --- 6. The hall and the plug ------------------------------------------------------------------------------------------------------
@@ -650,8 +688,8 @@ for cell, side, at in ((window_1, 'l', 330), (window_2, 'r', 330)):             
     x, y = cell.plane(side, at)
     c, s = rp.direction(cell.out(side))
     p.turned(f'{cell.group}/Plate', x - 12 * c, y - 12 * s, cell.z + 200, 22, 110, 150, cell.out(side), collide=False)
-dim('Window_1', window_1, 'l', 330, up=236, color=place_lib.WARM, intensity=5, length=70)
-dim('Window_2', window_2, 'r', 330, up=236, color=place_lib.WARM, intensity=5, length=70)
+dim('Window_1', window_1, 'l', 330, up=236, color=place_lib.WARM, trail=True, reach=600, intensity=5, length=70)
+dim('Window_2', window_2, 'r', 330, up=236, color=place_lib.WARM, trail=True, reach=600, intensity=5, length=70)
 dim('Below_2', hall, 'r', 450, up=175, intensity=3.5, length=60, radius=1100)                    # under the second window: the floor in front of it looked like a drop
 for cell in (window_1, window_2):                                                               # half of a railing. Where it is missing one gets down
     edge = 459
@@ -717,8 +755,8 @@ for cell, side, a, b, up in ((ear, 'r', 60, 200, 214), (columns, 'r', 20, 540, 2
     veins([(x0, y0, cell.z + up), (x1, y1, cell.z + up)], cell.out(side))
 dim('Columns_1', columns, 'l', 430, up=300, intensity=4.5, length=60, radius=1000)
 (x0, y0), (x1, y1) = columns.at(945, 652), columns.at(880, 60)           # out of the way on falls light, across the floor and onto the columns on the other side
-p.wall_lamp('Columns_2', x0, y0, columns.z + 178, columns.yaw + 180, 24, 620, 90, gap=3, high=0.6)          # one sees it through the door
-p.spot('Seam_Columns_Way', *columns.at(900, 700), columns.z + 215, (x1, y1, columns.z), 110, 1700, 34, 8, shadows=False, color=place_lib.WARM)
+p.wall_lamp('Columns_2', x0, y0, columns.z + 178, columns.yaw + 180, 10.8, 620, 90, gap=3, high=0.6, color=place_lib.COLD)          # one sees it through the door
+p.spot('Seam_Columns_Way', *columns.at(900, 700), columns.z + 215, (x1, y1, columns.z), 110, 1700, 34, 8, shadows=False, color=place_lib.COLD)
 machine('Columns', *columns.plane('f', -120), columns.z + 330, columns.out('f'), -330, phase=0.3)          # still at work above the sphere
 pipe('Rooms/Columns/Pipes', (*columns.plane('l', 640), columns.z + 430), (*columns.plane('f', 330), columns.z + 520), 0.62)
 pipe('Rooms/Columns/Pipes', (*columns.plane('l', 330), columns.z + 560), (*columns.plane('r', 700), columns.z + 520), 0.5)
@@ -784,7 +822,7 @@ p.block('Rooms/Last/Solid', EXIT[0] - 60, EXIT[0], 5700, 6300, EXIT[2] + 340, EX
 for i, y in enumerate((-137, 137)):          # its frame is still straight, the only thing here that is
     p.block('Rooms/Last/Frame', EXIT[0] - 84, EXIT[0] - 50, EXIT[1] + y - 21, EXIT[1] + y + 21, EXIT[2], EXIT[2] + 262 + 42 * i, collide=False)
 p.block('Rooms/Last/Frame', EXIT[0] - 90, EXIT[0] - 50, EXIT[1] - 166, EXIT[1] + 116, EXIT[2] + 258, EXIT[2] + 298, collide=False)
-dim('Exit', last, 'f', 0, up=312, color=place_lib.WARM, intensity=7, length=110)
+dim('Exit', last, 'f', 0, up=312, color=place_lib.WARM, trail=True, reach=900, intensity=7, length=110)
 
 # 9c. The window on the way: a shaft in which new stones are carried up, close behind the wall. One hears the chains from the top of the stairs
 VX, VY, VZ = outlook.x + 210, outlook.y + 240, outlook.z   # its plane, its middle, and the floor in front of it
@@ -825,7 +863,7 @@ for a, size, up, deep in ((-150, 0.075, -120, 1.0), (30, 0.085, -190, 0.9), (170
     grown('Rooms/Dead_1/Mass', dead_1, 'f', a, size, up, deep)
 dead_1.solid(520, 660, -250, 250, 0, 268, CLIP)
 p.rows('Things', rp.thing('SM_Chair_Wood_Broken', *dead_1.at(480, 60), dead_1.z, dead_1.yaw + 150))
-dim('Dead_1', dead_1, 'r', 380, up=196, color=place_lib.WARM, intensity=3.5, length=50)
+dim('Dead_1', dead_1, 'r', 380, up=196, color=place_lib.WARM, trail=True, reach=600, intensity=3.5, length=50)
 
 # 2: a stair into the ceiling
 p.add('Rooms/Dead_2/Steps', 'SM_Stair', *dead_2.at(260, 0), dead_2.z, yaw=dead_2.yaw, collide=True)
@@ -868,12 +906,12 @@ for low, high in ((z0 - 23, z0 + 2.5), (z1 - 2.5, z1 + 23)):
 dim_way('In', 'In', 3, 0.5, 1)
 dim_way('Fork_1', 'To_Room', 1, 0.75, 1)
 dim_way('', 'To_Room', 3, 0.5, -1)
-dim_way('To_Hall', 'To_Hall', 1, 0.35, -1, color=place_lib.WARM, intensity=5)      # the goal in the room before it
+dim_way('To_Hall', 'To_Hall', 1, 0.35, -1, intensity=5, length=80)      # the goal in the room before it
 dim_way('', 'To_Hall', 3, 0.5, 1)
 dim_way('Fork_2', 'Arm_1b', 1, 0.75, 1)
 dim_way('Arm_1', 'Arm_1c', 3, 0.5, -1)
 dim_way('', 'Arm_1c', 5, 0.5, -1)
-dim_way('Ear', 'Hum_1', 1, 0.45, -1, color=place_lib.WARM, intensity=7)           # warm and brighter than the others: whoever plays without sound has only this and the cables
+dim_way('Ear', 'Hum_1', 1, 0.45, -1, intensity=7, length=80)           # brighter and longer than the others: whoever plays without sound has only this and the cables
 dim_way('', 'Hum_1', 3, 0.5, -1)
 dim_way('Hum', 'Hum_2', 3, 0.5, -1)
 dim_way('', 'Hum_2', 5, 0.5, -1)

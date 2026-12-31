@@ -1,6 +1,16 @@
 {
  "links": [
   [
+   "Sphere_Leaning",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Leaning",
+   "later_views",
+   []
+  ],
+  [
    "Sphere_Board",
    "lights",
    []
@@ -73,6 +83,34 @@
      }
     }
    ]
+  ],
+  [
+   "Board_Lift_Return",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Board_Lift"
+      },
+      "action": {
+       "A": "MOVE_TO_START"
+      },
+      "delay": 0.6
+     }
+    }
+   ]
+  ],
+  [
+   "Board_Lift_Return",
+   "leave_effects",
+   []
+  ],
+  [
+   "Board_Lift_Return",
+   "after",
+   []
   ],
   [
    "Lever_A",
@@ -471,6 +509,16 @@
      }
     }
    ]
+  ],
+  [
+   "Sphere_Prop",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Prop",
+   "later_views",
+   []
   ],
   [
    "Lever_Supply",
@@ -1114,6 +1162,7 @@
  "route": [
   "walk -14600 10620 -43000",
   "shot 01_Entrance 94 -10",
+  "expect Sphere_Leaning",
   "walk -14660 10980 -43000",
   "walk -14980 11160 -43000",
   "walk -14980 12800 -43000",
@@ -1149,6 +1198,7 @@
   "walk -16140 19120 -45200",
   "walk -16190 18960 -45200",
   "walk -16190 18000 -45200",
+  "expect Sphere_Prop",
   "jump -16190 17830 -16190 17470 -45200",
   "walk -16160 17000 -45200",
   "walk -15930 16880 -45200",

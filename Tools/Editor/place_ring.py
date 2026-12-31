@@ -25,9 +25,10 @@ import place_lib
 importlib.reload(place_lib)
 import build_kit_maglev as train_kit
 import build_kit_ring as kit
+import rope_lib
 import round_place as rp
 import strata
-for module in (train_kit, kit, rp, strata):
+for module in (train_kit, kit, rope_lib, rp, strata):
     importlib.reload(module)
 from place_lib import ACT, CLIP, COLD, L, WARM, quiet
 
@@ -40,7 +41,7 @@ MOVABLE = unreal.ComponentMobility.MOVABLE
 CANDLE = (236, 240, 255)                    # the lamps in the cabin, as in the train of `line`
 
 # The train. Home lies 10.8 km along -X, away from the planet, and that is where the lamps outside show it going. Its cabins are the ones of `line` in a mirror (AHEAD), so the lever is
-# in front again. The player changes from one cabin into the other in the middle of the tunnel, where nothing shows any speed: these pieces (FAST) stand for the kilometers
+# in front again. The player changes from one cabin into the other in the middle of the tunnel, where all pieces (FAST) look the same, so nobody notices: they stand for the kilometers
 AHEAD = -1
 TRAIN = {'A': (1087600.0, -61100.0, float(RZ)), 'B': (12600.0, 8200.0, float(RZ))}        # A: 700 behind the exit of `rise`
 PIECES, FAST = 9, 7
@@ -149,7 +150,7 @@ moves('B', p.door('Ring_Door', TRAIN['B'][0], TRAIN['B'][1] - 750, RZ, 90, areas
 
 train = p.spawn(unreal.StratumMaglev, 'Ring_Train', f'{p.tag}/Mechanisms', *TRAIN['A'])
 p.put(train, length=float(LENGTH), speed=SPEED, acceleration=ACCELERATION, soft_time=SOFT_TIME, tunnel_piece=float(kit.PIECE), draw_distance=2500.0, reveal_distance=9000.0,
-      tunnel_mesh=p.mesh('SM_Ring_Tunnel'), door_mesh=p.mesh('SM_Maglev_Door'), ride_sound='Maglev_Loop', ride_volume=0.7, depart_sound='Maglev_Start', arrive_sound='Maglev_Stop',
+      tunnel_mesh=p.mesh('SM_Ring_Tunnel'), door_mesh=p.mesh('SM_Maglev_Door'), door_mesh_front=p.mesh('SM_Maglev_Door_B'), ride_sound='Maglev_Loop', ride_volume=0.7, depart_sound='Maglev_Start', arrive_sound='Maglev_Stop',
       door_sound='Door_Loop', door_stop_sound='Door_Stop', real_places=True, to_minus_x=AHEAD < 0, fast_tunnel_mesh=p.mesh('SM_Ring_Tunnel_Fast'), fast_pieces=FAST)
 for end in TRAIN:
     station = unreal.StratumMaglevStation()
@@ -184,8 +185,7 @@ for s in (1, -1):
     p.add('Pipe/Deck', 'SM_Walkway', BX, EDGES[s] - s * whole, RZ, yaw=yaw, scale=(rest / 1000, 0.55, 1), collide=True)
     for k, (at, long) in enumerate(((20, 0.76), (860, 0.70))):
         p.add('Pipe/Trusses', 'SM_Truss', BX, EDGES[s] - s * at, RZ - 136, yaw=yaw, scale=(long, 0.5, 0.48))
-    for x in (BX - 116, BX + 116):          # its ropes: those at the end go up through the hole in the ceiling, onto the drum
-        p.add('Pipe/Ropes', 'SM_Cable', x, RY + s * 262, RZ - 30, pitch=90, scale=(2.98, 0.6, 0.6))
+    for x in (BX - 116, BX + 116):          # its ropes: those at the end go up through the hole in the ceiling, onto the drum, see Ring_Rope in 4
         for y in (1180, 1560):
             q = RY + s * y
             p.add('Pipe/Ropes', 'SM_Cable', x, q, RZ - 30, pitch=90, scale=((math.sqrt((PIPE - 20) ** 2 - y ** 2) + 30) / 1000, 0.6, 0.6))
@@ -224,7 +224,7 @@ TOP = RZ + 4 * FLIGHT
 p.block('Well/Floor', X0 - 100, X1 + 100, Y0 - 100, Y1 + 100, RZ - 90, RZ)
 p.block('Well/Ceiling', X0 - 100, X1 + 100, Y0 - 100, Y1 + 100, TOP + 310, TOP + 410)
 ORIEL = (2216, 2484, RZ + 3 * FLIGHT, 290)          # the opening of the oriel: y from and to, floor, height
-wall('Well/Walls', '+x', X0, Y0 - 100, Y1 + 100, RZ - 10, TOP + 320, [(ORIEL[0], ORIEL[1], ORIEL[2], ORIEL[2] + ORIEL[3])])
+wall('Well/Walls', '+x', X0, Y0 - 100, Y1 + 100, RZ - 10, TOP + 320, [(ORIEL[0], ORIEL[1], ORIEL[2] - 40, ORIEL[2] + ORIEL[3])])
 wall('Well/Walls', '-x', X1, Y0 - 100, Y1 + 100, RZ - 10, TOP + 320)
 wall('Well/Walls', '+y', Y0, X0, X1, RZ - 10, TOP + 320)
 wall('Well/Walls', '-y', Y1, X0, X1, RZ - 10, TOP + 320, [(*C, RZ - 10, RZ + 260), (*C, TOP, TOP + 260)])
@@ -232,7 +232,7 @@ for z in (RZ, TOP):
     frame('Well/Frames', 'y', Y1, Y1 + 100, *C, z, z + 260)
 for i in range(4):                                  # one flight and its landing after the other
     z = RZ + i * FLIGHT
-    x, y, yaw = ((AX, Y1 - LAND, -90), (X1 - LAND, Y0 + LAND / 2, 180), (X0 + LAND / 2, Y0 + LAND, 90), (X0 + LAND, Y1 - LAND / 2, 0))[i]
+    x, y, yaw = ((AX - 22, Y1 - LAND, -90), (X1 - LAND, Y0 + LAND / 2 + 22, 180), (X0 + LAND / 2 + 22, Y0 + LAND, 90), (X0 + LAND, Y1 - LAND / 2 - 22, 0))[i]        # away from the wall, or its railing stands in it
     p.add('Well/Stairs', 'SM_Stair', x, y, z, yaw=yaw, scale=(1, 0.94, 1), collide=True)
     cx, cy = ((X1 - LAND, Y0), (X0, Y0), (X0, Y1 - LAND), (X1 - LAND, Y1 - LAND))[i]
     p.block('Well/Landings', cx, cx + LAND, cy, cy + LAND, z + FLIGHT - 44, z + FLIGHT)
@@ -243,8 +243,11 @@ for i in range(4):                                  # one flight and its landing
 for x, y, dx, dy in ((X0, Y0, 1, 1), (X1, Y0, -1, 1), (X0, Y1, 1, -1), (X1, Y1, -1, -1)):      # pilasters in the corners
     for wide, z0, z1 in ((44, RZ - 1, TOP + 312), (60, RZ + 1460, RZ + 1492), (60, TOP + 270, TOP + 311)):
         p.block('Well/Ribs', *sorted((x, x + dx * wide)), *sorted((y, y + dy * wide)), z0, z1, collide=False)
-pipes('Well/Pipes', '+y', Y0, (10820, 10880, 10925, 11330), RZ, TOP + 310)
-pipes('Well/Pipes', '-x', X1, (1660, 1712, 1950), RZ, TOP + 310)
+# Only in two of the corners: there they go through a landing, everywhere else through the steps
+pipes('Well/Pipes', '+y', Y0, (X0 + 72, X0 + 112, X0 + 142), RZ, TOP + 310)
+pipes('Well/Pipes', '-x', X1, (Y0 + 72, Y0 + 110), RZ, TOP + 310)
+for x0, x1, y0, y1, z in ((X0 + 46, X0 + 164, Y0 + 1, Y0 + 52, RZ + 2 * FLIGHT), (X1 - 52, X1 - 1, Y0 + 46, Y0 + 130, RZ + FLIGHT)):
+    p.block('Well/Collars', x0, x1, y0, y1, z - 50, z + 5, collide=False)
 p.room('Well/Pass', AX - 160, AX + 160, Y1 + 100, DOOR_A - 100, RZ, RZ + 286, sides='-x+x', wall=60)        # between the door in the pipe and the well
 p.block('Well/Pass', AX - 121, AX + 121, Y1 - 12, Y1 + 112, RZ - 60, RZ - 0.5)
 # Something still runs in the middle of it
@@ -262,7 +265,8 @@ p.block('Well/Foot', CX - 180, CX + 180, CY - 120, CY + 120, RZ + 41, RZ + 74)
 
 # The oriel: a small room on the outside of the wall. From here one sees down to the gantry and to the pillar
 OX, (OA, OB, OZ, OH) = 9760, ORIEL
-p.block('Oriel/Floor', OX, X0 - 1, OA - 30, OB + 30, OZ - 60, OZ)
+p.block('Oriel/Floor', OX, X0 - 0.3, OA - 30, OB + 30, OZ - 60, OZ)
+p.add('Oriel/Frame', 'SM_Center_Bar', X0 - 49, (OA + OB) / 2, OZ + 0.6, scale=(0.96, (OB - OA - 2) / 100, 0.016))           # a sill of steel over the joint
 p.block('Oriel/Floor', OX - 14, OX + 420, OA - 44, OB + 44, OZ - 24, OZ - 4, collide=False)
 p.block('Oriel/Roof', OX, X0 - 90, OA - 30, OB + 30, OZ + OH, OZ + OH + 50)
 p.block('Oriel/Roof', OX - 22, OX + 420, OA - 52, OB + 52, OZ + OH + 14, OZ + OH + 34, collide=False)
@@ -287,7 +291,7 @@ p.block('Up/Floor', AX - 160, AX + 160, Y1 + 99, UP, TOP - 60, TOP)
 p.block('Up/Ceiling', AX - 160, AX + 160, Y1 + 99, UP - 160, TOP + 300, TOP + 400)
 p.block('Up/Ceiling', AX - 160, AX + 160, UP - 200, 4401, HALL + 330, HALL + 420)
 p.block('Up/Ceiling', AX - 160, AX + 160, UP - 200, UP - 160, TOP + 399, HALL + 340)
-p.add('Up/Stairs', 'SM_Stair', AX, UP, TOP, yaw=90, scale=(1, 0.94, 1), collide=True)
+p.add('Up/Stairs', 'SM_Stair', AX, UP, TOP, yaw=90, scale=(1, 0.86, 1), collide=True)
 for i in range(4):                                  # the pipe lies right below
     p.block('Up/Floor', AX - 158, AX + 158, UP + 200 * i, UP + 201 + 200 * i, TOP - 60 + 100 * i, TOP - 45 + 125 * i, collide=False)
 for y in (2960, 3330):
@@ -324,14 +328,20 @@ for y in (4880, 5560, 6300):
     for x, dx in ((CX0, 1), (CX1, -1)):
         p.block('Hall/Beams', *sorted((x, x + dx * 50)), y - 34, y + 34, HALL, HIGH - 95)
 # The drum on the axis of the hole. Its ropes hold both ends of the bridge
-AXIS = HALL + 484
-p.single('Ring_Drum', 'SM_Crane_Drum', BX, RY, AXIS, pitch=90, scale=(0.78, 0.78, 0.8), folder='Hall')
-for x in (BX - 588, BX + 588):
-    p.add('Hall/Winch', 'SM_Crane_Bearing', x, RY, HALL - 1, scale=(0.72, 0.8, 0.806), collide=True)
-for s in (1, -1):
-    for x in (BX - 116, BX + 116):
-        p.add('Hall/Ropes', 'SM_Cable', x, RY + s * 262, HALL - 90, pitch=90, scale=((AXIS - HALL + 90) / 1000, 0.6, 0.6))
-p.add('Hall/Winch', 'SM_Crane_Sheave', 11420, 6150, HALL + 122, yaw=90, scale=(1.2, 1.2, 1.2), collide=False)       # a spare wheel leans on the wall
+AXIS, DRUM_X = HALL + 400, BX - 27                                # so far to the side that all of them lie between its discs
+p.single('Ring_Drum', 'SM_Crane_Drum', DRUM_X, RY, AXIS, pitch=90, scale=(0.985, 0.985, 0.8), folder='Hall')
+for x in (DRUM_X - 588, DRUM_X + 588):
+    p.add('Hall/Winch', 'SM_Crane_Bearing', x, RY, HALL - 1, scale=(0.72, 0.8, (AXIS - HALL + 1) / 600), collide=True)
+assert rope_lib.RING['long'] == AXIS - RZ + 30
+for yaw in (0, 180):                                              # each is one piece: from the drum, where it goes around nearly five times, down to the end of the bridge. See rope_lib.py
+    c = 1 if yaw == 0 else -1
+    for name, outer in (('A', True), ('B', False)):
+        first = rope_lib.ring(outer).parts[0][0][0]
+        p.single(f'Ring_Rope_{name}_{yaw}', f'SM_Rope_Ring_{name}', BX + c * (rope_lib.RING['apart'] + first[0]), RY + c * first[1], AXIS + first[2], yaw, folder='Hall')
+p.add('Hall/Winch', 'SM_Crane_Sheave', CX0 + 60, 6110, HALL + 120, yaw=90, roll=12, scale=(1.2, 1.2, 1.2), collide=False)       # a spare wheel leans on the wall, with a wedge on each side
+p.block(CLIP, CX0 + 8, CX0 + 104, 6000, 6220, HALL, HALL + 236)
+for y in (6040, 6158):
+    p.block('Hall/Winch', CX0 + 66, CX0 + 98, y, y + 22, HALL - 1, HALL + 9, collide=False)
 p.add('Hall/Winch', 'SM_Power_Board_B', CX0 + 24, 5640, HALL, yaw=0, scale=(1, 1, 0.8), collide=True)
 for i, (x, y, long, yaw) in enumerate(((13130, 6480, 300, 86), (13096, 6470, 340, 91), (13160, 6300, 260, 88))):        # beams that were never used
     p.turned('Hall/Things', x, y, HALL + 16 + 0.5 * i, long, 15, 15, yaw, collide=False)
@@ -355,7 +365,7 @@ for x in (10640, 11080, 11860):
 pipes('Out/Pipes', '-y', SY1, (10820, 10874, 10920, 11300, 11352), HALL, HALL + SH - 45)
 p.block('Out/Panel', SX0 - 1, SX0 + 18, 7086, 7214, HALL + 40, HALL + 236)
 p.block('Out/Panel', SX0 + 17, SX0 + 24, 7100, 7200, HALL + 196, HALL + 226, collide=False)
-p.mover('Ring_Shutter', 'SM_Shaft_Shutter', SX0 - 50, sum(GATE) / 2, HALL, (0, 0, 338), 60.0, yaw=90, sounds='weight', scale=(1.03, 1.0, 0.512), start_sound='None', sound_radius=2200.0)
+p.mover('Ring_Shutter', 'SM_Ring_Shutter', SX0 - 50, sum(GATE) / 2, HALL, (0, 0, 338), 60.0, yaw=90, sounds='weight', start_sound='None', sound_radius=2200.0)
 p.crank('Crank_Ring', SX0 + 18, 7150, HALL + 118, 0, driven=L('Ring_Shutter'), turns=3.0)
 for y in GATE:                                      # its guides, on both sides of the wall
     s = -1 if y == GATE[0] else 1
@@ -492,12 +502,19 @@ def appears(label, mesh, x, y, z, yaw=0.0, away=(0, 0, 0), scale=None, by_lever=
     return a
 
 
-# The bridge over the corner: the piece that was gone (the same numbers as in place_rim.py)
+# The bridge over the corner (the same numbers as in place_rim.py). The gap has been closed with new steel, and everything old is still there: the torn floor, the ladder, the piece on its
+# ropes and the hoses. One sees all of it through the gratings, or nobody would believe that it is the same place
 way = rp.way((-9560, 6330, 480), 55, (2300, -30), 3280)
 turns = [q for q in rp.layout(way, 'bridge', 80)[0] if q[0] == 'turn']
 gone = turns[1]
-name, x, y, z, yaw, *_ = rp.piece_on_turn('SM_Walkway_Curve_80', *gone[1:5], dz=1.2)          # a little above what is left of the torn floor
-appears('Ring_New_Bridge', name, x, y, z, yaw, (-4000, 4000, 0))
+_, x, y, z, yaw, *_ = rp.piece_on_turn('SM_Ring_Mend', *gone[1:5])
+appears('Ring_New_Bridge', 'SM_Ring_Mend', x, y, z, yaw, (-4000, 4000, 0))
+for u, side, turn, mesh in ((1240, -146, 12, 'SM_Toolbox'), (1296, -150, 60, 'SM_Bucket')):            # they have left this behind, on the old floor
+    a = math.radians(yaw) + u / kit.MEND['radius']
+    m = kit.MEND['radius'] - side
+    q = (m * math.sin(u / kit.MEND['radius']), kit.MEND['radius'] - m * math.cos(u / kit.MEND['radius']))
+    c, s = d(yaw)
+    SEEN.append(big_row(f'Ring_New_{mesh[3:]}', mesh, [(x + q[0] * c - q[1] * s, y + q[0] * s + q[1] * c, z, math.degrees(a) + turn, 0, 1.0)]))
 # The way up out of the gap comes out in the middle of the new floor: rim's `Ladder_Break`, whose rails go on for one meter. A closed hatch belongs to it now.
 # Nothing here has a collision, and nothing but the rails is higher than a step
 LAD_WAY = math.degrees(math.atan2(gone[4][1] - gone[1][1], gone[4][0] - gone[1][0]))                    # the numbers of place_rim.py
@@ -514,7 +531,6 @@ for s in (-1, 1):                                                               
     a, b = ([LAD_AT[0] + q[0] * d(LAD_WAY)[0] - q[1] * d(LAD_WAY)[1], LAD_AT[1] + q[0] * d(LAD_WAY)[1] + q[1] * d(LAD_WAY)[0], z + q[2]] for q in (a, b))
     hatch.append(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, unreal.Rotator(roll=0, pitch=math.degrees(math.atan2(b[2] - a[2], math.dist(a[:2], b[:2]))), yaw=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))), 0, (math.dist(a, b) / 100, 0.035, 0.035)))
 SEEN.append(big_row('Ring_New_Hatch', 'SM_Center_Bar', hatch))
-SEEN.append(big_row('Ring_New_Truss', 'SM_Truss_Curve_80', [(x, y, z - 221, yaw, 0, 1.0)]))
 # A wall stands in front of the ledges with the drops. Through the tank one still gets behind it
 NEW = (4420, 5930, 560, 1560)
 GAP = (-W + 25, -W + 345, 930)                      # its opening towards the bridge: x from and to, upper edge
@@ -584,7 +600,9 @@ for x, a, inner in ribs:
 SEEN.append(big_row('Ring_Way_Ribs', 'SM_LightStrip_Warm', strips, 0.16, lights=2, light_intensity=34.0, light_radius=2600.0))
 OUTSIDE = [(PX[0] - 12, sum(GATE) / 2, HALL + SH + 84, 180, 0, (1, 0.8, 0.7)), (WY - 8, 9350, F2 + 260, 180, 0, (1, 0.5, 0.7)), (8000, WY - 8, F3 + 270, -90, 0, (1, 0.5, 0.7)),
            (MX0 + 230, MY - 40, F3 + 300, -90, 0, (1, 0.45, 0.7)), (6020, WY - 8, F4 + 270, -90, 0, (1, 0.5, 0.7)), (4480, WY - 8, LOWER + 280, -90, 0, (1, 0.5, 0.7))]
-SEEN.append(big_row('Ring_Way_Out', 'SM_LightStrip_Warm', OUTSIDE, lights=6, light_intensity=13.0, light_radius=1400.0))
+for i, (x, y, z, yaw, _, s) in enumerate(OUTSIDE):             # comes on lamp by lamp while the player climbs down, each before they are at the next edge
+    c, sn = d(yaw)
+    p.on_trail(f'Out_{i + 1}', 'SM_Lamp_Trail', (x, y, z), (x + 40 * c, y + 40 * sn, z), 28.9, 1400, yaw, scale=s, reach=1600)
 p.add('Ledges/Holders', 'SM_Block', PX[0] - 10, sum(GATE) / 2, HALL + SH + 100, scale=(0.5, 3.6, 0.12))
 for x, y, z, yaw, _, s in OUTSIDE[1:]:
     c, sn = d(yaw)
@@ -594,15 +612,15 @@ p.trigger('Ring_Arrival', BX - 380, BX + 380, DOOR_B - 430, TRAIN['B'][1] + 150,
           [(L(label), ACT.POWER_ON, 0.0) for label in SEEN] + [(L(label), ACT.MOVE_TO_END, 0.0) for label in ARRIVES])
 p.sphere('Sphere_Ring', 12296, DOOR_B - 50, RZ, -90, view=-163, later=[(L('Crank_Ring'), -163)], touch=480, lamps=SEEN)
 
-p.wall_lamp('Well_1', X1 - 60, 1330, RZ + 290, 180, 12, 1500, 150)
-p.wall_lamp('Well_2', X0 + 60, 1720, RZ + 1330, 0, 14, 1500, 150)
-p.wall_lamp('Well_3', X1 - 60, 2100, TOP + 240, 180, 13, 1400, 130)
-p.wall_lamp('Up', AX - 140, 3180, TOP + 226, 0, 9, 1000, 120)
-p.wall_lamp('Hall_1', 11900, CY0 + 60, HALL + 420, 90, 13, 2000, 180)
-p.wall_lamp('Hall_2', 12100, CY1 - 60, HALL + 360, -90, 13, 1900, 170)
+p.wall_lamp('Well_1', X1 - 60, 1330, RZ + 290, 180, 12, 1500, 150, trail=True, reach=900)
+p.wall_lamp('Well_2', X0 + 60, 1720, RZ + 1330, 0, 14, 1500, 150, trail=True, reach=800)
+p.wall_lamp('Well_3', X1 - 60, 2100, TOP + 240, 180, 13, 1400, 130, trail=True, reach=800)
+p.wall_lamp('Up', AX - 140, 3180, TOP + 226, 0, 9, 1000, 120, trail=True)
+p.wall_lamp('Hall_1', 11900, CY0 + 60, HALL + 420, 90, 13, 2000, 180, trail=True, reach=1000)
+p.wall_lamp('Hall_2', 12100, CY1 - 60, HALL + 360, -90, 13, 1900, 170, trail=True, reach=1000)
 p.lamp('Ring_Hall_Cold', BX, RY, HIGH - 190, 20, 2000, strip=0, color=COLD)          # above the drum, so that its ropes stand out
 p.add('Light', 'SM_LightStrip', BX, RY, HIGH - 160, scale=(0.7, 1.0, 0.6))
-p.wall_lamp('Room', 11080, SY1 - 60, HALL + 250, -90, 11, 1500, 170)
+p.wall_lamp('Room', 11080, SY1 - 60, HALL + 250, -90, 11, 1500, 170, trail=True, reach=900)
 p.lamp('Ring_Crank', SX0 + 60, 7150, HALL + 268, 7, 620, strip=0)
 p.add('Light', 'SM_LightStrip_Warm', SX0 + 22, 7150, HALL + 258, scale=(1, 0.22, 0.6))
 p.lamp('Ring_Lever', LVX - 60, LVY + 20, LOWER + 190, 1.4, 300, strip=0)              # only the lever, or it takes the dark from what lies below

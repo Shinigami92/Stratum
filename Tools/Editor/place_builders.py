@@ -527,8 +527,8 @@ def stand(x, y, z, yaw, wide=60.0, high=165.0, deep=40.0):
 
 
 def strip(label, x, y, z, yaw, intensity, radius, color=WARM, glow=0, long=200):
-    """A lamp that hangs below something, with its light."""
-    p.lamp(p.name_of(label), x, y, z, intensity, radius, False, yaw, color, glow, long, 0, 18)
+    """A lamp beside the way that hangs below something: dark until the player comes, see on_trail()."""
+    p.on_trail(label, 'SM_Lamp_Trail', (x, y, z + 18), (x, y, z), intensity, radius, yaw, -90.0, scale=(1.2, long / 400, 0.5), reach=1200)
 
 
 # --- The walls of the crack -----------------------------------------------------------------------------
@@ -551,7 +551,8 @@ def panels():
             for j in range(6):
                 y, z = -6000 + 2000 * i, -3000 + 2000 * j
                 if (y, z) not in skip[side]:
-                    tile(i // 3, r.uniform(0, 5) if side == 'west' else 0.0 if r.random() < 0.6 else r.uniform(8, 50), y, size, z, size, i + j)         # behind the west wall `seam` begins
+                    low = 5 if side == 'east' and (y, z + size) == (16000, EXIT[2]) else 0          # below the floor of the way out, and not level with it
+                    tile(i // 3, r.uniform(0, 5) if side == 'west' else 0.0 if r.random() < 0.6 else r.uniform(8, 50), y, size, z, size - low, i + j)         # behind the west wall `seam` begins
         if side == 'west':
             tile(0, 0, 1000, 1000, -1000, 1000, 0)
         else:
@@ -1138,7 +1139,7 @@ for i, x in enumerate((GAP_2[0] - 10, GAP_2[1] + 10)):
     for y in (15911, 16189):
         p.block('Way/Guide', x - 8, x + 8, y - 8, y + 8, UPPER - 1, UPPER + 300, False)
     p.block('Way/Guide', x - 7, x + 7, 15903, 16197, UPPER + 286, UPPER + 302, False)
-    p.add('Light', 'SM_LightStrip_Warm', x + (22 if i == 0 else -22), 16050, UPPER + 294, yaw=0, scale=(0.8, 0.6, 0.5))
+    p.on_trail(('Gap_2', 'Gap_2_B')[i], 'SM_Lamp_Trail', (x + (22 if i == 0 else -22), 16050, UPPER + 294), (1895, 16050, UPPER + 240), (26, 0)[i], 1100, scale=(0.8, 0.6, 0.5), reach=1300)
 for y in (15911, 16189):
     p.block('Way/Guide', GAP_2[0] - 2, GAP_2[1] + 2, y - 7, y + 7, UPPER + 287, UPPER + 301, False)
 low = UPPER + 380 + B[2]
@@ -1165,6 +1166,7 @@ for x in (3560, 3760):
     for y in (ey - 116, ey + 116):
         p.block(W, x - 20, x + 20, y - 8, y + 8, ez, ez + 260, False)
     p.block(W, x - 20, x + 20, ey - 120, ey + 120, ez + 240, ez + 264, False)
+p.add('Sill', 'SM_Bar', 4010, ey, ez + 0.2, scale=(0.38, 2.38, 0.012))        # over the line where the floor of `dawn` begins
 door = p.door('Builders_Door', EXIT[0] - 30, ey, ez, 0, areas=['builders', 'dawn'], stays=True)
 door.get_editor_property('moving_mesh').set_material(0, place_lib.lib.load_asset(f'{place_lib.KIT}/M_Metal'))
 
@@ -1251,10 +1253,10 @@ far_tower()
 
 # --- Light ----------------------------------------------------------------------------------------------------------------------------------
 
-p.wall_lamp('Notch', 300, 430, 320, -90, 12, 1300, 160)
-p.wall_lamp('Gallery', 200, -2140, 205, 0, 14, 1100, 90)
-p.wall_lamp('Station_A', 348, -4000, 412, 0, 16, 1800, 200, gap=14)
-# White where something is being set, warm where one has to go next, and nothing between them
+p.wall_lamp('Notch', 300, 430, 320, -90, 12, 1300, 160, trail=True, reach=900)
+p.wall_lamp('Gallery', 200, -2140, 205, 0, 14, 1100, 90, trail=True, reach=900)
+p.wall_lamp('Station_A', 348, -4000, 412, 0, 16, 1800, 200, gap=14, trail=True, reach=1000)
+# White where something is being set and where one has to go, warm where one has been, and nothing between them
 truss(5150, 7300)                                       # what the work lamps hang from
 truss(13350, 8500)
 truss(16500, 8900)
@@ -1268,24 +1270,23 @@ work_lamp('End', 1900, END_Y + 1500, 5200, (1800, END_Y, 4000), 0, 4200, 55, 600
 truss(END_Y + 1500, 6000)
 work_lamp('Yard', 1700, 9330, YARD + 300, (2330, 9560, YARD + 120), 110, 2200, 46, floor=YARD, dust=0.5)
 work_lamp('Ledge', 2700, 1400, 1050, (3490, 2050, 330), 520, 3000, 50, GIRDER + 180)
-p.wall_lamp('', 3440, 3420, L1 + 230, 180, length=100)
-p.wall_lamp('Lift_Low', 3385, 8800, L1 + 250, 180, 18, 1600, 160)
+p.wall_lamp('Ledge_Wall', 3440, 3420, L1 + 230, 180, length=100, light=False, trail=True, reach=1000)
+p.wall_lamp('Lift_Low', 3385, 8800, L1 + 250, 180, 18, 1600, 160, trail=True, reach=1200)
 stand(3400, 8800, L1, 180, 220, 320)
-p.post_lamp('Yard_2', 1642, 7540, YARD, 0, 22, 1600, 280)
-p.post_lamp('Dock', 1120, 3570, HIGH, 135, 24, 1800, 260)
+p.post_lamp('Yard_2', 1642, 7540, YARD, 0, 22, 1600, 280, trail=True, reach=1200)
+p.post_lamp('Dock', 1120, 3570, HIGH, 135, 24, 1800, 260, trail=True, reach=1200)
 strip('Row', 480, 7490, HIGH + L3_STEP + 270, 90, 14, 1500)
-p.post_lamp('Crossing_W', 850, 9990, HIGH + L3_STEP, -45, 24, 1900, 260)
-p.post_lamp('Crossing_E', 2960, 9330, HIGH, 135, 24, 1900, 260)
-p.post_lamp('Landing_1', 3440, 12080, HIGH + 500, 180, 22, 1700, 260)
-p.post_lamp('Landing_2', 2560, 14945, SITE, 0, 22, 1700, 260)
-p.post_lamp('Goal', 850, 14950, GOAL, 45, 22, 1700, 260)
+p.post_lamp('Crossing_W', 850, 9990, HIGH + L3_STEP, -45, 24, 1900, 260, trail=True, reach=1400)
+p.post_lamp('Crossing_E', 2960, 9330, HIGH, 135, 24, 1900, 260, trail=True, reach=1400)
+p.post_lamp('Landing_1', 3440, 12080, HIGH + 500, 180, 22, 1700, 260, trail=True, reach=1200)
+p.post_lamp('Landing_2', 2560, 14945, SITE, 0, 22, 1700, 260, trail=True, reach=1200)
+p.post_lamp('Goal', 850, 14950, GOAL, 45, 9.9, 1700, 260, color=COLD)
 strip('Lookout', STAND[0], 13444, LOOK + 300, 90, 14, 1300, long=250)
-p.post_lamp('West_2', 310, 16340, UPPER, -45, 20, 1700, 260)
-p.lamp(p.name_of('Gap_2'), 1895, 16050, UPPER + 240, 26, 1100, False, 0, WARM, 0, 0)
-p.wall_lamp('', WALK_EAST - 62, ey - 206, ez + 170, 180, length=110, slope=90)                  # beside the door, not in one's face
-p.wall_lamp('', WALK_EAST - 62, ey + 206, ez + 170, 180, length=110, slope=90)
+p.post_lamp('West_2', 310, 16340, UPPER, -45, 20, 1700, 260, trail=True, reach=1200)
+p.wall_lamp('', WALK_EAST - 62, ey - 206, ez + 170, 180, length=110, slope=90, color=COLD)                  # beside the door, not in one's face
+p.wall_lamp('', WALK_EAST - 62, ey + 206, ez + 170, 180, length=110, slope=90, color=COLD)
 for x, y, z, yaw in ((3440, 4300, 3100, 180), (330, 11200, 3300, 0), (330, 12900, 6900, 0), (3440, 10900, 2400, 180), (330, 6200, 7900, 0)):       # further away, without a light of their own
-    p.wall_lamp('', x, y, z, yaw, length=300, gap=20)
+    p.wall_lamp('', x, y, z, yaw, length=300, gap=20, color=COLD)
 
 # The stock: hundreds of finished blocks in rows on the floor of the crack, far below everything that one can fall to, in the light of long rows of lamps. No real light reaches
 # them, their material carries it (STOCK in the kit). In front of them everything that moves is black

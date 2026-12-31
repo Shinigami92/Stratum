@@ -111,6 +111,118 @@
    ]
   ],
   [
+   "Weights_Hoist_Covers_High",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Hoist_Cover_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Hoist_Cover_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Hoist_Cover_2"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Weights_Hoist_Covers_High",
+   "leave_effects",
+   []
+  ],
+  [
+   "Weights_Hoist_Covers_High",
+   "after",
+   [
+    {
+     "L": "Lever_Wheel_Gate"
+    }
+   ]
+  ],
+  [
+   "Weights_Hoist_Covers_Low",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Hoist_Cover_0"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Hoist_Cover_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Hoist_Cover_2"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Weights_Hoist_Covers_Low",
+   "leave_effects",
+   []
+  ],
+  [
+   "Weights_Hoist_Covers_Low",
+   "after",
+   [
+    {
+     "L": "Lever_Wheel_Gate"
+    }
+   ]
+  ],
+  [
    "Button_Weight_Lift",
    "effects",
    [
@@ -124,6 +236,37 @@
        "A": "TOGGLE"
       },
       "delay": 0.0
+     }
+    }
+   ]
+  ],
+  [
+   "Follow_Weights_Rope",
+   "source",
+   {
+    "L": "Weights_Rope"
+   }
+  ],
+  [
+   "Follow_Weights_Rope",
+   "ropes",
+   [
+    {
+     "L": "Weights_Rope_Run"
+    }
+   ]
+  ],
+  [
+   "Follow_Weights_Rope",
+   "wheels",
+   [
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Weights_Rope_Wheel"
+      },
+      "radius": -95.0
      }
     }
    ]
@@ -340,6 +483,30 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Weights_Rope_Jaw_-1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 1.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Weights_Rope_Jaw_1"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 1.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Weights_Rope"
       },
       "action": {
@@ -452,6 +619,16 @@
      }
     }
    ]
+  ],
+  [
+   "Sphere_Balance",
+   "lights",
+   []
+  ],
+  [
+   "Sphere_Balance",
+   "later_views",
+   []
   ],
   [
    "Area_Light_Weights_High",
@@ -598,6 +775,7 @@
   "walk -16320 2215 -47300",
   "walk -17045 2215 -47300",
   "walk -17045 2545 -47300",
+  "expect Sphere_Balance",
   "walk -15990 2545 -46800",
   "walk -15800 2250 -46800",
   "walk -15255 2180 -46800",

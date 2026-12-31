@@ -21,6 +21,7 @@ import unreal
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.append(HERE)
+import build_kit_home as home_kit
 import place_lib
 import round_place as rp
 import strata
@@ -101,6 +102,7 @@ p.trigger('Cell_Dark', RX - 620, RX + 620, RY - 620, RY + 620, -50, 400, [(L('Ce
 p.light_area(p.light_row('Row_Cell', [(*at(a, 545), 292, a + 180) for a in (97.5, 142.5, 187.5, 232.5, 277.5, 322.5)], length=70, high=0.55, interval=0.0, thud=False, power_sound='Light_Thud',
                          max_lights=2, light_intensity=2.6, light_radius=700.0), ['Here_cell_0'])
 p.link(cord, effects=effects([(L('Cell_Home'), ACT.POWER_ON, 0.0), (L('Row_Cell'), ACT.POWER_ON, 1.9)]), after=[L('Lever_Ring')])
+p.put(cord, hint_swing=4.0)             # then it swings now and then until somebody pulls
 p.rows('Room/Things', rp.thing('SM_Crate_Wood', *at(BED + 17.5, 520), 38, BED + 8, 180))
 p.rows('Room/Things', rp.thing('SM_Candle', *at(BED + 16.5, 512), 38, 10))
 p.rows('Room/Things', rp.thing('SM_Books', *at(BED + 19, 526), 38, 75))
@@ -182,8 +184,8 @@ for a, b, turn, s in ((306, -84, 20, 1.0), (300, 66, 200, 0.7), (556, -84, 250, 
     p.rows('Corridor/Fallen', rp.thing('SM_Stones', *beside(a, b), 0, turn, scale=(s, s, s)))
 p.add('Corridor/Fallen', 'SM_Rebar', *beside(296, 12), 0, yaw=70)
 p.turned(CLIP, *beside((CAVE[0] + CAVE[1]) / 2, 0), 262, 176, 244, 262, 45)
-p.wall_lamp('Cave', *beside(556, -112), 196, 135, 11, 520, 90, high=0.8)          # small, because without shadows it would shine through the slabs
-p.haze('Cell_Cave', *beside(498, 6), 176, 105, 105, 95, (0.050, 0.029, 0.013), noise=-1.2, yaw=45)
+p.wall_lamp('Cave', *beside(556, -112), 196, 135, 5, 520, 90, high=0.8, color=COLD)          # small, because without shadows it would shine through the slabs
+p.haze('Cell_Cave', *beside(498, 6), 176, 105, 105, 95, (0.024, 0.032, 0.042), noise=-1.2, yaw=45)
 
 ta, tb = 425, KIT_DEEP - 62                             # the table, with its long side along the wall
 p.rows('Kitchen/Things', rp.thing('SM_Table_Folding', *beside(ta, tb), 0, 135))
@@ -207,10 +209,12 @@ for k in (0, 1):                        # it hangs through where the cloth is
 p.single('Cell_Washing', 'SM_Cell_Cloth', *(rope0[k] + (rope1[k] - rope0[k]) * 0.5 for k in (0, 1)), 228, line_yaw + 90, material='M_Cell_Linen', folder='Kitchen', only_seen=False)
 p.add('Kitchen/Things', 'SM_Cell_Shelf', *beside(KIT1 - 1, 252), 0, yaw=225, collide=True)
 p.add('Kitchen/Things', 'SM_Cell_Tins', *beside(KIT1 - 1, 252), 0, yaw=225)
+# The first lamp of the trail (on_trail() in place_lib.py): it comes on when somebody walks in. Before that a little pale light shows where the doorway is
 arm, glow = rp.bracket_lamp(*beside(ta, KIT_DEEP - 25), 226, -45, 62)
-p.rows('Kitchen/Lamp', arm)
-p.light_area(p.lamp('Cell_Kitchen', *glow[:2], glow[2] - 32, 12, 1000, shadows=True, strip=0), ['Here_cell_0', 'Here_cell_1'])
-p.lamp('Cell_Kitchen_Soft', *beside(330, 300), 210, 2.6, 800, strip=0)
+p.rows('Kitchen/Lamp', [row for row in arm if row[0] != 'SM_Lamp_Cage_Glow'])
+p.on_trail('Kitchen', 'SM_Lamp_Trail_Cage', next(row for row in arm if row[0] == 'SM_Lamp_Cage_Glow')[1:4], (*glow[:2], glow[2] - 32), 12, 1000, yaw=-45, pitch=-90, shadows=True, trail='Kitchen', reach=640)
+p.trail_zones['Kitchen'] = ['Here_cell_0', 'Here_cell_1']
+p.lamp('Cell_Kitchen_Soft', *beside(330, 300), 210, 1.3, 800, strip=0, color=COLD)
 
 # --- The corridor --------------------------------------------------------------------------------------
 
@@ -326,7 +330,19 @@ p.rows('Model/Things', rp.thing('SM_Crate_Wood', *low, PIT + 26.6, H2 + 20, 180,
 p.rows('Model/Lamp', [(name, *low, PIT + 28, H2 + 30, 58, (1, 1, 1), False) for name in ('SM_Lamp_Cage', 'SM_Lamp_Cage_Glow')])
 p.light_area(p.lamp('Cell_Model', *model(AT[0] - 212, AT[1] - 90), PIT + 58, 26, 1300, shadows=True, strip=0), ['Here_cell_1', 'Here_cell_2'])
 p.lamp('Cell_Model_Mist', *model(AT[0] + 20, AT[1]), PIT + 52, 3.5, 330, strip=0, color=COLD)
-p.wall_lamp('Model_Out', *model(DEEP - 90, -196), 206, H2 + 180, 6, 900, 90, high=0.8)
+p.wall_lamp('Model_Out', *model(DEEP - 90, -196), 206, H2 + 180, 6, 900, 90, high=0.8, trail=True, reach=560)
+
+# A string of bulbs from the model once around the room, one for every place behind the first door. Each burns once the player got there: the first time all of them are dark, on the way home all of them burn
+BEGIN = ('Rim', 'Power', 'Crane', 'Deep', 'Pit', 'Wheel', 'Leaning', 'Yard', 'Drain', 'Lake', 'Spiral', 'Fans', 'Seam', 'Rift', 'Dawn', 'Mist', 'Stacks', 'Chain', 'Center', 'Rise', 'Ring')        # their first spheres
+if len(BEGIN) != len(strata.ORDER) - 1:
+    p.problems.append(f'{len(BEGIN)} bulbs around the model for {len(strata.ORDER) - 1} places')
+for name in ('SM_Home_String', 'SM_Home_Thread'):
+    p.add('Model/Lamp', name, *model(0, 0), 0, yaw=H2)
+string = p.spawn(unreal.StratumPlaceLights, 'Cell_Places', f'{p.tag}/Light', *model(0, 0), 0, H2)
+p.put(string, mesh=p.mesh('SM_Home_Bulb'), bulbs=[unreal.Transform(location=[x, y, z], rotation=unreal.Rotator(roll=0, pitch=0, yaw=yaw)) for x, y, z, yaw in home_kit.bulbs(len(BEGIN))],
+      intensity=3.2, light_at=unreal.Vector(600, 0, 250), radius=900.0)
+p.link(string, spheres=[L(f'Sphere_{name}') for name in BEGIN], last=L('Lever_Ring'))
+p.light_area(string, ['Here_cell_1', 'Here_cell_2'])
 
 # Where they drew before they built, below the gallery one comes from
 bench = 60
@@ -349,14 +365,17 @@ for name, a, b, turn in (('SM_Bucket_Tall', 6, -72, 20), ('SM_Bucket_Dented', -4
 p.add('Corridor/Water', 'SM_Bucket', *model(W0 + 60, -78), 0, yaw=0)
 p.sound('Cell_Drip', 'Cistern_Loop', *model(W0, -70), 60, 0.22, 700, 1.25)
 
-# Lamps: one opposite the days, one where they caught the water, a dead one, one at the door
-p.wall_lamp('Bend', *model(-420, 90), 190, H2 - 90, 13, 1000, 90, high=0.8)
-p.wall_lamp('Water', *model(DEEP + 330, 90), 196, H2 - 90, 7, 1000, 90, high=0.8)
+# Lamps that come on when somebody walks past: one opposite the days, one where they caught the water, then every 6 m. At the end a white one, that is where the corridor leads
+p.wall_lamp('Bend', *model(-420, 90), 190, H2 - 90, 13, 1000, 90, high=0.8, trail=True)
+p.wall_lamp('Water', *model(DEEP + 330, 90), 196, H2 - 90, 7, 1000, 90, high=0.8, trail=True)
+p.wall_lamp('Turn', way[2][0] + 150 * cx + 50 * cy, way[2][1] + 150 * cy - 50 * cx, 196, h + 90, 8, 1000, 90, high=0.8, trail=True)
+p.wall_lamp('Low_1', lower[0] + 330 * cx + 50 * cy, lower[1] + 330 * cy - 50 * cx, 205, h + 90, 7, 900, 90, high=0.8, trail=True)
+p.wall_lamp('Low_2', way[3][0] + 300, way[3][1] + 60, 205, -90, 7, 900, 90, high=0.8, trail=True)
 # These are dead until the lamps have come home. Then nothing in the corridor is dark any more
 p.light_area(p.light_row('Row_Home', [(*model(-420, -90), 190, H2 + 90), (*model(-740, -90), 190, H2 + 90), (*model(330, HALF - 60), 176, H2 - 90), (*model(DEEP + 330, -90), 196, H2 + 90),
                                       (lower[0] + cx * 210 + cy * 50, lower[1] + cy * 210 - cx * 50, 205, h + 90), (DOOR[0] - 700, DOOR[1] + 60, 205, -90)],
                          length=90, high=0.8, interval=0.0, thud=False, max_lights=6, light_intensity=5.0, light_radius=1000.0), ['Here_cell_0', 'Here_cell_1', 'Here_cell_2'])
-p.wall_lamp('Door', DOOR[0] - 420, DOOR[1] + 60, 205, -90, 7, 900, 90, high=0.8)          # no shadows: they would be drawn in every view of the shaft
+p.wall_lamp('Door', DOOR[0] - 420, DOOR[1] + 60, 205, -90, 4, 1000, 90, high=0.8, color=COLD)          # no shadows: they would be drawn in every view of the shaft
 for k, off in enumerate((-92, -80, -70)):         # cables along the ceiling of the low part, to the door
     x0, x1 = DOOR[0] - (BACK - 10000) - 700, DOOR[0] - (BACK - 10000)
     p.add('Corridor/Cables', 'SM_Cable', x0, DOOR[1] + off, 252 - k, scale=((x1 - x0) / 1000, 0.55, 0.55))
@@ -458,10 +477,10 @@ def behind_the_slit():
         p.turned('Gap/Ladder', x - cy * side, y + cx * side, high + 60, 6, 6, high + 60 - ledge, 222, collide=False)
     for i in range(46):
         p.turned('Gap/Ladder', *on_tank(222, 1402), ledge + 40 + 41 * i, 4, 46, 4, 222, collide=False)
-    rows, at = rp.bracket_lamp(*on_tank(227, 1340), ledge + 330, 227, 100)
-    p.rows('Gap/Lamps', rows)
-    p.light_area(p.lamp('Cell_Gap_Door', *at, 30, 1300, strip=0), ['Here_cell_2'])
-    p.haze('Cell_Gap_Door', at[0] - 30, at[1] - 30, at[2] - 6, 230, 230, 170, (0.034, 0.020, 0.009), noise=-1.6)
+    # White: nobody has been there
+    at = rp.bracket_lamp(*on_tank(227, 1340), ledge + 330, 227, 100)[1]
+    p.light_area(p.bracket_lamp('Gap/Lamps', 'Gap_Door', *on_tank(227, 1340), ledge + 330, 227, 100, 13, 1300, color=COLD), ['Here_cell_2'])
+    p.haze('Cell_Gap_Door', at[0] - 30, at[1] - 30, at[2] - 6, 230, 230, 170, (0.016, 0.022, 0.030), noise=-1.6)
 
     def bridge(name, x, y, z, yaw, long, wide, n):
         """Walkways on a lattice, from one end along yaw."""
@@ -497,7 +516,7 @@ def behind_the_slit():
     # Small lamps far away, nothing but their glass, and a lantern that somebody lets down on a rope
     for x, y, z, yaw, wide in ((x0 + 78, 1750, -1720, 0, 0.12), (x0 + 78, 2900, 1180, 0, 0.12), (x0 + 78, 4100, -900, 0, 0.12), (x0 + 78, 3300, -2300, 0, 0.12),
                                (-12500, y1 - 78, 1130, -90, 0.14), (-12900, y1 - 78, -1500, -90, 0.12), (-11990, y1 - 78, -420, -90, 0.12)):
-        p.add('Gap/Lamps', 'SM_LightStrip_Warm', x, y, z, yaw=yaw, scale=(1, wide, 0.9))
+        p.add('Gap/Lamps', 'SM_LightStrip', x, y, z, yaw=yaw, scale=(1, wide, 0.9))
         c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         p.turned('Gap/Lamps', x - 24 * c, y - 24 * s, z + 34, 50, 400 * wide + 24, 10, yaw, collide=False)
     p.drifter('Cell_Lantern', 'SM_Lamp_Cage_Glow', -11760, 2990, 1500, travel=(0, 0, -2700), speed=24, phase=0.35, scale=(1.7, 1.7, 1.7), rotation=unreal.Rotator(roll=0, pitch=-90, yaw=0))
@@ -558,7 +577,11 @@ p.scenery.remove(p.single('Name', 'SM_Name', nx, ny, nz, NAME_YAW + 180, scale=(
 f = p.spawn(unreal.StratumFader, 'Name_Shown', f'{p.tag}/Light', nx, ny, nz)
 p.put(f, data_index=0, time=11.0, start_sound='None', **{'from': 0.0, 'to': 1.0})          # as TIME in build_kit_name.py
 p.link(f, target=L('Name'))
-OUT_NOW = [(L('Shaft_Last'), ACT.POWER_OFF, 0.7), (L('Shaft_Last_Ring'), ACT.POWER_OFF, 0.7 + 0.45 * len(column)), (L('Name_Shown'), ACT.POWER_ON, 0.7 + 0.45 * (len(column) + len(around)) + 0.4)]
+SHOWN = 0.7 + 0.45 * (len(column) + len(around)) + 0.4
+# Its piece (NAME in Tools/make_music.py) begins under the last lamps that go out: the first note of the motif comes 2.6 s later, when the lowest line of the name has just come on
+music = p.spawn(unreal.StratumMusicMoment, 'Name_Music', f'{p.tag}/Light', nx, ny, nz)
+p.put(music, music='Music_Name', volume=1.0, delay=SHOWN - 1.7, fade_in=0.0, duck=0.6)
+OUT_NOW = [(L('Shaft_Last'), ACT.POWER_OFF, 0.7), (L('Shaft_Last_Ring'), ACT.POWER_OFF, 0.7 + 0.45 * len(column)), (L('Name_Shown'), ACT.POWER_ON, SHOWN), (L('Name_Music'), ACT.POWER_ON, 0.0)]
 p.trigger('Shaft_Dark', DOOR[0] - 90, DOOR[0] + 420, DOOR[1] - 420, DOOR[1] + 420, -60, 300, OUT_NOW, look_at='Shaft_Last', look_angle=38.0, look_patience=6.0)
 p.trigger('Shaft_Dark_Late', DOOR[0] - 20, DOOR[0] + 900, DOOR[1] + 420, DOOR[1] + 1500, -60, 500, OUT_NOW)                 # whoever ran on without a look
 

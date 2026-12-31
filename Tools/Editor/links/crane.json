@@ -47,6 +47,96 @@
    ]
   ],
   [
+   "Follow_Gantry",
+   "source",
+   {
+    "L": "Gantry"
+   }
+  ],
+  [
+   "Follow_Gantry",
+   "ropes",
+   []
+  ],
+  [
+   "Follow_Gantry",
+   "wheels",
+   [
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Gantry_Wheels_0_0"
+      },
+      "radius": 17.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Gantry_Wheels_0_1"
+      },
+      "radius": 17.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Gantry_Wheels_1_0"
+      },
+      "radius": 17.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Gantry_Wheels_1_1"
+      },
+      "radius": 17.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Gantry_Wheels_2_0"
+      },
+      "radius": 17.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Gantry_Wheels_2_1"
+      },
+      "radius": 17.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Gantry_Wheels_3_0"
+      },
+      "radius": 17.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Gantry_Wheels_3_1"
+      },
+      "radius": 17.0
+     }
+    }
+   ]
+  ],
+  [
    "Button_Crane_Hall",
    "effects",
    [
@@ -153,6 +243,13 @@
      }
     }
    ]
+  ],
+  [
+   "Gauge_Hall",
+   "mover",
+   {
+    "L": "Lift_Descent"
+   }
   ],
   [
    "Lever_Descent",
@@ -342,6 +439,27 @@
    ]
   ],
   [
+   "Follow_Loft",
+   "source",
+   {
+    "L": "Loft_Wheel"
+   }
+  ],
+  [
+   "Follow_Loft",
+   "ropes",
+   [
+    {
+     "L": "Loft_Rope"
+    }
+   ]
+  ],
+  [
+   "Follow_Loft",
+   "wheels",
+   []
+  ],
+  [
    "Chain_Loft",
    "effects",
    [
@@ -392,6 +510,115 @@
    "Sphere_Loft",
    "later_views",
    []
+  ],
+  [
+   "Follow_Winch",
+   "source",
+   {
+    "L": "Winch_Drum"
+   }
+  ],
+  [
+   "Follow_Winch",
+   "ropes",
+   [
+    {
+     "L": "Winch_Rope_0"
+    },
+    {
+     "L": "Winch_Rope_1"
+    },
+    {
+     "L": "Winch_Rope_2"
+    },
+    {
+     "L": "Winch_Rope_3"
+    },
+    {
+     "L": "Winch_Rope_4"
+    },
+    {
+     "L": "Winch_Rope_5"
+    }
+   ]
+  ],
+  [
+   "Follow_Winch",
+   "wheels",
+   [
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Winch_Wheel_0"
+      },
+      "radius": -120.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Winch_Wheel_1"
+      },
+      "radius": 120.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Winch_Wheel_2"
+      },
+      "radius": 120.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Winch_Wheel_3"
+      },
+      "radius": -95.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Winch_Wheel_4"
+      },
+      "radius": -95.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Winch_Roller_0"
+      },
+      "radius": -15.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Winch_Roller_1"
+      },
+      "radius": -15.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumFollowerWheel",
+      "wheel": {
+       "L": "Winch_Roller_2"
+      },
+      "radius": -15.0
+     }
+    }
+   ]
   ],
   [
    "Button_Lift_Short",
@@ -478,27 +705,6 @@
    ]
   ],
   [
-   "Area_Light_Crane_Pier_1",
-   "zones",
-   [
-    {
-     "L": "Here_crane_0"
-    },
-    {
-     "L": "Here_crane_1"
-    },
-    {
-     "L": "Here_power_0"
-    },
-    {
-     "L": "Here_power_2"
-    },
-    {
-     "L": "Here_rim_5"
-    }
-   ]
-  ],
-  [
    "Area_Light_Crane_Loft",
    "zones",
    [
@@ -564,6 +770,33 @@
     },
     {
      "L": "Here_crane_7"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Crane_Trail_Loft",
+   "zones",
+   [
+    {
+     "L": "Here_crane_2"
+    },
+    {
+     "L": "Here_crane_4"
+    },
+    {
+     "L": "Here_crane_7"
+    }
+   ]
+  ],
+  [
+   "Area_Light_Crane_Trail_Hall",
+   "zones",
+   [
+    {
+     "L": "Here_crane_3"
+    },
+    {
+     "L": "Here_crane_6"
     }
    ]
   ],
@@ -706,11 +939,13 @@
   "wait Loft_Gate 1",
   "walk -7320 -10300 -4000",
   "walk -7320 -9810 -4000",
+  "shot 12b_Wreck 118 2",
   "walk -7700 -9810 -4000",
   "jump -7860 -9810 -8230 -9810 -4000",
   "walk -8700 -9810 -4000",
   "walk -9810 -9500 -4000",
   "shot 13_West 85 0",
+  "shot 13b_WestWreck 45 -4",
   "jump -9810 -8330 -9810 -7980 -4060",
   "walk -9810 -7080 -4060",
   "walk -9810 -6120 -4560",

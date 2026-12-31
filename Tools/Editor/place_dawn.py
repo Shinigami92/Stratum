@@ -126,13 +126,33 @@ for i in range(3):                              # its walls, in floors that don'
     z0, z1, o = 1020 + 190 * i, 1020 + 190 * (i + 1), (0, 9, -6)[i]
     for box in ((wx0 - 100, wx0 - o, wy0 - 100, wy1 + 100), (wx1 + o, wx1 + 100, wy0 - 100, wy1 + 100), (wx0 - o, wx1 + o, wy0 - 100, wy0 - o), (wx0 - o, wx1 + o, wy1 + o, wy1 + 100)):
         wall(f'{G}/Well', *box, z0, z1, False)
-p.single('Dawn_Pale_First', 'SM_Block', (wx0 + wx1) / 2, (wy0 + wy1) / 2, 1600, scale=((wx1 - wx0 + 60) / 100, (wy1 - wy0 + 60) / 100, 0.2), material='M_Dawn_Pale', folder='First')
+# It goes on up through more floors than one can count, each one paler than the one below it: there is mist in it, and a long way up it is bright
+UP_THERE = ((14, -6, 10, -22), (-20, -40, 4, 6), (34, 8, -16, -44), (6, -62, 38, 0), (52, -20, 22, -58), (24, -52, 60, -30))         # by how much each floor sticks out into it: west, east, south, north
+STOREY = 290.0
+for i, (a, b, c, d) in enumerate(UP_THERE):
+    z0, z1 = 1590 + STOREY * i, 1592 + STOREY * (i + 1)
+    ax0, ax1, ay0, ay1 = wx0 + a, wx1 + b, wy0 + c, wy1 + d
+    for box in ((wx0 - 100, ax0, wy0 - 100, wy1 + 100), (ax1, wx1 + 100, wy0 - 100, wy1 + 100), (ax0, ax1, wy0 - 100, ay0), (ax0, ax1, ay1, wy1 + 100)):
+        wall(f'{G}/Up_{i}', *box, z0, z1, False)
+    dark = f'{G}/Up_{max(i - 1, 0)}'                # what crosses it stands in front of the mist of its floor
+    for k in range(2 + i % 2):
+        u, turned = (0.28 + 0.5 * k + 0.13 * (i % 3)) % 1.0, 90 * ((i + k) % 2)
+        x, y = (ax0 + (ax1 - ax0) * u, (ay0 + ay1) / 2) if turned else ((ax0 + ax1) / 2, ay0 + (ay1 - ay0) * u)
+        p.turned(dark, x, y, z0 + 60 + 95 * k, 330, (16, 7, 24)[(i + k) % 3], (12, 7, 9)[(i + 2 * k) % 3], turned + (4, -7, 2, 9)[(i + k) % 4], (0, 3, -2)[k % 3], collide=False)
+    if i in (1, 3, 4):                              # a landing with its railing, seen from below
+        wall(dark, ax0 - 5, ax0 + 58, ay0 - 5, ay1 + 5, z0 + 196, z0 + 206, False)
+        for h in (250, 290):
+            wall(dark, ax0 + 52, ax0 + 56, ay0 - 5, ay1 + 5, z0 + h, z0 + h + 4, False)
+p.single('Dawn_Pale_First', 'SM_Block', (wx0 + wx1) / 2, (wy0 + wy1) / 2, 1602 + STOREY * len(UP_THERE), scale=((wx1 - wx0 + 60) / 100, (wy1 - wy0 + 60) / 100, 0.2), material='M_Dawn_Pale', folder='First')
 for x, y, top, long, yaw, pitch in ((1492, 40, 1066, 210, 84, 7), (1640, 92, 1212, 190, 97, -9), (1560, 150, 1392, 250, 4, 5)):        # bars that still stick out of its edge
     p.turned(f'{G}/Well', x, y, top, long, 5, 5, yaw, pitch, collide=False)
 for x, y, z, a, b, c, yaw in ((1470, -140, 500, 62, 48, 40, 24), (1436, -96, 500, 36, 30, 22, 61), (1500, -166, 500, 40, 26, 58, -12)):                                       # what fell, swept to the side
     p.turned(f'{G}/Well', x, y, z + c - 3, a, b, c, yaw, r.uniform(-9, 9), collide=False)
 KITE = (1572.0, 84.0, 838.0)
-p.drifter('Dawn_Kite', 'SM_Dawn_Kite', *KITE, yaw=20, turn=6)
+hung = p.drifter('Dawn_Kite', 'SM_Dawn_Kite', *KITE, yaw=20, turn=6)
+for part_of in ('Sticks', 'Line'):
+    p.attach(p.single(f'Dawn_Kite_{part_of}', f'SM_Dawn_Kite_{part_of}', *KITE, 20, folder='First'), hung, 'mesh')
+p.turned(f'{G}/Well', KITE[0], KITE[1], KITE[2] + kit.KITE + 5, 330, 6, 6, 97, 1.5, collide=False)          # the bar its line has caught on
 flight(G, 1700, 0, 500)
 shaft_walls(G, 600, 2500, 0, -400, 1520)
 for x0, x1, up in ((60, 150, 30), (330, 380, 0), (505, 560, 12)):           # the passage is part of the old mass: it never was a corridor
@@ -249,7 +269,7 @@ for c in (-600, 0, 600):                        # beams below them, those of the
 for a in (6950, ox0, 8150):
     wall(f'{G}/Beams', a - 26, a + 26, y0, y1 if a <= ox0 else -30, high - 60, TOP - 98.6, False)
 wall(f'{G}/Beams', 8150 - 26, 8150 + 26, -30, oy1 + 40, high - 40, TOP - 101, False)
-wall(f'{G}/Beams', ox1, x1 + 100, y0, y1 + 100, high, TOP - 5)          # around the plates, low enough that none of it comes through them
+wall(f'{G}/Beams', ox1 + 4, x1 + 100, y0, y1 + 100, high, TOP - 5)      # around the plates, low enough that none of it comes through them, and behind their edge
 wall(f'{G}/Beams', x0 - 100, x1 + 100, oy1, y1 + 100, high, TOP - 5.4)
 wall(f'{G}/Beams', ox0, ox1 + 10, oy1 - 14, oy1, high - 30, TOP - 40, False)
 for i in range(5):                              # and beams along the walls that the plates lie on
@@ -523,6 +543,10 @@ thing('H1', 'SM_Dawn_Stack', 9590, -3040, -500, 90, True)
 thing('H1', 'SM_Dawn_Aerial', 9900, -3080, -500, 12)
 thing('H1', 'SM_Dawn_Vent', 10580, -3230, -500, 40, True, 0.8)
 housing('H1', 9940, 10180, -4010, -3830, -500, 96, '-x+y')
+part('H1', 'Wall', 10540, 10640, -3500, -3300, -520, -238)                                    # a piece of wall for a sphere, as on H5
+part('H1', 'Cap', 10526, 10654, -3514, -3286, -238, -220)
+part('H1', 'Cap', 10532, 10648, -3508, -3292, -520, -480)
+p.sphere('Sphere_Garden', 10540, -3400, TOP - 500, 180, view=180, touch=360, reach=1250)      # beside the foot of the stair
 for a in (9440, 9440 + 760):                    # washing, right in front of the depth
     p.turned('Roofs/H1/Wood', a, -4210, TOP - 500 + 214, 9, 9, 214, 3)
 thing('H1', 'SM_Mist_Washing_Line', 9440, -4210, -294)
@@ -709,6 +733,10 @@ parapet('H8', 11048, -5976, 11048, STREET - 24, -820, [(-5700, -5440)])
 housing('H8', 9560, 9800, -5520, -5330, -820, 120, '-x+x')
 part('H8', 'Tin', 9800, 10150, -5470, -5380, -790, -716)
 part('H8', 'Tin', 10060, 10150, -5464, -5386, -820, -700)
+part('H8', 'Wall', 10340, 10540, -5062, -4976, -840, -538)
+part('H8', 'Cap', 10326, 10554, -5076, -4970, -538, -520)
+part('H8', 'Cap', 10332, 10548, -5070, -4973, -840, -780)
+p.sphere('Sphere_Corner', 10440, -5062, TOP - 820, -90, view=15, touch=460, reach=1250)       # before the jump around the corner
 skylight('H8', 10420, -5760, -820, 90)
 thing('H8', 'SM_Dawn_Vent', 10830, -5820, -820, 0, True)
 thing('H8', 'SM_Dawn_Vent', 10640, -5870, -820, 0, True, 0.7)
@@ -755,7 +783,7 @@ for k, row in enumerate(((8890, -3760, -560, 110, 54, 70), (4830, -3560, -760, 1
 CX, CY = kit.CRANE
 FOOT_Z, ARM_Z = TOP - 800, TOP + kit.CRANE_HIGH
 HOOK_UP = 1650.0                                # the beam passes over the mast on the roof, 18.7 m
-LANDS = 45.6                                    # seconds after the lever, worked out from the speeds below. The hook starts down while the arm still brakes
+LANDS = 24.1                                    # seconds after the lever, worked out from the speeds below. The hook starts down while the arm still brakes, and only the last 170 cm are slow
 crane_parts = []
 
 
@@ -780,16 +808,16 @@ wall(CLIP, CX - 112, CX + 112, CY - 112, CY + 112, FOOT_Z, FOOT_Z + 400)
 for i in range(6):
     p.add('Crane/Mast', 'SM_Dawn_Crane_Mast', CX, CY, FOOT_Z + kit.CRANE_PART * i, yaw=90 * (i % 2))
 QUIET = dict(sounds=None, loop_sound='None', start_sound='None', stop_sound='None')
-crane = of_crane(p.turntable('Dawn_Crane', 'SM_Dawn_Crane_Arm', CX, CY, ARM_Z, (0, kit.CRANE_TURN), kit.CRANE_YAW, 3.4, ramp_time=5.0, start_sound='Structure_Groan_1', stop_sound='Structure_Groan_3',
+crane = of_crane(p.turntable('Dawn_Crane', 'SM_Dawn_Crane_Arm', CX, CY, ARM_Z, (0, kit.CRANE_TURN), kit.CRANE_YAW, 6.6, ramp_time=3.2, start_sound='Structure_Groan_1', stop_sound='Structure_Groan_3',
                              sound_radius=12000.0))
-onto = of_crane(bare(p.mover('Dawn_Set', 'SM_Block', *HANGS[:2], GANTRY, (0, 0, -kit.PLATE[2]), 30, acceleration=12.0, **QUIET)), crane)
-hook = of_crane(p.mover('Dawn_Hook', 'SM_Dawn_Crane_Load', *HANGS[:2], GANTRY, (0, 0, HOOK_UP), 190, sounds='weight', loop_volume=0.6, acceleration=42.0, slow_parts=[(0, 170, 42)],
+onto = of_crane(bare(p.mover('Dawn_Set', 'SM_Block', *HANGS[:2], GANTRY, (0, 0, -kit.PLATE[2]), 45, acceleration=25.0, **QUIET)), crane)
+hook = of_crane(p.mover('Dawn_Hook', 'SM_Dawn_Crane_Load', *HANGS[:2], GANTRY, (0, 0, HOOK_UP), 400, sounds='weight', loop_volume=0.6, acceleration=130.0, slow_parts=[(0, 170, 75)],
                        sound_radius=9000.0), onto)
 for i in range(2):
     of_crane(p.single(f'Dawn_Beam_{i}', 'SM_Truss', 7040 + 1110 * i, HANGS[1], GANTRY + 30, scale=(1.1, 0.24, 0.24), folder='Mechanisms'), hook)
 of_crane(p.single('Dawn_Rope', 'SM_Dawn_Crane_Rope', *HANGS[:2], GANTRY + kit.HOOK, folder='Mechanisms'), hook)
 level = p.spawn(unreal.StratumTurntable, 'Dawn_Level', f'{p.tag}/Mechanisms', *HANGS, rotation=unreal.Rotator(roll=90, pitch=0, yaw=kit.PLATE[3]))      # its axis lies flat
-p.put(level, stops=[0.0, kit.PLATE[4]], speed=1.2, ramp_time=1.5, loop_sound='None', start_sound='Chain_Tighten', stop_sound='None', sound_radius=5000.0)
+p.put(level, stops=[0.0, kit.PLATE[4]], speed=1.8, ramp_time=1.0, loop_sound='None', start_sound='Chain_Tighten', stop_sound='None', sound_radius=5000.0)
 of_crane(bare(level), hook)
 of_crane(p.single('Dawn_Plate', 'SM_Builders_Block', *HANGS, kit.PLATE[3], kit.PLATE[4], only_seen=False, folder='Mechanisms'), level)
 # Dust out of both shelves when it comes to lie. Before that it waits inside the two blocks
@@ -824,8 +852,8 @@ LEVER_OUT = (LEVER_X - CX) / LEVER_AWAY, (LEVER_Y - CY) / LEVER_AWAY            
 LEVER_YAW = math.degrees(math.atan2(LEVER_OUT[1], LEVER_OUT[0]))
 p.stand('Crane/Desk', LEVER_X, LEVER_Y, TOP - 880, LEVER_YAW, cable=(180, LEVER_AWAY * (CY - 146 - LEVER_Y) / (CY - LEVER_Y) - 6))
 p.lever('Lever_Plate', LEVER_X, LEVER_Y, TOP - 880 + 125, LEVER_YAW, [
-    (L('Dawn_Cage'), ACT.POWER_ON, 0), (L('Dawn_Level'), ACT.MOVE_TO_END, 0.8), (L('Dawn_Set'), ACT.MOVE_TO_END, 1.4), (L('Dawn_Hook'), ACT.MOVE_TO_END, 1.4), (L('Dawn_Crane'), ACT.MOVE_TO_END, 7.0),
-    (L('Dawn_Hook'), ACT.MOVE_TO_START, 30.0), (L('Dawn_Dust_West'), ACT.MOVE_TO_END, LANDS), (L('Dawn_Dust_East'), ACT.MOVE_TO_END, LANDS + 0.15)])
+    (L('Dawn_Cage'), ACT.POWER_ON, 0), (L('Dawn_Level'), ACT.MOVE_TO_END, 0.5), (L('Dawn_Set'), ACT.MOVE_TO_END, 0.9), (L('Dawn_Hook'), ACT.MOVE_TO_END, 0.9), (L('Dawn_Crane'), ACT.MOVE_TO_END, 4.6),
+    (L('Dawn_Hook'), ACT.MOVE_TO_START, 15.4), (L('Dawn_Dust_West'), ACT.MOVE_TO_END, LANDS), (L('Dawn_Dust_East'), ACT.MOVE_TO_END, LANDS + 0.15)])
 have('K2', 'SM_Crate_Wood', 10330, 330, -880, 14)
 have('K2', 'SM_Crate_Wood', 10322, 402, -880, 40)
 have('K2', 'SM_Bucket_Tall', 10350, 268, -880, 40)
@@ -1237,6 +1265,17 @@ def behind_the_wall(t):
 for kind in PARTS:
     PARTS[kind] = [t for t in PARTS[kind] if not behind_the_wall(t)]
 cold = [t for t in cold if not behind_the_wall(t)]
+# The walls of the city (far_city.py) stand further back than the old ones. So many meters each lamp goes back until it sits on one, None: there is no wall behind it.
+# Measured from the rows without this step, so it belongs to COLD_ROWS and to the towers as they stand now
+ON_WALL = (41.2, 100.6, 100.6, 34.9, 35.4, 13.8, 27.9, 27.7, 27.7, 46.9, 71.5, 52.1, 52.1, 5.7, 6.0, 6.6, 31.5, 53.4, 12.1, 43.6, 26.7, 62.2,
+           13.2, 6.3, 25.8, 62.4, 0.8, -23.8, -60.3, -9.6, 4.5, -23.8, 15.1, -3.3, 21.8, 16.9, 25.6, 56.9, 37.1, 64.3, 49.3, 25.3, 51.3, 25.8,
+           12.2, 40.5, 22.4, 8.8, 16.6, 64.3, 64.3, 103.2, 103.2, 103.2, None, None, None, 67.0, 42.4, 42.4, 15.2, 22.8, 50.8, 34.8, 74.3, 74.3)
+assert len(ON_WALL) == len(cold), len(cold)
+for t, gap in zip(cold, ON_WALL):
+    if gap is not None:
+        a = math.radians(t.rotation.rotator().yaw)
+        t.translation = unreal.Vector(t.translation.x - (gap - 0.6) * M * math.cos(a), t.translation.y - (gap - 0.6) * M * math.sin(a), t.translation.z)
+cold = [t for t, gap in zip(cold, ON_WALL) if gap is not None]
 country.save('dawn', dict(near=NEAR, crack=CRACK, far=[(kind, *in_map(t)) for kind, rows in PARTS.items() if not kind.startswith('Drop') for t in rows], cold=[in_map(t) for t in cold],
                           **{f'{label}_{name}': rows for label, parts in MACHINES.items() for name, rows in parts.items()}))
 found, lights = country.shapes()
@@ -1282,9 +1321,9 @@ p.link(area, zones=[L(f'Zone_Horizon{n}') for n in ('', '_2', '_West', '_Roofs')
 
 # --- Light ------------------------------------------------------------------------------------------------
 
-p.wall_lamp('First', 720, 150, 290, -90, 15, 1100, 110)          # beside the first steps, low enough to shine back into the passage. In there it only lit the passage
-p.wall_lamp('', 1540, 150, 735, -90, length=120, dead=True)
-p.wall_lamp('Landing', 2240, -150, 1060, 90, 5, 900, 110)
+p.wall_lamp('First', 720, 150, 290, -90, 15, 1100, 110, trail=True, reach=900)          # beside the first steps, low enough to shine back into the passage. In there it only lit the passage
+p.wall_lamp('First_2', 1540, 150, 735, -90, length=120, light=False, trail=True, reach=900)
+p.wall_lamp('Landing', 2240, -150, 1060, 90, 5, 900, 110, trail=True, reach=900)
 p.spot('Dawn_Well', 1560, 60, 1540, (1552, 34, 500), 700, 1500, 14, 3, False, PALE)
 p.lamp('Dawn_Well_Light', 1545, 20, 590, 2.4, 620, color=PALE, strip=0)                       # what the landing throws back
 p.haze('Well', 1560, 58, 960, 130, 118, 620, [0.042, 0.046, 0.050], top=0.5, noise=-1.5)
@@ -1292,32 +1331,32 @@ p.spot('Dawn_Blade', (SLIT[0] + SLIT[1]) / 2, (SLIT[2] + SLIT[3]) / 2, DRIP[4] +
 p.haze('Blade', (SLIT[0] + SLIT[1]) / 2, (SLIT[2] + SLIT[3]) / 2, 1500, 560, 150, 760, [0.020, 0.022, 0.024], top=0.4, noise=-1.5)
 p.lamp('Dawn_Pool_Light', 3550, 185, A + 60, 3.0, 1100, color=PALE, strip=0)                  # what the wet stone throws back
 p.haze('Blade_Mirror', 3550, -10, A - 9, 470, 46, 7, [0.050, 0.056, 0.062], noise=-0.6)      # the blade once more, upside down in the black water
-p.wall_lamp('Way_2', 4720, UP_2 + 150, A + 290, -90, 8, 900, 90)          # behind the door, on the steps
+p.wall_lamp('Way_2', 4720, UP_2 + 150, A + 290, -90, 8, 900, 90, trail=True, reach=900)          # behind the door, on the steps
 for i in range(1, 5):
     a, wide, z = SLITS[i]
     p.lamp(p.name_of(f'Slit_{i}'), a, UP_2 - 150, z + 175, 1.5 + 1.6 * i, 700, color=PALE, strip=0)
 p.spot('Dawn_Open_Sky', 8350, 400, TOP - 40, (8250, 180, B), 300, 2600, 70, 20, False, PALE)
 p.haze('Open', 8150, 600, 2720, 780, 600, 760, [0.018, 0.020, 0.022], top=0.5)
-p.post_lamp('Hall', 6640, 930, B, -45, 11, 1300, 240)
+p.post_lamp('Hall', 6640, 930, B, -45, 11, 1300, 240, trail=True, reach=1100)
 cos = HOUSE[0] + 70, HOUSE[1] + 330              # below the lamp of the house
 p.lamp('Dawn_House_Light', *cos, TOP + 225, 13, 900, color=WARM, strip=0)
-p.post_lamp('Bridge', CANYON[0] - 70, BRIDGE + 230, TOP, 0, 16, 1300, 240)
+p.post_lamp('Bridge', CANYON[0] - 70, BRIDGE + 230, TOP, 0, 16, 1300, 240, trail=True, reach=1300)
 # On the roofs: at the foot of the stair and beside every place where it is not clear how to go on. Behind some of the panes somebody has left the light on, they need none of their own
-p.post_lamp('Roofs_1', 10480, -3440, TOP - 500, 180, 12, 1200, 230)
-p.wall_lamp('Roofs_2', 8520, -3610, TOP - 420, 90, 9, 950, 120)
-p.wall_lamp('Roofs_3', 7060, -3690, TOP - 445, 0, 10, 1000, 110)
+p.post_lamp('Roofs_1', 10480, -3650, TOP - 500, 180, 12, 1200, 230, trail=True, reach=1200)
+p.wall_lamp('Roofs_2', 8520, -3610, TOP - 420, 90, 9, 950, 120, trail=True, reach=1100)
+p.wall_lamp('Roofs_3', 7060, -3690, TOP - 445, 0, 10, 1000, 110, trail=True, reach=1100)
 bulb = loft(560, -182)
 p.add('Roofs/H3/Things', 'SM_Mist_Pendant', *bulb, TOP + LOFT + 312, scale=(0.75, 0.75, 0.75))
 p.add('Roofs/H3/Things', 'SM_Mist_Pendant_Glow', *bulb, TOP + LOFT + 312, scale=(0.75, 0.75, 0.75))
 p.lamp('Dawn_Attic_Light', *bulb, TOP + LOFT + 128, 7, 800, color=WARM, strip=0)
-p.post_lamp('Garden', 4860, -4030, TOP - 760, 225, 11, 1200, 230)
-p.wall_lamp('Roofs_5', 4262, -5240, TOP - 560, 90, 10, 1100, 120)
-p.wall_lamp('Roofs_6', 6815, UPPER, TOP - 690, 90, 8, 900, 120)
-p.post_lamp('Roofs_8', 10680, -5080, TOP - 820, 225, 12, 1200, 230)
-p.wall_lamp('Roofs_9', 10706, -3560, TOP - 640, 0, 10, 1100, 120)
-p.post_lamp('Lever', LEVER_X - 140, LEVER_Y - 180, TOP - 880, 0, 14, 1100, 240)               # behind whoever stands there, so it shines on the lever
-p.post_lamp('Crane_Foot', 10330, 480, TOP - 880, 0, 12, 1200, 240)
-p.post_lamp('Quay', END - 90, 400, TOP, 180, 16, 1400, 240)
+p.post_lamp('Garden', 4860, -4030, TOP - 760, 225, 11, 1200, 230, trail=True, reach=1200)
+p.wall_lamp('Roofs_5', 4262, -5240, TOP - 560, 90, 10, 1100, 120, trail=True, reach=1100)
+p.wall_lamp('Roofs_6', 6815, UPPER, TOP - 690, 90, 8, 900, 120, trail=True, reach=1100)
+p.post_lamp('Roofs_8', 10680, -5080, TOP - 820, 225, 12, 1200, 230, trail=True, reach=1200)
+p.wall_lamp('Roofs_9', 10706, -3560, TOP - 640, 0, 10, 1100, 120, trail=True, reach=1100)
+p.post_lamp('Lever', LEVER_X - 140, LEVER_Y - 180, TOP - 880, 0, 6.3, 1100, 240, color=COLD)               # behind whoever stands there, so it shines on the lever
+p.post_lamp('Crane_Foot', 10330, 480, TOP - 880, 0, 12, 1200, 240, trail=True, reach=1200)
+p.post_lamp('Quay', END - 90, 400, TOP, 180, 16, 1400, 240, trail=True, reach=1400)
 
 # --- Sound ------------------------------------------------------------------------------------------------------
 
@@ -1406,13 +1445,18 @@ go('shot', '14_OverTheRoofs', -118, -12)
 go('walk', 10240, -2600, TOP - 30)
 go('walk', 10240, -3390, TOP - 500)
 go('walk', 10220, -3500, TOP - 500)
+go('expect', 'Sphere_Garden')
 go('shot', '15_FirstHouse', 192, -5)
 go('walk', 9480, -3400, TOP - 500)
 go('jump', 9386, -3400, 9040, -3400, TOP - 560)
 go('walk', 8440, -3430, TOP - 560)
 go('walk', 7960, -3420, TOP - 560)
 go('shot', '16_TheAttic', 192, -7)
-go('fall', 7670, -3420, more=' Fall_Dawn_H2')      # and back to the same roof
+go('fall', 7670, -3420, more=' Fall_Dawn_H2')      # and back to the sphere on the first one
+go('walk', 9480, -3400, TOP - 500)
+go('jump', 9386, -3400, 9040, -3400, TOP - 560)
+go('walk', 8440, -3430, TOP - 560)
+go('walk', 7960, -3420, TOP - 560)
 go('jump', 7832, -3415, 7480, -3415, TOP - 720)
 go('walk', 7260, -3560, TOP - 720)
 go('walk', 7120, -3690, TOP - 720)
@@ -1448,6 +1492,7 @@ go('walk', 8420, -5740, TOP - 700)
 go('jump', 8866, -5740, 9230, -5740, TOP - 820)
 go('walk', 9620, -5690, TOP - 820)
 go('walk', 10440, -5480, TOP - 820)
+go('expect', 'Sphere_Corner')
 go('walk', 10840, -5180, TOP - 820)
 go('shot', '22_AroundTheCorner', 88, 4)
 go('jump', 10880, -4982, 10880, -4630, TOP - 860)
@@ -1508,6 +1553,7 @@ RESULT = p.finish()
 TINTS = {'Hut': '_Ochre', 'H1': '', 'H2': '_Ochre', 'H3': '_Green', 'H4': '', 'H5': '_Ochre', 'H6': '_Green', 'H7': '', 'H8': '_Ochre', 'K1': '_Green', 'K2': '', 'L1': ''}      # of the walls, every house has its own
 KINDS = (('Deck', 'M_Dawn_Felt'), ('Tin', 'M_Dawn_Tin'), ('Cap', 'M_Dawn_Tin'), ('Step', 'M_Dawn_Plate'), ('Pane', 'M_Mist_Pane'), ('Glass', 'M_Mist_Glass'), ('Wood', 'M_Wood'))
 builders.paint(p, [('Roof/Plates', 'M_Dawn_Plate', 'SM_Builders_Block'),        # weathered. The plates in the hall stay as pale as new
+                   *((f'First/Up_{i}', f'M_Dawn_Well_{i}', mesh) for i in range(len(UP_THERE)) for mesh in ('SM_Block', 'SM_Bar')),
                    *((f'Roofs/{name}/{kind}', material, mesh) for name in [*TINTS, 'Street'] for kind, material in KINDS for mesh in ('SM_Block', 'SM_Bar')),
                    *((f'Roofs/{name}/{kind}', f'M_Dawn_Wall{tint}', mesh) for name, tint in TINTS.items() for kind, mesh in (
                        ('Wall', 'SM_Block'), ('Wall', 'SM_Bar'), ('Body', 'SM_Block'), ('Fronts', 'SM_Dawn_Front_C'), ('Fronts', 'SM_Dawn_Front_D')))])

@@ -64,7 +64,9 @@ DOCK_1 = (0.0, 1514.0, -700.0, 860.0)
 DOCK_2 = (27926.0, 29400.0, -900.0, 860.0)
 RIM = (27926.0, 33360.0, -1560.0, 1500.0)               # the whole outpost at the height of the dock
 HOUSE = (29400.0, 33000.0, -1300.0, 1500.0)             # the building on it, its roof at the height of the girder
-LEVER = (32500.0, -1190.0)
+LEVER = (32456.0, -1127.0)              # the front of the desk it sits in. It looks back at the player, who looks at the train
+FACE = 125.0
+PORTAL = (32036.0, -1225.0)             # the frame with the insulators beside it
 DOCK_3 = (13300.0, 16900.0, 1020.0, 3800.0)
 GATE = (14700.0, 2650.0)
 ROOF_A = (12600.0, 19000.0, 3800.0, 6800.0)
@@ -80,6 +82,7 @@ EXIT_X, EXIT_Y = 26000.0, 13000.0
 TRAIN_YAW = -93.0
 NOSE = (42270.0, -33000.0, 300.0)
 TRAIN_SPEED, TRAIN_PUSH = 8000.0, 170.0                 # 1.7 m/s2: 340 m after 20 s, 1.3 km after 40 s
+LAMPS_WAIT = 15.0                       # until the way back lights up. By then the train is under way, and one hears them behind oneself
 TRAIN_WAITS = 6.0                       # seconds after the lever: first the line that is there already wakes up, as far as the drum on its last wagon
 
 # What the plain boxes are made of where it isn't the pale panel of this stratum, see paint() in build_kit_builders.py
@@ -105,10 +108,10 @@ def rows(a, b, step):
     return [(a + (b - a) * i / n, a + (b - a) * (i + 1) / n) for i in range(n)]
 
 
-def deck(group, box, z, thick=100, plate=1000.0):
+def deck(group, box, z, thick=100, plate=1000.0, uneven=1.0):
     for i, (a, b) in enumerate(rows(box[0], box[1], plate)):
         for j, (c, d) in enumerate(rows(box[2], box[3], plate * 1.15)):
-            wall(group, a, b, c, d, z - thick - 0.4 * ((i + j) % 2), z - r.choice((0.0, 0.6, 1.1)))
+            wall(group, a, b, c, d, z - thick - 0.4 * ((i + j) % 2), z - uneven * r.choice((0.0, 0.6, 1.1)))
 
 
 COUNT = [0]
@@ -225,8 +228,11 @@ for i in PYLONS:
 plates = [GIRDER_X[0] + kit.PLATE[0] * i for i in range(100)]
 for i, x in enumerate(plates):
     if i in GAPS:
-        for side in (-1, 1):                    # a torn edge
-            p.turned('Line/Broken', x + (18 if side < 0 else kit.PLATE[0] - 18), side * 52, G - 14, 34, 24, 3, r.uniform(-20, 20), side * r.uniform(20, 40), collide=False)
+        for k in range(4):                      # so everything after it stays as it was
+            r.random()
+        for end, yaw in ((x, 0), (x + kit.PLATE[0], 180)):          # what is left of it hangs on the edge of its neighbours
+            if i + (1 if yaw else -1) not in GAPS:
+                p.add('Line/Broken', 'SM_Mist_Torn', end, 0, G - 0.9, yaw=yaw, scale=(1, 1 if i % 4 else -1, 1))
         continue
     p.add('Line/Plates', 'SM_Mist_Plate', x + kit.PLATE[0] / 2, 0, G - r.choice((0, 0.4, 0.9)), collide=True)
 # On the lonely one between two gaps lies a second one that nobody screwed down. It hangs over the second gap, so the jump from it is short, and when one is off it falls. Without it both gaps are as
@@ -261,6 +267,11 @@ for a, b in BLOCKED:                            # a winch on the walkway, and a 
 SOUND = dict(loop_sound='Weight_Loop', start_sound='Weight_Start', stop_sound='Weight_Stop', sound_radius=9000.0)
 ferry = p.mover('Mist_Platform', 'SM_Mist_Platform', START, 0, 0, (WAY, 0, 0), SPEED, sounds=None, acceleration=SOFT, rest_part=THIRD, loop_volume=0.8, **SOUND)
 p.attach(p.single('Mist_Load', 'SM_Mist_Load', START, 0, 0, only_seen=False, folder='Line'), ferry)
+p.attach(p.single('Mist_Cargo', 'SM_Mist_Cargo', START, 0, 0, only_seen=False, folder='Line'), ferry)
+for name in ('Cargo_Clay', 'Deck_Marks'):
+    p.attach(p.single(f'Mist_{name}', f'SM_Mist_{name}', START, 0, 0, folder='Line'), ferry)
+for name in ('Drum', 'Drum_Cable'):
+    p.attach(p.single(f'Mist_Cargo_{name}', f'SM_Mist_{name}', START + 960, 400, 0, 62, only_seen=False, folder='Line'), ferry)
 for i, (x, y, z) in enumerate(((-kit.FRAME, -300, G - 398), (kit.FRAME, 260, G - 398))):
     p.attach(p.single(f'Mist_Strip_{i}', 'SM_LightStrip_Warm', START + x, y, z, 0, scale=(1, 0.55, 0.7), folder='Line'), ferry)
     p.attach(p.lamp(f'Mist_Platform_Light_{i}', START + x, y, z - 40, 22, 1500, strip=0), ferry)
@@ -275,7 +286,7 @@ wall(f'{O}/House', x0, NICHE[0], y0, y1, 0, G - 100)
 wall(f'{O}/House', NICHE[1], x1, y0, y1, 0, G - 100)
 wall(f'{O}/House', NICHE[0], NICHE[1], NICHE[2], y1, 0, G - 100)
 wall(f'{O}/House', NICHE[0], NICHE[1], y0, NICHE[2], NICHE[3], G - 100)
-deck(f'{O}/Roof', HOUSE, G)
+deck(f'{O}/Roof', HOUSE, G, uneven=0.0)
 ribs(O, '-y', y0, x0 + 60, NICHE[0] - 80, 0, G - 110)
 ribs(O, '-y', y0, NICHE[1] + 80, x1 - 40, 0, G - 110)
 ribs(O, '+x', x1, y0 + 60, -330, 0, G - 110)
@@ -328,6 +339,8 @@ for x in (a + 160, (a + b) / 2 - 40, b - 240):
 wall(f'{O}/Niche', a - 10, b + 10, y0 - 40, y0 + 6, high, high + 34, False)
 p.single('Mist_Suitcase', 'SM_Mist_Suitcase', b - 130, back - 50, -1.2, 12, only_seen=False, folder='Things')
 p.single('Mist_Umbrella', 'SM_Mist_Umbrella', b - 141, back - 70, 0, 102, folder='Things')
+for name in ('Board', 'Board_Frame', 'Board_Line'):      # where the train goes, above the bench
+    p.add(f'{O}/Waiting', f'SM_Mist_{name}', b - 232, back, 154)
 # On the roof: a small house with the sphere, the lever at the corner that looks at the train
 HUT = (31650.0, -250.0)
 wall(f'{O}/Hut', HUT[0] - 280, HUT[0] + 40, HUT[1] - 170, HUT[1] + 170, G, G + 262)
@@ -340,9 +353,27 @@ for x, y, s in ((30300, -700, 1.1), (30480, -820, 0.8), (32650, 1220, 1.0)):
     p.add(f'{O}/Things', 'SM_Dawn_Vent', x, y, G, yaw=r.uniform(0, 360), scale=(s, s, s), collide=True)
 wall(f'{O}/Things', 30900, 32300, 700, 1300, G, G + 120)
 wall(f'{O}/Things', 30880, 32320, 680, 1320, G + 100, G + 118)
-face = math.radians(125)                        # the lever looks back at the player, who looks at the train
-lx, ly = LEVER
-p.stand(f'{O}/Lever', lx, ly, G, 125, cable=(180, 116))          # its cable goes over the edge
+ribs(O, '-y', 700, 30960, 32240, G, G + 98, step=320)
+lx, ly = LEVER                                  # the desk, its roof and the frame with the insulators. The cables come from the roof of the small house, over the head of the player, and show where to go
+
+
+def at_desk(x, y, z=0.0):
+    """A place seen from the front of the desk, +X points to who stands there"""
+    c, s = math.cos(math.radians(FACE)), math.sin(math.radians(FACE))
+    return LEVER[0] + x * c - y * s, LEVER[1] + x * s + y * c, G + z
+
+
+for name, solid in (('Desk', True), ('Desk_Dials', False), ('Desk_Hands', False), ('Desk_Roof', True), ('Desk_Boards', False)):
+    p.add(f'{O}/Desk', f'SM_Mist_{name}', *at_desk(0, 0), yaw=FACE, collide=solid)
+p.add(f'{O}/Desk', 'SM_Mist_Portal', *PORTAL, G, collide=True)
+p.add(f'{O}/Desk', 'SM_Mist_Dive', *PORTAL, G)
+hx, hy, hz = PORTAL[0] - kit.OVERHEAD[0], PORTAL[1] - kit.OVERHEAD[1], G + kit.PORTAL + 5.5 - kit.OVERHEAD[2]
+wall(f'{O}/Hut', hx - 126, hx + 126, hy - 13, hy + 13, G + 279, hz, False)
+for i in (-1, 0, 1):
+    for x, y, z in ((hx, hy, hz), (*PORTAL, G + kit.PORTAL + 5.5)):
+        for part in ('Insulator', 'Insulator_Iron'):
+            p.add(f'{O}/Desk', f'SM_Mist_{part}', x + kit.GLAZED * i, y, z)
+    p.add(f'{O}/Desk', 'SM_Mist_Overhead', hx + kit.GLAZED * i, hy, hz + kit.CLAMP)
 
 # --- The train and its lamps --------------------------------------------------------------------------------
 
@@ -363,11 +394,12 @@ train = p.leaver('Mist_Train', 'SM_Mist_Train', *track(0), TRAIN_YAW, (AHEAD[0] 
 NEAR = [(GIRDER_X[0] + 660 + 1325 * i, 128, G) for i in range(20)]
 for i, (x, y, z) in enumerate(NEAR):
     p.add('Line/Beacons', 'SM_Mist_Beacon', x, y, z - 8, yaw=0)
-p.light_row('Mist_Beacons', [(x, y, z + 254, 0) for i, (x, y, z) in enumerate(NEAR) if i % 7 != 4], fix=None, length=44, high=1.0, dead=False, interval=0.34, thud=False,
+# From the outpost towards the docks: they begin right behind the player and run away along the way back
+p.light_row('Mist_Beacons', [(x, y, z + 254, 0) for x, y, z in reversed(NEAR)], fix=None, length=44, high=1.0, dead=False, interval=0.34, thud=True,
             max_lights=4, light_intensity=9.0, light_radius=900.0, cold=True)
 # What the train is for (docs/spoilers/REASON.md): it lays the new line. A drum as high as a house stands on its last wagon, behind it the line hangs from mast to mast, and in front of it the masts are empty
 line = p.spawn(unreal.StratumLaidLine, 'Mist_Line', f'{p.tag}/Mechanisms', *track(0), TRAIN_YAW)
-p.put(line, drum=unreal.Vector(kit.REEL, 0, kit.REEL_Z), drum_radius=kit.WOUND, first_mast=unreal.Vector(-19.5 * kit.LINE_SPAN, -430, 0), spacing=kit.LINE_SPAN, num_masts=62)      # the first ones stand 190 m beside `chain`, in front of the hall of the planet
+p.put(line, drum=unreal.Vector(kit.REEL, 0, kit.REEL_Z), drum_radius=kit.WOUND, first_mast=unreal.Vector(-19.5 * kit.LINE_SPAN, -430, 0), spacing=kit.LINE_SPAN, num_masts=62, broken_every=0)      # the first ones stand 190 m beside `chain`, in front of the hall of the planet
 for part, name in (('masts', 'Line_Mast'), ('spans', 'Line'), ('lamps', 'Line_Lamp'), ('drum_mesh', 'Reel'), ('loose_part', 'Line_Loose')):
     line.get_editor_property(part).set_static_mesh(p.mesh(f'SM_Mist_{name}'))
 p.link(line, train=L('Mist_Train'))
@@ -375,8 +407,10 @@ p.light_row('Mist_Dock_Lamps', [(GATE[0] - 210, 2594, 330, -90), (GATE[0] + 210,
             max_lights=2, light_intensity=16.0, light_radius=1300.0)
 for u in (-40, 40):                             # the third one stands on two posts at the edge of the dock
     p.block('Dock_3/Rail', MID - 330 + u - 4, MID - 330 + u + 4, DOCK_3[2] + 30, DOCK_3[2] + 38, -1, 290, False)
-p.lever('Lever_Beacons', lx, ly, G + 125, 125,
-        [(L('Mist_Line'), ACT.POWER_ON, 0.6), (L('Mist_Beacons'), ACT.POWER_ON, 1.4), (L('Mist_Train'), ACT.POWER_ON, TRAIN_WAITS), (L('Mist_Dock_Lamps'), ACT.POWER_ON, 3.0),
+row = p.light_row('Mist_Desk_Row', [(*at_desk(x - 8, y, z), FACE) for x, y, z in kit.BULBS], fix=None, length=396, high=0.94, dead=False)          # on the desk the same lamps come on, one by one
+p.put(row, lamp_mesh=p.mesh('SM_Mist_Desk_Bulb'), interval=0.34, thud=False, power_sound='None', max_lights=0)
+p.lever('Lever_Beacons', lx, ly, G + 125, FACE,
+        [(L('Mist_Line'), ACT.POWER_ON, 0.6), (L('Mist_Beacons'), ACT.POWER_ON, LAMPS_WAIT), (L('Mist_Desk_Row'), ACT.POWER_ON, LAMPS_WAIT), (L('Mist_Train'), ACT.POWER_ON, TRAIN_WAITS), (L('Mist_Dock_Lamps'), ACT.POWER_ON, 3.0),
          (L('Mist_Gangway'), ACT.MOVE_TO_END, 3.5), (L('Mist_Gate'), ACT.MOVE_TO_END, 4.0),
          (L('Horizon_Load'), ACT.MOVE_TO_END, 8.0)])           # of place_dawn.py: right of where the train goes, 2.8 km away, the next piece of the horizon comes down
 
@@ -465,7 +499,9 @@ p.rail(f'{D}/Rail', x0 + 14, y1 - 14, 20840, y1 - 14, 0)
 p.rail(f'{D}/Rail', 21160, y1 - 14, x1 - 14, y1 - 14, 0)
 p.rail(f'{D}/Rail', x1 - 14, y0 + 20, x1 - 14, y1 - 14, 0)
 FRONT, SHOP = 21300.0, (5810.0, 6110.0, 250.0)                  # a tower that isn't finished: its core and bare floors. The front of its ground floor has real openings
-for box in ((FRONT + 180, 22300, 4500, 6200, 0, 620), (FRONT + 40, FRONT + 180, 4500, SHOP[0], 0, 620), (FRONT + 40, FRONT + 180, SHOP[1], 6200, 0, 620), (FRONT + 40, FRONT + 180, *SHOP[:2], SHOP[2], 620)):
+ROOM = (FRONT + 40, 21820.0, 5190.0, 5570.0, 236.0)            # behind the door of the front: from, to, from, to, height
+for box in ((ROOM[1], 22300, 4500, 6200, 0, 620), (FRONT + 180, ROOM[1], 4500, ROOM[2], 0, 620), (FRONT + 180, ROOM[1], ROOM[3], 6200, 0, 620), (*ROOM[:4], ROOM[4], 620),
+            (FRONT + 40, FRONT + 180, 4500, ROOM[2], 0, 620), (FRONT + 40, FRONT + 180, ROOM[3], SHOP[0], 0, 620), (FRONT + 40, FRONT + 180, SHOP[1], 6200, 0, 620), (FRONT + 40, FRONT + 180, *SHOP[:2], SHOP[2], 620)):
     wall(f'{D}/Things', *box)
 last = 4500.0
 for a, b, low, high in ((4605, 4755, 87, 217), (4825, 4975, 87, 217), (5406, 5534, 0, 224), (5595, 5745, 87, 217), (*SHOP[:2], 0, SHOP[2])):
@@ -706,6 +742,18 @@ have(D, 'SM_Crate_Plastic', 29285, 118, 0, -12)
 reel(D, 29210, -560, 0, 78, False)
 puddle(28560, -470, 0, 230, 105, -30)
 puddle(30080, -1440, 0, 260, 26, 0, True)
+reel(D, 31780, -1010, G, 24)                    # on the roof: what was left over when the desk was built, between the small house and the edge
+reel(D, 31655, -915, G, 71, False)
+put(D, 'Pipes', 31330, -1135, G, 3, True)
+goods(D, 30760, -1040, G, 12)
+cable(D, G, (31835, -1010), (32110, -1218), 'B')
+have(D, 'SM_Stool', *at_desk(88, 62), 20)
+have(D, 'SM_Toolbox_Open', *at_desk(26, -152), 40)
+seat(D, *at_desk(22, 106), FACE + 4)
+p.thing_to_take('Loose_Mist_Mug', 'SM_Loose_Mug', *at_desk(20, 104, 38), 250)
+p.add(f'{O}/Things', 'SM_Coat', *at_desk(12, kit.SHED[0] / 2 - 11.6, 151), yaw=FACE - 90)           # on the hook above the seat. They went without it
+for x in (31300, 31900):
+    put(D, 'Louver', x, 699, G + 52, -90, scale=(1, 1, 0.8))
 
 # The third dock. Trace: somebody drew fields on the floor with a piece of brick and jumped through them. The way leads right over it
 D = 'Dock_3'
@@ -755,6 +803,9 @@ have(D, 'SM_Boots', front - 46, hy + 24, 18.1, 194)
 have(D, 'SM_Boots', front - 50, hy + 58, 18.1, 174, 0.62)
 have(D, 'SM_Broom', front - 6, hy - 120, 0.8, 180)
 have(D, 'SM_Bucket_Tall', front - 46, hy - roofs.HOUSE[1] / 2 - 14, 0.8, 30)    # below the drain of its roof
+for part, solid in (('Tank', False), ('Tank_Iron', True)):       # their water stands above the roof of the house, one sees it from the first roof on
+    put(D, part, 18030, 6235, 0, 0, solid)
+puddle(18090, 6330, 0, 170, 90, 24)
 lx, ly = 16420, 5560                            # the washing line across the view, in front of the door
 for y in (ly, ly + kit.LINE):
     p.turned(f'{D}/Wood', lx, y, 214, 9, 9, 214, 3)
@@ -776,7 +827,7 @@ have(D, 'SM_Crate_Wood', 17500, 5440, 34, -2)
 have(D, 'SM_Crate_Wood', 17448, 5462, 34, 3)
 have(D, 'SM_Crate_Wood', 17575, 5600, 0.8, 31)
 have(D, 'SM_Crate_Plastic', 17580, 5670, 0.8, 5)
-goods(D, 17380, 4560, 0.6, 96)
+goods(D, 16840, 4420, 0.6, 96)
 put(D, 'Wagon', 18210, 5450, 0, 180, True)
 reel(D, 18560, 5800, 0.6, 115)
 put(D, 'Patch', 16560, 5185, 0.9, 182)
@@ -838,7 +889,7 @@ for y, k, lit in ((4680, 1, False), (4900, 0, True), (5670, 1, False)):
     wall(f'{D}/{"Pane" if lit else "Glass"}', FRONT + 26, FRONT + 29, y - 74, y + 74, 88, 214, False)
     if lit or k:
         put(D, 'Curtain', FRONT + 24, y, 152, 180, scale=(0.6, 1 if lit else -1, 1))
-put(D, 'Door', FRONT, 5470, 0, 180, True)
+put(D, 'Door_Frame', FRONT, 5470, 0, 180, True)               # its leaf turns, see below
 put(D, 'Shutter', FRONT, 5960, 0, 180, True)
 p.add(f'{D}/Use', 'SM_LightStrip_Warm', FRONT + 172, 5960, 60, yaw=180, scale=(1, 0.5, 0.35))
 have(D, 'SM_Stool', FRONT + 110, 5890, 0, 20)
@@ -856,7 +907,8 @@ put(D, 'Formwork', 21222, 5990, TOPS[1], -90, True, scale=(1, 1, 1.1))
 put(D, 'Bricks', 21330, 4720, TOPS[1], 6, True)
 for y in (5120, 5330, 5560):
     put(D, 'Prop', 21210, y, TOPS[1] + 1, 0)
-p.single('Mist_Bare_Cloth', 'SM_Mist_Hanging', 21190, 5180, TOPS[2] - 29, 90, scale=(2.35, 1.5, 1.75), material='M_Mist_Cloth_Blue', folder='Things')
+p.single('Mist_Bare_Cloth', 'SM_Mist_Cover', 21178, 5180, TOPS[2] - 36, 90, folder='Things')
+p.single('Mist_Bare_Rope', 'SM_Mist_Cover_Rope', 21178, 5180, TOPS[2] - 36, 90, folder='Things')
 for y in (6010, 6220):
     put(D, 'Prop', 21190, y, TOPS[2] + 1, 0)
 slabs(D, 21330, 6050, TOPS[2], 90, 4)
@@ -866,7 +918,9 @@ goods(D, 21330, 6040, TOPS[3], 91)
 # A side way: the builders' hoist up to the third floor. The flat they wanted to build, drawn on the bare floor in its real size. Three plates on the table, and what they saw from there
 FLAT, PLAN = TOPS[2], (21480.0, 4458.0)
 LIFT = (21045.0, 5150.0)
-hoist = p.lift('Mist_Hoist', *LIFT, 0, FLAT, speed=190, acceleration=45.0, mesh='SM_Mist_Hoist', inside=(52, 14 - kit.HOIST / 2, 180), calls=[(FRONT, 5345, 180, 'start'), (21500, LIFT[1], 180, 'end')], sound_radius=2200.0)
+CALL = (20922.0, 4984.0)                # beside the mast. It was beside the closed door once, and everybody took it for the button of that door
+hoist = p.lift('Mist_Hoist', *LIFT, 2, FLAT, speed=190, acceleration=45.0, mesh='SM_Mist_Hoist', inside=(52, 14 - kit.HOIST / 2, 180), calls=[(*CALL, 180, 'start'), (21500, LIFT[1], 180, 'end')], sound_radius=2200.0)      # 2 above the roof, its boards would lie in the same plane
+p.stand(f'{D}/Hoist', *CALL, 0, 180, cable=(-150, 92))
 for i in range(3):
     put(D, 'Hoist_Mast', LIFT[0], LIFT[1] - kit.HOIST / 2 - 32, 500 * i, 0, i == 0)
 for z, x in ((TOPS[1] - 13, 21184), (TOPS[2] - 13, 21164), (1488, 21150)):
@@ -898,6 +952,60 @@ have(D, 'SM_Kettle', px + 814, py + 84, FLAT + 7.8, 200)
 for name in ('Pendant', 'Pendant_Glow'):
     p.single(f'Mist_Flat_{name}', f'SM_Mist_{name}', tx, ty, TOPS[3] - 26.2, 0, folder='Things')
 p.lamp('Mist_Flat_Light', tx, ty, TOPS[3] - 26 - kit.SHADE - 12, 13, 950, strip=0)
+# What the house is good for (docs/spoilers/WORLD_ROUTE.md): a lever up here gives it power again. Its floors light up one after another, down to a lamp above the closed door, and that door opens.
+# Behind it the child built the line. The house stays lit, so one sees it again from the last roof
+LEVER_HOUSE = (21500.0, 5330.0)
+for z in (FLAT + 160, FLAT + 268):
+    wall(f'{D}/Iron', 21488, 21501, LEVER_HOUSE[1] - 16, LEVER_HOUSE[1] + 16, z, z + 5, False)
+for y in (-7, 0, 7):
+    wall(f'{D}/Iron', 21494, 21498, LEVER_HOUSE[1] + y - 2, LEVER_HOUSE[1] + y + 2, FLAT + 150, TOPS[3] - 26, False)
+lamps = [(21500, 5640, TOPS[2] + 268, 180), (21700, 5800, TOPS[2] + 268, 90), (21500, 5010, TOPS[2] + 268, 180),
+         (21500, 5060, TOPS[3] + 250, 180), (21950, 5800, TOPS[3] + 250, 90), (21500, 5700, TOPS[3] + 250, 180),
+         (21500, 5620, TOPS[1] + 262, 180), (21760, 5800, TOPS[1] + 262, 90), (21500, 4980, TOPS[1] + 262, 180),
+         (FRONT, 4990, TOPS[0] + 232, 180), (21900, 6200, TOPS[0] + 232, 90), (FRONT, 5740, TOPS[0] + 232, 180), (FRONT, 5470, 272, 180)]
+p.light_row('Mist_House_Row', lamps, length=130, high=0.6, cold=True, interval=0.45, max_lights=2, light_intensity=9.0, light_radius=900.0)
+p.light_row('Mist_House_Room', [((ROOM[0] + ROOM[1]) / 2, 5380, 120, 90)], fix='ceiling', length=130, high=0.7, cold=True, thud=False, max_lights=1, light_intensity=7.0, light_radius=620.0)
+p.lever('Lever_House', *LEVER_HOUSE, FLAT + 125, 180, [(L('Mist_House_Row'), ACT.POWER_ON, 0.7), (L('Mist_House_Room'), ACT.POWER_ON, 6.6), (L('Mist_House_Door'), ACT.MOVE_TO_END, 7.4)])
+hinge = (FRONT - kit.HINGE[0], 5470 - kit.HINGE[1])             # the frame looks along -X
+p.turntable('Mist_House_Door', 'SM_Mist_Door_Leaf', *hinge, 0, (0, 97), yaw=180, speed=38, ramp_time=1.1, loop_sound='None', start_sound='Door_Start', stop_sound='Door_Stop', sound_radius=1800.0)
+D = 'Room'
+cx, cy = 21592, 5380
+for name in ('Toy_Track', 'Toy_Masts', 'Toy_Line', 'Toy_Town'):
+    put(D, name, cx, cy, 0)
+toy = p.drifter('Mist_Toy_Train', 'SM_Mist_Toy_Train', cx, cy, 0, turn=21.0)
+if toy in p.scenery:
+    p.scenery.remove(toy)                           # always loaded, like Mist_Toy_Seen, which starts it
+p.put(toy, powered=False, start_time=3.0, loop_sound='Crank_Loop', loop_volume=0.22, loop_radius=700.0)
+bulbs = []
+for a in kit.MAST_AT[::-1]:                     # against the train, as if it had just come past them
+    c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+    bulbs.append((cx + (kit.MASTS - 14.6) * c, cy + (kit.MASTS - 14.6) * s, 21.6, a))
+row = p.light_row('Mist_Toy_Lamps', bulbs, fix=None, length=396, high=0.94, dead=False)
+p.put(row, lamp_mesh=p.mesh('SM_Mist_Toy_Bulb'), interval=0.42, thud=False, power_sound='None', max_lights=0)
+p.trigger('Mist_Toy_Seen', ROOM[0] - 10, ROOM[1], ROOM[2], ROOM[3], -20, 220, [(L('Mist_Toy_Train'), ACT.POWER_ON, 0.5), (L('Mist_Toy_Lamps'), ACT.POWER_ON, 2.2)], after=['Lever_House'])
+put(D, 'Drawing', ROOM[1] - 0.05, 5316, 0, 180)
+have(D, 'SM_Blankets', 21770, 5236, 0, 92, 0.72)
+seat(D, 21784, 5532, 0, 4)
+have(D, 'SM_Boots', 21392, 5222, 0, 100, 0.62)
+p.add(f'{D}/Use', 'SM_Paper_Boat', 21780, 5530, 38, yaw=30)
+put(D, 'Brick', 21800, 5400, 0, 80, scale=(0.4, 0.5, 0.5))
+
+
+
+def catcher(group, x, y, z, yaw):
+    """Cloth on a tall frame takes water out of the mist, see build_kit_mist.py. It needs 3.6 m to every side for its ropes"""
+    t = math.radians(yaw)
+    p.add(f'{group}/Catcher', 'SM_Mist_Sail_Frame', x, y, z, yaw=yaw, collide=True)
+    w, _, high = kit.SAIL
+    p.single(named('Sail'), 'SM_Mist_Sail', x - w / 2 * math.cos(t), y - w / 2 * math.sin(t), z + high, yaw, folder='Things')
+    u = -w / 2 - 76
+    for part, solid in (('Barrel', True), ('Barrel_Iron', False)):
+        p.add(f'{group}/Catcher', f'SM_Mist_{part}', x + u * math.cos(t) - 4 * math.sin(t), y + u * math.sin(t) + 4 * math.cos(t), z, yaw=yaw + 9, collide=solid)
+    puddle(x + (u + 30) * math.cos(t) + 40 * math.sin(t), y + (u + 30) * math.sin(t) - 40 * math.cos(t), z, 120, 66, yaw + 20)
+
+
+catcher('Roof_A', 17760, 4330, 0.6, 86)           # theirs, it stands against the pale air and fills the tank
+
 
 # The third roof, deep in the mist. Whoever looked after the lamps was about to change one: the steps still stand at the only dark mast
 D = 'Roof_C'
@@ -921,16 +1029,19 @@ trench(D, 21080, 8570, LOW, 0, 4, lids=(1,), lit=(0, 2))
 for x, y, long, wide, yaw, *streak in ((22560, 8850, 290, 135, 10), (21750, 8720, 115, 64, -14), (23560, 9060, 250, 26, 90, True), (24050, 9500, 230, 125, 70), (21250, 9400, 150, 105, 0)):
     puddle(x, y, LOW, long, wide, yaw, *streak)
 puddle(26900, 8905, LOW, 260, 30, 0, True)
+for x, y, yaw in ((20800, 9965, 4), (21840, 9975, -3), (23345, 10000, 3)):
+    catcher(D, x, y, LOW, yaw)
 
 # The last roof. A crate at the railing, so that somebody small could look over it. And a flag for whoever comes back over the line
 D = 'Last'
 put(D, 'Flag_Pole', 25180, 10330, HIGH, 0, True)
 wall(f'{D}/Things', 25140, 25220, 10290, 10370, HIGH, HIGH + 14)
+catcher(D, 24900, 10480, HIGH, 88)
 p.single('Mist_Flag', 'SM_Mist_Flag', 25184, 10330, HIGH + 450, -38, folder='Things')
 seat(D, 25930, LAST[2] + 44, HIGH, 2)
 have(D, 'SM_Stool', 25850, LAST[2] + 62, HIGH, 10)
 slabs(D, 24760, 9950, HIGH, 91, 6)
-goods(D, 24740, 10420, HIGH, 88)
+goods(D, 24720, 11290, HIGH, 88)
 put(D, 'Pipes', 26640, 9290, HIGH, 3, True)
 put(D, 'Louver', 25501, 11500, HIGH + 95, 0)
 put(D, 'Louver', 25501, 11900, HIGH + 95, 0)
@@ -1009,27 +1120,51 @@ for number, side, points, turn, load, cargo in ((1, -1, TRACK, 0, 'B', 'Plant'),
 
 # --- Light -------------------------------------------------------------------------------------------------------------------
 
-p.post_lamp('Dock_1', 1430, -330, 0, 180, 20, 1500, 270)
-p.wall_lamp('Dock_1_Cabin', 780, -560, 205, 90, 8, 900, 90)
-p.post_lamp('Outpost_Dock', 28120, -380, 0, 0, 20, 1500, 270)
-p.wall_lamp('Outpost_Ledge', 29950, HOUSE[2], 240, -90, 10, 1200, 130)
-p.wall_lamp('', 31900, HOUSE[2], 240, -90, length=130, dead=True)
+p.post_lamp('Dock_1', 1430, -330, 0, 180, 20, 1500, 270, trail=True, reach=800)
+p.wall_lamp('Dock_1_Cabin', 780, -560, 205, 90, 8, 900, 90, trail=True)
+p.post_lamp('Outpost_Dock', 28120, -380, 0, 0, 20, 1500, 270, trail=True, reach=1800)
+p.wall_lamp('Outpost_Ledge', 29950, HOUSE[2], 240, -90, 10, 1200, 130, trail=True, reach=900)
+p.wall_lamp('Outpost_Ledge_2', 31900, HOUSE[2], 240, -90, length=130, light=False, trail=True, reach=900)
 p.lamp('Mist_Niche', (NICHE[0] + NICHE[1]) / 2 - 60, NICHE[2] - 130, 205, 7, 800, strip=0)
 p.wall_lamp('', (NICHE[0] + NICHE[1]) / 2 - 60, NICHE[2] - 60, 232, -90, length=130, high=0.6)
-p.wall_lamp('Outpost_Stairs', HOUSE[1], -430, 330, 0, 10, 1200, 120)
-p.wall_lamp('Outpost_Hut', HUT[0] - 120, HUT[1] - 170, G + 215, -90, 9, 1100, 90)
-p.post_lamp('Girder_End', HOUSE[0] + 430, 330, G, 180, 15, 1300, 250)
-p.post_lamp('Catwalk', CATWALK + 190, 1250, G, 180, 13, 1200, 240)
-p.wall_lamp('Gate_Inside', gx + 170, 3250, 215, 180, 9, 900, 90)
+p.wall_lamp('Outpost_Stairs', HOUSE[1], -430, 330, 0, 10, 1200, 120, trail=True, reach=900)
+x, y, _ = at_desk(46, 0)
+p.on_trail('Desk', 'SM_Lamp_Trail', (x, y, G + 268), (x, y, G + 243), 11, 900, FACE, -90.0, scale=(1.2, 0.35, 0.5), reach=1500)            # comes on when one steps out of the shadow of the small house
+p.wall_lamp('Outpost_Hut', HUT[0] - 120, HUT[1] - 170, G + 215, -90, 9, 1100, 90, trail=True, reach=800)
+p.post_lamp('Girder_End', HOUSE[0] + 430, 330, G, 180, 15, 1300, 250, trail=True, reach=1400)
+p.post_lamp('Catwalk', 16602, 1322, G, 180, 13, 1200, 240, trail=True, reach=1200)          # in the corner of the landing
+p.wall_lamp('Gate_Inside', gx + 170, 3250, 215, 180, 9, 900, 90, trail=True)
 p.lamp('Mist_House_Light', 16900 - 330, 5970, 225, 12, 900, strip=0)
-p.post_lamp('Roof_A', 18760, 4900, 0, 180, 17, 1400, 270)
-p.post_lamp('Roof_B', 20700, 7450, 0, -90, 15, 1300, 260)
-p.post_lamp('Roof_C', 24150, 8560, LOW, 120, 16, 1300, 250)
-p.wall_lamp('Last_Rim', 27300, LAST[2], LOW + 235, -90, 11, 1200, 120)
-p.wall_lamp('Last_Stairs', LAST[1], 10220, 235, 0, 10, 1200, 110)
-p.wall_lamp('Exit', EXIT_X - 170, 12720, 215, 0, 12, 1000, 100)
+p.post_lamp('Roof_A', 18760, 4900, 0, 180, 7.7, 1400, 270, color=COLD)
+p.post_lamp('Roof_B', 20700, 7450, 0, -90, 6.8, 1300, 260, color=COLD)
+p.post_lamp('Roof_C', 24150, 8560, LOW, 120, 7.2, 1300, 250, color=COLD)
+p.wall_lamp('Last_Rim', 27300, LAST[2], LOW + 235, -90, 11, 1200, 120, trail=True, reach=1000)
+p.wall_lamp('Last_Stairs', LAST[1], 10220, 235, 0, 10, 1200, 110, trail=True, reach=900)
+p.wall_lamp('Exit', EXIT_X - 170, 12720, 215, 0, 12, 1000, 100, trail=True, reach=900)
+for x, y, z in ((1430, -330, 0), (28120, -380, 0), (HOUSE[0] + 430, 330, G), (16602, 1322, G), (18760, 4900, 0.6), (20700, 7450, 0), (24150, 8560, LOW)):       # what their posts are bolted to
+    p.turned('Light/Feet', x, y, z + 1.6, 27, 27, 5, 0, collide=False)
+    for dx in (-9.5, 9.5):
+        for dy in (-9.5, 9.5):
+            p.turned('Light/Feet', x + dx, y + dy, z + 3.4, 2.6, 2.6, 2.4, 30, collide=False)
 for x, y, z, rx, ry, rz, k in ((9000, -5200, -1500, 5200, 2600, 1300, 1.0), (21500, -6200, -1700, 6200, 3000, 1500, 1.0), (22200, 9300, -1250, 3600, 2200, 520, 0.8)):         # banks of mist below, thicker than the air
     p.haze(f'Bank_{round(x)}', x, y, z, rx, ry, rz, [0.020 * k, 0.023 * k, 0.026 * k], top=0.5, noise=1.0, size=9.0)
+
+# Deeper in the mist there is a town too: the tops of towers, each one fainter than the one above it, with the lines of light on their edges. Whoever looks down feels how far it goes.
+# (kind, x and y in meters of the map, height of its tip, direction, size)
+
+
+def deep_town():
+    """(kind, x and y in meters of the map, height of its tip, direction, size)"""
+    o = place_lib.strata.PLACES['mist']
+    back, turned = o['at'], math.radians(-o['yaw'])
+    for kind, x, y, tip, turn, size in (('F', 9986, -742, -406, 20, 0.50), ('B', 9940, -704, -424, 75, 0.42), ('H', 9994, -806, -438, -30, 0.45), ('D', 9926, -786, -420, 130, 0.40), ('G', 10040, -768, -430, 10, 0.55),
+                                        ('J', 10078, -742, -446, 60, 0.42), ('A', 9890, -742, -414, -10, 0.45), ('E', 10128, -820, -424, 35, 0.45), ('I', 10192, -748, -432, 80, 0.45), ('F', 10250, -640, -440, 0, 0.5)):
+        tall = {'A': 283, 'B': 352, 'D': 337, 'E': 299, 'F': 355, 'G': 296, 'H': 325, 'I': 360, 'J': 294}[kind] * size
+        dx, dy = x - back[0], y - back[1]
+        p.add('Far/Deep', f'SM_Dawn_Tower_{kind}', 100 * (dx * math.cos(turned) - dy * math.sin(turned)), 100 * (dx * math.sin(turned) + dy * math.cos(turned)), 100 * (tip - tall - back[2]), yaw=turn, scale=(size,) * 3)
+
+
+deep_town()
 
 # --- Sound ----------------------------------------------------------------------------------------------------------------------
 
@@ -1050,6 +1185,7 @@ p.here(-100, 17200, 13000, 23000, -9000, 9000, 'mist ropeway')          # from t
 p.mood('All', 0, 40200, -9000, 13000, -9000, 12000, blend=5.0, **AIR)
 p.mood('Cable', -100, 17000, 13000, 23000, -9000, 12000, blend=9.0, **AIR)
 p.mood('Gate', gx - 170, gx + 170, 2650, 3780, -20, 300, blend=2.0, priority=2, **{**AIR, 'ambient_intensity': 0.07, 'exposure': 1.75})
+p.mood('House', *ROOM[:4], -20, ROOM[4], blend=1.5, priority=2, **{**AIR, 'ambient_intensity': 0.07, 'exposure': 1.75})
 p.mood('Exit', EXIT_X - 170, EXIT_X + 170, PIT[3] - 100, 13000, -20, 300, blend=2.0, priority=2, **{**AIR, 'ambient_intensity': 0.07, 'exposure': 1.75})
 # A fall always ends at a dock or roof from which one gets on. From the line that is the first dock or the outpost, where the platform always comes. The third dock is only
 # for who fell from the dock itself: before the lever no platform stops there, and the girder with its gaps would be the only way away from it
@@ -1093,7 +1229,7 @@ go('walk', 33180, 840, G)
 go('walk', 32700, 860, G)
 go('walk', 32060, -240, G)
 go('expect', 'Sphere_Outpost')
-go('walk', 32442, -1107, G)
+go('walk', 32398, -1044, G)
 go('shot', '08_TheTrainWaits', -48, 0)
 go('use', 'Lever_Beacons')
 go('sleep', 6.5)
@@ -1157,12 +1293,21 @@ go('shot', '16d_SetForThree', -20, -7)
 go('walk', 21990, 4820, FLAT)
 go('shot', '16e_WhatTheySaw', -84, 0)
 go('walk', 21330, 4760, FLAT)
+go('walk', 21330, 5200, FLAT)
+go('walk', 21425, 5330, FLAT)
+go('use', 'Lever_House')
+go('sleep', 2)
 go('walk', 21330, LIFT[1], FLAT)
 go('walk', *LIFT, FLAT)
 go('use', 'Button_Mist_Hoist')
 go('wait', 'Mist_Hoist', 0)
 go('walk', 21228, LIFT[1], 0)                   # along the front, past the shutter that is still half open
-go('walk', 21210, 5400, 0)
+go('walk', 21200, 5455, 0)
+go('shot', '16f_TheHouse', 8, 12)
+go('walk', 21405, 5458, 0)
+go('sleep', 7)
+go('shot', '16g_BehindTheDoor', -14, -16)
+go('walk', 21200, 5458, 0)
 go('walk', 21110, 5930, 0)
 go('walk', 20950, 5960, 0)
 go('walk', 20945, 6240, 0)
@@ -1186,7 +1331,7 @@ go('sleep', 0.5)
 
 p.bench('520_Mist_Dock', 1330, 0, 165, 0, 4)
 p.bench('521_Mist_Ride', 14720, 300, 165, -30, 3)
-p.bench('522_Mist_Outpost', 32442, -1107, G + 165, -62, 0)
+p.bench('522_Mist_Outpost', 32398, -1044, G + 165, -62, 0)
 p.bench('523_Mist_Layers', 26000, 11150, HIGH + 165, -122, -4)
 p.bench('524_Mist_Roof', 16000, 5190, 165, 42, 3)
 p.bench('525_Mist_Site', 19750, 6300, 165, -30, 6)

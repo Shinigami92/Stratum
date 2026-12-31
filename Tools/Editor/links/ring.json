@@ -511,7 +511,7 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
-       "L": "Ring_New_Hatch"
+       "L": "Ring_New_Toolbox"
       },
       "action": {
        "A": "POWER_ON"
@@ -523,7 +523,19 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
-       "L": "Ring_New_Truss"
+       "L": "Ring_New_Bucket"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Ring_New_Hatch"
       },
       "action": {
        "A": "POWER_ON"
@@ -631,18 +643,6 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
-       "L": "Ring_Way_Out"
-      },
-      "action": {
-       "A": "POWER_ON"
-      },
-      "delay": 0.0
-     }
-    },
-    {
-     "S": {
-      "struct": "StratumControlEffect",
-      "target": {
        "L": "Ring_New_Bridge"
       },
       "action": {
@@ -728,10 +728,13 @@
    "lights",
    [
     {
-     "L": "Ring_New_Hatch"
+     "L": "Ring_New_Toolbox"
     },
     {
-     "L": "Ring_New_Truss"
+     "L": "Ring_New_Bucket"
+    },
+    {
+     "L": "Ring_New_Hatch"
     },
     {
      "L": "Ring_New_Wall"
@@ -756,9 +759,6 @@
     },
     {
      "L": "Ring_Way_Ribs"
-    },
-    {
-     "L": "Ring_Way_Out"
     }
    ]
   ],

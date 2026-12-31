@@ -647,7 +647,7 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 20.99999955692533
+      "delay": 20.99999955692725
      }
     },
     {
@@ -659,7 +659,7 @@
       "action": {
        "A": "MOVE_TO_START"
       },
-      "delay": 56.236461316923
+      "delay": 56.356461316923586
      }
     }
    ]
@@ -1038,7 +1038,11 @@
   "Here_line_1",
   "Here_line_2"
  ],
- "without": {},
+ "without": {
+  "Here_line_1": [
+   "drain"
+  ]
+ },
  "route": [
   "walk -11340 22000 -45200",
   "walk -11270 22520 -45200",

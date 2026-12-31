@@ -32,6 +32,8 @@ if HERE not in sys.path:
     sys.path.append(HERE)
 import joint_lib
 importlib.reload(joint_lib)
+import loose_lib
+importlib.reload(loose_lib)
 import map_lib
 importlib.reload(map_lib)
 import strata
@@ -46,6 +48,9 @@ SCENERY = (unreal.StratumInstancedMesh, unreal.StaticMeshActor, unreal.PointLigh
 
 # Levers with a mechanism beside them: only those that move something really heavy right where the player is. Not for lifts, lamps and doors, it would be nothing special any more
 LINKED = {'Lever_Tank', 'Lever_Crane', 'Lever_Weights', 'Lever_Wind', 'Lever_Plug', 'Lever_Supply'}
+
+# Fall zones with stairs of the way in them and a way on from every floor, see fall_zone(). Each one was walked and checked with Tools/run_drops.sh
+WAY_ON = {'Fall_Hoist_Gap'}
 
 
 class L(str):
@@ -166,11 +171,14 @@ class Place(map_lib.Map):
         self.shared = True
         self.existing = {label: a for label, a in self.existing.items() if a.actor_has_tag(self.tag)}    # not the views of other places
         self.links, self.route, self.zones, self.lamps, self.attached, self.controls = [], [], [], [], set(), []
+        self.trails = {}                        # group: lamps beside the way, see on_trail()
+        self.trail_zones = {}                   # group: names of zones. Its lamps only shine while the player is in one of them, as in light_area(). For halls that one cannot look into from elsewhere
         self.without = {}
         self.asset, self.layer = layer(name, self.problems)
         self.scenery, self.hung = [], []
         self.floor = 0.0                        # where the automatic player stands, for go()
         self.walked = []                        # its way, for joint_lib.py. None: a part that it does not walk
+        self.last_loose, self.loose_count = None, {}        # for let_loose()
 
     # --- Coordinates ---
 
@@ -189,6 +197,28 @@ class Place(map_lib.Map):
         if kind in SCENERY and label not in self.attached:
             self.scenery.append(made)
         return made
+
+    def add(self, group, name, x, y, z, yaw=0.0, pitch=0.0, scale=(1, 1, 1), collide=False, roll=0.0):
+        if not self.let_loose(group, name, x, y, z, yaw, pitch, scale, roll):
+            super().add(group, name, x, y, z, yaw, pitch, scale, collide, roll)
+
+    def let_loose(self, group, name, x, y, z, yaw, pitch, scale, roll):
+        """Cups, books, buckets and the like are no scenery: people can take them, see TWINS in loose_lib.py. True if that was one, or a part of the last one."""
+        if name in loose_lib.TWIN_PARTS:
+            return self.last_loose == (x, y, z)
+        twins = loose_lib.TWINS.get(name)
+        if not twins:
+            return False
+        self.last_loose = None
+        if self.place not in loose_lib.TWIN_PLACES or (self.place, group) in loose_lib.TWINS_STAY or roll or abs(pitch) > 10 or max(scale) - min(scale) > 0.01 or (pitch and len(twins) > 1):
+            return False
+        k, c, s = scale[0], math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        for twin, (dx, dy, dz), turn in twins:
+            short = re.sub('^SM_(Loose_)?', '', twin)
+            number = self.loose_count[short] = self.loose_count.get(short, 0) + 1
+            self.thing_to_take(f'Loose_{self.name_of(short)}_{number}', twin, x + k * (dx * c - dy * s), y + k * (dx * s + dy * c), z + k * dz, yaw + turn, pitch, None if k == 1 else (k, k, k))
+        self.last_loose = (x, y, z)
+        return True
 
     def rows(self, group, rows):
         """What the functions of round_place.py return."""
@@ -364,10 +394,17 @@ class Place(map_lib.Map):
         self.put(a, fog_height_offset=float(fog_z - (z0 + z1) / 2))
         return a
 
-    def fall_zone(self, label, x0, x1, y0, y1, z0, z1, back, yaw):
-        """A fall in this box leads to `back` (x, y, floor), looking along `yaw`, and not to the last sphere."""
+    def fall_zone(self, label, x0, x1, y0, y1, z0, z1, back, yaw, no_way_out=None, only_own_place=False, water=None):
+        """A fall in this box leads to `back` (x, y, floor), looking along `yaw`, and not to the last sphere.
+        `no_way_out`: nothing deeper than 2.5 m is survived in here, because one might never get out again. False: a jump down is a jump, up to 7 m as everywhere else. Only if every floor
+        in the box leads on, also what is invisible or moves. Left out: False for those in WAY_ON, True for all others.
+        `only_own_place`: never to a sphere or a ledge that is near, because those can be behind a closed gate or under water.
+        `water`: the label of what floats on the surface in this box. Whoever falls into it hears that."""
         a = self.zone_box(unreal.StratumFallZone, label, 'Zones', x0, x1, y0, y1, z0, z1)
-        self.put(a, return_location=unreal.Vector(*self.to_map(*back)), return_yaw=yaw + self.yaw)
+        self.put(a, return_location=unreal.Vector(*self.to_map(*back)), return_yaw=yaw + self.yaw, no_way_out=label not in WAY_ON if no_way_out is None else no_way_out,
+                 only_own_place=only_own_place)
+        if water:
+            self.link(a, water=L(water))
         return a
 
     def ring_of_blocks(self, group, x, y, top, radius, wide, thick, n, skip=None, collide=False, first=0.0):
@@ -382,24 +419,80 @@ class Place(map_lib.Map):
 
     # --- Lamps that find what they are fixed to ---
 
-    def wall_lamp(self, label, x, y, z, out, intensity=12, radius=1300, length=160, gap=0, color=WARM, light=True, dead=False, shadows=False, high=1.0, glow=0, slope=0.0, lean=0.0, bare=False):
+    def wall_lamp(self, label, x, y, z, out, intensity=12, radius=1300, length=160, gap=0, color=WARM, light=True, dead=False, shadows=False, high=1.0, glow=0, slope=0.0, lean=0.0, bare=False,
+                  trail=None, reach=700, air=None, shine=None):
         """A strip of light on a wall. `out`: the direction from the wall towards the lamp. x and y may be up to 4 m away from the wall, it is found by a ray.
         `gap`: cm between wall and lamp, with brackets. `slope`: turns the strip along the wall, 90 is upright. `lean`: how far the wall looks up, in degrees, or the
         lamp would stand in it with one edge and off it with the other. Without a `label` it gets no real light.
-        `bare`: nothing covers its sides, for lamps on something round that one also sees from beside it."""
+        `bare`: nothing covers its sides, for lamps on something round that one also sees from beside it.
+        `trail`, `reach`, `air`: a lamp beside the way that is dark until the player comes, see on_trail(). `shine`: where its light is, if not
+        30 cm in front of the glass: one so close to the wall only grazes what is on it."""
         self.lamps.append(dict(kind='wall', bare=bare, label=label, at=(x, y, z), out=out, intensity=intensity, radius=radius, length=length, gap=gap, color=color,
-                               light=light and not dead, dead=dead, shadows=shadows, high=high, glow=glow, slope=slope, lean=lean))
+                               light=light and not dead, dead=dead, shadows=shadows, high=high, glow=glow, slope=slope, lean=lean, trail=trail, reach=reach, air=air, shine=shine))
 
-    def ceiling_lamp(self, label, x, y, z, yaw=0.0, intensity=9, radius=1100, length=140, gap=0, color=WARM, light=True, dead=False, shadows=False, wide=1.0, glow=0):
+    def ceiling_lamp(self, label, x, y, z, yaw=0.0, intensity=9, radius=1100, length=140, gap=0, color=WARM, light=True, dead=False, shadows=False, wide=1.0, glow=0,
+                     trail=None, reach=700, air=None):
         """A strip below a ceiling up to 10 m above z. `yaw`: across its length. `gap`: hangs that much lower on two rods."""
         self.lamps.append(dict(kind='ceiling', label=label, at=(x, y, z), out=yaw, intensity=intensity, radius=radius, length=length, gap=gap, color=color,
-                               light=light and not dead, dead=dead, shadows=shadows, high=wide, glow=glow, slope=0.0, lean=0.0))
+                               light=light and not dead, dead=dead, shadows=shadows, high=wide, glow=glow, slope=0.0, lean=0.0, trail=trail, reach=reach, air=air))
 
-    def post_lamp(self, label, x, y, floor, yaw=0.0, intensity=16, radius=1300, height=230, color=WARM, glow=0, shadows=False):
+    def on_trail(self, label, mesh, at, light, intensity, radius, yaw=0.0, pitch=0.0, roll=0.0, scale=(1, 1, 1), shadows=False, trail=True, reach=700, air=None):
+        """An orange lamp beside the way (AStratumTrail): dark until the player is closer than `reach` and sees it, then it stays on for good. So they leave a trail of light behind them.
+        `mesh`: its glass, SM_Lamp_Trail or SM_Lamp_Trail_Cage. `at`: where that is, `light`: where its light is. `trail`: True, or the name of a hall, then it gets an actor of its own,
+        <Place>_Trail_<hall>, for only_from() in shaft_look.py. `air`: (size, cm from the glass) of the lit air around it."""
+        if not label or any(label == row['label'] for rows in self.trails.values() for row in rows):
+            self.problems.append(f'a lamp of the trail at {[round(v) for v in at]} needs a name of its own, not {label}')
+        self.trails.setdefault('' if trail is True else trail, []).append(dict(
+            label=label, mesh=mesh, at=at, light=light, intensity=intensity * 0.45, radius=radius, turn=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw), scale=scale,     # 0.45: as in lamp()
+            shadows=shadows, reach=reach, air=air))
+
+    def lay_trails(self):
+        for group, rows in self.trails.items():
+            first = rows[0]['at']
+            a = self.spawn(unreal.StratumTrail, self.name_of(f'Trail_{group}' if group else 'Trail'), f'{self.tag}/Light', *first)
+            meshes = sorted({row['mesh'] for row in rows})
+            lamps = []
+            for row in rows:
+                at, light = ([row[key][k] - first[k] for k in range(3)] for key in ('at', 'light'))
+                lamp = unreal.StratumTrailLamp()
+                values = dict(name=self.name_of(row['label']), mesh=meshes.index(row['mesh']), glass=unreal.Transform(location=at, rotation=row['turn'], scale=row['scale']),
+                              light=unreal.Vector(*light), intensity=float(row['intensity']), radius=float(row['radius']), shadows=row['shadows'], reach=float(row['reach']))
+                if row['air']:
+                    size, away = row['air']
+                    long = math.dist(at, light)
+                    values |= dict(haze=unreal.Vector(size * 0.7, size * 0.7, size * 0.5), haze_at=unreal.Vector(*(at[k] + (light[k] - at[k]) / long * away - (12 if k == 2 else 0) for k in range(3))))
+                for key, value in values.items():
+                    lamp.set_editor_property(key, value)
+                lamps.append(lamp)
+            self.put(a, meshes=[self.mesh(name) for name in meshes], lamps=lamps, haze_mesh=lib.load_asset('/Engine/BasicShapes/Sphere'), haze_material=lib.load_asset(f'{KIT}/M_Haze'))
+            a.tags = [*a.tags, f'Trail_{self.place}']           # it goes and comes with the place, see areas()
+            if group in self.trail_zones:
+                self.light_area(a, self.trail_zones[group])
+
+    def bracket_lamp(self, group, label, x, y, z, yaw, reach, intensity, radius, color=WARM, shadows=False, trail=None, near=700, air=None):
+        """A lamp in a cage under an arm of `reach` cm. x, y, z: where the plate sits on the wall, `yaw` points out of it. `trail`, `near`, `air`: as `trail`, `reach`, `air` of on_trail()."""
+        import round_place
+        rows, at = round_place.bracket_lamp(x, y, z, yaw, reach)
+        for row in rows:
+            if row[0] != 'SM_Lamp_Cage_Glow' or not trail and color == WARM:
+                self.add(group, *row)
+            elif trail:
+                self.on_trail(label, 'SM_Lamp_Trail_Cage', row[1:4], at, intensity, radius, row[4], row[5], shadows=shadows, trail=trail, reach=near, air=air)
+            else:
+                self.add(group, 'SM_Lamp_Cage_Cold', *row[1:])
+        return None if trail else self.lamp(self.name_of(label), *at, intensity, radius, shadows, yaw, color, strip=0)
+
+    def post_lamp(self, label, x, y, floor, yaw=0.0, intensity=16, radius=1300, height=230, color=WARM, glow=0, shadows=False, trail=None, reach=700, air=None):
         """A lamp on a pole that stands on the floor."""
         a = math.radians(yaw)
         # The bar over the strip is the trough here
         self.housing((x, y, floor + height + 25 + 9.5), (0, 0, -1), (-math.sin(a), math.cos(a), 0), yaw, 140, 0.5, 0, 0.0, -90.0, tray=False)
+        if trail:
+            top = floor + height + 25
+            self.turned('Light/Posts', x, y, top + 15, 9, 9, height + 40, yaw)              # as in lamp()
+            self.turned('Light/Posts', x, y, top + 15, 16, 150, 8, yaw, collide=False)
+            self.on_trail(label, 'SM_Lamp_Trail', (x, y, top), (x, y, top - 25), intensity, radius, yaw, -90.0, scale=(1.2, 0.35, 0.5), shadows=shadows, trail=trail, reach=reach, air=air)
+            return None
         return self.lamp(self.name_of(label), x, y, floor + height, intensity, radius, shadows, yaw, color, glow, 140, height)
 
     def light_row(self, label, lamps, fix='wall', length=160, high=0.7, dead=True, housed=False, **more):
@@ -483,7 +576,7 @@ class Place(map_lib.Map):
         a, t = math.radians(out), math.radians(lean)
         o = (0.0, 0.0, -1.0) if upwards else (math.cos(a) * math.cos(t), math.sin(a) * math.cos(t), math.sin(t))        # away from the surface
         s = math.radians(slope)
-        along = (-math.sin(a) * math.cos(s), math.cos(a) * math.cos(s), math.sin(s))
+        along = (-math.sin(a) * math.cos(s), math.cos(a) * math.cos(s), -math.sin(s))       # a positive roll lowers the end at +Y
         before, behind = (0.0, 1000.0) if upwards else (120.0, 420.0)
 
         def measure(shift):
@@ -546,23 +639,28 @@ class Place(map_lib.Map):
             if not found:
                 continue
             at, o, uneven = found
-            mesh = 'SM_LightStrip_Dead' if d['dead'] else 'SM_LightStrip_Warm' if d['color'] == WARM else 'SM_LightStrip'
+            mesh = None if d['trail'] else 'SM_LightStrip_Dead' if d['dead'] else 'SM_LightStrip_Warm' if d['color'] == WARM else 'SM_LightStrip'
             place = self.strip(mesh, at, o, d['out'], length, d['high'], max(d['gap'], 0), d['kind'] == 'ceiling', d['slope'], uneven, d['color'] == WARM or d['color'] == COLD, d['lean'], d.get('bare', False))
-            if d['light'] and label:
+            if d['trail']:
+                ceiling = d['kind'] == 'ceiling'
+                turn = dict(yaw=d['out'], pitch=-90.0, scale=(1.2, length / 400, d['high'] / 2)) if ceiling else dict(yaw=d['out'], pitch=d['lean'], roll=d['slope'], scale=(1, length / 400, d['high']))
+                self.on_trail(label, 'SM_Lamp_Trail', place, d.get('shine') or [place[k] + o[k] * 30 for k in range(3)], d['intensity'] if d['light'] else 0, d['radius'], **turn,
+                              shadows=d['shadows'], trail=d['trail'], reach=d['reach'], air=d['air'])
+            elif d['light'] and label:
                 away = 30 if d['kind'] == 'ceiling' else 28
                 self.lamp(self.name_of(label), *(place[k] + o[k] * away for k in range(3)), d['intensity'], d['radius'], d['shadows'], d['out'], d['color'], d['glow'], 0)
 
     def strip(self, mesh, at, o, out, length, high, gap, ceiling, slope=0.0, uneven=0.0, glowing=True, lean=0.0, bare=False):
-        """One strip at a surface, and what holds it. Returns its middle."""
+        """One strip at a surface, and what holds it. Returns its middle. Without a `mesh` only what holds it."""
         half = 12 * 0.6 if ceiling else 6
         away = gap + half + 1.5
         q = [at[k] + o[k] * away for k in range(3)]
-        if ceiling:
+        if ceiling and mesh:
             self.add('Light', mesh, *q, yaw=out, scale=(high, length / 400, 0.6))
-        else:
+        elif mesh:
             self.add('Light', mesh, *q, yaw=out, pitch=lean, roll=slope, scale=(1, length / 400, high))
         a, s = math.radians(out), math.radians(slope)
-        along = (-math.sin(a) * math.cos(s), math.cos(a) * math.cos(s), math.sin(s))
+        along = (-math.sin(a) * math.cos(s), math.cos(a) * math.cos(s), -math.sin(s))       # a positive roll lowers the end at +Y
         self.housing(at, o, along, out, length, high / 2 if ceiling else high, gap, slope, -90.0 if ceiling else lean, tray=not bare)
         if gap > 4 or uneven > 6:
             deep = gap + uneven + 3
@@ -939,15 +1037,18 @@ class Place(map_lib.Map):
             self.add('Ladders', 'SM_Bar', x - 20 * math.cos(t) - side * math.sin(t), y - 20 * math.sin(t) + side * math.cos(t), z + height / 2 - 0.5, yaw=yaw, scale=(0.04, 0.08, (height - 1) / 100))
         return a
 
-    def sphere(self, label, x, y, z, yaw, view, later=(), touch=300, lamps=(), stand=150, side=0, power=None):
+    def sphere(self, label, x, y, z, yaw, view, later=(), touch=300, lamps=(), stand=150, side=0, power=None, reach=None):
         """A light sphere in its housing on a wall. z is the floor, `yaw` points out of the wall. `view`: where the player looks after a fall and after loading, in the
         coordinates of the place: the way on. `later`: (L(control), view) once that control was used. `lamps`: rows of light that wake up with it.
-        `stand`, `side`: where the player stands then, in front of the sphere and to its left as seen from the way. Tools/run_starts.sh looks whether there is a floor."""
+        `stand`, `side`: where the player stands then, in front of the sphere and to its left as seen from the way. Tools/run_starts.sh looks whether there is a floor.
+        `reach`: how far its light goes, for one with something close behind its wall. It throws no shadows and would shine through."""
         self.add('Sockets', 'SM_SphereSocket', x, y, z, yaw=yaw, collide=True)
         t = math.radians(yaw)
         a = self.spawn(unreal.StratumLightSphere, label, f'{self.tag}/Mechanisms', x + 45 * math.cos(t), y + 45 * math.sin(t), z + 120, yaw)
         a.get_editor_property('sphere').set_material(0, lib.load_asset(f'{KIT}/M_Sphere'))
         self.put(a, touch_distance=float(touch), respawn_offset=unreal.Vector(stand, side, -120), respawn_yaw=float((view - yaw + 180) % 360 - 180))
+        if reach:
+            a.get_component_by_class(unreal.PointLightComponent).set_editor_property('attenuation_radius', float(reach))
         self.link(a, lights=[L(v) for v in lamps],
                   later_views=[{'struct': 'StratumLaterView', 'after': after, 'yaw': float((v - yaw + 180) % 360 - 180)} for after, v in later])
         return a
@@ -1023,6 +1124,7 @@ class Place(map_lib.Map):
             held, left = self.prevent_flicker()
             self.flush_more()
             moved, rest = moved + held, rest + left
+        self.lay_trails()
         self.areas()
         stale = [a for label, a in self.existing.items() if label not in self.used]
         names = sorted(a.get_actor_label() for a in stale)
@@ -1063,5 +1165,5 @@ class Place(map_lib.Map):
     def areas(self):
         """The load area of this place. Its zones are those of every place that needs this one, strata_finish.py adds the ones of the others."""
         a = self.spawn(unreal.StratumLoadArea, f'Area_{self.place}', f'{self.tag}/Mechanisms')
-        self.put(a, data_layer=self.asset, far_tag=self.tag if self.place == 'drain' else 'None')      # `drain`: else its mechanisms would stand beside the train on the bridge
+        self.put(a, data_layer=self.asset, far_tag=self.tag if self.place == 'drain' else f'Trail_{self.place}' if self.trails else 'None')      # `drain`: else its mechanisms would stand beside the train on the bridge
         self.link(a, zones=[L(z) for z in self.zones])

@@ -20,6 +20,8 @@ importlib.reload(place_lib)
 import strata
 importlib.reload(strata)
 importlib.reload(rp)
+import power_way
+importlib.reload(power_way)
 import shaft_look as look
 importlib.reload(look)
 from place_lib import ACT, CLIP, COLD, L
@@ -90,8 +92,8 @@ def above(hole):
 
 p.rows('Station/Walls', rp.round_room(IN, 1000, [above(into), above(out), *views], 0, 0, F, roof='dome', seed=11, style='shaft'))
 p.rows('Station/Frames', frame_in + frame_out)
-EXIT = 240
-leave, _ = rp.door(IN, EXIT, base=DEEP)
+EXIT = power_way.EXIT
+leave = EXIT - 7.5, EXIT + 7.5              # not rp.door(): its opening would lie 1.25 degrees beside the passage, and one saw a gap between wall and frame
 SLITS = (0, 180)                            # narrow windows of the passage
 up = F - LOW
 # The windows are 3 cm larger outside: the edges of both walls must not lie in one plane
@@ -111,8 +113,16 @@ def below_exit(row):
     return row
 
 
-p.rows('Pillar/Walls', [below_exit(row) for row in sized(rp.round_room(IN, HIGH - LOW, openings, z=LOW, side='Out', seed=5, style='shaft'), K)])
-p.rows('Pillar/Frames', sized([rp.on_wall('SM_Portal', IN, (leave[0] + leave[1]) / 2, z=DEEP, side='Out')], K))
+outside = sized(rp.round_room(IN, HIGH - LOW, openings, z=LOW, side='Out', seed=5, style='shaft'), K)
+p.rows('Pillar/Walls', [below_exit(row) for row in outside])
+p.rows('Pillar/Frames', sized([rp.on_wall('SM_Portal', IN, EXIT, z=DEEP, side='Out', scale=(1 / K, 1 / K, 1.0), out=2)], K))
+# Around an opening the wall is made of plain pieces. The last fluted one beside them ends in half a rib that is open on that side: the other half closes it
+ribbed = {(round(row[3]), round((math.degrees(math.atan2(row[2], row[1])) % 360 - 7.5) / rp.ARC) % 24) for row in outside if not row[0].endswith('_Plain')}
+for z, i in sorted(ribbed):
+    for k, side in ((i - 1, 1), (i + 1, -1)):
+        if (z, k % 24) not in ribbed:
+            edge = rp.ARC * (i if side > 0 else i + 1)
+            p.turned('Pillar/Halves', *d(edge - side * math.degrees(11.5 / 1322), 1319.7), z + 999, 46, 23, 998, edge - side * 0.5, collide=False)
 for a, b, *_ in (into, out):
     # The frame outside has the same opening as the one inside, 238 wide. Both are open at the back, so one lining of steel covers the joint, and one sill the edges of the floors
     a = (a + b) / 2
@@ -163,18 +173,27 @@ p.turned('Ring/End', x, y, F + 112, 300, 8, 112, last)
 PX, PY = d(313, 1500)
 PIPE, HEAD, HALF = -2640, 43, 650
 hx, hy = d(HEAD)
-p.add('Ring/Pipe', 'SM_Pipe', PX - hx * HALF, PY - hy * HALF, PIPE - 62, yaw=HEAD, pitch=-90, scale=(1.02, 1.02, 2 * HALF / 1000), collide=True)
+# As thick as one is tall, and a walkway of steel plate rides on it: one aims at that. Its ends lie in cast boxes, where it turns down into the mist
+BORE, AXIS = 84, PIPE - 91                      # as in build_kit_power.py
+p.add('Ring/Pipe', 'SM_Pipe', PX - hx * HALF, PY - hy * HALF, AXIS, yaw=HEAD, pitch=-90, scale=(BORE / 60, BORE / 60, 2 * HALF / 1000), collide=True)
+TREADS, FREE = 7, HALF - 76
+for i in range(TREADS):
+    t = -FREE + 2 * FREE * (i + 0.5) / TREADS
+    p.add('Ring/Pipe', 'SM_Power_Tread', PX + hx * t, PY + hy * t, PIPE, yaw=HEAD, scale=((2 * FREE / TREADS - 2) / 160, 1, 1), collide=True)
 for t in (-HALF, HALF):
     x, y = PX + hx * t, PY + hy * t
-    p.turned('Ring/Pipe', x, y, PIPE + 13, 150, 160, 160, HEAD)
-    p.add('Ring/Pipe', 'SM_Pipe', x, y, PIPE - 1060, scale=(1.0, 1.0, 0.98), collide=True)
-    p.add('Ring/Pipe', 'SM_Pipe', x, y, PIPE - 2060, scale=(1.0, 1.0, 1.0), collide=True)
-for t in (-330, 0, 330):                        # held by the wall
+    p.add('Ring/Pipe', 'SM_Power_Chest', x, y, PIPE + 13, yaw=HEAD if t < 0 else HEAD + 180, collide=True)
+    p.add('Ring/Pipe', 'SM_Pipe', x, y, PIPE - 1185, scale=(1.0, 1.0, 1.0), collide=True)
+    p.add('Ring/Pipe', 'SM_Pipe', x, y, PIPE - 2185, scale=(1.0, 1.0, 1.0), collide=True)
+for t in (-330, 0, 330):                        # it lies on brackets on the wall
     x, y = PX + hx * t, PY + hy * t
     reach = math.hypot(x, y)
     a = math.degrees(math.atan2(y, x))
-    p.turned('Ring/Pipe', *d(a, (WALL + reach) / 2), PIPE - 128, reach - WALL + 90, 26, 26, a, collide=False)
-    p.turned('Ring/Pipe', x, y, PIPE + 5, 22, 134, 134, HEAD, collide=False)
+    low = AXIS - BORE
+    p.turned('Ring/Pipe', x, y, low + 9, 46, 96, 22, HEAD, collide=False)
+    p.turned('Ring/Pipe', *d(a, (WALL + reach + 60) / 2), low - 12, reach - WALL + 60, 34, 30, a, collide=False)
+    p.turned('Ring/Pipe', *d(a, WALL + 100), low - 128, 250, 24, 24, a, pitch=46, collide=False)        # a strut below it
+    p.turned('Ring/Pipe', *d(a, WALL + 34), low + 24, 16, 74, 300, a, collide=False)
 
 for a, size, z0, z1 in ((214, 0.34, LOW, HIGH), (216, 0.2, LOW, HIGH), (252.7, 0.4, LOW, HIGH), (300, 0.3, LOW, HIGH), (322, 0.5, LOW, HIGH), (377, 0.34, LOW, HIGH),
                         (379, 0.2, LOW, HIGH), (431.5, 0.45, LOW, HIGH), (487, 0.3, LOW, HIGH)):        # what runs up the pillar
@@ -269,16 +288,16 @@ p.rows('Station/Things', rp.thing('SM_Stool', *d(149, 905), F, 40))
 p.rows('Station/Things', rp.thing('SM_Thermos', tx - 22, ty + 22, F + 74, 60))
 p.rows('Station/Things', rp.thing('SM_Coat', *d(176, 1166), F + 170, 356))
 p.rows('Station/Things', rp.thing('SM_Toolbox_Open', *d(153.5, 930), F, 100))       # somebody wanted to repair it: tools, spare insulators in a crate, a plan of cables on the floor
-p.rows('Station/Things', rp.thing('SM_Crate_Wood', *d(147, 1010), F, 62))
+p.rows('Station/Things', rp.thing('SM_Crate_Wood', *d(147.4, 1012), F, 62))
 # Along the wall beside it: what was brought to repair the boards, and never used up
 for a, reach, z, yaw in ((172.0, 1100, 0, 81), (176.0, 1104, 0, 77), (173.9, 1102, 1, 84)):
     h = p.mesh('SM_Crate_Wood').get_bounding_box().max.z
     p.rows('Station/Things', rp.thing('SM_Crate_Wood', *d(a, reach), F + z * h, yaw))
 for mesh in ('SM_Mist_Drum', 'SM_Mist_Drum_Cable'):                                 # new cable for the bundle. Its end lies on the floor
     p.add('Station/Things', mesh, *d(166.5, 1030), F, yaw=166.5 + 150, collide=mesh == 'SM_Mist_Drum')
-for a, reach, z, yaw in ((171.4, 1092, 1, 30), (171.0, 1112, 1, 0)):
-    p.add('Station/Things', 'SM_Power_Insulator', *d(a, reach), F + p.mesh('SM_Crate_Wood').get_bounding_box().max.z, yaw=yaw)
-for x, y, yaw, pitch in ((*d(143.5, 960), 30, 94.1), (*d(145.2, 925), 118, 94.1), (*d(142.2, 1010), 0, 0)):          # they get thinner, so one that lies touches the floor with its first and its last disc
+for a, reach, z, yaw in ((171.1, 1100, 1, 30), (174.1, 1101, 2, 0)):
+    p.add('Station/Things', 'SM_Power_Insulator', *d(a, reach), F + z * p.mesh('SM_Crate_Wood').get_bounding_box().max.z, yaw=yaw)
+for x, y, yaw, pitch in ((*d(143.5, 1000), -126, 94.1), (*d(144.5, 936), -118, 94.1), (*d(143.0, 1060), 0, 0)):          # they get thinner, so one that lies touches the floor with its first and its last disc
     p.add('Station/Things', 'SM_Power_Insulator', x, y, F + (15.9 if pitch else 0), yaw=yaw, pitch=pitch, collide=True)
 
 # --- 5. The platform towards the ring, with the lever ------------------------------------------------------------------
@@ -312,10 +331,24 @@ p.block('Platform/Feed', X1 - 192, X1 - 160, FEED_Y - 11, FEED_Y + 11, KNEE - 20
 for y in range(int(FEED_Y) + 70, int(LY), 120):
     p.block('Platform/Feed', EDGE_X - 4, X1 - 8, y - 4, y + 4, KNEE - 6, KNEE + 6, collide=False)
 p.block('Platform/Feed', X1 - 260, X1 - 90, -Y - 116, -Y + 2, F - 33, F - 8, collide=False)
+FEED_A, FEED_X = -19.2, 1340                     # there it arrives on a bracket and goes up along the wall to the bars, in a pipe that stands beside the ledge
+p.block('Platform/Feed', 1225, FEED_X + 52, -Y - 122, -Y - 18, F - 33, F - 8, collide=False)
+p.turned('Platform/Feed', *d(FEED_A, WALL + 42), F + 92, 70, 84, 74, FEED_A, collide=False)             # the box where the cables go in
+for u in (-22, 22):
+    fx_, fy_ = FEED_X + 26, -Y - 70 + u
+    cable('Platform/Feed', (fx_, fy_, F + 84), (*d(FEED_A + u / 60, WALL + 62), F + 66), 0.6)
+p.add('Platform/Feed', 'SM_Pipe', *d(FEED_A, WALL + 44), F + 86, yaw=FEED_A + 180, scale=(0.2, 0.2, 0.7))
+p.turned('Platform/Feed', *d(FEED_A, WALL + 58), F + 852, 96, 40, 82, FEED_A, collide=False)
+for up in (430, 468):                           # and out of it to the first bar
+    p.turned('Ring/Bus', *d(FEED_A + 1.6, WALL + BUS), PARTS[3][2] + up, 2.4, 56, 13, FEED_A + 1.6, collide=False)
 for x in (X1 - 220, X1 - 130):
     p.add('Platform/Insulators', 'SM_Power_Insulator', x, -Y - 70, F - 9)
     GLOWS.append((x, -Y - 70, F - 9, 0, 1.0))
-    cable('Platform/Feed', (x, -Y - 70, F + 84), (1225, -Y - 70, F + 520), 0.7)
+    # Level to the pillar, or it would hang across the jump off the pipe
+    end = FEED_X + 26, -Y - 70 + (x - X1 + 175) * 0.5
+    p.add('Platform/Insulators', 'SM_Power_Insulator', *end, F - 9)
+    GLOWS.append((*end, F - 9, 0, 1.0))
+    cable('Platform/Feed', (x, -Y - 70, F + 84), (*end, F + 84), 0.7)
     cable('Platform/Feed', (x, -Y - 70, F + 84), (W, -4200 - (x - X1) * 4, F + 1500), 0.8)          # over to the wall of the ring
 p.rows('Platform/Things', rp.thing('SM_Bucket_Dented', X0 + 70, 290, F, 120))
 
@@ -463,20 +496,7 @@ p.lamp_to_take('Lamp_Dark', cx, cy, DEEP + (b.get_bounding_box().max.z if b else
 
 # --- 7. The passage around the well, only for the own lamp --------------------------------------------------------------------
 
-t = 749.8
-points = [(0, -508), (0, -880), (570, -880), (880, -343), (880, 343), (645, 750), (238, 985), (-262, 985), (-747, 705), (-897, 445), (-897, -255)]
-heads = [-90, 0, 60, 90, 120, 150, 180, 210, 240, 270, 300]
-way = [(0.0, -508.0)]
-for h, a, b in zip(heads, points, points[1:] + [None]):         # exact angles, and lengths close to the points above
-    length = math.dist(a, b) if b else t
-    way.append((way[-1][0] + d(h, length)[0], way[-1][1] + d(h, length)[1]))
-x, y = way[-2]
-hx, hy = d(300)
-tx, ty = -math.sin(math.radians(EXIT)), math.cos(math.radians(EXIT))           # the last corner lies exactly inside the exit
-t = -(x * tx + y * ty) / (hx * tx + hy * ty)
-way[-1] = (x + hx * t, y + hy * t)
-way.append(d(EXIT, math.hypot(*way[-1]) + rp.CORRIDOR[''][2] * math.tan(math.radians(30))))         # it ends with its last bend, inside the frame of the exit. The bridge goes on from there
-way = [(x, y, DEEP) for x, y in way]
+way = [(x, y, DEEP) for x, y in power_way.corners()]
 p.rows('Passage/Walls', rp.curve(way, 'corridor', ribs=230))
 for i, side in ((3, 1), (9, -1)):                # slits to the outside in the two parts that run along Y
     (x, y0, _), (_, y1, _) = way[i], way[i + 1]
@@ -488,10 +508,20 @@ for i, side in ((3, 1), (9, -1)):                # slits to the outside in the t
     p.block('Passage/Slits', a, b, m - 35, m + 35, DEEP + 200, DEEP + 230, collide=False)
     p.block('Passage/Slits', a, b, m - 35, m + 35, DEEP + 60, DEEP + 90, collide=False)
 line = rp.curve_points(way, 'corridor', step=120)
-for i, (x, y, _) in enumerate(line[4:-4]):       # pipes that cross below the ceiling, low but never in the way
-    if i % 5 == 2:
-        a = math.degrees(math.atan2(y, x))
-        p.add('Passage/Pipes', 'SM_Pipe', *d(a, math.hypot(x, y) - 135), DEEP + 236 - 6 * (i % 3), yaw=a, pitch=-90, scale=(0.14, 0.14, 0.27))
+# Pipes that cross below the ceiling, only in the straight parts and between two ribs: there the walls are flat and nothing else runs along them. They hang from the ceiling, and a plate
+# with bolts lies around each of them where it goes into the wall
+straight = [leg for leg in power_way.LEGS if not leg[3] and leg[2] > 250]
+WIDE = rp.CORRIDOR[''][0]
+DRIPS = []
+for i, part, k in ((0, 0.24, 0.14), (1, 0.76, 0.15), (2, 0.5, 0.11), (3, 0.22, 0.15), (5, 0.76, 0.12), (6, 0.74, 0.14), (7, 0.27, 0.15)):
+    (x0, y0), h, long, _ = straight[i]
+    z = DEEP + 260 - 108 * k                    # its holders reach the ceiling
+    x, y = x0 + d(h, long * part)[0], y0 + d(h, long * part)[1]
+    DRIPS.append((x, y))
+    p.add('Passage/Pipes', 'SM_Pipe', *(v - w for v, w in zip((x, y), d(h + 90, WIDE / 2 + 0.5))), z, yaw=h + 90, pitch=-90, scale=(k, k, (WIDE + 1) / 1000))
+    for side in (-1, 1):
+        wx_, wy_ = (v + w for v, w in zip((x, y), d(h + 90, side * (WIDE / 2 - 1))))
+        p.turned('Passage/Pipes', wx_, wy_, min(z + 85 * k + 6, DEEP + 259), 170 * k + 12, 3, min(z + 85 * k + 6, DEEP + 259) - (z - 85 * k - 6), h, collide=False)
 for i in (9, 21):                               # rubble at the side
     if i < len(line):
         x, y, _ = line[i]
@@ -502,38 +532,25 @@ for i in (9, 21):                               # rubble at the side
 for x, y, yaw in ((1000, -128, 180), (-1017, 232, 0)):                              # ways into what lies behind the wall, shut
     p.add('Passage/Hatches', 'SM_Power_Hatch', x, y, DEEP, yaw=yaw, collide=True)
     p.add('Passage/Hatches', 'SM_Power_Hatch_Frame', x, y, DEEP, yaw=yaw, collide=True)
-for i, (x, y, long, wide, yaw) in enumerate(((893, 150, 96, 40, 97), (585, 760, 70, 34, 140), (-905, 60, 84, 36, 88))):          # it drips from the pipes. Half of their sizes
+for i, (n, off, long, wide, yaw) in enumerate(((1, 14, 96, 40, 97), (3, -18, 70, 34, 150), (5, -12, 84, 36, 88))):          # it drips from the pipes. Half of their sizes
+    x, y = DRIPS[n][0] + off, DRIPS[n][1] + off / 2
     p.single(f'Power_Puddle_{i + 1}', 'SM_Mist_Puddle', x, y, DEEP + 1.4 + 0.07 * i, yaw, scale=((long + 34) / 100, (wide + 26) / 100, 1), data=(long + 34, wide + 26, 0.37 * i + 0.6, 0.0), folder='Passage/Water')
 
-# The strands from the bundle: over the door, down the wall and along the inner side, on brackets. Small lamps on the brackets come on with the lever, so one sees where the current goes
-STRANDS = ((46, 0.86), (59, 0.72), (71, 0.80))     # height and thickness
-SIDE = 106                                      # from the middle of the passage
-trail = []
-inner = rp.curve_points(way, 'corridor', step=95)
-for i, (x, y, _) in enumerate(inner):
-    a, b = inner[max(i - 1, 0)], inner[min(i + 1, len(inner) - 1)]
-    h = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
-    trail.append((x + d(h + 90, SIDE)[0], y + d(h + 90, SIDE)[1], h))
-trail = [q for i, q in enumerate(trail) if not i or math.dist(q, trail[i - 1]) > 24]
-hx_, hy_, _ = trail[0]
+# The strands from the bundle: through the opening below its upper edge, down the wall and along the inner side, on clamps, into the wall in front of the exit (power_way.py).
+# Small lamps on the clamps come on with the lever, so one sees where the current goes
+for i in range(len(power_way.STRANDS)):
+    p.add('Passage/Cables', f'SM_Power_Strand_{i}', 0, 0, DEEP)
 PILOTS = []
-for i, (z, k) in enumerate(STRANDS):
-    lean = 7 * (i - 1)
-    first = [(16 + 10 * i, -50, DEEP + 520 + 30 * i), (52 + 8 * i, -230, DEEP + 334 + 14 * i), (hx_ - 6 + lean / 2, hy_ + 24, DEEP + 238 - 9 * i), (hx_ + lean / 3, hy_ - 48, DEEP + 206), (hx_ + lean / 3, hy_ - 92, DEEP + z + 40)]
-    line_ = first + [(hx_, hy_ - 140, DEEP + z)] + [(x, y, DEEP + z) for x, y, _ in trail[1:]]
-    for u, v in zip(line_, line_[1:]):
-        far = math.dist(u, v)
-        w = [v[m] + (v[m] - u[m]) / far * 3 for m in range(3)]                   # a little longer, so no gap opens in the bends
-        cable('Passage/Cables', u, w, k)
-for (x0, y0, _), (x1, y1, h) in zip(trail[1:], trail[2:]):
-    long_ = math.dist((x0, y0), (x1, y1))
-    n = max(1, round(long_ / 190))
-    for k in range(n):
-        x, y = x0 + (x1 - x0) * (k + 0.5) / n, y0 + (y1 - y0) * (k + 0.5) / n
-        h_ = math.degrees(math.atan2(y1 - y0, x1 - x0))
-        p.add('Passage/Brackets', 'SM_Power_Clamp', x, y, DEEP, yaw=h_ - 90)
-        qx, qy = d(h_ - 90, 6)
-        PILOTS.append((x + qx, y + qy, DEEP + 85, h_ - 90, 0.05))
+for x, y, h in power_way.brackets():
+    p.add('Passage/Brackets', 'SM_Power_Clamp', x, y, DEEP, yaw=h - 90)
+    qx, qy = d(h - 90, 6)
+    PILOTS.append((x + qx, y + qy, DEEP + 85, h - 90, 0.05))
+y = -532                                        # a hanger in the opening, and a plate where they leave
+p.block('Passage/Brackets', 40, 90, y - 3, y + 3, DEEP + power_way.UNDER - 9, DEEP + power_way.UNDER - 5.6, collide=False)
+for x in (42, 88):
+    p.block('Passage/Brackets', x - 2, x + 2, y - 3, y + 3, DEEP + power_way.UNDER - 9, DEEP + 262, collide=False)
+x, y, h = power_way.at(power_way.LONG - power_way.INTO + 27, 117)
+p.turned('Passage/Brackets', x, y, DEEP + 88, 42, 9, 58, h, collide=False)
 
 alive('Row_Power_Pilots', 'SM_LightStrip_Warm', PILOTS[1::3], 3.6, 0.05)         # without real lights, the passage stays the place for the own lamp
 
@@ -546,7 +563,7 @@ p.link('Row_Power_Crown', dark_effects=place_lib.effects(AFTER))
 
 MARKS = []                                      # where it is, and where one stands 2.5 m in front of it
 straight = [(q[1], q[2], q[3]) for q in rp.layout(way, 'corridor', None)[0] if q[0] == 'go']
-for i, side, sign in ((1, 1, 'Dots'), (4, 1, 'Rays'), (6, -1, 'Bands'), (8, 1, 'Dots'), (10, -1, 'Arrow')):       # old paint that only answers the own lamp. Nobody needs it here
+for i, side, sign in ((2, 1, 'Dots'), (4, 1, 'Rays'), (6, -1, 'Bands'), (8, 1, 'Dots'), (10, -1, 'Arrow')):       # old paint that only answers the own lamp. Nobody needs it here
     if i < len(straight):
         a, b, h = straight[i]
         n = max(round(math.dist(a, b) / 230), 1)
@@ -569,35 +586,39 @@ for y in (-2300, -2850):
         p.turned('Bridge/Rods', x, y, DEEP + 2600, 6, 6, 2690, 0, collide=False)
     p.block('Bridge/Rods', -1260, -740, y - 18, y + 18, DEEP + 2580, DEEP + 2620, collide=False)
     to_pillar('Bridge/Rods', -1000, y, DEEP + 2640, 44)
-for x in (-1130, -870):
-    p.turned('Bridge/Struts', x + 130, -1700, DEEP - 200, 1000, 30, 30, 75, pitch=-24, collide=False)
+# Two struts from the foot of the pillar to a beam below the bridge
+p.block('Bridge/Beams', -1230, -770, -1990, -1950, DEEP - 90, DEEP - 38, collide=False)
+for x, a in ((-1130, 235.5), (-870, 250.5)):
+    low, high = (*d(a, WALL + 6), DEEP - 560), (x, -1970, DEEP - 88)
+    flat, dx, dy = math.dist(low[:2], high[:2]), high[0] - low[0], high[1] - low[1]
+    yaw, tilt = math.degrees(math.atan2(dy, dx)), math.atan2(high[2] - low[2], flat)
+    up_ = unreal.Rotator(pitch=math.degrees(tilt), yaw=yaw).get_up_vector() * 15
+    p.turned('Bridge/Struts', (low[0] + high[0]) / 2 + up_.x, (low[1] + high[1]) / 2 + up_.y, (low[2] + high[2]) / 2 + up_.z, math.dist(low, high), 30, 30, yaw, pitch=math.degrees(tilt), collide=False)
+    p.turned('Bridge/Struts', *d(a, WALL + 20), DEEP - 500, 60, 84, 120, a, collide=False)
+    p.block('Bridge/Struts', x - 26, x + 26, -1996, -1944, DEEP - 112, DEEP - 88, collide=False)
 
 # --- Light -------------------------------------------------------------------------------------------------------------------------
 
-def soft(label, a, z, size=122, k=1.5):
-    """The air around a lamp outside. It must not touch the wall: where a ball of mist is cut off, one sees its edge as a circle."""
-    p.haze(label, *d(a, WALL + 150), z, size, size, size * 0.9, (0.026 * k, 0.016 * k, 0.008 * k), noise=-1.2)
-
-
-for label, a, z, i in (('Ring_1', 176, Z0 + 330, 22), ('Ring_2', 236, Z0 + 320, 18), ('Ring_3', 283, -2460 + 320, 18), ('Ring_4', 362, -2700 + 320, 20), ('Ring_5', 407, -2660 + 320, 18),
+# White: where the bridge arrives. From the first ledge of the shaft and from the bridge this is all one sees of the way here
+p.wall_lamp('Ring_1', *d(176, WALL + 40), Z0 + 330, 176, 11.4, 1650, 170, color=COLD)
+# The others come on when the player is near, see on_trail(). 11 m: before every jump the lamp behind the gap already burns
+AIR = (174, 110)                                # must not touch the wall: where a ball of mist is cut off, one sees its edge as a circle
+for label, a, z, i in (('Ring_2', 236, Z0 + 320, 18), ('Ring_3', 283, -2460 + 320, 18), ('Ring_4', 362, -2700 + 320, 20), ('Ring_5', 407, -2660 + 320, 18),
                        ('Ring_6', 462, -2840 + 320, 18), ('Ring_7', 520, F + 330, 20)):
-    p.wall_lamp(label, *d(a, WALL + 40), z, a, i * 1.15, 1650, 170)         # not farther: they have no shadows, so they also shine through the wall onto the floor of the station
-    soft(label, a, z)
-p.wall_lamp('Station_Door', *d(203, 1150), F + 330, 23, 8, 1300, 120)             # the one on the table has the shadows here
-p.wall_lamp('Station_Goal', *d(0, 1150), F + 455, 180, 13, 1500, 150)          # above the way out to the platform. The first thing to see from the entrance
+    p.wall_lamp(label, *d(a, WALL + 40), z, a, i * 1.15, 1650, 170, trail=True, reach=1100, air=AIR)         # not farther: they have no shadows, so they also shine through the wall onto the floor of the station
+p.trail_zones['Inside'] = ['Here_power_0', 'Here_power_1', 'Here_power_2']
+p.wall_lamp('Station_Door', *d(203, 1150), F + 330, 23, 3.6, 1300, 120, color=COLD)             # the one on the table has the shadows here
+p.wall_lamp('Station_Goal', *d(0, 1150), F + 455, 180, 5.9, 1500, 150, color=COLD)          # above the way out to the platform. The first thing to see from the entrance
 rows_, at = rp.bracket_lamp(*d(158, 1170), F + 232, 158 + 180, 150)          # over the table, so that it stands in a pool of light
 p.rows('Station/Lamp', rows_)
 p.light_area(p.lamp('Power_Table', *at, 13, 900, shadows=True, strip=0), ['Here_power_0', 'Here_power_1', 'Here_power_2'])        # not from the first view of the shaft
-p.wall_lamp('Platform', *d(22, WALL + 40), F + 280, 22, 16, 1400, 150)
-soft('Platform', 22, F + 280)
-p.wall_lamp('Well', *d(202, 480), F - 150, 22, 6, 900, 80, high=0.7)
+p.wall_lamp('Platform', *d(22, WALL + 40), F + 280, 22, 16, 1400, 150, trail=True, reach=900, air=AIR)
+p.wall_lamp('Well', *d(202, 480), F - 150, 22, 6, 900, 80, high=0.7, trail='Inside')
 p.lamp('Power_Well_Old', *(v + w for v, w in zip(d(mid, NICHE - 62), d(mid + 90, -70))), DEEP + 46, 16, 560, strip=0)     # low behind the posts, short: it shines through the hole onto the floor of the well
 p.add('Well/Lamps', 'SM_LightStrip_Warm', *(v + w for v, w in zip(d(mid, NICHE - 20), d(mid + 90, -70))), DEEP + 40, yaw=mid + 180, scale=(0.42, 0.3, 0.6))
 p.wall_lamp('Well_Bottom', *d(118, 480), DEEP + 260, 300, 3, 650, 60, color=COLD, high=0.6)
-p.wall_lamp('Exit', *d(EXIT + 22, WALL + 40), DEEP + 330, EXIT + 15, 20, 1200, 160)
-soft('Exit', EXIT + 22, DEEP + 330)
-p.post_lamp('Bridge', -1000 + 200, -2500, DEEP, 0, 14, 1700, 250)
-p.haze('Bridge', -800, -2500, DEEP + 260, 230, 230, 210, (0.026, 0.016, 0.008), noise=-1.2)
+p.wall_lamp('Exit', *d(EXIT + 22, WALL + 40), DEEP + 330, EXIT + 15, 20, 1200, 160, trail=True, reach=950, air=AIR)
+p.post_lamp('Bridge', -1000 + 200, -2500, DEEP, 0, 14, 1700, 250, trail=True, reach=1350, air=(320, 0))     # already seen from the door: that is where the way goes on
 
 # --- Sound, zones ---------------------------------------------------------------------------------------------------------------------
 
@@ -718,6 +739,6 @@ p.bench('409_Ring', *d(192, MID), Z0 + 165, -65, 0)
 p.bench('410_Station', *d(195, 1050), F + 165, 10, 6)
 p.bench('411_Platform', X1 - 200, 0, F + 165, 0, 40)
 # What is behind walls doesn't have to shine while one looks at the pillar from outside
-look.only_from(p, 'Inside', ('Power_Well', 'Power_Well_Bottom', 'Power_Well_Old', 'Power_Station_Door', 'Power_Station_Goal'), ('Here_power_0', 'Here_power_1', 'Here_power_2'))
+look.only_from(p, 'Inside', ('Power_Well_Bottom', 'Power_Well_Old', 'Power_Station_Door', 'Power_Station_Goal'), ('Here_power_0', 'Here_power_1', 'Here_power_2'))
 RESULT = p.finish()
 RESULT['look'] = look.dress(p, look.POWER)

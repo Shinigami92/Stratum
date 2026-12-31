@@ -62,7 +62,19 @@
       "action": {
        "A": "POWER_ON"
       },
-      "delay": 1.4
+      "delay": 15.0
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Desk_Row"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 15.0
      }
     },
     {
@@ -336,6 +348,92 @@
       },
       "delay": 0.0
      }
+    }
+   ]
+  ],
+  [
+   "Lever_House",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_House_Row"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.7
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_House_Room"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 6.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_House_Door"
+      },
+      "action": {
+       "A": "MOVE_TO_END"
+      },
+      "delay": 7.4
+     }
+    }
+   ]
+  ],
+  [
+   "Mist_Toy_Seen",
+   "effects",
+   [
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Toy_Train"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 0.5
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
+       "L": "Mist_Toy_Lamps"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 2.2
+     }
+    }
+   ]
+  ],
+  [
+   "Mist_Toy_Seen",
+   "leave_effects",
+   []
+  ],
+  [
+   "Mist_Toy_Seen",
+   "after",
+   [
+    {
+     "L": "Lever_House"
     }
    ]
   ],
@@ -614,7 +712,7 @@
   "walk 995260 -74500 -33700",
   "walk 994160 -73860 -33700",
   "expect Sphere_Outpost",
-  "walk 993293 -74242 -33700",
+  "walk 993356 -74198 -33700",
   "shot 08_TheTrainWaits -138 0",
   "use Lever_Beacons",
   "sleep 6.5",
@@ -677,12 +775,21 @@
   "walk 999220 -63790 -33534",
   "shot 16e_WhatTheySaw -174 0",
   "walk 999160 -63130 -33534",
+  "walk 999600 -63130 -33534",
+  "walk 999730 -63225 -33534",
+  "use Lever_House",
+  "sleep 2",
   "walk 999550 -63130 -33534",
   "walk 999550 -62845 -33534",
   "use Button_Mist_Hoist",
   "wait Mist_Hoist 0",
   "walk 999550 -63028 -34700",
-  "walk 999800 -63010 -34700",
+  "walk 999855 -63000 -34700",
+  "shot 16f_TheHouse -82 12",
+  "walk 999858 -63205 -34700",
+  "sleep 7",
+  "shot 16g_BehindTheDoor -104 -16",
+  "walk 999858 -63000 -34700",
   "walk 1000330 -62910 -34700",
   "walk 1000360 -62750 -34700",
   "walk 1000640 -62745 -34700",

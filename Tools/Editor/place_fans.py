@@ -45,6 +45,36 @@ from place_lib import ACT, CLIP, COLD, L, lib, quiet
 p = place_lib.Place('fans')
 r = p.rng
 r_own = random.Random(5077)                 # for what came later, so that the rest stays as it was
+ROPES = []                                  # every railing: x0, y0, x1, y1, z
+BARS = []                                   # the upper bar of every railing that goes down with its deck: both ends
+
+
+def rail(group, x0, y0, x1, y1, z, post=200):
+    ROPES.append((x0, y0, x1, y1, z))
+    place_lib.Place.rail(p, group, x0, y0, x1, y1, z, post)
+
+
+p.rail = rail                               # ledge() uses it as well
+
+
+def rope(x, y, z):
+    """The closest place on the upper rope of a railing, which way the rope goes and how large the knot has to be. As in Place.rail()"""
+    best = None
+    for a, b in BARS:
+        t = min(max(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / math.dist(a[:2], b[:2]) ** 2, 0.02), 0.98)
+        at = [a[k] + (b[k] - a[k]) * t for k in range(3)]
+        if not best or math.dist(at, (x, y, z)) < math.dist(best[:3], (x, y, z)):
+            best = *at, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 1.65         # a square bar of 5 cm, the knot is made for a rope
+    for x0, y0, x1, y1, floor in ROPES:
+        long = math.dist((x0, y0), (x1, y1))
+        along = min(max(((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / long, 12.0), long - 12.0)
+        bay = long / max(1, round(long / 250))
+        at = x0 + (x1 - x0) * along / long, y0 + (y1 - y0) * along / long, floor + 101 - 3.5 * (1 - abs(2 * (along / bay % 1.0) - 1))
+        if not best or math.dist(at, (x, y, z)) < math.dist(best[:3], (x, y, z)):
+            best = *at, math.degrees(math.atan2(y1 - y0, x1 - x0)), 1.0
+    if math.dist(best[:3], (x, y, z)) > 30:
+        raise RuntimeError(f'No rope at {x} {y} {z}, the next one is at {best}')
+    return best
 
 # --- Numbers to tune ----------------------------------------------------------------------------------------------------
 
@@ -137,6 +167,7 @@ def on_face(group, angle, x, u, v, long, wide, thick, yaw=0.0, pitch=0.0, collid
 def slanted_rail(group, x0, z0, x1, z1, y):
     """A railing on a deck that goes down along X."""
     long, pitch = math.dist((x0, z0), (x1, z1)), math.degrees(math.atan2(z1 - z0, x1 - x0))
+    BARS.append(((x0, y, z0 + 110), (x1, y, z1 + 110)))
     for h in (38, 74, 110):
         p.turned(group, (x0 + x1) / 2, y, (z0 + z1) / 2 + h, long, 5, 5, 0, pitch, collide=False)
     n = round(long / 200)
@@ -259,7 +290,11 @@ for (x0, x1), (y, z) in zip(runs, ((-1175, 664), (-1175, 664), (-820, 905), (117
     n = round((x1 - x0) / 1015)
     for k in range(n):
         x, long = x0 + (x1 - x0) * k / n, (x1 - x0) / n
-        p.add('Shaft/Hoses', 'SM_Fans_Hoses', x, y, z, scale=(long / 1015, 1, r_own.uniform(0.75, 1.15)))
+        size = (long / 1015, 1, r_own.uniform(0.75, 1.15))
+        p.add('Shaft/Hoses', 'SM_Fans_Hoses', x, y, z, scale=size)
+        for end, there in (('A', k == 0), ('B', k == n - 1)):          # a plate with sleeves on the lid or the wall, instead of hoses that just stick in it
+            if there:
+                p.add('Shaft/Hose_Ends', f'SM_Fans_Hose_End_{end}', x, y, z, scale=size)
         if k:
             p.block('Shaft/Hangers', x - 3, x + 3, y - 3, y + 3, z + 36, roof(abs(y) - 3) + 12, collide=False)
 
@@ -555,8 +590,8 @@ for x in (6560, 8250):
     p.block('Casing/Pylons', x - 58, x + 58, -70, 70, TROUGH - 60, TROUGH + 44)
     for s in (-1, 1):
         p.block('Casing/Pylons', x - 20, x + 20, *sorted((s * 64, s * 78)), -200, -40, collide=False)
-for x, z, turn in ((GAP[0] - 6, -30, 24), (GAP[1] - 26, -34, -19)):         # torn plates at both ends
-    p.turned('Casing/Broken', x, 40, z, 64, 70, 3, turn, -38, collide=False)
+for x, turn in ((GAP[0], 0), (GAP[1], 180)):         # both ends are torn off
+    p.add('Casing/Broken', 'SM_Fans_Torn', x, 0, 0, yaw=turn, scale=(1, 1.08, 1))
 
 p.block('Junction', 9000, 9300, -250, 250, -40, 0)
 p.block('Junction', 9020, 9280, -230, 230, -74, -39, collide=False)
@@ -636,8 +671,8 @@ for y in (-720, -200, 200, 720):            # it hangs from the roof
     for x in (OVER - 97, OVER + 97):
         p.block('Crossing/Rods', x - 4, x + 4, y - 4, y + 4, TOP - 60, roof(y + 4) + 12, collide=False)
     p.block('Crossing/Rods', OVER - 102, OVER + 102, y - 9, y + 9, TOP - 76, TOP - 57, collide=False)
-for y, turn in ((-HOP + 4, 12), (HOP - 4, 168)):
-    p.turned('Crossing/Broken', OVER + 30, y, TOP - 34, 90, 60, 3, 90 + turn, -36 if y < 0 else 36, collide=False)
+for y, turn in ((-HOP, 90), (HOP, -90)):
+    p.add('Crossing/Broken', 'SM_Fans_Torn', OVER, y, TOP, yaw=turn, scale=(0.9, 1.08, 0.9))
 
 # Somebody laid a plate over it. It goes before one gets there, so one has to jump after all
 p.loose('Fans_Plate', OVER - 4, -14, TOP + 6, 90, -HOP + 14, before=True, length=330, width=150, askew=5, lean=0.1, tremble=0.35)
@@ -823,7 +858,9 @@ for kind, *at, yaw, nod, roll, scale in [*country.load('dawn', 'far'), *found]:
 for mesh, *at, yaw, scale in country.load('dawn', 'near'):         # the blocks whose roofs one walks past later, from their foot on
     x, y, z = from_map(*at)
     if seen(x, y) and mesh.startswith('SM_Dawn_Tower'):
-        p.add('Far/Old', mesh, x * M, y * M, z * M, yaw=yaw + 90, scale=(scale,) * 3)
+        p.single(f'Fans_Far_Old_{mesh[-1]}_{round(x)}', mesh, x * M, y * M, z * M, yaw=yaw + 90, scale=(scale,) * 3, material='M_Fans_Far', folder='Far')        # in the light of this place
+        for k in range(2):                                  # what it stands on: from the window one sees far below its foot
+            far('Blocks', 'Trunk_B', x, y, FAR_FOOT - 60 + (z + 6 - FAR_FOOT + 60) * k / 2, yaw + 90 * k, scale=(0.36 * scale + 0.04 * k, 0.36 * scale + 0.04 * k, (z + 6 - FAR_FOOT + 60) / 800))
     elif seen(x, y) and mesh.startswith('SM_Dawn_Isle'):
         box = p.mesh(mesh).get_bounding_box()
         wide, deep, top = ((box.max.x - box.min.x) / M * scale, (box.max.y - box.min.y) / M * scale, box.max.z / M * scale)
@@ -878,7 +915,8 @@ for y in (-1130, -760, -380, 380, 760, 1130):           # what glows behind them
         if abs(y) / math.sqrt(3) + abs(z - AXIS + 100) < 1330:
             p.add('Light/Louvers', 'SM_LightStrip', BOX - 8, y, z, yaw=180, roll=90, scale=(1, 0.95, 1.6))
 
-p.block('Exit', LOUVERS + 20, 21000, -230, 230, EXIT_Z - 60, EXIT_Z - 0.6)
+p.block('Exit', LOUVERS + 20, BOX, -230, 230, EXIT_Z - 60, EXIT_Z)
+p.block('Exit', BOX + 60, 21000, -230, 230, EXIT_Z - 60, EXIT_Z)
 for s in (-1, 1):
     p.block('Exit', LOUVERS + 20, 21000, *sorted((s * 140, s * 224)), EXIT_Z - 0.6, EXIT_Z + 560)
     for x in (LOUVERS + 40, 20590, 20740):
@@ -892,6 +930,7 @@ for x0, x1 in ((DOOR - 41, DOOR - 19), (DOOR + 19, DOOR + 38)):                 
         p.block('Exit/Slot', x0, x1, *sorted((s * 120, s * 142)), EXIT_Z, EXIT_Z + 262)
     p.block('Exit/Slot', x0, x1, -142, 142, EXIT_Z + 260, EXIT_Z + 560)
 p.block('Exit/Slot', DOOR - 41, DOOR + 38, -224, 224, EXIT_Z + 558, EXIT_Z + 600)
+p.add('Exit/Sill', 'SM_Bar', 21010, 0, EXIT_Z + 0.2, scale=(0.5, 2.38, 0.012))       # over the line where the floor of `seam` begins
 p.door('Fans_Door', DOOR, 0, EXIT_Z, 0, areas=['fans', 'seam'], stays=True)
 
 # --- 10. What the wind moves ---------------------------------------------------------------------------------------------------------------------
@@ -921,8 +960,11 @@ def swings(label, x, y, z, angle, speed=30, ramp=2.5):
 CLOTH = []
 for i, (x, y, z, angle) in enumerate(((MX1 - 9, 158, 108, 82), (MX1 - 9, 236, 108, 78), (MX1 - 110, BAY[1] + 9, 108, 80), (15702, 92, -69 + 108, 84), (MOUTH - 60, -92, LOW + 10 + 107, 85),
                                       (18250, 211, LOW + 109, 84), (F2 + 631, -300, 108, 80))):
+    x, y, z, along, size = rope(x, y, z)
+    p.add('Things/Knots', 'SM_Fans_Knot', x, y, z, yaw=along, scale=(size, size, size))
+    z -= kit.KNOT * size
     arm = swings(f'Fans_Cloth_{i}', x, y, z, angle)
-    strip = p.drifter(f'Fans_Strip_{i}', 'SM_Fans_Streamer', x, y, z, turn=r.uniform(330, 470) * (-1) ** i, rotation=frame((1.0, 0.0, 0.0), (0.0, 0.0, -1.0)), scale=(0.9, 0.9, r.uniform(0.5, 0.6)))
+    strip = p.drifter(f'Fans_Strip_{i}', 'SM_Fans_Streamer', x, y, z, turn=r.uniform(330, 470) * (-1) ** i, rotation=frame((1.0, 0.0, 0.0), (0.0, 0.0, -1.0)), scale=(0.9, 0.9, 0.8 * r.uniform(0.5, 0.6)))
     p.put(strip, powered=False, start_time=5.0)
     p.attach(strip, arm)
     CLOTH.append((i, 7.5 + 0.4 * i if x > 12000 else 12.0))
@@ -1034,38 +1076,46 @@ p.thread('Fans', 'Row_Thread_Fans', start=(F3, 1205, 480), interval=0.7)        
 for name, x in (('Sphere_Fans', 8850), ('Sphere_Axle', 15180)):
     p.block('Sockets/Back', x - 95, x + 95, W - 24, W + 20, -1, 262)
     p.block('Sockets/Back', x - 82, x + 82, W - 28, W + 20, 200, 274, collide=False)
+for x, z in ((4860, 0), (12180, TOP)):
+    p.block('Sockets/Back', x - 95, x + 95, -W - 20, -W + 24, z - 1, z + 262)
+    p.block('Sockets/Back', x - 82, x + 82, -W - 20, -W + 28, z + 200, z + 274, collide=False)
+p.block('Sockets/Back', WALLED - 20, WALLED + 24, 445, 635, -1, 262)
+p.block('Sockets/Back', WALLED - 20, WALLED + 28, 458, 622, 200, 274, collide=False)
+p.sphere('Sphere_Shaft', WALLED + 24, 540, 0, 0, view=50, reach=1250)          # right behind the door, before the first gap
+p.sphere('Sphere_Blade', 4860, -W + 24, 0, 90, view=32, reach=1250)            # after the broken steps, before the first blade
 p.sphere('Sphere_Fans', 8850, W - 24, 0, -90, view=-28, later=[(L('Lever_Fan_2A'), 0)])
+p.sphere('Sphere_Hood', 12180, -W + 24, TOP, 90, view=0, reach=1250)           # behind the second wheel and up the stair, before the crossing
 p.sphere('Sphere_Axle', 15180, W - 28, 0, -90, view=-100)
 
 p.rows('Things', rp.thing('SM_Cart', 4560, -112, TROUGH, 6))                    # its shafts point at the flap
 
-p.ceiling_lamp('Tunnel', 128, 0, 200, 0, 7, 900, 130)
-p.post_lamp('Balcony', 905, -150, 0, 0, 13, 1500, 235)
-p.wall_lamp('Right_A', 2150, W - 5, 290, -90, 14, 1700, 170)
-p.wall_lamp('Landing', 3480, W - 5, -250, -90, 12, 1500, 150)
-p.post_lamp('Foot', 2170, 690, -1000, 0, 13, 1500, 230)
-p.post_lamp('Lever_1', FIRST + 100, -150, TROUGH, 0, 22, 2100, 250, glow=160)
-p.wall_lamp('Ladder', 2480, -W + 5, -70, 90, 14, 1700, 160)
-p.wall_lamp('', 4860, -W + 5, 290, 90, light=False, length=150)
+p.ceiling_lamp('Tunnel', 128, 0, 200, 0, 7, 900, 130, trail=True, reach=600)
+p.post_lamp('Balcony', 905, -150, 0, 0, 13, 1500, 235, trail=True, reach=900)
+p.wall_lamp('Right_A', 2150, W - 5, 290, -90, 14, 1700, 170, trail=True, reach=1100)
+p.wall_lamp('Landing', 3480, W - 5, -250, -90, 12, 1500, 150, trail=True, reach=1100)
+p.post_lamp('Foot', 2170, 690, -1000, 0, 13, 1500, 230, trail=True, reach=1100)
+p.post_lamp('Lever_1', FIRST + 100, -150, TROUGH, 0, 9.9, 2100, 250, glow=160, color=COLD)
+p.wall_lamp('Ladder', 2480, -W + 5, -70, 90, 14, 1700, 160, trail=True, reach=1100)
+p.wall_lamp('Left_B', 4860, -W + 5, 290, 90, light=False, length=150, trail=True, reach=1200)
 p.block('Pier_1/Lamp', F1 - PIER - 34, F1 - PIER - 14, -1030, -930, -76, -39, collide=False)         # below the end of the ledge, it shines along the blade that is the bridge
-p.add('Light', 'SM_LightStrip_Warm', F1 - PIER - 11, -980, -62, scale=(1, 0.22, 0.8))
-p.spot('Fans_Light_Blade', F1 - PIER - 6, -1030, -92, (F1 + 40, -520, -30), 260, 1500, 62, 12, False, (255, 214, 170))
-p.post_lamp('Hub_1', F1 + 770, 480, 0, 0, 13, 1500, 230)
+p.add('Light', 'SM_LightStrip', F1 - PIER - 11, -980, -62, scale=(1, 0.22, 0.8))
+p.spot('Fans_Light_Blade', F1 - PIER - 6, -1030, -92, (F1 + 40, -520, -30), 260, 1500, 62, 12, False, COLD)
+p.post_lamp('Hub_1', F1 + 770, 480, 0, 0, 13, 1500, 230, trail=True, reach=1100)
 p.wall_lamp('Niche', N1 - 40, -1500, 330, 180, 26, 1350, 90, color=COLD)            # beside the blade, so that its edges and its curve show
 p.haze('Fans_Niche', (N0 + N1) / 2 + 160, BACK + 130, 60, 420, 100, 330, (0.027, 0.034, 0.027), noise=0.3)
-p.post_lamp('Junction', 9266, -205, 0, 0, 13, 1500, 230)
-p.wall_lamp('Lever_2A', 9570, W - 5, 300, -90, 22, 2000, 180, glow=170)
-p.post_lamp('Hub_2', F2 + 596, 200, 0, 0, 18, 1700, 235, glow=130)
-p.wall_lamp('Pier_2', 9960, -W + 5, 290, 90, 14, 1700, 160)
+p.post_lamp('Junction', 9266, -205, 0, 0, 13, 1500, 230, trail=True, reach=1100)
+p.wall_lamp('Lever_2A', 9570, W - 5, 300, -90, 9.9, 2000, 180, glow=170, color=COLD)
+p.post_lamp('Hub_2', F2 + 596, 200, 0, 0, 18, 1700, 235, glow=130, trail=True, reach=1100)
+p.wall_lamp('Pier_2', 9960, -W + 5, 290, 90, 14, 1700, 160, trail=True, reach=1300)
 p.wall_lamp('Blades_2', 9300, -W + 5, 560, 90, 38, 2700, 190, color=COLD)                       # along the second fan: without it its blades were black in front of black
-p.wall_lamp('Left_C', 11130, -W + 5, 290, 90, 13, 1600, 160)
-p.wall_lamp('High_Left', 12420, -W + 5, 640, 90, 12, 1600, 160)
-p.wall_lamp('High_Right', 13420, W - 5, 640, -90, 14, 1700, 160)
-p.wall_lamp('Right_C', 14950, W - 5, 300, -90, 14, 1700, 160)
-p.ceiling_lamp('Axle', F3 + 75, 0, AXIS + 130, 90, 15, 1400, 100, gap=16)               # warm in the middle of the third fan: there it goes on
+p.wall_lamp('Left_C', 11130, -W + 5, 290, 90, 13, 1600, 160, trail=True, reach=1300)
+p.wall_lamp('High_Left', 12420, -W + 5, 640, 90, 12, 1600, 160, trail=True, reach=1300)
+p.wall_lamp('High_Right', 13420, W - 5, 640, -90, 14, 1700, 160, trail=True, reach=1300)
+p.wall_lamp('Right_C', 14950, W - 5, 300, -90, 14, 1700, 160, trail=True, reach=1300)
+p.ceiling_lamp('Axle', F3 + 75, 0, AXIS + 130, 90, 6.8, 1400, 100, gap=16, color=COLD)               # warm in the middle of the third fan: there it goes on
 p.turned('Light/Posts', 18740, -186, LOW + 275, 9, 9, 275, 0, collide=False)          # only its glow, the light comes through the window
-p.add('Light', 'SM_LightStrip_Warm', 18740, -186, LOW + 260, scale=(1, 0.35, 0.6))
-p.ceiling_lamp('Exit', 20680, 0, EXIT_Z + 200, 0, 7, 900, 130)
+p.on_trail('Way_Down', 'SM_Lamp_Trail', (18740, -186, LOW + 260), (18770, -186, LOW + 260), 0, 900, scale=(1, 0.35, 0.6), reach=1300)
+p.ceiling_lamp('Exit', 20680, 0, EXIT_Z + 200, 0, 7, 900, 130, trail=True, reach=800)
 for x, y, z, out, dead in ((1100, -W + 5, -480 + 90, 90, True), (3130, -W + 5, 270, 90, True), (4100, W - 5, 270, -90, True), (6170, W - 5, -330, -90, False), (7200, W - 5, 270, -90, True),
                            (6760, -W + 5, 270, 90, True), (9200, -W + 5, -330, 90, True), (12260, W - 5, -330, -90, False), (13290, -W + 5, -330, 90, True), (15310, -W + 5, 270, 90, True),
                            (16300, W - 5, 270, -90, True), (18360, -W + 5, -330, 90, True), (19380, W - 5, 270, -90, True)):
@@ -1160,6 +1210,7 @@ p.go('walk', 250, 0, 0)
 p.go('walk', 820, 40, 0)
 p.go('shot', '01_Shaft', 0, -4)
 p.go('walk', 800, 1060, 0)
+p.go('expect', 'Sphere_Shaft')
 p.go('walk', 1050, RY, 0)
 p.go('jump', 1530, RY, 1880, RY, 0)
 p.go('walk', 2460, FLIGHT[0], 0)
@@ -1191,6 +1242,7 @@ for a, b, z in ((2935, 3150, -270), (3270, 3490, -216), (3610, 3830, -162), (395
 p.go('walk', 4605, -1150, -27)
 p.go('walk', 4760, -1100, 0)
 p.go('walk', 4920, -ON_PIER, 0)
+p.go('expect', 'Sphere_Blade')
 p.go('shot', '05_BladeAsBridge', 28, -16)
 p.go('walk', F1 - 20, -ON_PIER, -8)
 p.go('walk', F1 - 10, -ON_HUB - 20, 4)
@@ -1235,6 +1287,8 @@ p.go('walk', 10560, -1190, 0)
 p.go('walk', 10900, -UP_Y, 0)
 p.go('walk', 11160, -UP_Y, 0)
 p.go('walk', 12060, -UP_Y, TOP)
+p.go('walk', 12400, -UP_Y, TOP)
+p.go('expect', 'Sphere_Hood')
 p.go('walk', 13140, -UP_Y, TOP)
 p.go('walk', OVER, -900, TOP)
 p.go('walk', OVER, -300, TOP)

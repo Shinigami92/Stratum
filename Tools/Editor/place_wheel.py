@@ -254,19 +254,20 @@ for side in (1, -1):                        # down along -Y, up along +Y
         nx, ny = -hy * side, hx * side                                                  # towards the middle of the hall
         p.add('Stairs', 'SM_Stair', x, y, z - 0.5, yaw=heading + 180, collide=True)
         points.append((x, y, z))
-        long = 216 if k < 4 else 330
-        p.turned('Stairs/Landings', x + hx * (long / 2 - 2) - nx * 8, y + hy * (long / 2 - 2) - ny * 8, z, long, 336, 30, heading)
         if k == 4:
+            p.turned('Stairs/Landings', x + hx * 163 - nx * 8, y + hy * 163 - ny * 8, z, 330, 336, 30, heading)
             break
         x2, y2 = at(a1 + REST, 2780)
         heading2 = heading + side * (FLIGHT + REST)
         ax, ay = rp.direction(heading2)
         mx, my = -ay * side, ax * side
-        p.turned('Stairs/Landings', x2 - ax * 106 - mx * 8, y2 - ay * 106 - my * 8, z - 0.6, 216, 336, 30, heading2)
+        m = side * (a1 + REST / 2)
+        p.add('Stairs/Landings', 'SM_Stair_Landing', *at(a1 + REST / 2, 2780), z, yaw=m, collide=True)       # one plate up to the wall
+        for q, v, w in (((x, y), (nx, ny), (hx, hy)), ((x2, y2), (mx, my), (-ax, -ay))):                     # and the railing of the stairs goes on to it
+            p.rail('Stairs/Rail', *(q[i] - v[i] * 152 + w[i] * 6 for i in (0, 1)), *(q[i] - v[i] * 206 + w[i] * 6 for i in (0, 1)), z)
         p.rail('Stairs/Rail', x + nx * 150, y + ny * 150, x2 + mx * 150, y2 + my * 150, z)
         points.append((*at(a1 + REST / 2, 2785), z))
         points.append((x2, y2, z))
-        m = side * (a1 + REST / 2)
         p.turned('Stairs/Brackets', *at(a1 + REST / 2, 2810), z - 29, 330, 40, 44, m, collide=False)
         p.turned('Stairs/Brackets', *at(a1 + REST / 2, 2842), z - 190, 380, 26, 30, m, pitch=-46, collide=False)
     # From the last landing a bridge goes over to the foundation, square to the stairs and as wide as the landing is long. It ends at the edge of the foundation, which lies 0.7 above it
@@ -724,7 +725,8 @@ p.lever('Lever_Wheel_Gate', LX, LY, SECOND + 125, LENS, [
     (L('Wheel_Buckets_South'), ACT.POWER_ON, 0.6), (L('Wheel_Sheave_South_0'), ACT.POWER_ON, 0.6), (L('Wheel_Sheave_South_1'), ACT.POWER_ON, 0.6),
     (L('Row_Wheel_Top'), ACT.POWER_ON, 2.2), (L('Wheel_Gate'), ACT.MOVE_TO_END, 3.6), (L('Wheel_Gate_Weight_0'), ACT.MOVE_TO_END, 3.6), (L('Wheel_Gate_Weight_1'), ACT.MOVE_TO_END, 3.6),
     # The way back down into the hall of counterweights. Not with Lever_Outside: in the first playthrough it was taken for the way on, and that meant five minutes through this hall again
-    (L('Weights_Hoist'), ACT.POWER_ON, 0.6), (L('Row_Weights_Hoist'), ACT.POWER_ON, 0.6), (L('Weights_Hoist_Gate'), ACT.MOVE_TO_END, 0.6)])
+    (L('Weights_Hoist'), ACT.POWER_ON, 0.6), (L('Row_Weights_Hoist'), ACT.POWER_ON, 0.6), (L('Weights_Hoist_Gate'), ACT.MOVE_TO_END, 0.6),
+    *((L(f'Weights_Hoist_Cover_{i}'), ACT.MOVE_TO_END, 0.6) for i in range(3))])                    # the hoods over its buttons
 for i, a in enumerate((-7.6, 7.6)):
     q = p.mover(f'Wheel_Gate_Weight_{i}', 'SM_Block', *d(a, 2898), HIGH + 540, (0, 0, -LIFTED), GATE_SPEED, a, sounds=None, scale=(0.48, 0.6, 0.9), acceleration=40.0)
     p.attach(p.single(f'Wheel_Gate_Mark_{i}', 'SM_LightStrip_Warm', *d(a, 2867), HIGH + 540, yaw=a + 180, scale=(1, 0.12, 1.8)), q)
@@ -1177,49 +1179,49 @@ for name, mesh, z, scale in (('', 'SM_Wheel_Trolley', 0, None), ('_Lamp', 'SM_Li
 # --- Light ----------------------------------------------------------------------------------------------------------------
 # Few on purpose: the hall is dark enough to need the own lamp (user, 2026-12-28). A lamp stands where the way goes on or where a control is, the glow behind the wheel shows its shape
 
-p.ceiling_lamp('Entrance', 190, 0, 200, 0, 7, 1000, 130)
-p.wall_lamp('Near', *d(201.5, 2940), 290, 201.5 - 180, 13, 1900, 170, glow=240)
+p.ceiling_lamp('Entrance', 190, 0, 200, 0, 7, 1000, 130, trail=True, reach=600)
+p.wall_lamp('Near', *d(201.5, 2940), 290, 201.5 - 180, 13, 1900, 170, glow=240, trail=True, reach=1100)
 for name, side, k in (('Down_1', 1, 1), ('Down_2', 1, 3), ('Up_1', -1, 3), ('Up_2', -1, 1)):
     a = FIRST + (k + 1) * (FLIGHT + REST) - REST / 2
     x, y = d(a, 2940)
     down_here = name.startswith('Down')                         # these stairs come first, from the entrance one has to see where they go
-    p.wall_lamp(name, x, side * y, -500 * (k + 1) + 280, side * a + 180, 22 if down_here else 9, 2100 if down_here else 1300, 230 if down_here else 150)
+    p.wall_lamp(name, x, side * y, -500 * (k + 1) + 280, side * a + 180, 10 if down_here else 9, 2100 if down_here else 1300, 230 if down_here else 150, **(dict(color=COLD) if down_here else dict(trail=True, reach=1000)))
 for side, k in ((1, 0), (1, 2)):
     a = FIRST + (k + 1) * (FLIGHT + REST) - REST / 2
     x, y = d(a, 2940)
-    p.wall_lamp('', x, side * y, -500 * (k + 1) + 280, side * a + 180, light=False, length=110, high=0.7)
+    p.wall_lamp(f'Down_Side_{k}', x, side * y, -500 * (k + 1) + 280, side * a + 180, light=False, length=110, high=0.7, trail=True, reach=900)
 for x, y, z in down[1::3][:4]:                              # a line of light at the end of each flight
     a = math.degrees(math.atan2(y, x - MX))
-    p.add('Light', 'SM_LightStrip_Warm', *d(a, 2636), z - 12, yaw=a + 180, scale=(0.5, 0.62, 0.25))
-p.post_lamp('Base', 5480, -330, BASE, 90, 11, 1700, 250)
-p.post_lamp('Clamp', 2990, -330, BASE, 90, 16, 1900, 260)
+    p.add('Light', 'SM_LightStrip', *d(a, 2636), z - 12, yaw=a + 180, scale=(0.5, 0.62, 0.25))
+p.post_lamp('Base', 5480, -330, BASE, 90, 11, 1700, 250, trail=True, reach=1100)
+p.post_lamp('Clamp', 2990, -330, BASE, 90, 16, 1900, 260, trail=True, reach=1200)
 clamp.get_editor_property('moving_mesh').set_material(0, unreal.EditorAssetLibrary.load_asset(f'{place_lib.KIT}/M_Crane_Red'))        # what can be let go is red, as the drum in `crane`
 p.lamp('Wheel_Clamp_Behind', 3760, 620, BASE + 330, 12, 1500, color=COLD, strip=0)       # it stands out against this from the crank and from the stairs
 p.attach(p.lamp('Bridge_Wheel_Light', BRIDGE0 + 800, 0, -RISE + 170, 9, 1300, color=COLD, strip=0), bridge)        # from above one sees that a bridge lies down there
-p.post_lamp('Crank_Bridge', 2010, -430, BASE, 0, 13, 1500, 240)
-p.post_lamp('Far', 4960, -262, 0, 0, 10, 1400, 240)
+p.post_lamp('Crank_Bridge', 2010, -430, BASE, 0, 13, 1500, 240, trail=True, reach=1100)
+p.post_lamp('Far', 4960, -262, 0, 0, 10, 1400, 240, trail=True, reach=1100)
 p.wall_lamp('Goods', *niche(3345, 39), HOLE[3] + 70, 71.875, 11, 620, 90, color=COLD)          # above the hole, inside: the crates pass in front of a bright wall
-p.wall_lamp('Crank_Wheel', *d(71, 2940), 300, 71 - 180, 14, 1800, 170, glow=240)
-p.ceiling_lamp('Landing_First', *pat(720, 250), 200, YAW, 7, 1100, 150)
-p.ceiling_lamp('Landing_Second', *pat(720, 250), SECOND + 200, YAW, 6, 1100, 150)
-p.ceiling_lamp('Landing_Top', *pat(720, 250), HIGH + 200, YAW, 7, 1100, 150)
-p.post_lamp('Lever', *d(201.5, 2690), SECOND, 201.5, 18, 2200, 240, glow=120)             # seen from everywhere across the hall
+p.wall_lamp('Crank_Wheel', *d(71, 2940), 300, 71 - 180, 14, 1800, 170, glow=240, trail=True, reach=1100)
+p.ceiling_lamp('Landing_First', *pat(720, 250), 200, YAW, 7, 1100, 150, trail=True)
+p.ceiling_lamp('Landing_Second', *pat(720, 250), SECOND + 200, YAW, 6, 1100, 150, trail=True)
+p.ceiling_lamp('Landing_Top', *pat(720, 250), HIGH + 200, YAW, 7, 1100, 150, trail=True)
+p.post_lamp('Lever', *d(201.5, 2690), SECOND, 201.5, 8.1, 2200, 240, glow=120, color=COLD)             # seen from everywhere across the hall
 c, s = rp.direction(LENS)                   # but along the ledge one sees it from its narrow end, and the lever in front of it is dark. So the post of the lever has an upright lamp on both sides
 for k in (-1, 1):
-    p.wall_lamp('', LX - 13 * c - 31 * k * s, LY - 13 * s + 31 * k * c, SECOND + 118, LENS + 90 * k, light=False, length=90, high=0.5, slope=90)
-p.lamp('Wheel_Lever_Side', LX + 30 * c + 62 * s, LY + 30 * s - 62 * c, SECOND + 150, 8, 620, strip=0)            # on the side one comes from, it reaches the front of the lever
-p.wall_lamp('', *pat(500, -590), SECOND + 158, YAW, light=False, length=90, high=0.5, slope=90)          # the same one beside the door that waits for the lever, see `pipe`
-p.wall_lamp('', *pat(620, -1440), SECOND + 230, 30, light=False, length=120)
-p.ceiling_lamp('Exit', 7205, 0, HIGH + 200, 0, 7, 1000, 130)
-p.wall_lamp('Way_Out', 5770, 3330, SECOND + 230, 180, 7, 1000, 120)
-p.wall_lamp('Way_Out_Door', *d(ways[0] + 7.6, 2940), SECOND + 262, ways[0] + 187.6, 12, 1500, 120)       # so that one sees from the landing that there is a door before the ledge ends
-p.wall_lamp('Way_Back', 240, 2210, SECOND + 230, 0, 7, 1000, 120)
-p.wall_lamp('', EDGE + 120, 3300, SECOND + 200, 180, light=False, length=110, high=0.7)
+    p.wall_lamp('', LX - 13 * c - 31 * k * s, LY - 13 * s + 31 * k * c, SECOND + 118, LENS + 90 * k, light=False, length=90, high=0.5, slope=90, color=COLD)
+p.lamp('Wheel_Lever_Side', LX + 30 * c + 62 * s, LY + 30 * s - 62 * c, SECOND + 150, 3.6, 620, strip=0, color=COLD)            # on the side one comes from, it reaches the front of the lever
+p.wall_lamp('', *pat(500, -590), SECOND + 158, YAW, light=False, length=90, high=0.5, slope=90, color=COLD)          # the same one beside the door that waits for the lever, see `pipe`
+p.wall_lamp('Second_Side', *pat(620, -1440), SECOND + 230, 30, light=False, length=120, trail=True, reach=900)
+p.ceiling_lamp('Exit', 7205, 0, HIGH + 200, 0, 7, 1000, 130, trail=True, reach=800)
+p.wall_lamp('Way_Out', 5770, 3330, SECOND + 230, 180, 7, 1000, 120, trail=True, reach=800)
+p.wall_lamp('Way_Out_Door', *d(ways[0] + 7.6, 2940), SECOND + 262, ways[0] + 187.6, 5.4, 1500, 120, color=COLD)       # so that one sees from the landing that there is a door before the ledge ends
+p.wall_lamp('Way_Back', 240, 2210, SECOND + 230, 0, 7, 1000, 120, trail=True, reach=800)
+p.wall_lamp('Way_Back_2', EDGE + 120, 3300, SECOND + 200, 180, light=False, length=110, high=0.7, trail=True, reach=800)
 for a in (73.5, 86):                    # these two hung over the part that broke off
-    p.wall_lamp('', *d(a, 2940), SECOND + 290, a + 180, light=False, length=170, high=0.9)
+    p.wall_lamp('', *d(a, 2940), SECOND + 290, a + 180, light=False, length=170, high=0.9, color=COLD)
 p.lamp('Wheel_Way_Out_Cold', *d(ways[0], 3330), SECOND + 190, 30, 1150, color=COLD, strip=0)         # the only cold light up here falls out of the door, onto the ledge in front of it
 p.haze('Wheel_Way_Out', BACK, 3860, SECOND + 130, 105, 330, 120, (0.050, 0.075, 0.100), size=4.0)
-p.ceiling_lamp('', *pat(640, 0), WINDOW + 200, YAW, light=False, length=140)
+p.ceiling_lamp('Lookout', *pat(640, 0), WINDOW + 200, YAW, light=False, length=140, trail=True)
 below = p.spot('Wheel_Below', 5350, -2350, LOW + 70, (3300, 700, 1900), 4200, 9500, 40, 12, True, AMBER)            # big shadows of the spokes on wall and dome
 p.light_area(below, ['Here_wheel_0', 'Here_wheel_1', 'Here_wheel_2', 'Here_wheel_3', 'Here_wheel_4', 'Here_wheel_5', 'Here_weights_0', 'Here_descent_0'])    # the long lift looks into this hall, too
 p.spot('Wheel_Below_Near', 2450, 1450, LOW + 870, (4300, -1300, 2300), 1700, 7600, 38, 8, False, AMBER)          # weaker than the lamps on the stairs to the clamp

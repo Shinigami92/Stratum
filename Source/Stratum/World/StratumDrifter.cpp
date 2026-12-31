@@ -169,7 +169,7 @@ void AStratumDrifter::Tick(float DeltaSeconds)
 	{
 		if (Loop)
 		{
-			Loop->Stop();
+			Loop->DestroyComponent();
 			Loop = nullptr;
 		}
 		SetActorTickEnabled(false);

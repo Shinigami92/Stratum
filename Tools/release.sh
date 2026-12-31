@@ -1,7 +1,7 @@
 #!/bin/bash
 # Makes the download for players (Git Bash, editor closed), after Tools/package.sh: Tools/release.sh <version>, for example 0.1.0
 # A Shipping build of the content that package.sh has cooked, without debug files, with one file to start on the screen and one for VR.
-# Result: Saved/Release/Stratum-<version>.zip. GitHub allows less than 2 GiB per file of a release.
+# Result: Saved/Release/Stratum-<version>.zip and Stratum-<version>-ray-tracing.zip. GitHub allows less than 2 GiB per file of a release.
 cd "$(dirname "$0")/.."
 version="${1:?Tools/release.sh <version>}"
 project="$(cygpath -w "$PWD/Stratum.uproject")"
@@ -35,15 +35,22 @@ printf '@echo off\r\nstart "" "%%~dp0Stratum.exe" -vr %%*\r\n' > "$stage/Stratum
 cp LICENSE.md "$stage/LICENSE.txt"
 Tools/write_version.sh "$stage" "$version"
 
+# Ray tracing has a file of its own: both together would be too large for GitHub, and not everybody has a card for it. Its folder belongs beside Stratum.exe
 python - "$(cygpath -m "$stage")" "$(cygpath -m "$zip")" "Stratum-$version" <<'P'
 import pathlib, sys, zipfile
 stage, target, top = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
 files = sorted(p for p in stage.rglob('*') if p.is_file() and p.suffix != '.pdb' and not p.name.startswith('Manifest_'))
-with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-    for f in files:
-        # The content is compressed already
-        z.write(f, f'{top}/{f.relative_to(stage).as_posix()}', zipfile.ZIP_STORED if f.suffix in ('.ucas', '.pak') else None)
-size = target.stat().st_size / 2**30
-print(f'{target.name}: {len(files)} files, {size:.2f} GiB')
-sys.exit(size >= 2)
+rays = [f for f in files if f.relative_to(stage).parts[0] == 'RayTracing']
+large = False
+for path, some, folder in ((target, [f for f in files if f not in set(rays)], f'{top}/'), (target.with_name(f'{top}-ray-tracing.zip'), rays, '')):
+    if not some:
+        continue
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for f in some:
+            # The content is compressed already
+            z.write(f, f'{folder}{f.relative_to(stage).as_posix()}', zipfile.ZIP_STORED if f.suffix in ('.ucas', '.pak') else None)
+    size = path.stat().st_size / 2**30
+    large |= size >= 2
+    print(f'{path.name}: {len(some)} files, {size:.2f} GiB')
+sys.exit(large)
 P

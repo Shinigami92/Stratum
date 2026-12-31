@@ -226,6 +226,8 @@ namespace StratumMenuPages
 		void RayTracing();
 		void Benchmark();
 		void Gameplay();
+		/** What makes the player run. */
+		FStratumMenuEntry& Running();
 		void Controls();
 		void Sound();
 		void Comfort();
@@ -667,27 +669,72 @@ namespace StratumMenuPages
 				&UStratumUserSettings::bInvertLook, StratumDefaults::bInvertLook);
 			Connect(Toggle(TEXT("ShowHints"), LOCTEXT("ShowHints", "Show what can be used"), LOCTEXT("ShowHintsHelp", "A bright edge around the button or lever in front of you, and the key for it.")),
 				&UStratumUserSettings::bShowHints, StratumDefaults::bShowHints);
-			Connect(Toggle(TEXT("AlwaysRun"), LOCTEXT("AlwaysRun", "Always run"), LOCTEXT("AlwaysRunHelp", "You run without pressing anything. The sprint button then lets you walk.")),
-				&UStratumUserSettings::bAlwaysRun, StratumDefaults::bAlwaysRun);
+			Running();
 			Connect(Toggle(TEXT("CalmRides"), LOCTEXT("CalmRides", "Calm rides"), LOCTEXT("CalmRidesHelp", "Darkens the edge of the view on fast rides. Helps against dizziness.")),
 				&UStratumUserSettings::bCalmRides, StratumDefaults::bCalmRides);
 		}
 		Defaults();
 	}
 
+	FStratumMenuEntry& FPage::Running()
+	{
+		TArray<double> Styles = { static_cast<double>(EStratumRunStyle::Hold), static_cast<double>(EStratumRunStyle::Toggle), static_cast<double>(EStratumRunStyle::Always) };
+		if (Model.GetFacts().bHands)
+		{
+			// The right stick of a gamepad looks around.
+			Styles.Add(static_cast<double>(EStratumRunStyle::RightStick));
+		}
+		FStratumMenuEntry& Entry = Choice(TEXT("RunStyle"), LOCTEXT("RunStyle", "Running"), FText::GetEmpty(), Styles, [](double Value)
+		{
+			switch (static_cast<EStratumRunStyle>(FMath::RoundToInt32(Value)))
+			{
+			case EStratumRunStyle::Toggle:		return LOCTEXT("RunToggle", "On and off");
+			case EStratumRunStyle::Always:		return LOCTEXT("RunAlways", "Always");
+			case EStratumRunStyle::RightStick:	return LOCTEXT("RunStick", "Right stick");
+			default:							return LOCTEXT("RunHold", "While held");
+			}
+		});
+		EStratumRunStyle UStratumUserSettings::* const Field = Model.GetFacts().bHands ? &UStratumUserSettings::VRRunStyle : &UStratumUserSettings::FlatRunStyle;
+		Connect(Entry, Field, Model.GetFacts().bHands ? StratumDefaults::VRRunStyle : StratumDefaults::FlatRunStyle);
+		Entry.bWraps = true;
+		// Every one of them on its own, also while the list is open: together they would be too long to read.
+		Entry.Help = TAttribute<FText>::CreateLambda([Owner = &Model, Styles, Field]
+		{
+			const int32 Pointed = Owner->IsListOpen() ? Owner->GetListSelected() : INDEX_NONE;
+			switch (Styles.IsValidIndex(Pointed) ? static_cast<EStratumRunStyle>(FMath::RoundToInt32(Styles[Pointed])) : UStratumUserSettings::Get()->*Field)
+			{
+			case EStratumRunStyle::Toggle:		return LOCTEXT("RunToggleHelp", "One press of the sprint button and you run. Another press or standing still ends it.");
+			case EStratumRunStyle::Always:		return LOCTEXT("RunAlwaysHelp", "You run without pressing anything. Hold the sprint button to walk.");
+			case EStratumRunStyle::RightStick:	return LOCTEXT("RunStickHelp", "You run while you push the right stick forward. To the sides it still turns you.");
+			default:							return LOCTEXT("RunHoldHelp", "You run for as long as you hold the sprint button.");
+			}
+		});
+		return Entry;
+	}
+
 	void FPage::Controls()
 	{
 		if (Model.GetFacts().bHands)
 		{
+			const EStratumRunStyle Style = UStratumUserSettings::Get()->VRRunStyle;
 			// Has to match Tools/Editor/create_input.py. The names fit Quest-style controllers and the Steam Frame:
 			// there B, X and Y all do the same, and the menu button is called View.
 			Continue();
 			Heading(LOCTEXT("LeftHand", "Left controller"));
 			Fact(LOCTEXT("Walk", "Walk, or aim a teleport"), LOCTEXT("Stick", "Stick"));
-			Fact(LOCTEXT("SprintHands", "Sprint"), LOCTEXT("StickPress", "Press the stick"));
+			if (Style != EStratumRunStyle::RightStick)
+			{
+				Fact(Style == EStratumRunStyle::Always ? LOCTEXT("SlowHands", "Walk instead of running") : LOCTEXT("SprintHands", "Sprint"),
+					Style == EStratumRunStyle::Toggle ? LOCTEXT("StickPress", "Press the stick") : LOCTEXT("StickHold", "Hold the stick down"));
+			}
 			Fact(LOCTEXT("MenuHands", "This menu"), LOCTEXT("ButtonMenu", "Menu or View"));
 			Heading(LOCTEXT("RightHand", "Right controller"));
 			Fact(LOCTEXT("TurnHands", "Turn"), LOCTEXT("Stick", "Stick"));
+			if (Style == EStratumRunStyle::RightStick)
+			{
+				Fact(LOCTEXT("SprintHands", "Sprint"), LOCTEXT("StickForward", "Push the stick forward"));
+			}
+			Fact(LOCTEXT("ScrollHands", "Scroll this menu"), LOCTEXT("StickUpDown", "Stick up and down"));
 			Fact(LOCTEXT("JumpHands", "Jump, let go of a ladder"), LOCTEXT("ButtonA", "A"));
 			Fact(LOCTEXT("LampHands", "Lamp, once found"), LOCTEXT("ButtonB", "B"));
 			Heading(LOCTEXT("BothHands", "Both"));
@@ -789,8 +836,7 @@ namespace StratumMenuPages
 		Connect(Straight, &UStratumUserSettings::StraightAngle, StratumDefaults::StraightAngle);
 		Straight.IsIdle = [] { return UStratumUserSettings::Get()->bTeleportMovement; };
 		Straight.WhyIdle = LOCTEXT("OnlyWalking", "Only used for walking. You move by teleport at the moment.");
-		FStratumMenuEntry& Run = Toggle(TEXT("AlwaysRun"), LOCTEXT("AlwaysRun", "Always run"), LOCTEXT("AlwaysRunHelp", "You run without pressing anything. The sprint button then lets you walk."));
-		Connect(Run, &UStratumUserSettings::bAlwaysRun, StratumDefaults::bAlwaysRun);
+		FStratumMenuEntry& Run = Running();
 		Run.IsIdle = [] { return UStratumUserSettings::Get()->bTeleportMovement; };
 		Run.WhyIdle = LOCTEXT("OnlyWalking", "Only used for walking. You move by teleport at the moment.");
 		Connect(Choice(TEXT("Turning"), LOCTEXT("Turning", "Turning"), LOCTEXT("TurningHelp", "In steps is easier on the stomach. You can always turn yourself."),

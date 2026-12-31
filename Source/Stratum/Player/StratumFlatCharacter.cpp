@@ -187,6 +187,11 @@ void AStratumFlatCharacter::LookDelta(const FInputActionValue& Value)
 	AddControllerPitchInput(Axis.Y);
 }
 
+EStratumRunStyle AStratumFlatCharacter::GetRunStyle() const
+{
+	return UStratumUserSettings::Get()->FlatRunStyle;
+}
+
 void AStratumFlatCharacter::LookRate(const FInputActionValue& Value)
 {
 	const FVector2D Axis = AdjustLook(Value.Get<FVector2D>(), UStratumUserSettings::Get()->StickSensitivity) * LookRateDegrees * GetWorld()->GetDeltaSeconds();

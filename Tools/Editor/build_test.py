@@ -313,10 +313,11 @@ p.link(wet, water=place_lib.L('Falls_Water'))
 p.block('Falls/Catch', FX + 6900, FX + 8100, FY - 1000, FY - 155, WALK - 590, WALK - 570)          # as below the lake of `cistern`
 # 95 m, and the place of the zone is 30 m behind: the ledge from where the player fell. Nothing below, so the body has left the zone before the fall counts
 p.fall_zone('Fall_Far', FX + 8900, FX + 10100, FY - 1000, FY - 155, 0, WALK - 10, (FX + 6500, FY, WALK), 0, no_way_out=True)
-# The walkway is also the only place that is long enough to run at full speed: with "Always run" the sprint button makes one walk, and without it one runs
+# The walkway is also the only place that is long enough to run at full speed: every way to run that the menu offers, with the speed on a screen and in a headset. The right stick only counts in a hand
 loop('Running', FX + 300, FY, WALK)
-for i, (always, button, flat, vr) in enumerate(((1, 'none', 560, 430), (1, 'hold', 400, 300), (1, 'tap', 400, 300), (1, 'none', 560, 430), (0, 'none', 400, 300), (0, 'hold', 560, 430), (0, 'tap', 560, 430))):
-    p.go('option', 'run', always)
+for i, (style, button, flat, vr) in enumerate((('always', 'none', 560, 430), ('always', 'hold', 400, 300), ('hold', 'none', 400, 300), ('hold', 'hold', 560, 430), ('hold', 'tap', 400, 300),
+                                               ('toggle', 'tap', 560, 430), ('toggle', 'twice', 400, 300), ('stick', 'push', 400, 430), ('stick', 'hold', 400, 300))):
+    p.go('run', style)
     p.go('sleep', 1)
     p.go('pace', FX + 1300 + 1000 * i, FY, more=f' {button} {flat} {vr}')
 end('Running')

@@ -24,6 +24,10 @@ void UStratumUserSettings::LoadSettings(bool bForceReload)
 		FlatVolumes = VRVolumes = Old;
 	}
 	ReadOldMouseSpeed(GGameUserSettingsIni, MouseSpeed);
+	if (ReadOldAlwaysRun(GGameUserSettingsIni))
+	{
+		FlatRunStyle = VRRunStyle = EStratumRunStyle::Always;
+	}
 }
 
 void UStratumUserSettings::SaveSettings()
@@ -76,6 +80,14 @@ bool UStratumUserSettings::ReadOldMouseSpeed(const FString& Ini, float& Out)
 	// Feels the same as before, up to the end of the slider in the menu
 	Out = FMath::Clamp(Old * 4.f, 0.1f, 5.f);
 	return true;
+}
+
+bool UStratumUserSettings::ReadOldAlwaysRun(const FString& Ini)
+{
+	const FString Section = StaticClass()->GetPathName();
+	FString New;
+	bool bOld = false;
+	return !GConfig->GetString(*Section, GET_MEMBER_NAME_STRING_CHECKED(UStratumUserSettings, FlatRunStyle), New, Ini) && GConfig->GetBool(*Section, TEXT("bAlwaysRun"), bOld, Ini) && bOld;
 }
 
 bool UStratumUserSettings::ReadOldVolumes(const FString& Ini, FStratumVolumes& Out)

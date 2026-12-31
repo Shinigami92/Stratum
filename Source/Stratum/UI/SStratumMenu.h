@@ -46,6 +46,8 @@ public:
 	void Release();
 	void StopPointing();
 	bool IsDragging() const { return Dragged != INDEX_NONE; }
+	/** Scrolls the page or the open list for one frame, like a stick that is pushed so far up (1) or down (-1). What is selected stays selected. */
+	void Roll(float Push);
 
 	/** Whether the line can be seen, or was scrolled away. */
 	bool IsLineSeen(int32 Entry) const;
@@ -145,6 +147,8 @@ private:
 	/** The same for the lines of the page. */
 	void KeepLineInView();
 	void ScrollLines(float By);
+	/** The page or the list has moved under a pointer that did not. */
+	void ForgetHovered();
 	/** How far the lines can be scrolled. 0 if all of them can be seen. */
 	float GetScrollEnd() const;
 	/** Room for what stands on the right side of a line. */
@@ -180,6 +184,8 @@ private:
 	/** The value in the first place, and the last selected one that was scrolled to. */
 	int32 ListFirst = 0;
 	int32 ListSeen = INDEX_NONE;
+	/** Part of a value that a stick has scrolled the list so far. */
+	float ListRolled = 0.f;
 	FSlateColorBrush White = FSlateColorBrush(FLinearColor::White);
 
 	/** Line under the pointer, and which half of it. */

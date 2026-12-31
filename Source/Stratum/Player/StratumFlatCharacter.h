@@ -35,6 +35,7 @@ protected:
 	virtual void FaceYaw(float Yaw) override;
 	virtual void EndClimb(EMovementMode NextMode) override;
 	virtual void JumpFromLadder() override;
+	virtual EStratumRunStyle GetRunStyle() const override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<UCameraComponent> Camera;

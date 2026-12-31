@@ -73,6 +73,7 @@ protected:
 	virtual void EndClimb(EMovementMode NextMode) override;
 	/** At the top it leads onto the ledge. Anywhere else only the hands let go. */
 	virtual void JumpFromLadder() override;
+	virtual EStratumRunStyle GetRunStyle() const override;
 	virtual void Rumble(float Strength, float Seconds) override;
 	virtual void TakeLamp(const USceneComponent* Source) override;
 	virtual bool HasFixedPace() const override { return true; }
@@ -228,6 +229,9 @@ private:
 	void StopMove();
 	void Turn(const FInputActionValue& Value);
 	void StopTurn();
+	/** The right stick forward and back. */
+	void PushRight(const FInputActionValue& Value);
+	void StopPushRight() { PushSprint(false); }
 	void BeginInteractLeft() { BeginInteract(true); }
 	void EndInteractLeft() { EndInteract(true); }
 	void BeginInteractRight() { BeginInteract(false); }

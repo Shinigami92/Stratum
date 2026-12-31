@@ -16,6 +16,7 @@ class UStratumBodyComponent;
 class UStratumHandComponent;
 class UStratumInputSet;
 struct FStratumBodyState;
+enum class EStratumRunStyle : uint8;
 
 /** What both bodies share: walking, sprinting, jumping, climbing, coming back after a fall, the sounds of all that, and the lamp. */
 UCLASS(Abstract)
@@ -97,7 +98,7 @@ public:
 	/** Vibration only in the hand that holds something. Source is what it is used with, see FStratumInteraction. On flat there is only one thing to hold, the gamepad. */
 	virtual void Feel(const USceneComponent* Source, float Strength, float Seconds) { Rumble(Strength, Seconds); }
 
-	/** Runs, or would with the next step: the sprint button, or without it if the player always wants to run, see UStratumUserSettings::bAlwaysRun. */
+	/** Runs, or would with the next step. What decides that is up to the player, see EStratumRunStyle. */
 	UFUNCTION(BlueprintPure, Category = "Movement")
 	bool IsSprinting() const;
 
@@ -258,12 +259,21 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Sound", meta = (Units = "cm"))
 	float SprintStepLength = 160.f;
 
+	/** Screen and headset each have their own setting. */
+	virtual EStratumRunStyle GetRunStyle() const PURE_VIRTUAL(AStratumCharacterBase::GetRunStyle, return EStratumRunStyle(););
+
+	/** The right stick is pushed forward. Only counts if the player runs with it. */
+	void PushSprint(bool bPushed);
+	bool IsSprintPushed() const { return bSprintPushed; }
+
 private:
 	void OpenMenu();
 	/** Notes this place and view in the recording, for bugs in the world. Not in the released game. */
 	void MarkPlace();
 	void PressSprint();
 	void ReleaseSprint();
+	/** For the recording, if this has just changed. */
+	void TrackSprint(bool bBefore) const;
 	void UpdateSprint(float DeltaSeconds);
 	float GetStepLength(float Speed) const;
 	void UpdateSafeLocation();
@@ -297,10 +307,10 @@ private:
 	TObjectPtr<UAudioComponent> FallWind;
 
 	float WalkSpeed = 400.f;
-	bool bSprinting = false;
+	/** Switched on with the button, see EStratumRunStyle::Toggle. */
+	bool bSprintOn = false;
 	bool bSprintHeld = false;
-	bool bSprintedBefore = false;
-	double SprintPressedAt = 0.0;
+	bool bSprintPushed = false;
 	double LastMoveInputAt = 0.0;
 
 	int32 Marks = 0;

@@ -25,6 +25,20 @@ enum class EStratumWalkDirection : uint8
 	Kept
 };
 
+/** What makes the player run. */
+UENUM(BlueprintType)
+enum class EStratumRunStyle : uint8
+{
+	/** The sprint button, for as long as it is held. */
+	Hold,
+	/** One press of the button. The next one ends it, and so does standing still. */
+	Toggle,
+	/** Nothing. The player always runs, and walks while the button is held. */
+	Always,
+	/** The right stick, for as long as it is pushed forward. Only with VR controllers, because on a gamepad this stick looks around. */
+	RightStick
+};
+
 /** How much of something is drawn. High is what the maps were built and measured with, and with it nothing is changed at all. */
 UENUM(BlueprintType)
 enum class EStratumDetail : uint8
@@ -69,7 +83,9 @@ namespace StratumDefaults
 	constexpr float StickSensitivity = 1.f;
 	constexpr bool bInvertLook = false;
 	constexpr bool bShowHints = true;
-	constexpr bool bAlwaysRun = false;
+	constexpr EStratumRunStyle FlatRunStyle = EStratumRunStyle::Hold;
+	/** Holding a stick down while pushing it is hard on the thumb. */
+	constexpr EStratumRunStyle VRRunStyle = EStratumRunStyle::Toggle;
 	constexpr bool bCalmRides = false;
 	constexpr float FieldOfView = 90.f;
 	constexpr float MinFieldOfView = 70.f;
@@ -288,9 +304,13 @@ public:
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
 	bool bInvertLook = StratumDefaults::bInvertLook;
 
-	/** Runs without the sprint button, which then lets the player walk. */
-	UPROPERTY(Config, BlueprintReadWrite, Category = "Comfort")
-	bool bAlwaysRun = StratumDefaults::bAlwaysRun;
+	/** How to run with keys or a gamepad. The pawn says which of the two counts, see AStratumCharacterBase::GetRunStyle. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
+	EStratumRunStyle FlatRunStyle = StratumDefaults::FlatRunStyle;
+
+	/** The same with VR controllers. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "VR Comfort")
+	EStratumRunStyle VRRunStyle = StratumDefaults::VRRunStyle;
 
 	/** Darkens the edges of the view while a train or something else carries the player fast. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Comfort")
@@ -343,6 +363,8 @@ public:
 	static bool ReadOldVolumes(const FString& Ini, FStratumVolumes& Out);
 	/** Older versions counted the mouse speed in other steps. Returns false if this file has none of them, or already the new one. */
 	static bool ReadOldMouseSpeed(const FString& Ini, float& Out);
+	/** Older versions only had "Always run", for screen and headset. True if this file has it on, and nothing newer. */
+	static bool ReadOldAlwaysRun(const FString& Ini);
 
 private:
 	struct FVideo

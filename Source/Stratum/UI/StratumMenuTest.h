@@ -68,6 +68,9 @@ private:
 	void PlanVideo();
 	/** Every line of the page in turn, with large text, where most of them have to be scrolled to. */
 	void PlanLargeText(EStratumMenuPage Page);
+	/** From one end of the page to the other with the right stick, if there is something to scroll. */
+	void PlanRoll(TFunction<void()> After);
+	TArray<double> ReadValues() const;
 	/** One line back to how it was at the first start, with every kind of input. */
 	void PlanLineDefault(FName Name);
 	/** An option that stands for several others. */
@@ -137,6 +140,8 @@ private:
 
 	/** Held on the stick. */
 	FVector2D Push = FVector2D::ZeroVector;
+	/** The right stick, up is 1. */
+	float RightPush = 0.f;
 	/** A held key or button repeats itself. */
 	FKey Held;
 	/** Where the pointer is held down. */

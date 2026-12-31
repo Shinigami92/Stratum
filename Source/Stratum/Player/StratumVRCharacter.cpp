@@ -48,6 +48,10 @@ namespace
 	constexpr double TriggerAimTime = 0.1;
 	constexpr float SnapPush = 0.7f;
 	constexpr float StickRelease = 0.3f;
+	/** For running with the right stick. More to the side than this it can still turn in steps, so both don't happen at once by accident. */
+	constexpr float RunPush = 0.6f;
+	/** While the right stick makes the player run, it has to lean this far to the side to turn as well. No thumb pushes exactly forward. */
+	constexpr float RunTurnDeadZone = 0.35f;
 	const FName HeadsetTag(TEXT("StratumHeadset"));
 
 	/** Distance between two floor checks along the way to a teleport target. */
@@ -283,6 +287,8 @@ void AStratumVRCharacter::BindInput(UEnhancedInputComponent& Input, const UStrat
 	Input.BindAction(Set.Move, ETriggerEvent::Completed, this, &AStratumVRCharacter::StopMove);
 	Input.BindAction(Set.Turn, ETriggerEvent::Triggered, this, &AStratumVRCharacter::Turn);
 	Input.BindAction(Set.Turn, ETriggerEvent::Completed, this, &AStratumVRCharacter::StopTurn);
+	Input.BindAction(Set.Push, ETriggerEvent::Triggered, this, &AStratumVRCharacter::PushRight);
+	Input.BindAction(Set.Push, ETriggerEvent::Completed, this, &AStratumVRCharacter::StopPushRight);
 	Input.BindAction(Set.InteractLeft, ETriggerEvent::Started, this, &AStratumVRCharacter::BeginInteractLeft);
 	Input.BindAction(Set.InteractLeft, ETriggerEvent::Completed, this, &AStratumVRCharacter::EndInteractLeft);
 	Input.BindAction(Set.InteractRight, ETriggerEvent::Started, this, &AStratumVRCharacter::BeginInteractRight);
@@ -1254,9 +1260,24 @@ void AStratumVRCharacter::Turn(const FInputActionValue& Value)
 		}
 		return;
 	}
-	const float Pushed = FMath::Min(FMath::Abs(Axis), 1.f);
+	const float DeadZone = Settings->VRRunStyle == EStratumRunStyle::RightStick && IsSprintPushed() ? RunTurnDeadZone : 0.f;
+	const float Pushed = FMath::Clamp((FMath::Abs(Axis) - DeadZone) / (1.f - DeadZone), 0.f, 1.f);
 	bSmoothTurning = Pushed > 0.f;
 	TurnBy(FMath::Sign(Axis) * Pushed * Settings->SmoothTurnDegreesPerSecond * GetWorld()->GetDeltaSeconds());
+}
+
+void AStratumVRCharacter::PushRight(const FInputActionValue& Value)
+{
+	if (!IsMoveInputIgnored())
+	{
+		// Once it runs, a thumb that gives way a little does not end it.
+		PushSprint(Value.Get<float>() > (IsSprintPushed() ? StickRelease : RunPush));
+	}
+}
+
+EStratumRunStyle AStratumVRCharacter::GetRunStyle() const
+{
+	return UStratumUserSettings::Get()->VRRunStyle;
 }
 
 void AStratumVRCharacter::StopTurn()

@@ -101,6 +101,11 @@ msgctxt "StratumHint,Climb"
 msgid "Climb"
 msgstr "Klettern"
 
+#. Key:	SecondsLeft
+msgctxt "StratumMenu,SecondsLeft"
+msgid "{0} s"
+msgstr "{0} s"
+
 #. Key:	KeyboardHead
 msgctxt "StratumMenu,KeyboardHead"
 msgid "Keyboard and mouse"
@@ -110,11 +115,6 @@ msgstr "Tastatur und Maus"
 msgctxt "StratumMenu,GamepadHead"
 msgid "Gamepad"
 msgstr "Gamepad"
-
-#. Key:	SecondsLeft
-msgctxt "StratumMenu,SecondsLeft"
-msgid "{0} s"
-msgstr "{0} s"
 
 #. Key:	MenuHint
 msgctxt "StratumMenu,MenuHint"
@@ -148,8 +148,8 @@ msgstr "Springen, Leiter loslassen"
 
 #. Key:	SprintKeys
 msgctxt "StratumMenu,SprintKeys"
-msgid "Sprint, hold or tap"
-msgstr "Rennen, halten oder tippen"
+msgid "Sprint"
+msgstr "Rennen"
 
 #. Key:	UseKeys
 msgctxt "StratumMenu,UseKeys"
@@ -1436,16 +1436,6 @@ msgctxt "StratumMenu,ShowHintsHelp"
 msgid "A bright edge around the button or lever in front of you, and the key for it."
 msgstr "Ein heller Rand um den Knopf oder Hebel vor dir, und die Taste dafür."
 
-#. Key:	AlwaysRun
-msgctxt "StratumMenu,AlwaysRun"
-msgid "Always run"
-msgstr "Immer rennen"
-
-#. Key:	AlwaysRunHelp
-msgctxt "StratumMenu,AlwaysRunHelp"
-msgid "You run without pressing anything. The sprint button then lets you walk."
-msgstr "Du rennst, ohne etwas zu drücken. Die Taste zum Rennen lässt dich dann gehen."
-
 #. Key:	CalmRides
 msgctxt "StratumMenu,CalmRides"
 msgid "Calm rides"
@@ -1455,6 +1445,51 @@ msgstr "Ruhige Fahrten"
 msgctxt "StratumMenu,CalmRidesHelp"
 msgid "Darkens the edge of the view on fast rides. Helps against dizziness."
 msgstr "Macht bei schnellen Fahrten den Rand des Bildes dunkel. Hilft gegen Schwindel."
+
+#. Key:	RunStyle
+msgctxt "StratumMenu,RunStyle"
+msgid "Running"
+msgstr "Rennen"
+
+#. Key:	RunToggle
+msgctxt "StratumMenu,RunToggle"
+msgid "On and off"
+msgstr "An und aus"
+
+#. Key:	RunAlways
+msgctxt "StratumMenu,RunAlways"
+msgid "Always"
+msgstr "Immer"
+
+#. Key:	RunStick
+msgctxt "StratumMenu,RunStick"
+msgid "Right stick"
+msgstr "Rechter Stick"
+
+#. Key:	RunHold
+msgctxt "StratumMenu,RunHold"
+msgid "While held"
+msgstr "Solange gedrückt"
+
+#. Key:	RunToggleHelp
+msgctxt "StratumMenu,RunToggleHelp"
+msgid "One press of the sprint button and you run. Another press or standing still ends it."
+msgstr "Einmal die Taste zum Rennen drücken, und du rennst. Noch einmal drücken oder stehen bleiben beendet es."
+
+#. Key:	RunAlwaysHelp
+msgctxt "StratumMenu,RunAlwaysHelp"
+msgid "You run without pressing anything. Hold the sprint button to walk."
+msgstr "Du rennst, ohne etwas zu drücken. Halte die Taste zum Rennen gedrückt, um zu gehen."
+
+#. Key:	RunStickHelp
+msgctxt "StratumMenu,RunStickHelp"
+msgid "You run while you push the right stick forward. To the sides it still turns you."
+msgstr "Du rennst, solange du den rechten Stick nach vorne drückst. Zur Seite dreht er dich weiterhin."
+
+#. Key:	RunHoldHelp
+msgctxt "StratumMenu,RunHoldHelp"
+msgid "You run for as long as you hold the sprint button."
+msgstr "Du rennst, solange du die Taste zum Rennen gedrückt hältst."
 
 #. Key:	LeftHand
 msgctxt "StratumMenu,LeftHand"
@@ -1471,10 +1506,20 @@ msgctxt "StratumMenu,Walk"
 msgid "Walk, or aim a teleport"
 msgstr "Gehen oder Teleport zielen"
 
+#. Key:	SlowHands
+msgctxt "StratumMenu,SlowHands"
+msgid "Walk instead of running"
+msgstr "Gehen statt rennen"
+
 #. Key:	SprintHands
 msgctxt "StratumMenu,SprintHands"
 msgid "Sprint"
 msgstr "Rennen"
+
+#. Key:	StickHold
+msgctxt "StratumMenu,StickHold"
+msgid "Hold the stick down"
+msgstr "Stick gedrückt halten"
 
 #. Key:	StickPress
 msgctxt "StratumMenu,StickPress"
@@ -1500,6 +1545,21 @@ msgstr "Rechter Controller"
 msgctxt "StratumMenu,TurnHands"
 msgid "Turn"
 msgstr "Drehen"
+
+#. Key:	StickForward
+msgctxt "StratumMenu,StickForward"
+msgid "Push the stick forward"
+msgstr "Stick nach vorne"
+
+#. Key:	ScrollHands
+msgctxt "StratumMenu,ScrollHands"
+msgid "Scroll this menu"
+msgstr "Dieses Menü scrollen"
+
+#. Key:	StickUpDown
+msgctxt "StratumMenu,StickUpDown"
+msgid "Stick up and down"
+msgstr "Stick hoch und runter"
 
 #. Key:	JumpHands
 msgctxt "StratumMenu,JumpHands"

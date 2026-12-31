@@ -36,7 +36,7 @@ const TArray<FStratumKeyRow>& FStratumKeyBindings::GetRows()
 		{ LOCTEXT("WalkLeft", "Walk left"), TEXT("Walk_Left"), NAME_None },
 		{ LOCTEXT("WalkRight", "Walk right"), TEXT("Walk_Right"), NAME_None },
 		{ LOCTEXT("JumpKeys", "Jump, let go of a ladder"), TEXT("Jump"), TEXT("Jump_Pad") },
-		{ LOCTEXT("SprintKeys", "Sprint, hold or tap"), TEXT("Sprint"), TEXT("Sprint_Pad") },
+		{ LOCTEXT("SprintKeys", "Sprint"), TEXT("Sprint"), TEXT("Sprint_Pad") },
 		{ LOCTEXT("UseKeys", "Use, take"), TEXT("Use"), TEXT("Use_Pad") },
 		{ LOCTEXT("UseKeysToo", "Use, second key"), TEXT("Use_Second"), NAME_None },
 		{ LOCTEXT("LampKeys", "Lamp, once found"), TEXT("Lamp"), TEXT("Lamp_Pad") },

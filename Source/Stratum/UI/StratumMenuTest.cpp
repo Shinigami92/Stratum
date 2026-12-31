@@ -200,6 +200,16 @@ bool FStratumMenuTest::Tick(float DeltaTime)
 			Input->InjectInputVectorForAction(Set->Move, FVector(Push.X, Push.Y, 0.0), {}, {});
 		}
 	}
+	if (RightPush != 0.f)
+	{
+		const UStratumInputSet* Set = UStratumSettings::GetInputSet();
+		UEnhancedInputLocalPlayerSubsystem* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(Menu.Controller->GetLocalPlayer());
+		if (Set && Input)
+		{
+			const bool bHands = Menu.Surface->HasHands();
+			Input->InjectInputVectorForAction(bHands ? Set->Push : Set->LookRate, bHands ? FVector(RightPush, 0.0, 0.0) : FVector(0.0, RightPush, 0.0), {}, {});
+		}
+	}
 	Furthest = FMath::Max(Furthest, FVector::Dist2D(Place, Menu.Player->GetActorLocation()));
 	if (Held.IsValid() && Time >= RepeatAt)
 	{
@@ -1056,9 +1066,19 @@ void FStratumMenuTest::PlanLongList(int32 Index)
 				Click(Menu.Widget->FindListArrow(false));
 			}
 		});
-		Then([this, Last]
+		// The wheel has selected what came under the mouse
+		const TSharedRef<int32> Selected = MakeShared<int32>(INDEX_NONE);
+		Then([this, Last, Selected]
 		{
 			UE_LOG(LogStratum, Display, TEXT("MenuTest: its arrows scroll it as well, %s"), Check(Menu.Model->IsListOpen() && Menu.Widget->FindValue(Last).IsSet()));
+			*Selected = Menu.Model->GetListSelected();
+			RightPush = 1.f;
+		}, 0.5 + Last / 10.0);
+		Then([this, Last, Selected]
+		{
+			RightPush = 0.f;
+			UE_LOG(LogStratum, Display, TEXT("MenuTest: and so does the right stick, which selects nothing, %s"),
+				Check(Menu.Model->IsListOpen() && Menu.Model->GetListSelected() == *Selected && Menu.Widget->FindValue(0).IsSet() && !Menu.Widget->FindValue(Last).IsSet()));
 			GoBack(EInput::Keyboard);
 		});
 	});
@@ -1162,6 +1182,15 @@ void FStratumMenuTest::PlanVolumes()
 		const bool bMouseAgain = UStratumUserSettings::ReadOldMouseSpeed(MouseFile, Kept);
 		GConfig->UnloadFile(MouseFile);
 		UE_LOG(LogStratum, Display, TEXT("MenuTest: the mouse speed of older versions is carried over once, %s"), Check(bMouse && IsSame(Speed, 1.0) && !bMouseAgain && IsSame(Kept, 3.0)));
+
+		// There was only one way to always run
+		const FString RunFile = FPaths::ProjectSavedDir() / TEXT("MenuTest/OldRun.ini");
+		FFileHelper::SaveStringToFile(FString::Printf(TEXT("[%s]\nbAlwaysRun=True\n"), *Section), *RunFile);
+		const bool bRun = UStratumUserSettings::ReadOldAlwaysRun(RunFile);
+		GConfig->SetString(*Section, TEXT("FlatRunStyle"), TEXT("Hold"), RunFile);
+		const bool bRunAgain = UStratumUserSettings::ReadOldAlwaysRun(RunFile);
+		GConfig->UnloadFile(RunFile);
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: 'Always run' of older versions is carried over once, %s"), Check(bRun && !bRunAgain));
 	});
 }
 
@@ -1214,8 +1243,40 @@ void FStratumMenuTest::PlanLargeText(EStratumMenuPage Page)
 			const int32 First = Menu.Model->GetEntries().IndexOfByPredicate([](const FStratumMenuEntry& Entry) { return Entry.IsSelectable(); });
 			UE_LOG(LogStratum, Display, TEXT("MenuTest: the wheel scrolls the page back up, %s"), Check(Menu.Widget->IsLineSeen(First) && Menu.Model->IsOnTabs()));
 		}
-		UStratumUserSettings::Get()->*Large = *bOld;
+		PlanRoll([this, bOld, Large] { UStratumUserSettings::Get()->*Large = *bOld; });
 	});
+}
+
+void FStratumMenuTest::PlanRoll(TFunction<void()> After)
+{
+	// The mouse wheel has just gone to the top. Without a mouse the page is still at its end.
+	const float Way = Menu.Surface->HasHands() ? 1.f : -1.f;
+	const int32 First = Menu.Model->GetEntries().IndexOfByPredicate([](const FStratumMenuEntry& Entry) { return Entry.IsSelectable(); });
+	const int32 Last = Menu.Model->GetEntries().FindLastByPredicate([](const FStratumMenuEntry& Entry) { return Entry.IsSelectable(); });
+	if (Menu.Widget->IsLineSeen(First) && Menu.Widget->IsLineSeen(Last))
+	{
+		After();
+		return;
+	}
+	const TSharedRef<TArray<double>> Values = MakeShared<TArray<double>>(ReadValues());
+	Then([this, Way] { RightPush = Way; }, 1.5);
+	Then([this, Way, First, Last, Values, After]
+	{
+		RightPush = 0.f;
+		UE_LOG(LogStratum, Display, TEXT("MenuTest: the right stick scrolls the page %s and changes nothing else, %s"), Way > 0.f ? TEXT("up") : TEXT("down"),
+			Check(Menu.Widget->IsLineSeen(Way > 0.f ? First : Last) && !Menu.Widget->IsLineSeen(Way > 0.f ? Last : First) && Menu.Model->IsOnTabs() && *Values == ReadValues()));
+		After();
+	});
+}
+
+TArray<double> FStratumMenuTest::ReadValues() const
+{
+	TArray<double> Values;
+	for (const FStratumMenuEntry& Entry : Menu.Model->GetEntries())
+	{
+		Values.Add(Entry.Get ? Entry.Get() : 0.0);
+	}
+	return Values;
 }
 
 void FStratumMenuTest::PlanLineDefault(FName Name)

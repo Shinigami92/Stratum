@@ -72,9 +72,11 @@ class USceneComponent;
  *   card name                        the card at the end of the demo has to open and to ignore all input for 2 s, also what is held
  *                                    beyond that. Takes a picture and closes it
  *   sprint x y [floor]               like walk, with the sprint button held
- *   option <run|calm> <0|1>          "Always run" or "Calm rides" for the rest of this run. Settings are never saved here
- *   pace x y <none|hold|tap> <flat> <vr>     walk there without the sprint button, with it held, or after a tap on it. After the first second it has to be this speed (cm/s)
- *   edges <0|1>                      whether the edges of the view have become darker since the last `option`, like on a fast ride with "Calm rides"
+ *   calm <0|1>                       "Calm rides" for the rest of this run. Settings are never saved here
+ *   run <hold|toggle|always|stick>   what makes the player run from here on, see EStratumRunStyle. Every run begins with hold
+ *   pace x y <none|hold|tap|twice|push> <flat> <vr>     walk there without the sprint button, with it held, after one or two taps on it, or with the right stick pushed forward.
+ *                                    After the first second it has to be this speed (cm/s)
+ *   edges <0|1>                      whether the edges of the view have become darker since the last `calm`, like on a fast ride with "Calm rides"
  *   stray x y floor seconds seed     put the player there, then wander at random: walk, sprint, jump, fall, press what is in reach.
  *                                    Fails if the player cannot get away from a spot or falls without end. Tools/run_stray.sh does this everywhere
  *   lamp <0|1>                       press the lamp button if the lamp is not on (1) or off (0) yet. It has to be afterwards
@@ -176,6 +178,8 @@ private:
 	double BestDistance = 0.0;
 	double WalkedDistance = 0.0;
 	double TopSpeed = 0.0;
+	/** As in the last `run`. */
+	FString RunStyle = TEXT("hold");
 	double LeastSpeed = UE_BIG_NUMBER;
 	/** For `edges`: how dark they were at the last `option`, how dark they got since then, and when that was. */
 	float EdgesBefore = 0.f;

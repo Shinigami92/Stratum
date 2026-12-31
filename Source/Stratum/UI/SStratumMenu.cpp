@@ -3,6 +3,7 @@
 #include "Core/StratumUserSettings.h"
 #include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
+#include "Misc/App.h"
 #include "Rendering/DrawElements.h"
 #include "UI/SStratumMenuShapes.h"
 #include "UI/SStratumSlider.h"
@@ -72,6 +73,9 @@ namespace StratumMenuStyle
 	/** An arrow that is held makes its second step after this time, and then one after the other. */
 	constexpr double FirstNudge = 0.45;
 	constexpr double NextNudge = 0.1;
+	/** Lines and values per second with a stick that is pushed all the way. */
+	constexpr float RollLines = 12.f;
+	constexpr float RollValues = 12.f;
 	/** The lines of another page, in seconds. */
 	constexpr float PageFadeTime = 0.1f;
 	/** What is left of the page behind a question. */
@@ -884,6 +888,45 @@ void SStratumMenu::ScrollList(int32 By)
 	}
 }
 
+void SStratumMenu::ForgetHovered()
+{
+	Hovered = FIntPoint(INDEX_NONE, 0);
+	HoveredArrow = FIntPoint(INDEX_NONE, 0);
+	HoveredSlot = INDEX_NONE;
+}
+
+void SStratumMenu::Roll(float Push)
+{
+	using namespace StratumMenuStyle;
+	if (Push == 0.f || Model->IsTakingKeys() || Model->GetQuestion() || IsDragging())
+	{
+		ListRolled = 0.f;
+		return;
+	}
+	// Slow close to the middle, to stop at the right place
+	const float By = -Push * FMath::Min(FMath::Abs(Push), 1.f) * static_cast<float>(FApp::GetDeltaTime());
+	if (Model->IsListOpen())
+	{
+		ListRolled += By * RollValues;
+		const int32 Values = FMath::TruncToInt32(ListRolled);
+		if (Values != 0)
+		{
+			ListRolled -= Values;
+			ScrollList(Values);
+			ForgetHovered();
+			// As with the wheel
+			ListSeen = Model->GetListSelected();
+		}
+		return;
+	}
+	const float Before = Scroll;
+	ScrollLines(By * RollLines * RowHeight);
+	if (Scroll != Before)
+	{
+		ForgetHovered();
+	}
+}
+
 void SStratumMenu::KeepValueInView()
 {
 	const int32 Now = Model->GetListSelected();
@@ -1341,8 +1384,7 @@ FReply SStratumMenu::OnMouseWheel(const FGeometry& MyGeometry, const FPointerEve
 	{
 		ScrollLines(MouseEvent.GetWheelDelta() * -2.f * StratumMenuStyle::RowHeight);
 		// Now there is another line under the mouse. It counts once the mouse moves.
-		Hovered = FIntPoint(INDEX_NONE, 0);
-		HoveredArrow = FIntPoint(INDEX_NONE, 0);
+		ForgetHovered();
 	}
 	return FReply::Handled();
 }

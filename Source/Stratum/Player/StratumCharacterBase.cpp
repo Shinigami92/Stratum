@@ -48,10 +48,7 @@ namespace
 
 	constexpr float StepRadius = 2500.f;
 
-	/** A shorter press of the sprint button counts as a tap. */
-	constexpr double SprintTapTime = 0.3;
-
-	/** After a tap, sprinting ends when the player stands still this long. */
+	/** Sprinting that was switched on ends when the player stands still this long. */
 	constexpr double SprintStopTime = 0.25;
 
 	/** Light on whatever is close, in the unit of the engine for lights that don't follow the inverse square. */
@@ -251,29 +248,41 @@ void AStratumCharacterBase::ToggleLamp()
 
 void AStratumCharacterBase::PressSprint()
 {
-	bSprintedBefore = bSprinting;
+	const bool bBefore = IsSprinting();
 	bSprintHeld = true;
-	SprintPressedAt = GetWorld()->GetTimeSeconds();
-	// Before the first step there is nothing to wait for yet.
-	LastMoveInputAt = SprintPressedAt;
-	if (!bSprinting)
-	{
-		bSprinting = true;
-		Stratum::Track(this, IsSprinting() ? TEXT("Sprint") : TEXT("Walk"));
-	}
-}
-
-bool AStratumCharacterBase::IsSprinting() const
-{
-	return bSprinting != UStratumUserSettings::Get()->bAlwaysRun;
+	bSprintOn = !bSprintOn && GetRunStyle() == EStratumRunStyle::Toggle;
+	TrackSprint(bBefore);
 }
 
 void AStratumCharacterBase::ReleaseSprint()
 {
 	bSprintHeld = false;
-	// Holding works for as long as it lasts. A tap switches, because holding a stick down while pushing it is hard on the thumb.
-	const bool bTap = GetWorld()->GetTimeSeconds() - SprintPressedAt < SprintTapTime;
-	bSprinting = bTap && !bSprintedBefore;
+}
+
+void AStratumCharacterBase::PushSprint(bool bPushed)
+{
+	const bool bBefore = IsSprinting();
+	bSprintPushed = bPushed;
+	TrackSprint(bBefore);
+}
+
+void AStratumCharacterBase::TrackSprint(bool bBefore) const
+{
+	if (IsSprinting() != bBefore)
+	{
+		Stratum::Track(this, bBefore ? TEXT("Walk") : TEXT("Sprint"));
+	}
+}
+
+bool AStratumCharacterBase::IsSprinting() const
+{
+	switch (GetRunStyle())
+	{
+	case EStratumRunStyle::Toggle:		return bSprintOn;
+	case EStratumRunStyle::Always:		return !bSprintHeld;
+	case EStratumRunStyle::RightStick:	return bSprintPushed;
+	default:							return bSprintHeld;
+	}
 }
 
 void AStratumCharacterBase::UpdateSprint(float DeltaSeconds)
@@ -281,17 +290,15 @@ void AStratumCharacterBase::UpdateSprint(float DeltaSeconds)
 	const double Now = GetWorld()->GetTimeSeconds();
 	if (IsMoveInputIgnored())
 	{
-		// The menu is open, and the body may never hear that the button was released.
-		bSprintHeld = false;
+		// The menu is open, and the body may never hear that the button or the stick was released.
+		bSprintHeld = bSprintPushed = false;
 	}
-	if (GetLastMovementInputVector().SizeSquared2D() > 0.05)
+	// While the button is held, the first step may still come.
+	if (bSprintHeld || GetLastMovementInputVector().SizeSquared2D() > 0.05)
 	{
 		LastMoveInputAt = Now;
 	}
-	if (bSprinting && !bSprintHeld && Now - LastMoveInputAt > SprintStopTime)
-	{
-		bSprinting = false;
-	}
+	bSprintOn &= Now - LastMoveInputAt <= SprintStopTime;
 	// Speeds up and slows down over a few steps.
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->MaxWalkSpeed = FMath::FInterpConstantTo(Movement->MaxWalkSpeed, IsSprinting() ? SprintSpeed : WalkSpeed, DeltaSeconds, 500.f);

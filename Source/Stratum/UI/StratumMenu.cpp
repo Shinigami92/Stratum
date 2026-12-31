@@ -127,7 +127,7 @@ void UStratumMenu::Tick(float DeltaTime)
 			Close();
 		}
 	}
-	Stick = FVector2D::ZeroVector;
+	Stick = RightStick = FVector2D::ZeroVector;
 
 	if (Test.IsValid() && !Test->Tick(DeltaTime))
 	{
@@ -424,7 +424,7 @@ bool UStratumMenu::IsInputReleased() const
 	const UEnhancedPlayerInput* Input = Cast<UEnhancedPlayerInput>(Controller->PlayerInput);
 	if (Set && Input)
 	{
-		for (const UInputAction* Action : { Set->Move.Get(), Set->Turn.Get(), Set->Jump.Get(), Set->Interact.Get(), Set->InteractLeft.Get(), Set->InteractRight.Get(), Set->Lamp.Get() })
+		for (const UInputAction* Action : { Set->Move.Get(), Set->Turn.Get(), Set->Push.Get(), Set->Jump.Get(), Set->Interact.Get(), Set->InteractLeft.Get(), Set->InteractRight.Get(), Set->Lamp.Get() })
 		{
 			if (Action && Input->GetActionValue(Action).GetMagnitude() > 0.05f)
 			{
@@ -473,6 +473,8 @@ void UStratumMenu::TakeInput()
 	{
 		MenuInput->BindAction(Set->Move, ETriggerEvent::Triggered, this, &UStratumMenu::OnMove);
 		MenuInput->BindAction(Set->Turn, ETriggerEvent::Triggered, this, &UStratumMenu::OnTurn);
+		MenuInput->BindAction(Set->Push, ETriggerEvent::Triggered, this, &UStratumMenu::OnPush);
+		MenuInput->BindAction(Set->LookRate, ETriggerEvent::Triggered, this, &UStratumMenu::OnLook);
 		MenuInput->BindAction(Set->InteractLeft, ETriggerEvent::Started, this, &UStratumMenu::OnLeftHand);
 		MenuInput->BindAction(Set->InteractRight, ETriggerEvent::Started, this, &UStratumMenu::OnRightHand);
 		MenuInput->BindAction(Set->InteractLeft, ETriggerEvent::Completed, this, &UStratumMenu::OnLeftHandUp);
@@ -720,7 +722,17 @@ void UStratumMenu::OnMove(const FInputActionValue& Value)
 
 void UStratumMenu::OnTurn(const FInputActionValue& Value)
 {
-	Stick.X += Value.Get<float>();
+	RightStick.X += Value.Get<float>();
+}
+
+void UStratumMenu::OnPush(const FInputActionValue& Value)
+{
+	RightStick.Y += Value.Get<float>();
+}
+
+void UStratumMenu::OnLook(const FInputActionValue& Value)
+{
+	RightStick.Y += Value.Get<FVector2D>().Y;
 }
 
 void UStratumMenu::OnLeftHand()
@@ -755,6 +767,15 @@ void UStratumMenu::Press(bool bLeft)
 void UStratumMenu::UpdateStick()
 {
 	using namespace StratumMenuInput;
+	// One thing at a time: whoever scrolls must not change a value because the thumb is a little to the side.
+	if (FMath::Abs(RightStick.X) > FMath::Abs(RightStick.Y))
+	{
+		Stick.X += RightStick.X;
+	}
+	else if (State == EState::Open && !Model->IsLocked())
+	{
+		Widget->Roll(RightStick.Y);
+	}
 	const FVector2D Size = Stick.GetAbs();
 	if (Size.GetMax() < MenuStickRelease)
 	{

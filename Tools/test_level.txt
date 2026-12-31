@@ -188,27 +188,33 @@ done
 # from -
 part 5980 -3900 600
 sleep 0.5
-option run 1
+run always
 sleep 1
 pace 6980 -3900 none 560 430
-option run 1
+run always
 sleep 1
 pace 7980 -3900 hold 400 300
-option run 1
+run hold
 sleep 1
-pace 8980 -3900 tap 400 300
-option run 1
+pace 8980 -3900 none 400 300
+run hold
 sleep 1
-pace 9980 -3900 none 560 430
-option run 0
+pace 9980 -3900 hold 560 430
+run hold
 sleep 1
-pace 10980 -3900 none 400 300
-option run 0
+pace 10980 -3900 tap 400 300
+run toggle
 sleep 1
-pace 11980 -3900 hold 560 430
-option run 0
+pace 11980 -3900 tap 560 430
+run toggle
 sleep 1
-pace 12980 -3900 tap 560 430
+pace 12980 -3900 twice 400 300
+run stick
+sleep 1
+pace 13980 -3900 push 400 430
+run stick
+sleep 1
+pace 14980 -3900 hold 400 300
 done
 
 # loop Falls

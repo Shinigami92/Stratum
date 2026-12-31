@@ -123,6 +123,9 @@ private:
 	void OnAnyKey(FKey Key);
 	void OnMove(const FInputActionValue& Value);
 	void OnTurn(const FInputActionValue& Value);
+	/** The right stick up and down, of the right hand and of a gamepad. */
+	void OnPush(const FInputActionValue& Value);
+	void OnLook(const FInputActionValue& Value);
 	void OnLeftHand();
 	void OnRightHand();
 	void OnLeftHandUp();
@@ -166,6 +169,8 @@ private:
 
 	/** What the sticks did in this frame. X is right, Y is up. */
 	FVector2D Stick = FVector2D::ZeroVector;
+	/** The right one alone. Up and down scrolls, and in a hand the sides count like those of the left one. */
+	FVector2D RightStick = FVector2D::ZeroVector;
 	FIntPoint StickDirection = FIntPoint::ZeroValue;
 	double StickRepeatAt = 0.0;
 	/** Pushed since before the menu listened, so it has to be released first. */

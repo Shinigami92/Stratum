@@ -290,12 +290,17 @@ float UStratumRouteTest::GetEdges() const
 
 void UStratumRouteTest::TickPace()
 {
-	constexpr double MeasureAt = 1.0, Tap = 0.1;
+	constexpr double MeasureAt = 1.0, Tap = 0.1, SecondTap = 0.4;
 	const AStratumCharacterBase* Player = GetPlayer(GetWorld());
 	const double Elapsed = Time - StepStart;
-	if (Args[3] == TEXT("hold") || (Args[3] == TEXT("tap") && Elapsed < Tap))
+	const bool bTwice = Args[3] == TEXT("twice");
+	if (Args[3] == TEXT("hold") || ((bTwice || Args[3] == TEXT("tap")) && Elapsed < Tap) || (bTwice && Elapsed > SecondTap && Elapsed < SecondTap + Tap))
 	{
 		Press(UStratumSettings::GetInputSet()->Sprint);
+	}
+	if (Args[3] == TEXT("push"))
+	{
+		Press(UStratumSettings::GetInputSet()->Push, FVector(1.0, 0.0, 0.0));
 	}
 	const bool bThere = TickWalk(Target(1), 25.f);
 	const bool bStuck = Time - LastProgress > StuckTime;
@@ -310,8 +315,7 @@ void UStratumRouteTest::TickPace()
 		return;
 	}
 	const double Expected = Arg(bVR ? 5 : 4);
-	Note(FString::Printf(TEXT("pace with 'Always run' %s, button %s: %.0f to %.0f cm/s, expected %.0f"), UStratumUserSettings::Get()->bAlwaysRun ? TEXT("on") : TEXT("off"), *Args[3],
-		LeastSpeed, TopSpeed, Expected));
+	Note(FString::Printf(TEXT("pace with style %s, button %s: %.0f to %.0f cm/s, expected %.0f"), *RunStyle, *Args[3], LeastSpeed, TopSpeed, Expected));
 	if (bStuck || FMath::Abs(TopSpeed - Expected) > 5.0 || FMath::Abs(LeastSpeed - Expected) > 5.0)
 	{
 		Fail(TEXT("wrong pace"));
@@ -1260,7 +1264,8 @@ void UStratumRouteTest::Tick(float DeltaTime)
 				// Not saved, only for this run
 				UStratumUserSettings::Get()->bTeleportMovement = false;
 			}
-			UStratumUserSettings::Get()->bAlwaysRun = StratumDefaults::bAlwaysRun;
+			// So that whatever walks after a sprint really walks
+			UStratumUserSettings::Get()->FlatRunStyle = UStratumUserSettings::Get()->VRRunStyle = EStratumRunStyle::Hold;
 			UStratumUserSettings::Get()->bCalmRides = StratumDefaults::bCalmRides;
 			Next();
 		}
@@ -1479,10 +1484,24 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	{
 		TickPace();
 	}
-	else if (Command == TEXT("option"))
+	else if (Command == TEXT("run"))
+	{
+		const int32 Style = TArray<FString>({ TEXT("hold"), TEXT("toggle"), TEXT("always"), TEXT("stick") }).Find(Args[1]);
+		if (Style == INDEX_NONE)
+		{
+			Fail(TEXT("there is no such way to run"));
+		}
+		else
+		{
+			RunStyle = Args[1];
+			UStratumUserSettings::Get()->FlatRunStyle = UStratumUserSettings::Get()->VRRunStyle = static_cast<EStratumRunStyle>(Style);
+		}
+		Next();
+	}
+	else if (Command == TEXT("calm"))
 	{
 		UStratumUserSettings* Settings = UStratumUserSettings::Get();
-		(Args[1] == TEXT("run") ? Settings->bAlwaysRun : Settings->bCalmRides) = Arg(2) > 0.0;
+		Settings->bCalmRides = Arg(1) > 0.0;
 		// Whoever has chosen darker edges for walking has them all the time, and would not see a difference
 		Settings->Vignette = EStratumVignette::Off;
 		EdgesBefore = EdgesMost = GetEdges();

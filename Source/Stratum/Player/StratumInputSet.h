@@ -23,7 +23,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shared")
 	TObjectPtr<UInputAction> Jump;
 
-	/** Hold it, or tap it to keep going until the player stops. */
+	/** What it does is up to the player, see EStratumRunStyle. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shared")
 	TObjectPtr<UInputAction> Sprint;
 
@@ -53,6 +53,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UInputAction> Turn;
+
+	/** The same stick forward and back: scrolls the menu, and makes the player run if they want that, see EStratumRunStyle. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VR")
+	TObjectPtr<UInputAction> Push;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UInputAction> InteractLeft;

@@ -87,6 +87,7 @@ a = {
     'look_rate': action('LookRate', V.AXIS2D, 'Look (stick)'),
     'interact': action('Interact', V.BOOLEAN, 'Interact'),
     'turn': action('Turn', V.AXIS1D, 'Turn'),
+    'push': action('Push', V.AXIS1D, 'Scroll the menu, run (if chosen)'),
     'interact_left': action('InteractLeft', V.BOOLEAN, 'Interact, left hand'),
     'interact_right': action('InteractRight', V.BOOLEAN, 'Interact, right hand'),
     'mark': action('Mark', V.BOOLEAN, 'Mark this place in the recording'),      # does nothing in a release, see AStratumCharacterBase::MarkPlace
@@ -128,6 +129,8 @@ vr = context('IMC_VR', 'VR controllers', [
     (a['sprint'], 'ValveIndex_Left_Thumbstick_Click', []),
     (a['turn'], 'OculusTouch_Right_Thumbstick_X', [dead_zone]),
     (a['turn'], 'ValveIndex_Right_Thumbstick_X', [dead_zone]),
+    (a['push'], 'OculusTouch_Right_Thumbstick_Y', [dead_zone]),
+    (a['push'], 'ValveIndex_Right_Thumbstick_Y', [dead_zone]),
     (a['interact_left'], 'OculusTouch_Left_Trigger_Click', []),
     (a['interact_left'], 'OculusTouch_Left_Grip_Click', []),
     (a['interact_left'], 'ValveIndex_Left_Trigger_Click', []),

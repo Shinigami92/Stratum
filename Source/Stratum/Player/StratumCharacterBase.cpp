@@ -382,6 +382,7 @@ void AStratumCharacterBase::OnMovementModeChanged(EMovementMode PrevMovementMode
 	{
 		// A late jump off an edge starts while already falling. It doesn't come through here, so the edge stays the start.
 		FallStartZ = GetActorLocation().Z;
+		WayZ = FallStartZ;
 		AirStartTime = Now;
 		CoyoteUntil = PrevMovementMode == MOVE_Walking && !bJumping ? Now + JumpGrace : -1.0;
 	}
@@ -459,7 +460,7 @@ void AStratumCharacterBase::Landed(const FHitResult& Hit)
 	}
 
 	const float Drop = FMath::Max(0.f, static_cast<float>(FallStartZ - GetActorLocation().Z));
-	if (Drop > GetAllowedDrop(GetActorLocation()) + DropTolerance)
+	if (WayZ - GetActorLocation().Z > GetAllowedDrop(GetActorLocation()) + DropTolerance)
 	{
 		// In a long frame the body can be at the bottom before the tick has seen how deep it is.
 		StartRecovery();
@@ -488,14 +489,15 @@ void AStratumCharacterBase::Tick(float DeltaSeconds)
 	}
 	if (!bRecovering && GetCharacterMovement()->IsFalling())
 	{
-		const float Drop = FallStartZ - GetActorLocation().Z;
+		FollowWayBelow();
+		const float Drop = WayZ - GetActorLocation().Z;
 		// Whoever jumped off something that rises falls much longer until the depth is reached, so the speed of a fall from a ledge ends it as well.
 		const bool bFast = -GetCharacterMovement()->Velocity.Z > FMath::Sqrt(2.f * -GetCharacterMovement()->GetGravityZ() * FallDistance);
 		bool bTooDeep = Drop > FallDistance;
 		if (!bTooDeep && Drop > MaxDropInHole + DropTolerance)
 		{
 			const TOptional<FVector> Landing = FindLandingDuringFade();
-			bTooDeep = Landing ? FallStartZ - Landing->Z > GetAllowedDrop(*Landing) + DropTolerance : bFast;
+			bTooDeep = Landing ? WayZ - Landing->Z > GetAllowedDrop(*Landing) + DropTolerance : bFast;
 		}
 		if (bTooDeep)
 		{
@@ -624,6 +626,23 @@ TOptional<FVector> AStratumCharacterBase::FindLandingDuringFade() const
 	return bLands ? TOptional<FVector>(Hit.Location) : TOptional<FVector>();
 }
 
+void AStratumCharacterBase::FollowWayBelow()
+{
+	const FVector Start = GetActorLocation();
+	const double Deepest = WayZ - MaxDropInHole;
+	if (Start.Z <= Deepest)
+	{
+		return;
+	}
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumWayBelow), false, this);
+	FHitResult Hit;
+	if (GetWorld()->SweepSingleByChannel(Hit, Start, FVector(Start.X, Start.Y, Deepest), FQuat::Identity, ECC_Pawn, GetCapsuleComponent()->GetCollisionShape(), Params)
+		&& !Hit.bStartPenetrating && GetCharacterMovement()->IsWalkable(Hit))
+	{
+		WayZ = FMath::Min(WayZ, Hit.Location.Z);
+	}
+}
+
 bool AStratumCharacterBase::IsAboveLadderFoot() const
 {
 	constexpr double Beside = 300.0;
@@ -659,6 +678,7 @@ void AStratumCharacterBase::Sink()
 	{
 		// The last fall is long over.
 		FallStartZ = GetActorLocation().Z;
+		WayZ = FallStartZ;
 	}
 	StartRecovery();
 }
@@ -833,6 +853,7 @@ void AStratumCharacterBase::ShiftBy(const FVector& Offset)
 	SafeLocation += Offset;
 	// Whoever is in the air on the way has not fallen any deeper by this.
 	FallStartZ += Offset.Z;
+	WayZ += Offset.Z;
 }
 
 void AStratumCharacterBase::PlaceBody(const FVector& Location, float ViewYaw)

@@ -137,6 +137,11 @@ protected:
 
 	/** Where a falling body would land before a fade that starts now is over, if it would. */
 	TOptional<FVector> FindLandingDuringFade() const;
+	/**
+	 * Lets WayZ sink with what lies below a jump, as long as it is never more than one drop of the way deeper. So a jump down a flight of stairs is as deep as its steps,
+	 * not as deep as the stairs: one could have walked there. A hole beside them still counts from the last step.
+	 */
+	void FollowWayBelow();
 	/** Still above the foot of the ladder that was let go, so the fall ends there. */
 	bool IsAboveLadderFoot() const;
 	/** How deep a fall may be that ends here and is shown to its end. */
@@ -254,6 +259,8 @@ private:
 	int32 Marks = 0;
 	FVector SafeLocation = FVector::ZeroVector;
 	double FallStartZ = 0.0;
+	/** Where a fall is measured from: the start, or the last ground below that one could have walked to, see FollowWayBelow(). For how a landing feels, FallStartZ counts. */
+	double WayZ = 0.0;
 	/** Where one stands below the ladder that was just let go. Only while falling from it. */
 	TOptional<FVector> LadderFoot;
 	bool bReturnToLadder = false;

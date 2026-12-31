@@ -337,7 +337,7 @@ Highest priority, said by the user after his run: jumping down stairs put him ba
 
 After two resets at the first stairs of `cistern` (one there was a jump from the rim of a basin, that is a hole) he jumped into the lake four times within 14 seconds, maybe out of anger. Real holes were `board` 19:03, 20:53, 21:12 and 21:16 and `cistern` 42:07 and 42:24.
 
-Survey, answered on 2026-12-31 (https://claude.ai/artifact/XrQ9iebj44T4Z7uoerHFe2, collection `answers`, copy in `Saved/Guests/nxtman/survey_1231.json`). First run against second run: fun 4 and 4, picture 3 and 4, sound 2 and 2, finding the way 3 and 2. Best place: the city behind the window of `wheel`. Planet 3 of 5, taking and throwing things 3 of 5. Not answered: what he would like to do at the planet, what to change first, whether he plays on.
+Survey, answered on 2026-12-31 (`Saved/Guests/nxtman/survey_1231.json`). First run against second run: fun 4 and 4, picture 3 and 4, sound 2 and 2, finding the way 3 and 2. Best place: the city behind the window of `wheel`. Planet 3 of 5, taking and throwing things 3 of 5. Not answered: what he would like to do at the planet, what to change first, whether he plays on.
 
 - [x] 6 Being put back: "I got teleported randomly and was mega confused. That happened a couple times and I hated the experience every time." He did not understand that he had fallen. Stairs, last visited checkpoint, and a fall gets clear without text (decided by the user): one drops into the dark a bit longer, with an impact, then the checkpoint beside one lights up and sounds. Built.
 - [x] Water "way too loud", in the pipes and at the lake, also after the lake is empty (18). See above.

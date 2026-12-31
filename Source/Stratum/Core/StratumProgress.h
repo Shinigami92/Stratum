@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Tasks/Pipe.h"
 #include "StratumProgress.generated.h"
 
 class APawn;
@@ -22,6 +23,7 @@ class STRATUM_API UStratumProgress : public UWorldSubsystem
 public:
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
 
 	/** Where a fall leads back to: body position and view direction. False until a sphere was touched. */
 	bool GetRespawn(FTransform& Out) const;
@@ -93,7 +95,7 @@ private:
 	void ApplySave(const UStratumSaveGame& Save);
 	void PlacePlayer(APawn& Pawn) const;
 	void WriteSave();
-	void OnSaved(const FString& SlotName, const int32 UserIndex, bool bSuccess);
+	void OnSaved(bool bSuccess);
 	void Restart();
 	/** Finds out what HasEarlierGame says. */
 	void FindEarlierGame();
@@ -104,6 +106,8 @@ private:
 	/** Leaves this world once no save is being written any more. */
 	void StartRestart();
 	FString GetSlot() const;
+	/** The same save once more. It is always written first, so one of the two is whole, whenever the game or the PC ends. */
+	FString GetCopySlot() const { return GetSlot() + TEXT("_Copy"); }
 	/** Holds the game from before StartOver. */
 	FString GetEarlierSlot() const { return GetSlot() + TEXT("_Before"); }
 
@@ -132,6 +136,8 @@ private:
 	double EarlierPlayTime = 0.0;
 	int32 Falls = 0;
 	int32 SavesRunning = 0;
+	/** Writes one file after the other without waiting for the disk. */
+	UE::Tasks::FPipe Writer{ TEXT("StratumSave") };
 	bool bNoSave = false;
 	bool bLoaded = false;
 	bool bReady = false;

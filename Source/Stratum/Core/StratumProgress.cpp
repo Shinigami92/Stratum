@@ -1,5 +1,6 @@
 #include "Core/StratumProgress.h"
 
+#include "Async/Async.h"
 #include "Core/StratumSaveable.h"
 #include "Core/StratumSaveGame.h"
 #include "Dev/StratumPlaytest.h"
@@ -34,6 +35,25 @@ namespace
 {
 	/** Longest time in the dark, in seconds. */
 	constexpr double LongestWait = 20.0;
+
+	/** Empty if there is no such file. */
+	TArray<uint8> ReadSaveSlot(const FString& Slot)
+	{
+		TArray<uint8> Data;
+		if (UGameplayStatics::DoesSaveGameExist(Slot, 0))
+		{
+			UGameplayStatics::LoadDataFromSlot(Data, Slot, 0);
+		}
+		return Data;
+	}
+
+	/** The engine ends every save with the name None and a zero. A file that was cut off while it was written lacks that. */
+	bool IsWholeSave(const TArray<uint8>& Data)
+	{
+		constexpr uint8 End[] = { 5, 0, 0, 0, 'N', 'o', 'n', 'e', 0, 0, 0, 0, 0 };
+		constexpr int32 Length = UE_ARRAY_COUNT(End);
+		return Data.Num() > Length && FMemory::Memcmp(Data.GetData() + Data.Num() - Length, End, Length) == 0;
+	}
 
 	/** The zones look for the player ten times a second, and the areas that belong to them must not go before they have found them. */
 	constexpr float HandOverTime = 1.f;
@@ -143,7 +163,24 @@ void UStratumProgress::ReadSave()
 	{
 		return;
 	}
-	SaveToApply = Load(GetSlot());
+	FString Slot = GetSlot();
+	if (!IsWholeSave(ReadSaveSlot(Slot)))
+	{
+		const TArray<uint8> Copy = ReadSaveSlot(GetCopySlot());
+		if (IsWholeSave(Copy))
+		{
+			UE_LOG(LogStratum, Warning, TEXT("The save %s was not written to its end, so its copy is used"), *Slot);
+			CopySlot(Copy, Slot);
+			Slot = GetCopySlot();
+		}
+	}
+	SaveToApply = Load(Slot);
+}
+
+void UStratumProgress::Deinitialize()
+{
+	Writer.WaitUntilEmpty();
+	Super::Deinitialize();
 }
 
 UStratumSaveGame* UStratumProgress::Load(const FString& Slot)
@@ -600,18 +637,31 @@ void UStratumProgress::WriteSave()
 		}
 	}
 
-	// The file is written in the background, because a slow disk must not cost a frame in VR.
+	TArray<uint8> Data;
+	UGameplayStatics::SaveGameToMemory(Save, Data);
+
+	// The files are written in the background, because a slow disk must not cost a frame in VR. Without a whole copy the save itself stays as it is, for example when the disk is full.
 	++SavesRunning;
-	UGameplayStatics::AsyncSaveGameToSlot(Save, GetSlot(), 0, FAsyncSaveGameToSlotDelegate::CreateUObject(this, &UStratumProgress::OnSaved));
+	Writer.Launch(TEXT("StratumSave"), [Data = MoveTemp(Data), Slot = GetSlot(), Copy = GetCopySlot(), Weak = TWeakObjectPtr<UStratumProgress>(this)]
+	{
+		const bool bSaved = UGameplayStatics::SaveDataToSlot(Data, Copy, 0) && UGameplayStatics::SaveDataToSlot(Data, Slot, 0);
+		AsyncTask(ENamedThreads::GameThread, [Weak, bSaved]
+		{
+			if (UStratumProgress* Progress = Weak.Get())
+			{
+				Progress->OnSaved(bSaved);
+			}
+		});
+	}, UE::Tasks::ETaskPriority::Default, UE::Tasks::EExtendedTaskPriority::None, UE::Tasks::ETaskFlags::DoNotRunInsideBusyWait);
 }
 
-void UStratumProgress::OnSaved(const FString& SlotName, const int32 UserIndex, bool bSuccess)
+void UStratumProgress::OnSaved(bool bSuccess)
 {
 	--SavesRunning;
 	bSaveFailed = !bSuccess;
 	if (!bSuccess)
 	{
-		UE_LOG(LogStratum, Warning, TEXT("Could not write the save %s"), *SlotName);
+		UE_LOG(LogStratum, Warning, TEXT("Could not write the save %s"), *GetSlot());
 	}
 	if (bRestarting && SavesRunning == 0)
 	{
@@ -654,21 +704,12 @@ void UStratumProgress::Restart()
 {
 	if (!bNoSave)
 	{
-		const auto Read = [](const FString& Slot)
-		{
-			TArray<uint8> Data;
-			if (UGameplayStatics::DoesSaveGameExist(Slot, 0))
-			{
-				UGameplayStatics::LoadDataFromSlot(Data, Slot, 0);
-			}
-			return Data;
-		};
-		const TArray<uint8> Now = Read(GetSlot());
+		const TArray<uint8> Now = ReadSaveSlot(GetSlot());
 		bool bDone = false;
 		if (bBringBack)
 		{
 			// Both change places or none does. The game from before stays where it is until it is written to its new place as well.
-			const TArray<uint8> Before = Read(GetEarlierSlot());
+			const TArray<uint8> Before = ReadSaveSlot(GetEarlierSlot());
 			bDone = !Before.IsEmpty() && CopySlot(Before, GetSlot());
 			if (bDone && !CopySlot(Now, GetEarlierSlot()))
 			{

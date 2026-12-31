@@ -356,6 +356,8 @@ Survey, answered on 2026-12-31 (`Saved/Guests/nxtman/survey_1231.json`). First r
 - [ ] Not tried by the automatic player: the trail of lamps in the ray tracing build, a teleport in VR past a lamp (does it still go on?), going back to an earlier light with half of the trail lit.
 - [ ] Telescopes one can look through (141, 148), decided for after 0.2.0.
 - [ ] Throwing with the mouse: a tap takes, a tap puts down, holding winds up and throws. More small things that can be taken in the other places.
+- [ ] **At home many things still can't be taken and thrown** (the user on 2026-12-31, marks 2, 4, 5 and 6 of the run at 22:39): the cans on the kitchen shelf, kettle, mug, plate, radio and candle on the table, the pile of books on the stool, the mug on the desk in `model`. Most of them have a loose twin already (`TWINS` in `loose_lib.py`), but `cell` is not in `TWIN_PLACES`. The cans need one.
+- [ ] **The benchmark page is too technical** (the user on 2026-12-31): it should show a graph of the frame times, and values that somebody who only plays understands at once. Today every room has two numbers in ms.
 - [ ] Outline on wheels, chains and loose things. The inner ring on the button of the works, the small white spot at the handle of levers.
 - [ ] Far views: 106 (`stacks`, still almost only mist), 112 and 116 (`chain`, pale block with a regular grid of windows), 56, 127, 147 (only a little better). 89 and 151 were not seen in a picture.
 - [ ] `rise`: slight flicker on the far walls (`Outside_Front`) and at `Drums_Exit`. 131: small dark wedges at the foot of the pillar.

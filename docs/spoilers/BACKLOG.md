@@ -384,7 +384,9 @@ From Claude, checked against the recording of the first playthrough. The user wa
 
 ### Before the next release
 
-- [ ] The zip file stays below 2 GiB, the most that GitHub takes per file of a release. 0.1.0 has 0.86 GiB, 0.2.0 has 1.00 GiB, and ray tracing 0.99 GiB in a zip file of its own. `Tools/release.sh` prints the size and fails above the limit. If it gets larger, the download has to be split into several parts, which makes it harder for players. The older maps are out of the package since 2026-12-26, which saved 76 MB.
+- [ ] The zip file stays below 2 GiB, the most that GitHub takes per file of a release. `Tools/release.sh` prints the size and fails above the limit. 0.2.0 had two files, 1.00 GiB and 0.99 GiB for ray tracing. Since 2026-12-31 everything is in one, with 1.76 GiB: the plugin `NNEDenoiser` is off, whose models only the path tracer uses (227 MiB in both builds). The older maps are out of the package since 2026-12-26, which saved 76 MB.
+- [ ] If it gets too large again: about 340 MiB of the content and 80 MiB of programs are the same in both builds, byte for byte. The second one could be only a patch on top of the first. Not tried yet.
+- [ ] With the next release, and not before, `README.md` changes: one download of about 1.9 GB, and the paragraph about the zip file with `ray-tracing` in its name goes.
 - [ ] The round in the headset, first two tables of `HEADSET_SPOTS.md`. 0.2.0 went out without it, decided by the user: a 0.x version may have minor problems.
 - [ ] Benchmark for players: compare it with the hardest spots again (`DESIGN.md`), and run it once in the Shipping build. Does its page still name the limit there?
 - [ ] Everything the automatic player can test: all places with both pawns, all loops, saving, menu, stray, then the packaged game.
@@ -501,7 +503,7 @@ Editor closed, Git Bash, project root. Everything about building and testing the
 | `Tools/run_sound_check.sh` | Records what can be heard at important places and measures it. Plays quietly through the speakers |
 | `Tools/check_views.sh <label> <recording> ""` | Replays a recording from `Saved/Playtests` and looks for z-fighting and noise at 3840x2160 |
 | `Tools/package.sh`, `Tools/run_packaged.sh` | Packages the game into `Saved/StagedBuilds/Windows`, and walks in it |
-| `Tools/release.sh <version>`, `Tools/check_redist.py` | Makes the zip file for players in `Saved/Release` (Shipping), and checks a package for engine plugins that must not be given away |
+| `Tools/release.sh <version>`, `Tools/check_redist.py` | Makes the zip file for players in `Saved/Release` (Shipping, with ray tracing in it), and checks a package for engine plugins that must not be given away |
 
 Playtest of `L_Shaft` in the editor: start it with `-ModelContextProtocolStartServer`, for VR also with `-StratumPawn=VR`. Then run this through `unreal-mcp`, toolset `editor_toolset.toolsets.python_scripting.PythonScriptingTools`, tool `execute_python`, with `'flat'` or `'vr'`:
 

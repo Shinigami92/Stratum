@@ -68,9 +68,9 @@ powershell -ExecutionPolicy Bypass -File Tools\play.ps1           # in VR, with 
 
 ### The download for players
 
-`Tools/release.sh 0.1.0` after `Tools/package.sh` makes `Saved/Release/Stratum-0.1.0.zip`: a Shipping build without debug files, with one file to start on the screen and one for VR. It stops if the package contains engine plugins that Epic does not allow to give away, or if a zip file has 2 GiB or more, which GitHub does not take as one file of a release. Then it would have to be split into several parts. 0.1.0 has 0.86 GiB, 0.2.0 has 1.00 GiB.
+`Tools/release.sh 0.1.0` after `Tools/package.sh` makes `Saved/Release/Stratum-0.1.0.zip`: a Shipping build without debug files, with one file to start on the screen and one for VR. It stops if the package contains engine plugins that Epic does not allow to give away, or if the zip file has 2 GiB or more, which GitHub does not take as one file of a release.
 
-The flat version with ray tracing is a second build with settings of its own (`Config/Custom/RayTracing`). `Tools/package_rays.sh` after `Tools/package.sh` puts it into the package, `Tools/release.sh` makes a zip file of its own from it, `Stratum-0.1.0-ray-tracing.zip`, because both together reach the limit of GitHub (1.99 GiB in 0.2.0), and not everybody has a card for it. Without it the menu says that the files are missing.
+The flat version with ray tracing is a second build with settings of its own (`Config/Custom/RayTracing`). `Tools/package_rays.sh` after `Tools/package.sh` puts it into the package, and `Tools/release.sh` takes it into the same zip file. Both together have 1.76 GiB. In 0.2.0 it still was a file of its own. Without it the menu says that the files are missing.
 
 ## Rules for files
 

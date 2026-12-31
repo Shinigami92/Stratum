@@ -132,8 +132,12 @@ bool AStratumControl::RunEffects(const TArray<FStratumControlEffect>& What)
 		++PendingEffects;
 		FTimerHandle Later;
 		GetWorldTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(this,
-			[this, Receiver = TWeakObjectPtr<AActor>(Effect.Target.Get()), Then = Effect.Action]
+			[this, Receiver = TWeakObjectPtr<AActor>(Effect.Target.Get()), Then = Effect.Action, Before = Dropped]
 			{
+				if (Before != Dropped)
+				{
+					return;
+				}
 				RunEffect(Receiver.Get(), Then);
 				--PendingEffects;
 				UpdateHighlight();
@@ -144,6 +148,22 @@ bool AStratumControl::RunEffects(const TArray<FStratumControlEffect>& What)
 			}), Effect.Delay, false);
 	}
 	return bWorked;
+}
+
+void AStratumControl::DropCalledOff()
+{
+	const auto IsOff = [](const FStratumControlEffect& Effect)
+	{
+		const IStratumSwitchable* Receiver = Cast<IStratumSwitchable>(Effect.Target.Get());
+		return Receiver && Receiver->WasCalledOff();
+	};
+	// Only what can be used again. Anything else would stay used without having done all of it.
+	if (IsBusy() && GetLastEffects().ContainsByPredicate(IsOff))
+	{
+		++Dropped;
+		PendingEffects = 0;
+		UpdateHighlight();
+	}
 }
 
 void AStratumControl::Answer(bool bWorked)
@@ -262,6 +282,7 @@ void AStratumControl::SetHighlight(float Value)
 
 void AStratumControl::UpdateLamp()
 {
+	DropCalledOff();
 	const bool bOn = !IsSpent() && !IsBusy() && HasPower();
 	if (bOn && IsUnderWay())
 	{

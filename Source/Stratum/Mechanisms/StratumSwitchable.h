@@ -39,6 +39,9 @@ public:
 	/** Somebody tried to switch it on while there is no power. True if it answers that itself for a moment, with bAnswer = false only if it could. Nothing about it changes. */
 	virtual bool Refuse(bool bAnswer) { return false; }
 
+	/** True if what it was told to do last did not happen after all, like a train that stays because the player got out again. The control then drops what it would still do later. */
+	virtual bool WasCalledOff() const { return false; }
+
 	/** Same as ApplyAction, but the receiver can see who asks, see GetSender. False if the receiver can't be switched at all. */
 	static bool Send(const AActor* Sender, AActor* Receiver, EStratumControlAction Action);
 

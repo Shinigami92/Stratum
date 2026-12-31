@@ -347,6 +347,7 @@ void AStratumMaglev::StartNear(const FVector& Location)
 
 void AStratumMaglev::StandAt(bool bB)
 {
+	bCalledOff |= Phase == EPhase::Closing || Phase == EPhase::Riding;
 	Phase = EPhase::Standing;
 	bAtB = bToB = bB;
 	RideLength = Length;
@@ -421,6 +422,7 @@ bool AStratumMaglev::Leave(bool bWantB)
 	if (!bPowered)
 	{
 		UE_LOG(LogStratum, Log, TEXT("%s has no power"), *GetName());
+		bCalledOff = true;
 		return false;
 	}
 	if (Phase != EPhase::Standing)
@@ -434,8 +436,10 @@ bool AStratumMaglev::Leave(bool bWantB)
 	if (!IsPassengerIn(Cabin))
 	{
 		UE_LOG(LogStratum, Log, TEXT("%s waits, the player is not inside"), *GetName());
+		bCalledOff = true;
 		return false;
 	}
+	bCalledOff = false;
 	bToB = bWantB;
 	Phase = EPhase::Closing;
 	Stratum::Track(this, TEXT("Maglev"), FString::Printf(TEXT("%s to %s"), *Stratum::GetLabel(this), bToB ? TEXT("B") : TEXT("A")));
@@ -481,6 +485,7 @@ void AStratumMaglev::TickClosing(float DeltaSeconds)
 	{
 		// He got out again. The doors open and the train stays.
 		Phase = EPhase::Standing;
+		bCalledOff = true;
 		return;
 	}
 	MoveDoors(bInDoorway, DeltaSeconds);

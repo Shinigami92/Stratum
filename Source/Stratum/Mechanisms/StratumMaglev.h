@@ -250,6 +250,7 @@ public:
 
 	virtual bool ApplyAction(EStratumControlAction Action) override;
 	virtual bool CanApply(EStratumControlAction Action) const override;
+	virtual bool WasCalledOff() const override { return bCalledOff; }
 	/** For a test that begins at a light sphere: stands at the upper station if that is closer. */
 	void StartNear(const FVector& Location);
 
@@ -363,6 +364,8 @@ private:
 	double PauseLeft = 0.0;
 	float DoorsOpen = 1.f;
 	EPhase Phase = EPhase::Standing;
+	/** The last pull of the lever did not lead to the other station. */
+	bool bCalledOff = false;
 	bool bDoorsMove = false;
 	/** The station where the train stands or stood last. */
 	bool bAtB = false;

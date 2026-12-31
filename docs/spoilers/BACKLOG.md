@@ -306,6 +306,27 @@ Too simple close by: the big wheel in `rim` (14), cable and drum (21), insulator
 
 Broken, all causes were found in the scripts (`Saved/Night/marks_page_3/PROVEN.md` on the PC of the user): 20, 23 to 30, 36, 37, 39, 42, 45, 46, 50, 52, 53, 60 to 62, 69, 70, 72 to 76, 78, 80 to 82, 84, 85, 90 to 92, 94, 101 to 104, 107, 108, 110, 114, 115, 117 to 119, 124 to 126, 130, 133 to 136, 138 to 140, 142, 144, 145, 153 to 155, 159, 161. In the last train something at the other side of the corridor moved along with it (152).
 
+**16. Second run of the first player who did not know the game, 2026-12-31** (VR, 46 minutes from `weights` to the start of `spiral`, 20 marks, 20 falls, then 10 minutes in `blinds` from `Sphere_Center` on, 1 fall). Recordings `Saved/Guests/nxtman/Saved/Playtests/2026-12-31_11-23-14_VR` and `12-10-24_VR`. No answers of his yet: what a mark means is a guess, except where the picture shows a defect.
+
+He needed no help and was as fast as expected (45:47 instead of 48:02 minutes). He took loose things 12 times and carried two of them through half a hall. In front of the planet he stayed 4:45 minutes after the last lever, almost two of them on top of the railing, then he jumped. 96 of 100 frames held 90 Hz, slow were only the first 40 seconds behind the menu. New setting: height +20 cm.
+
+Defects, seen in his pictures
+
+- [ ] 19, 20 `spiral`: the drums below the float turn into slivers from 7 m on (LOD).
+- [ ] 16 `cistern`: the pale lines of the old water stand off from the pipe like torn paper.
+- [ ] 1 `weights`: the red sleeves of the ropes float above the weight.
+- [ ] 2 `weights`: the rope ends free in the air just above its lamp box, after `Lever_Weights`.
+- [ ] 7 `board`: two thick ropes end cut off in the air at the ledge in front of the closed door.
+
+From the recording, to be decided by the user
+
+- [ ] `board`, way back after `Lever_Supply`: 3:30 minutes. He jumped on towards the start instead of turning around below the window, fell three times and was put back to the ledge at the START each time. From there he went back into `wheel` and rode the paternoster.
+- [ ] `Weights_Hoist` without power: pressed 13 times in 11 seconds, although it clicks and flickers. The right lever came 20 seconds later.
+- [ ] 3 `wheel`: he reaches for the mug in the niche, it can't be taken. 4, 5: hammer against the small tower, the same wish as marks 47 and 48 of the user. Both belong to the wave of small things.
+- [ ] 9 `line`: ladder at a wagon that can't be climbed.
+
+Deliberate, most likely: six jumps into the lake of `cistern` within 31 seconds, four more after the plug. Unclear until he answers: 6, 8, 10 to 15, 17, 18. Mark 13 is the same view from the train as mark 56 of the user.
+
 **8. Ideas after the night of 2026-12-26**
 
 From Claude, checked against the recording of the first playthrough. The user wants them kept here (2026-12-26), none is decided yet. The world must not get longer because of them.

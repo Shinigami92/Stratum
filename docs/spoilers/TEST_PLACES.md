@@ -24,7 +24,7 @@ It has a save of its own and always starts from the beginning. The hall lies ahe
 | Right, second row | A door, a lift, a gallery, a platform that goes to and fro by itself, a ladder at the end | Rides, comfort, edges in motion |
 | Right, last row | A plate that turns, two buttons that only work together, lamps that come on when somebody walks by, a lamp to take | The view must not turn with the plate. Lamp in the hand while the other one works |
 
-The automatic player goes through all of it in about a minute and a half, with both pawns. Git Bash, project folder, editor closed:
+The automatic player goes through all of it in about 4 minutes with both pawns, in 75 seconds with `RENDER=0` before the command (no pictures). Git Bash, project folder, editor closed:
 
 | Command | What it does |
 |---|---|

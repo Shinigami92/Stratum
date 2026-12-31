@@ -3,7 +3,7 @@
 #   Tools/run_strata.sh <label> [place+place|all|whole]      whole: all in one go, as a player would, without starting at spheres
 #   Tools/run_strata.sh <label> ending                   the end card of the last finished stage, Tools/strata_ending.txt
 #   Tools/run_strata.sh <label> loops [L1+L3]            loops beside the way, Tools/strata_loops.txt: `# loop L3`, `# from Sphere_X`, `part x y z`, ... LOOPFILE: another file like it, such as Tools/country_views.txt
-# RENDER=0 draws nothing and plays 8 at the same time: same walk, same report, about 4 times as fast. No pictures, and it does not notice what only goes wrong while drawing.
+# RENDER=0 draws nothing and plays 8 at the same time: same walk, same report, about 4 times as fast. No pictures, and it does not notice what only goes wrong while drawing. "DA_Bounce_... cannot be shown" is normal there.
 # PAWNS ("Flat VR"), JOBS (2) games at the same time, SHOTS=0 without pictures. Pictures and reports: Saved/RouteTests/<label>_<pawn>_<part>*
 cd "$(dirname "$0")/.."
 root="$(cygpath -m "$PWD")"

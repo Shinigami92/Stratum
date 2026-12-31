@@ -85,7 +85,8 @@ The flat version with ray tracing is a second build with settings of its own (`C
 - The VR camera never moves or turns by itself.
 - Both targets compile (`Tools/build.sh` and `Tools/build.sh Stratum`).
 - If you could not test something, for example in a headset, say so. That is fine.
-- The automatic player still gets through what the change can break. Not more: walking all places alone takes 24 minutes.
+- The automatic player still gets through what the change can break. Not more: walking all places alone takes 24 minutes, 7 with `RENDER=0`.
+- `RENDER=0` before `Tools/run_strata.sh`, `Tools/run_route.sh` or `Tools/test_level.sh` draws nothing. The walk and the report are the same, 8 games fit beside each other (about 32 GB of memory). Use it when only the way through matters. Whatever changes the look needs the pictures, so leave it out there, and also before a release.
 
 | Changed | Test |
 |---|---|

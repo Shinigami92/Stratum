@@ -494,7 +494,7 @@ Editor closed, Git Bash, project root. Everything about building and testing the
 | `Tools/run_strata.sh <label> whole` | An automatic player walks the whole world. Reports and pictures in `Saved/RouteTests` |
 | `Tools/run_scripts.sh build_sounds` | The same way: `build_effects`, `build_textures`, every `build_kit_*` |
 | `MAP=L_Strata LIMIT=900 Tools/run_save_check.sh <name> -StratumNoEnding` | Saving and loading, files `Tools/strata_save_*`, written by `Tools/make_save_tests.py` |
-| `Tools/test_level.sh` | One of every control and mechanism with both pawns, about 95 seconds. See `TEST_PLACES.md` |
+| `Tools/test_level.sh` | One of every control and mechanism with both pawns, about 4 minutes, 75 seconds with `RENDER=0`. See `TEST_PLACES.md` |
 | `LOOPFILE=Tools/hold_checks.txt PAWNS=VR JOBS=4 Tools/run_strata.sh <label> loops all` | Hands and walking in the world itself, before a release |
 | `Tools/run_menu_test.sh` | Changes every option of the settings menu |
 | `Tools/run_over_check.sh` | Back to the last light, starting over and bringing the game from before back, over three starts with a save of its own |

@@ -29,7 +29,7 @@ New since the second guest and the flat playthrough of 2026-12-29, in the order 
 
 | Where | Look for |
 |---|---|
-| everywhere | The orange lamps come on when you get close and stay on. Is the way found where they are still dark? |
+| everywhere | The orange lamps come on when you get close and stay on. Is the way found where they are still dark? Their new, louder sound (the user on 2026-12-31): does one know it again, is it ever too much where several come on? |
 | everywhere | Jump down stairs, fast: never put back. Fall into a hole on purpose, and into the lake: is it clear what happened? Is the place where you go on the right one? |
 | everywhere | Ten new light spheres in `weights`, `board`, `cistern`, `fans`, `dawn`, `stacks`. Are they noticed, does one stand in the way? |
 | everywhere | Menu, Comfort: "Running", all four ways. With the right stick: does it turn by accident while running? Scrolling with the right stick: fast enough, does it stop where wanted? "Calm rides" in the trains and lifts: do the dark edges help or bother? |

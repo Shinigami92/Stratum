@@ -1103,16 +1103,23 @@ def cord_click(r, number=1):
     return mix((full(snap), 0.5), (full(shell), 0.8), (full(strike(s, body([(980, 0.4, 0.02), (1630, 0.25, 0.015)]), r, 0.0005, back)), 0.32)), 0.2
 
 
+# The glass tube of the lamps beside the way. The same for all of them, because it is what one is meant to know them by
+TUBE = [(1127, 0.55, 1.1), (1132, 0.3, 0.9), (1843, 0.5, 0.75), (2718, 0.3, 0.5), (3790, 0.12, 0.3), (563, 0.3, 0.6)]
+
+
 def lamp_on(r, number=1):
-    """A lamp beside the way gets power: a relay goes over, the tube catches for a moment, and a third of a second later it burns with a hum that is gone after two seconds. Fits GetLevel() in StratumTrail.cpp."""
-    s = 2.4
+    """A lamp beside the way gets power: a relay goes over, a third of a second later the tube rings as it catches, and a warm hum rises to its pitch and is gone after two seconds.
+    Fits GetBrightness() in StratumTrail.cpp. Only the relay differs between the three."""
+    s = 2.8
     body = other(r, number)
-    relay = strike(s, body([(760, 0.5, 0.03), (1290, 0.4, 0.022), (2310, 0.16, 0.012), (318, 0.5, 0.05)]), r, 0.0007, 0.004)
-    catch = strike(s, body([(1850, 0.4, 0.014), (2960, 0.25, 0.01), (640, 0.35, 0.03)]), r, 0.0005, 0.29)
-    hum = scaled(tones(s, [(100, 1.0), (200, 0.7), (300, 0.35), (400, 0.2), (600, 0.1)]),
-                 lambda t: 0.45 * smooth(t / 0.02) * (1 - smooth((t - 0.08) / 0.08)) + smooth((t - 0.28) / 0.3) * math.exp(-max(t - 0.6, 0.0) * 2.3))
+    relay = strike(s, body([(760, 0.5, 0.035), (1290, 0.4, 0.025), (2310, 0.16, 0.012), (318, 0.7, 0.07), (187, 0.5, 0.09)]), r, 0.0007, 0.004)
+    # At the first try it only ticks
+    tick = strike(s, [(f, amount, 0.12 * decay) for f, amount, decay in TUBE], r, 0.0004, 0.05)
+    ring = strike(s, TUBE, r, 0.0006, 0.29)
+    hum = scaled(glide(s, lambda t: 100.0 * (0.74 + 0.26 * smooth((t - 0.26) / 0.55)), [(1, 0.6), (2, 1.0), (3, 0.75), (4, 0.55), (5, 0.3), (6, 0.25), (8, 0.12)]),
+                 lambda t: 0.35 * smooth(t / 0.02) * (1 - smooth((t - 0.08) / 0.08)) + smooth((t - 0.28) / 0.35) * math.exp(-max(t - 0.75, 0.0) * 2.1))
     fizz = scaled(filtered(noise(s, r), 'band', 3300, 1.4), lambda t: smooth((t - 0.26) / 0.04) * math.exp(-max(t - 0.3, 0.0) * 9.0))
-    return faded(mix((full(relay), 0.8), (full(catch), 0.55), (full(hum), 0.42), (full(fizz), 0.1)), 0.5), 0.17
+    return faded(mix((full(relay), 0.8), (full(tick), 0.22), (full(ring), 0.62), (full(hum), 0.5), (full(fizz), 0.08)), 0.5), 0.24
 
 
 def lamp_cool(r):

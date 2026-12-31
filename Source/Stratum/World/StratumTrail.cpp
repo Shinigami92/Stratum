@@ -202,9 +202,13 @@ void AStratumTrail::Tick(float DeltaSeconds)
 		State.Time += DeltaSeconds;
 		if (Before <= 0.f && State.Time > 0.f && !Sound.IsNone())
 		{
-			constexpr float SoundRadius = 1600.f;
+			// All of them are about as loud where the player makes them come on, near or far. With one radius for all, those in large halls could not be heard.
+			constexpr float RadiusPerReach = 3.5f;
+			constexpr float SmallestRadius = 1600.f;
 			constexpr int32 Variants = 3;
-			Stratum::PlaySound(this, *Sound.ToString(), GetActorTransform().TransformPosition(Lamps[i].Glass.GetLocation()), Volume, FMath::FRandRange(0.95f, 1.05f), SoundRadius, Variants);
+			// Hardly any difference in pitch, so that one knows it again
+			Stratum::PlaySound(this, *Sound.ToString(), GetActorTransform().TransformPosition(Lamps[i].Glass.GetLocation()), Volume, FMath::FRandRange(0.98f, 1.02f),
+				FMath::Max(Lamps[i].Reach * RadiusPerReach, SmallestRadius), Variants);
 		}
 		Show(i, GetBrightness(State.Time, State.bCalm));
 		bBusy |= State.Time < StartTime;

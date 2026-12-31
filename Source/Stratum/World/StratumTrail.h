@@ -97,9 +97,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trail")
 	FColor LightColor = FColor(255, 204, 150);
 
-	/** How loud a lamp is when it comes on. Names as in Stratum::PlaySound, none is silent. */
+	/** How loud a lamp is when it comes on: about like an own step from where the player makes it come on. Names as in Stratum::PlaySound, none is silent. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trail", meta = (ClampMin = "0"))
-	float Volume = 0.5f;
+	float Volume = 0.8f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trail")
 	FName Sound = TEXT("Lamp_On");

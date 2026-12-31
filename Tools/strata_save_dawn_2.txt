@@ -1,25 +1,10 @@
 # written by make_save_tests.py, do not edit. Run 2: MAP=L_Strata Tools/run_save_check.sh strata_save_dawn -StratumNoEnding
-expect Sphere_Roofs
+expect Sphere_Corner
 shot loaded_dawn 0 0
 turn Dawn_Crane 1
 wait Dawn_Hook 0
 wait Dawn_Set 1
 wait Dawn_Cage 1
-walk 989100 -34800 -35480
-jump 989100 -35262 989100 -35630 -35500
-walk 988980 -35760 -35500
-walk 988705 -35800 -35500
-walk 988705 -36140 -35500
-walk 988705 -36360 -35340
-walk 988680 -36780 -35340
-shot 21_SecondRow -84 -5
-jump 988680 -36966 988680 -37320 -35400
-walk 988675 -37700 -35400
-gone Dawn_Sheet
-walk 988660 -38220 -35400
-jump 988660 -38666 988660 -39030 -35520
-walk 988710 -39420 -35520
-walk 988920 -40240 -35520
 walk 989220 -40640 -35520
 shot 22_AroundTheCorner -2 4
 jump 989418 -40680 989770 -40680 -35560

@@ -1,0 +1,16 @@
+# written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_scale_air -StratumNoEnding
+# from Sphere_Hollow
+part 1057499.819 -65805.0888 -30700
+expect Sphere_Hollow
+shot 13_Across 217.5 14
+wait Chain_Bar_Across 0
+walk 1057673.84 -66051.58997 -30700
+use Lever_Scale_4
+walk 1057490.299 -65812.39393 -30700
+sleep 1.6
+shot 13b_Plates 217.5 14
+sleep 4
+walk 1057375.243 -65662.45015 -30700
+use Lever_Scale_2
+sleep 0.6
+done

@@ -30,6 +30,7 @@ shot 05_Balcony 88 -11
 walk 1011310 -69600 -34100
 walk 1010700 -69600 -33800
 walk 1010550 -69600 -33800
+expect Sphere_Cut
 walk 1010550 -69350 -33800
 shot 06_AboveTheTrail 120 -30
 walk 1009550 -69350 -33800

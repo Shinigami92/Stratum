@@ -12,11 +12,13 @@ shot 12_Shutters 42 22
 wait Loft_Gate 1
 walk -7320 -10300 -4000
 walk -7320 -9810 -4000
+shot 12b_Wreck 118 2
 walk -7700 -9810 -4000
 jump -7860 -9810 -8230 -9810 -4000
 walk -8700 -9810 -4000
 walk -9810 -9500 -4000
 shot 13_West 85 0
+shot 13b_WestWreck 45 -4
 jump -9810 -8330 -9810 -7980 -4060
 walk -9810 -7080 -4060
 walk -9810 -6120 -4560

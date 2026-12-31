@@ -1,51 +1,270 @@
-# The way up in the tower of `chain`, seen from the ledge with the chain, while somebody pulls at the right moments.
-#   LOOPFILE=Tools/chain_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops
-# loop Swing
+# The scale in the tower of `chain`: how it looks, and that no order of the levers gets stuck. All: every state once, then level. Fast and Late: players who pull without looking.
+#   LOOPFILE=Tools/chain_views.txt PAWNS=Flat Tools/run_strata.sh <label> loops [Views+All+Fast+Late]
+# loop Views
 # from Sphere_Hollow
-part 1056154 -70827 -29500
+part 1057500 -65805 -30700
+expect Sphere_Hollow
+sleep 2
+shot a_ledge 217.5 14
+shot a_up 217.5 38
+shot a_down 217.5 -24
+shot a_left 190 12
+shot a_right 245 12
+shot a_sphere -22 -8
+shot a_ledge_end -60 0
+walk 1057674 -66051 -30700
+use Lever_Scale_4
+sleep 1.2
+walk 1057490 -65813 -30700
+shot b_falls 217.5 20
+sleep 6
+shot b_three 217.5 12
+walk 1057375 -65663 -30700
+use Lever_Scale_2
+sleep 1.0
+walk 1057490 -65813 -30700
+shot c_falls 217.5 20
+sleep 7
+wait Chain_Bar_Across 1
+shot c_level 217.5 10
+walk 1057351 -65919 -30700
+walk 1056249 -66765 -30700
+shot d_on 217.5 10
+walk 1054948 -67763 -30700
+shot d_left 127.5 20
+shot d_right 307.5 20
+shot d_up 40 55
+walk 1053710 -68713 -30700
+shot d_back 37.5 14
+done
+# loop All
+# from Sphere_Hollow
+part 1057500 -65805 -30700
+expect Sphere_Hollow
+walk 1057307 -65573 -30700
+use Lever_Scale_1
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s01_level_+4 217.5 12
+walk 1057375 -65663 -30700
+use Lever_Scale_2
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s02_level_+5 217.5 12
+walk 1057307 -65573 -30700
+use Lever_Scale_1
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s03_level_+3 217.5 12
+walk 1057605 -65963 -30700
+use Lever_Scale_3
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s04_level_+2 217.5 12
+walk 1057307 -65573 -30700
+use Lever_Scale_1
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s05_level_+4 217.5 12
+walk 1057375 -65663 -30700
+use Lever_Scale_2
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s06_level_+3 217.5 12
+walk 1057307 -65573 -30700
+use Lever_Scale_1
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s07_level_+1 217.5 12
+walk 1057674 -66051 -30700
+use Lever_Scale_4
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s08_level_-2 217.5 12
+walk 1057375 -65663 -30700
+use Lever_Scale_2
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s09_level_-1 217.5 12
+walk 1057307 -65573 -30700
+use Lever_Scale_1
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s10_level_+1 217.5 12
+walk 1057605 -65963 -30700
+use Lever_Scale_3
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s11_level_+2 217.5 12
+walk 1057375 -65663 -30700
+use Lever_Scale_2
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s12_level_+1 217.5 12
+walk 1057307 -65573 -30700
+use Lever_Scale_1
+sleep 7
+wait Chain_Bar_Across 0
+walk 1057490 -65813 -30700
+shot s13_level_-1 217.5 12
+walk 1057375 -65663 -30700
+use Lever_Scale_2
+sleep 7
+wait Chain_Bar_Across 1
+walk 1057490 -65813 -30700
+shot s14_level_+0 217.5 12
+walk 1057490 -65813 -30700
 sleep 3
-shot first_45 45 8
-shot first_75 75 4
-walk 1056395 -70734 -29500
-shot rest_70_up 70 28
-shot rest_70 70 10
-shot rest_100 100 5
-use Chain_Pull
-sleep 1.5
-shot a_70 70 5
-sleep 8.6
-use Chain_Pull
-sleep 1.5
-shot b_70a 70 5
-sleep 3.5
-shot b_70 70 5
-sleep 5
-use Chain_Pull
-sleep 1
-shot c_150 150 0
-sleep 4.5
-shot c_70 70 5
-sleep 4.7
-use Chain_Pull
-sleep 1.5
-shot d_150 150 0
-sleep 1.5
-shot d_80 80 5
-sleep 1.4
-shot d_70 70 8
-sleep 0.7
-shot d_60 60 8
+shot end 217.5 8
+walk 1057351 -65919 -30700
+walk 1056090 -66887 -30700
+walk 1054948 -67763 -30700
+walk 1053710 -68713 -30700
+walk 1052449 -69681 -30700
+done
+# loop Fast
+# from Sphere_Hollow
+part 1057500 -65805 -30700
+expect Sphere_Hollow
+walk 1057307 -65573 -30700
+use Lever_Scale_1
 sleep 0.5
-shot d_50 50 8
+walk 1057375 -65663 -30700
+use Lever_Scale_2
 sleep 0.5
-shot d_48 48 8
+walk 1057605 -65963 -30700
+use Lever_Scale_3
 sleep 0.5
-shot d_46 46 6
+walk 1057674 -66051 -30700
+use Lever_Scale_4
 sleep 0.5
-shot d_45 45 4
+walk 1057674 -66051 -30700
+use Lever_Scale_4
+sleep 0.5
+walk 1057605 -65963 -30700
+use Lever_Scale_3
+sleep 0.5
+walk 1057375 -65663 -30700
+use Lever_Scale_2
+sleep 0.5
+walk 1057307 -65573 -30700
+use Lever_Scale_1
+sleep 0.5
+walk 1057605 -65963 -30700
+use Lever_Scale_3
+sleep 0.5
+walk 1057605 -65963 -30700
+use Lever_Scale_3
+sleep 0.5
+walk 1057674 -66051 -30700
+use Lever_Scale_4
+sleep 0.5
+walk 1057674 -66051 -30700
+use Lever_Scale_4
+sleep 0.5
+walk 1057307 -65573 -30700
+use Lever_Scale_1
+sleep 0.5
+sleep 8
+wait Chain_Bar_Across 0
+shot fast 217.5 12
+walk 1057674 -66051 -30700
+use Lever_Scale_4
+sleep 0.4
+walk 1057605 -65963 -30700
+use Lever_Scale_3
+sleep 8
+wait Chain_Bar_Across 1
+walk 1057490 -65813 -30700
 sleep 3
-shot e_45 45 4
-walk 1056617 -70547 -29500
-walk 1057775 -69460 -29200
-sleep 1
-shot far_225 225 -5
+shot end 217.5 8
+walk 1057351 -65919 -30700
+walk 1056090 -66887 -30700
+walk 1054948 -67763 -30700
+walk 1053710 -68713 -30700
+walk 1052449 -69681 -30700
+done
+# loop Late
+# from Sphere_Hollow
+part 1057500 -65805 -30700
+expect Sphere_Hollow
+walk 1057674 -66051 -30700
+use Lever_Scale_4
+sleep 0.3
+walk 1057375 -65663 -30700
+use Lever_Scale_2
+sleep 0.3
+sleep 9
+wait Chain_Bar_Across 1
+walk 1057490 -65813 -30700
+sleep 3
+shot end 217.5 8
+walk 1057351 -65919 -30700
+walk 1056090 -66887 -30700
+walk 1054948 -67763 -30700
+walk 1053710 -68713 -30700
+walk 1052449 -69681 -30700
+done
+
+# loop Marks
+# from Sphere_Hollow
+# The marks of the playtest of 2026-12-29, seen from where they were set
+part 1036887.5 -68244 -30200
+sleep 1.5
+shot mark114 -24.3 13.9
+place 1036981.4 -67342.6 -30200
+sleep 1.5
+shot mark115 30.2 19.0
+place 1052838.7 -68184.4 -29500
+sleep 1.5
+shot mark117 -142.7 20.9
+place 1052846.1 -67351.5 -29500
+sleep 1.5
+shot mark118 145.5 22.6
+place 1053139 -65065.4 -29800
+sleep 1.5
+shot mark119 69.7 -2.7
+place 1056364.5 -64431.2 -30400
+sleep 1.5
+shot mark121 86.6 5.8
+place 1057767.8 -69395.7 -29171.5
+sleep 1.5
+shot mark124 74.6 -35.1
+place 1057419.6 -68411.5 -28900
+sleep 1.5
+shot mark125 171.3 25.9
+place 1056961.5 -67357.5 -28900
+sleep 1.5
+shot mark126 30.5 21.6
+done
+
+# loop Chimes
+# from Sphere_Hollow
+# They are used, then somebody walks into them and comes back
+part 1056258 -64444 -30400
+sleep 2
+shot chimes_before 116.8 8
+use Chain_Chimes
+sleep 0.2
+shot chimes_used 116.8 8
+sleep 3
+walk 1056277 -64372 -30400
+walk 1056175 -64330 -30400
+shot chimes_inside -22.5 10
+walk 1056258 -64444 -30400
+shot chimes_after 116.8 8
+sleep 2
+shot chimes_later 116.8 8
+done

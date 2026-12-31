@@ -1,5 +1,5 @@
 # written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_mist -StratumNoEnding
-# from Sphere_Roofs
+# from Sphere_Corner
 part 994300 -42220 -34700
 walk 994300 -42220 -34700
 shot 01_FirstDock -90 6
@@ -28,7 +28,7 @@ walk 995240 -74980 -33700
 walk 995260 -74500 -33700
 walk 994160 -73860 -33700
 expect Sphere_Outpost
-walk 993293 -74242 -33700
+walk 993356 -74198 -33700
 shot 08_TheTrainWaits -138 0
 use Lever_Beacons
 sleep 6.5

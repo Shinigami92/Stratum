@@ -21,6 +21,8 @@ class USceneComponent;
  *   walk x y [floor]                 straight there. With a floor height, the feet have to be at it (40 cm tolerance)
  *   jump x0 y0 x1 y1 floor           walk to x0/y0, jump there, land at x1/y1
  *   drop x0 y0 x1 y1 floor           walk to x0/y0, then over the edge without a jump, slowly enough to land at x1/y1
+ *   leap x0 y0 x1 y1 [floor|back]    run to x0/y0 with the sprint button held, jump there at full speed, go on in the direction of x1/y1 and jump again at each landing until
+ *                                    it is reached. Nobody may be put back on the way. `back`: over a real hole, so it has to lead back
  *   seed x y z length                a point on the way for the next `drops`, and how long the way is up to there, in meters
  *   drops from to                    whoever jumps down up to 7 m between these two lengths of the way must find back, see StratumDropCheck.h
  *   climb x y z0 z1 yaw              up a ladder at x/y, which faces the climber with this yaw
@@ -31,7 +33,10 @@ class USceneComponent;
  *                                    stay on it, and to come back afterwards. Flat: the same as use
  *   carry <label> <x y z> [shot]     takes something loose, moves the hand there (flat: looks there), and lets go. It has to follow all the way, to fall from there and to
  *                                    come to rest. With a name, pictures of it in the hand and afterwards
+ *                                    From a small tower (AStratumLooseStack) it takes the highest piece
  *   throw <label> <yaw> <speed> <least>    takes something loose, swings it in this direction at this speed (m/s) and lets go. It has to fly at least this far (m)
+ *   stack <label> <from> <to> <vr|flat|both> [shot]     until a small tower lies still. Then its top has to be between these two heights (cm above its foot), and no piece
+ *                                    further than 2.5 m away. Only for this pawn, the other one goes on at once
  *   stick <head|hand|kept> <dead zone in degrees> <right> <forward> <turn> <expected> [hand]     VR: walks, turns the view by this on the way, and then has to walk to
  *                                    this side (degrees to the right of where it began), or not at all (-). `hand`: where the left hand points, seen from the view
  *   mark                             press the key that marks a place in the recording, there has to be one more afterwards
@@ -54,7 +59,8 @@ class USceneComponent;
  *   blocked x y [jump]               walk there, but something has to be in the way, also when jumping
  *   at x y floor                     the player has to be there now
  *   view yaw tolerance               the player has to look in this direction now, for example after a fall
- *   fall x y [label]                 walk there and fall, the player has to come back to the last sphere, or to the place of this fall zone
+ *   fall x y [label] [sphere|zone|ledge]   walk there and fall, the player has to come back to the last sphere, to the place of this fall zone or to the last ledge.
+ *                                    With the last word it has to be that one, otherwise the one the rule takes, see AStratumCharacterBase::FindReturn
  *   light                            back to the last light sphere, as from the menu. That is no fall
  *   linear <name> <yaw> <pitch>      the picture as the light of the scene, before exposure and colors, as <name>.exr. For Tools/Editor/build_menu_pictures.py
  *   unsaved <0|1> [name]             whether the last save could not be written. With a name, a picture of the menu, which has to say so
@@ -66,6 +72,9 @@ class USceneComponent;
  *   card name                        the card at the end of the demo has to open and to ignore all input for 2 s, also what is held
  *                                    beyond that. Takes a picture and closes it
  *   sprint x y [floor]               like walk, with the sprint button held
+ *   option <run|calm> <0|1>          "Always run" or "Calm rides" for the rest of this run. Settings are never saved here
+ *   pace x y <none|hold|tap> <flat> <vr>     walk there without the sprint button, with it held, or after a tap on it. After the first second it has to be this speed (cm/s)
+ *   edges <0|1>                      whether the edges of the view have become darker since the last `option`, like on a fast ride with "Calm rides"
  *   stray x y floor seconds seed     put the player there, then wander at random: walk, sprint, jump, fall, press what is in reach.
  *                                    Fails if the player cannot get away from a spot or falls without end. Tools/run_stray.sh does this everywhere
  *   lamp <0|1>                       press the lamp button if the lamp is not on (1) or off (0) yet. It has to be afterwards
@@ -104,10 +113,14 @@ private:
 	void StepTowards(const FVector2D& Point, float Amount = 1.f) const;
 	void Shot(const FString& Name) const;
 	void CheckFloor(int32 Index);
+	/** How dark the edges of the view are right now. */
+	float GetEdges() const;
+	void TickPace();
 
 	bool TickWalk(const FVector2D& Point, float Tolerance, float Amount = 1.f);
 	void TickClimb(float DeltaTime);
 	void TickStray();
+	void TickLeap();
 	void TickUse();
 	void TickPull();
 	void TickTouch();
@@ -122,6 +135,10 @@ private:
 	/** Points at something from the flat camera, or with the right hand 25 cm in front of it. */
 	void AimAt(const FVector& Point, const FVector& Out) const;
 	void CheckFocus(const AActor* Control);
+	/** Only on a screen and with pictures of the controls: the hint has to be there if a use would do something, and only then. */
+	void CheckHint(const AActor* Control);
+	/** The hint needs a moment before it can be read. */
+	double GetHintTime() const { return bControlShots && !bVR ? 0.4 : 0.0; }
 	void RestHand() const;
 
 	FString Label;
@@ -137,6 +154,7 @@ private:
 	int32 Fails = 0;
 	bool bVR = false;
 	bool bShots = true;
+	FName LastHint;
 	bool bControlShots = false;
 	bool bFlicker = false;
 	/** -StratumRouteLamp: every picture without and with the lamp of the player, <name>_off and <name>_on. For Tools/lamp_use.py. */
@@ -158,6 +176,14 @@ private:
 	double BestDistance = 0.0;
 	double WalkedDistance = 0.0;
 	double TopSpeed = 0.0;
+	double LeastSpeed = UE_BIG_NUMBER;
+	/** For `edges`: how dark they were at the last `option`, how dark they got since then, and when that was. */
+	float EdgesBefore = 0.f;
+	float EdgesMost = 0.f;
+	double EdgesSince = 0.0;
+	/** Where the feet were before the last jump of `leap`, and how many there were. */
+	FVector LeapFrom = FVector::ZeroVector;
+	int32 Leaps = 0;
 	/** How far the stick is pushed over an edge, so that the body lands on the target and not behind it. */
 	float DropPace = 1.f;
 	double LowestZ = 0.0;

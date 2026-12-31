@@ -173,6 +173,136 @@ drop 4140 -1200 4330 -1200 50
 drop 4440 -1200 4630 -1200 0
 done
 
+# loop Stairs
+# from -
+part 5740 -1750 1000
+sleep 0.5
+leap 6140 -1750 8180 -1750 0
+place 5740 -1370 1000
+leap 6140 -1370 7080 -1370 back
+place 5740 -1370 1000
+fall 6480 -1370 Fall_Stairs
+done
+
+# loop Running
+# from -
+part 5980 -3900 600
+sleep 0.5
+option run 1
+sleep 1
+pace 6980 -3900 none 560 430
+option run 1
+sleep 1
+pace 7980 -3900 hold 400 300
+option run 1
+sleep 1
+pace 8980 -3900 tap 400 300
+option run 1
+sleep 1
+pace 9980 -3900 none 560 430
+option run 0
+sleep 1
+pace 10980 -3900 none 400 300
+option run 0
+sleep 1
+pace 11980 -3900 hold 560 430
+option run 0
+sleep 1
+pace 12980 -3900 tap 560 430
+done
+
+# loop Falls
+# from -
+part 6580 -3900 600
+sleep 0.5
+walk 5930 -3900 600
+expect Sphere_Falls
+walk 7680 -3900 600
+fall 7680 -4350 Fall_Near sphere
+walk 13180 -3900 600
+fall 13180 -4350 Fall_Own zone
+walk 15180 -3900 600
+fall 15180 -4350 Fall_Far ledge
+walk 16430 -3900 600
+expect Sphere_Falls_2
+place 6580 -3900 600
+walk 5930 -3900 600
+expect Sphere_Falls
+walk 7680 -3900 600
+fall 7680 -4350 Fall_Near sphere
+done
+
+# loop Small
+# from -
+part 5780 -3000 0
+sleep 0.5
+walk 5840 -3075 0
+carry Loose_SM_Book_1 5840 -3112 112 sm_book_1
+walk 5840 -3000 0
+walk 5890 -3075 0
+carry Loose_SM_Book_2 5890 -3112 112 sm_book_2
+walk 5890 -3000 0
+walk 5940 -3075 0
+carry Loose_SM_Book_3 5940 -3112 112 sm_book_3
+walk 5940 -3000 0
+walk 5990 -3075 0
+carry Loose_SM_Book_4 5990 -3112 112 sm_book_4
+walk 5990 -3000 0
+walk 6040 -3075 0
+carry Loose_SM_Book_5 6040 -3112 112 sm_book_5
+walk 6040 -3000 0
+walk 6090 -3075 0
+carry Loose_SM_Boot 6090 -3112 112 sm_boot
+walk 6090 -3000 0
+walk 6140 -3075 0
+carry Loose_SM_Broom 6140 -3112 112 sm_broom
+walk 6140 -3000 0
+walk 6190 -3075 0
+carry Loose_SM_Bucket_Dented 6190 -3112 112 sm_bucket_dented
+walk 6190 -3000 0
+walk 6240 -3075 0
+carry Loose_SM_Candle 6240 -3112 112 sm_candle
+walk 6240 -3000 0
+walk 6290 -3075 0
+carry Loose_SM_Jerrycan 6290 -3112 112 sm_jerrycan
+walk 6290 -3000 0
+walk 6340 -3075 0
+carry Loose_SM_Paper_Boat 6340 -3112 112 sm_paper_boat
+walk 6340 -3000 0
+walk 6390 -3075 0
+carry Loose_SM_Plate 6390 -3112 112 sm_plate
+walk 6390 -3000 0
+walk 6440 -3075 0
+carry Loose_SM_Radio 6440 -3112 112 sm_radio
+walk 6440 -3000 0
+walk 6490 -3075 0
+carry Loose_SM_Thermos 6490 -3112 112 sm_thermos
+walk 6490 -3000 0
+done
+
+# loop Stack
+# from -
+part 5780 -2940 0
+sleep 0.5
+shot stack_start 90 -20
+stack Stack_Throw 60 63 both
+throw Stack_Hammer 90 3.5 0.5
+stack Stack_Throw 0 45 vr stack_thrown
+walk 5980 -2795 0
+touch 5980 -2688 80 0 90 0 0
+stack Stack_Push 0 45 vr stack_pushed
+walk 6180 -2795 0
+carry Stack_Hammer_2 6180 -2695 78
+stack Stack_Held 0 45 vr stack_held
+walk 6380 -2795 0
+use Stack_Used
+stack Stack_Used 0 45 flat stack_used
+stack Stack_Used 0 63 vr stack_used
+walk 6580 -2795 0
+carry Stack_Care 6572 -2708 126 stack_care
+stack Stack_Care 50 63 both stack_care
+done
+
 # loop Mechanisms
 # from -
 part 900 -1800 0
@@ -209,8 +339,10 @@ sleep 8
 walk 3740 -3210 0
 shot lamp_out -90 0
 use Cord_Home
-sleep 3
-shot lamp_on -90 0
+lit Lamp_Home try
+sleep 0.15
+shot lamp_tries -90 0
+lit Lamp_Home 0
 walk 3000 -3100 0
 sleep 2
 shot trigger -60 5
@@ -220,6 +352,11 @@ walk 2000 -3310 0
 use Button_Pair_0
 sleep 1.5
 shot pair -60 5
+walk 3740 -3210 0
+use Cord_Home
+lit Lamp_Home 1
+sleep 3
+shot lamp_on -90 0
 walk 1410 -3000 0
 use Button_Turntable
 turn Turntable_Test 1

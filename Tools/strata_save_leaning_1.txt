@@ -1,0 +1,8 @@
+# written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_leaning -StratumNoEnding
+# from Sphere_Lookout
+part -14600 10620 -43000
+walk -14600 10620 -43000
+shot 01_Entrance 94 -10
+expect Sphere_Leaning
+sleep 12
+done

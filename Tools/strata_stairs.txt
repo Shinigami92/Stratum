@@ -1,0 +1,72 @@
+# Jumps down stairs at full speed that put the guest of 2026-12-31 back, and three over real holes that have to do so: LOOPFILE=Tools/strata_stairs.txt Tools/run_strata.sh Stairs loops all
+# The places and directions are his, taken from his recording. See `leap` in Source/Stratum/Dev/StratumRouteTest.h
+# Two of his are left out, because no straight run-up repeats them: at 1276.3 s along a railing, at 2246.5 s along the rim of the basin
+
+# loop Wheel
+# from Sphere_Wheel
+# 408.4 s: he fell 2.6 m below the jump, run-up 4.5 m
+part -16835 8039 -48709
+sleep 1
+leap -16563 8397 -16114 8697
+done
+
+# loop Board
+# from Sphere_Leaning
+# 943.4 s: he fell 4.2 m below the jump, run-up 4.6 m
+part -13454 14942 -43848
+sleep 1
+leap -13482 15400 -13575 16195
+# 968.6 s: he fell 2.6 m below the jump, run-up 3.6 m
+place -15674 19249 -44304
+sleep 1
+leap -15404 19480 -14870 19566
+# 1008.5 s: he fell 2.6 m below the jump, run-up 5.1 m
+place -15886 14666 -45335
+sleep 1
+leap -15389 14560 -14865 14430
+done
+
+# loop Supply
+# from Sphere_Supply
+# 1253.6 s: he fell 2.6 m below the jump, run-up 2.0 m
+part -13246 15067 -43628
+sleep 1
+leap -13282 14867 -13300 14326 back
+done
+
+# loop Lake
+# from Sphere_Lake
+part 968748.6955 20796.5219 -46400
+sleep 1
+crank Crank_Valve_1
+wait Cistern_Water_1 1
+wait Cistern_Gate_1 1
+# 2259.5 s: he fell 2.6 m below the jump, run-up 4.7 m
+place 966999 29776 -46398
+sleep 1
+leap 967314 30125 967654 30545
+# 2263.9 s: he fell 4.3 m below the jump, run-up 2.5 m
+place 965546 26658 -46398
+sleep 1
+leap 965726 26831 966174 26983 back
+done
+
+# loop Plug
+# from Sphere_Drowned
+# 2540.4 s: he fell 2.6 m below the jump, run-up 5.1 m
+part 969404 20555 -47598
+sleep 1
+leap 968960 20799 968487 21062
+# 2554.8 s: he fell 2.6 m below the jump, run-up 4.9 m
+place 969498 20499 -47598
+sleep 1
+leap 969046 20694 968568 20947
+done
+
+# loop Quay
+# from Sphere_Drowned
+# 2668.7 s: he fell 2.6 m below the jump, run-up 4.7 m
+part 974158 20051 -51681
+sleep 1
+leap 974621 20000 975161 19989
+done

@@ -30,6 +30,7 @@ shot 17_TreeFromAbove 210 -28
 walk 1017150 -70200 -32300
 walk 1017750 -70200 -32300
 walk 1018060 -70200 -32300
+expect Sphere_Facade
 shot 18_Hollow -8 12
 walk 1018018 -70550 -32300
 walk 1018018 -71090 -32300

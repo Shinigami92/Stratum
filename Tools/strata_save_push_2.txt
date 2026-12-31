@@ -61,6 +61,8 @@ sleep 0.5
 walk 939205 24380 -44900
 train Line_Train 0.7529
 walk 938970 24516 -44900
+train Line_Train 0.784
+shot 11_OnTheBridge 90 6
 train Line_Train 0.8793
 shot 12_TowerBeside 90 6
 train Line_Train 1

@@ -187,14 +187,15 @@ p.relay('Relay_Test', 2150, LOW_Y + 100, 100, 2, [(L('Row_Pair'), ACT.POWER_ON, 
 p.light_row('Row_Trigger', [(3000 + 250 * i, LOW_Y + 30, 260, 90) for i in range(5)], interval=0.25)
 p.trigger('Trigger_Test', 2850, 3150, LOW_Y, LOW_Y + 500, 0, 250, [(L('Row_Trigger'), ACT.POWER_ON, 0.1)])
 # A lamp that goes out in steps, and its cord
-p.cord_lamp('Lamp_Home', 'Cord_Home', 3750, LOW_Y, 212, 90, 97, (3750, LOW_Y + 300, 260), once=False)
+_, cord = p.cord_lamp('Lamp_Home', 'Cord_Home', 3750, LOW_Y, 212, 90, 97, (3750, LOW_Y + 300, 260), once=False)
+p.link(cord, after=[L('Button_Pair_1')])          # until then it has no power, and the lamp only answers
 p.button('Button_Home', 3600, LOW_Y, 125, 90, [(L('Lamp_Home'), ACT.POWER_OFF, 0)])
 p.block('Hall/Shelf', 4240, 4360, LOW_Y, LOW_Y + 50, 60, 100)
 p.lamp_to_take('Lamp_Test', 4300, LOW_Y + 25, 109.2, 90)
 p.single('Hall_Motes', 'SM_Dust', 4300, LOW_Y + 200, 0)         # the menu test looks whether the setting turns it off
 
 # One of every loose thing on a bench. What one takes with the hand lies at the height of a table
-LOOSE_X = {name: 4560 + 45 * i for i, name in enumerate(sorted(loose_lib.LOOSE))}
+LOOSE_X = {name: 4560 + 45 * i for i, name in enumerate(sorted(name for name in loose_lib.LOOSE if name.startswith('SM_Loose_')))}
 p.block('Hall/Bench', min(LOOSE_X.values()) - 40, max(LOOSE_X.values()) + 40, LOW_Y, LOW_Y + 60, 0, 78)
 p.thing_to_take('Loose_Rider', 'SM_Loose_Stone_2', LX + 45, LY - 60, 0.5, 30)       # goes up with the lift
 for name, x in LOOSE_X.items():
@@ -260,15 +261,123 @@ for (_, a), (b, _) in zip(STONES, STONES[1:]):
 p.go('climb', 3100, CY, UP, TOP, 180)
 p.go('walk', 3300, CY, TOP)
 p.go('shot', 'tower', 0, -20)
-p.go('drop', 3300, CY + 100, 3300, CY + 290, 0)          # 6 m are a jump, not a fall: one lands and goes on
+p.fall_zone('Fall_Open', 3100, 3500, CY + HALF + 40, CY + 700, -50, TOP - 100, (3300, CY, TOP), 0, no_way_out=False)       # leads back whoever falls deeper, but from here there is a way on
+p.go('drop', 3300, CY + 100, 3300, CY + 290, 0)          # 6 m are a jump, not a fall: one lands and goes on, also in a fall zone
 p.go('at', 3300, CY + 290, 0)
 p.go('place', 3300, CY, TOP)
-p.fall_zone('Fall_Test', 3100, 3500, CY - 700, CY - HALF - 40, -50, TOP - 100, (3300, CY, TOP), 0)       # on the other side is a pit, and that leads back
+p.fall_zone('Fall_Test', 3100, 3500, CY - 700, CY - HALF - 40, -50, TOP - 100, (3300, CY, TOP), 0, no_way_out=True)       # on the other side is a pit, and that leads back
 p.go('fall', 3300, CY - 420, more=' Fall_Test')
 p.go('place', 3300, CY, TOP)
 for (x0, x1, top) in (*DROPS, (4500, 4900, 0)):
     p.go('drop', x0 - 60, CY, x0 + 130, CY, top)
 end('Walking')
+
+# Two flights of stairs one behind the other, 10 m down, beside the hall. All of it is one fall zone that nobody gets out of, and next to the stairs lies a real hole. Down the stairs one
+# may jump as fast as one likes, because there is always a step below. Into the hole a jump of 4 m has to lead back
+SX, SY, STEP, RUN = END + 600, -1750, 500, 800            # beginning of the upper floor, middle of the stairs, height and length of a flight
+EDGE, PIT = SX + 500, -1370
+p.block('Stairs', SX, SX + 3200, -2000, -1000, -100, 0)
+p.block('Stairs', SX, EDGE, -2000, -1000, 0, 2 * STEP)
+p.block('Stairs/Pit', EDGE, EDGE + 1400, PIT - 170, PIT + 170, 0, 2 * STEP - 400)
+for i in (1, 0):
+    p.add('Stairs/Flight', 'SM_Stair', EDGE + (2 - i) * RUN, SY, i * STEP - 0.5, yaw=180, collide=True)
+p.zone('Stairs', SX, SX + 3200, -2000, -1000, -50, ROOF + 400)
+p.mood('Stairs', SX, SX + 3200, -2000, -1000, -100, ROOF + 400, blend=0.8, priority=-1)
+for x, z in ((SX + 250, 1300), (EDGE + 900, 900), (EDGE + 2100, 500)):
+    p.lamp(f'Stairs_{x}', x, -1150, z, 40, 1600, color=COLD, strip=0)
+p.fall_zone('Fall_Stairs', EDGE, SX + 3200, -2000, -1000, -50, 2 * STEP - 20, (SX + 200, PIT, 2 * STEP), 0, no_way_out=True)
+loop('Stairs', SX + 60, SY, 2 * STEP)
+p.go('leap', EDGE - 40, SY, SX + 2500, SY, 0)
+p.go('place', SX + 60, PIT, 2 * STEP)
+p.go('leap', EDGE - 40, PIT, EDGE + 900, PIT, more=' back')
+p.go('place', SX + 60, PIT, 2 * STEP)
+p.go('fall', EDGE + 300, PIT, more=' Fall_Stairs')
+end('Stairs')
+
+# --- Where a fall leads back to: 100 m of walkway with a light at each end and three holes beside it. See AStratumCharacterBase::FindReturn ---
+FX, FY, WALK = END + 600, -3900, 600
+p.block('Falls', FX, FX + 11000, FY - 150, FY + 150, WALK - 60, WALK)
+p.sphere('Sphere_Falls', FX + 20, FY, WALK, 0, view=0)
+p.sphere('Sphere_Falls_2', FX + 10980, FY, WALK, 180, view=180)
+p.zone('Falls', FX, FX + 11000, FY - 1000, FY + 500, -50, ROOF + 400)
+p.mood('Falls', FX, FX + 11000, FY - 1000, FY + 500, -100, ROOF + 400, blend=0.8, priority=-1)
+for i in range(6):
+    p.lamp(f'Falls_{i}', FX + 1000 + 1900 * i, FY + 130, WALK + 320, 40, 1500, color=COLD, strip=0)
+# 20 m from the light, a floor in sight. The place of the zone is one where nobody has been yet, so it must not be taken
+p.block('Falls/Pit', FX + 1600, FX + 2400, FY - 900, FY - 150, WALK - 480, WALK - 380)
+p.fall_zone('Fall_Near', FX + 1400, FX + 2600, FY - 1000, FY - 155, 0, WALK - 10, (FX + 4000, FY, WALK), 0, no_way_out=True)
+# 75 m from the light, and the place of the zone is right behind. Water below
+wet = p.fall_zone('Fall_Own', FX + 6900, FX + 8100, FY - 1000, FY - 155, 0, WALK - 10, (FX + 7000, FY, WALK), 0, no_way_out=True)
+p.single('Falls_Water', 'SM_Water_Disc', FX + 7500, FY - 600, WALK - 330)
+p.link(wet, water=place_lib.L('Falls_Water'))
+p.block('Falls/Catch', FX + 6900, FX + 8100, FY - 1000, FY - 155, WALK - 590, WALK - 570)          # as below the lake of `cistern`
+# 95 m, and the place of the zone is 30 m behind: the ledge from where the player fell. Nothing below, so the body has left the zone before the fall counts
+p.fall_zone('Fall_Far', FX + 8900, FX + 10100, FY - 1000, FY - 155, 0, WALK - 10, (FX + 6500, FY, WALK), 0, no_way_out=True)
+# The walkway is also the only place that is long enough to run at full speed: with "Always run" the sprint button makes one walk, and without it one runs
+loop('Running', FX + 300, FY, WALK)
+for i, (always, button, flat, vr) in enumerate(((1, 'none', 560, 430), (1, 'hold', 400, 300), (1, 'tap', 400, 300), (1, 'none', 560, 430), (0, 'none', 400, 300), (0, 'hold', 560, 430), (0, 'tap', 560, 430))):
+    p.go('option', 'run', always)
+    p.go('sleep', 1)
+    p.go('pace', FX + 1300 + 1000 * i, FY, more=f' {button} {flat} {vr}')
+end('Running')
+loop('Falls', FX + 900, FY, WALK)
+p.go('walk', FX + 250, FY, WALK)
+p.go('expect', 'Sphere_Falls')
+for x, zone, way in ((2000, 'Fall_Near', 'sphere'), (7500, 'Fall_Own', 'zone'), (9500, 'Fall_Far', 'ledge')):
+    p.go('walk', FX + x, FY, WALK)
+    p.go('fall', FX + x, FY - 450, more=f' {zone} {way}')
+p.go('walk', FX + 10750, FY, WALK)
+p.go('expect', 'Sphere_Falls_2')
+p.go('place', FX + 900, FY, WALK)         # visited once more, so it counts again
+p.go('walk', FX + 250, FY, WALK)
+p.go('expect', 'Sphere_Falls')
+p.go('walk', FX + 2000, FY, WALK)
+p.go('fall', FX + 2000, FY - 450, more=' Fall_Near sphere')
+end('Falls')
+
+# Small towers of loose pieces, each on a table of its own. A hammer is thrown at the first one, a hand pushes the second one over, the third one is hit by a hammer that is held, the next one
+# is used: without a hand nobody can be careful, so there it comes down. From the last one the highest piece is taken, and the rest stays
+KX, KY, KZ = END + 600, -2700, 44
+p.block('Stack', KX, KX + 1000, -3200, -2400, -100, 0)
+p.zone('Stack', KX, KX + 1000, -3200, -2400, -50, 400)
+p.mood('Stack', KX, KX + 1000, -3200, -2400, -100, 400, blend=0.8, priority=-1)
+p.lamp('Stack_Light', KX + 500, -3000, 330, 14, 1100, color=COLD, strip=0, shadows=True)
+STACKS = {name: KX + 100 + 200 * i for i, name in enumerate(('Throw', 'Push', 'Held', 'Used', 'Care'))}
+for name, x in STACKS.items():
+    p.block('Stack/Table', x - 58, x + 58, KY - 44, KY + 44, 0, KZ)
+    p.loose_stack(f'Stack_{name}', x, KY, KZ, loose_lib.tower() + [('SM_Loose_Cut_1', -48, -36 + 8.2 * i, 0, 5 * i) for i in range(8)])
+p.thing_to_take('Stack_Hammer', 'SM_Loose_Hammer', STACKS['Throw'] + 45, KY - 210, 0, 130)
+p.thing_to_take('Stack_Hammer_2', 'SM_Loose_Hammer', STACKS['Held'] + 40, KY - 130, 0, 130)
+# The other loose things, on a bench of their own: the one in the hall is full
+SMALL_X = {name: KX + 160 + 50 * i for i, name in enumerate(sorted(name for name in loose_lib.LOOSE if name not in LOOSE_X))}
+p.block('Stack/Bench', min(SMALL_X.values()) - 40, max(SMALL_X.values()) + 40, -3200, -3140, 0, 78)
+for name, x in SMALL_X.items():
+    p.thing_to_take('Loose_' + name, name, x, -3166, 78, 90)
+loop('Small', KX + 100, -3000)
+for name, x in SMALL_X.items():
+    p.go('walk', x, -3075, 0)
+    p.go('carry', 'Loose_' + name, x, -3112, 112, name.lower())
+    p.go('walk', x, -3000, 0)
+end('Small')
+loop('Stack', STACKS['Throw'], KY - 240)
+p.go('shot', 'stack_start', 90, -20)
+p.go('stack', 'Stack_Throw', 60, 63, more=' both')
+p.go('throw', 'Stack_Hammer', 90, 3.5, 0.5)
+p.go('stack', 'Stack_Throw', 0, 45, more=' vr stack_thrown')
+p.go('walk', STACKS['Push'], KY - 95, 0)
+p.go('touch', STACKS['Push'], KY + 12, KZ + 36, 0, 90, 0, more=' 0')
+p.go('stack', 'Stack_Push', 0, 45, more=' vr stack_pushed')
+p.go('walk', STACKS['Held'], KY - 95, 0)
+p.go('carry', 'Stack_Hammer_2', STACKS['Held'], KY + 5, KZ + 34)
+p.go('stack', 'Stack_Held', 0, 45, more=' vr stack_held')          # on the screen it is held so close to the eyes that it does not reach the tower
+p.go('walk', STACKS['Used'], KY - 95, 0)
+p.go('use', 'Stack_Used')
+p.go('stack', 'Stack_Used', 0, 45, more=' flat stack_used')
+p.go('stack', 'Stack_Used', 0, 63, more=' vr stack_used')           # a piece from the middle with a hand: some of it may come down
+p.go('walk', STACKS['Care'], KY - 95, 0)
+p.go('carry', 'Stack_Care', STACKS['Care'] - 8, KY - 8, KZ + 82, more=' stack_care')
+p.go('stack', 'Stack_Care', 50, 63, more=' both stack_care')
+end('Stack')
 
 loop('Mechanisms', DX, DY + 300)
 p.go('walk', DX + 190, DY + 120, 0)
@@ -303,8 +412,10 @@ p.go('sleep', 8)
 p.go('walk', 3740, LOW_Y + 190, 0)
 p.go('shot', 'lamp_out', -90, 0)
 p.go('use', 'Cord_Home')
-p.go('sleep', 3)
-p.go('shot', 'lamp_on', -90, 0)
+p.go('lit', 'Lamp_Home', 'try')
+p.go('sleep', 0.15)
+p.go('shot', 'lamp_tries', -90, 0)
+p.go('lit', 'Lamp_Home', 0)
 p.go('walk', 3000, LOW_Y + 300, 0)
 p.go('sleep', 2)
 p.go('shot', 'trigger', -60, 5)
@@ -313,6 +424,11 @@ for i, x in enumerate((2300, 2000)):
     p.go('use', f'Button_Pair_{1 - i}')
 p.go('sleep', 1.5)
 p.go('shot', 'pair', -60, 5)
+p.go('walk', 3740, LOW_Y + 190, 0)
+p.go('use', 'Cord_Home')
+p.go('lit', 'Lamp_Home', 1)
+p.go('sleep', 3)
+p.go('shot', 'lamp_on', -90, 0)
 p.go('walk', TX + 410, TY, 0)
 p.go('use', 'Button_Turntable')
 p.go('turn', 'Turntable_Test', 1)

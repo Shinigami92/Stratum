@@ -42,18 +42,23 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Player/StratumCharacterBase.h"
+#include "Player/StratumFlatCharacter.h"
 #include "Player/StratumHandComponent.h"
 #include "Player/StratumInputSet.h"
+#include "Player/StratumUseHintComponent.h"
 #include "Player/StratumVRCharacter.h"
+#include "UI/SStratumUseHint.h"
 #include "Stratum.h"
 #include "UI/StratumMenu.h"
 #include "UnrealClient.h"
 #include "UnrealEngine.h"
 #include "World/StratumDrifter.h"
 #include "World/StratumFallZone.h"
+#include "World/StratumHomeLamp.h"
 #include "World/StratumLightSphere.h"
 #include "World/StratumLoadArea.h"
 #include "World/StratumLoosePlate.h"
+#include "World/StratumLooseStack.h"
 #include "World/StratumLooseThing.h"
 
 namespace
@@ -232,7 +237,7 @@ void UStratumRouteTest::Shot(const FString& Name) const
 {
 	if (bShots)
 	{
-		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label / Name + TEXT(".png"), false, false);
+		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("RouteTests") / Label / Name + TEXT(".png"), bControlShots && !bVR, false);
 	}
 }
 
@@ -277,6 +282,45 @@ bool UStratumRouteTest::TickWalk(const FVector2D& Point, float Tolerance, float 
 	return false;
 }
 
+float UStratumRouteTest::GetEdges() const
+{
+	const FPostProcessSettings& View = GetPlayer(GetWorld())->FindComponentByClass<UCameraComponent>()->PostProcessSettings;
+	return View.bOverride_VignetteIntensity ? View.VignetteIntensity : FPostProcessSettings().VignetteIntensity;
+}
+
+void UStratumRouteTest::TickPace()
+{
+	constexpr double MeasureAt = 1.0, Tap = 0.1;
+	const AStratumCharacterBase* Player = GetPlayer(GetWorld());
+	const double Elapsed = Time - StepStart;
+	if (Args[3] == TEXT("hold") || (Args[3] == TEXT("tap") && Elapsed < Tap))
+	{
+		Press(UStratumSettings::GetInputSet()->Sprint);
+	}
+	const bool bThere = TickWalk(Target(1), 25.f);
+	const bool bStuck = Time - LastProgress > StuckTime;
+	if (!bThere && !bStuck)
+	{
+		if (Elapsed > MeasureAt)
+		{
+			const double Speed = Player->GetVelocity().Size2D();
+			TopSpeed = FMath::Max(TopSpeed, Speed);
+			LeastSpeed = FMath::Min(LeastSpeed, Speed);
+		}
+		return;
+	}
+	const double Expected = Arg(bVR ? 5 : 4);
+	Note(FString::Printf(TEXT("pace with 'Always run' %s, button %s: %.0f to %.0f cm/s, expected %.0f"), UStratumUserSettings::Get()->bAlwaysRun ? TEXT("on") : TEXT("off"), *Args[3],
+		LeastSpeed, TopSpeed, Expected));
+	if (bStuck || FMath::Abs(TopSpeed - Expected) > 5.0 || FMath::Abs(LeastSpeed - Expected) > 5.0)
+	{
+		Fail(TEXT("wrong pace"));
+	}
+	TopSpeed = 0.0;
+	LeastSpeed = UE_BIG_NUMBER;
+	Next();
+}
+
 void UStratumRouteTest::AimAt(const FVector& Point, const FVector& Out) const
 {
 	if (bVR)
@@ -297,6 +341,30 @@ void UStratumRouteTest::CheckFocus(const AActor* Control)
 	{
 		Fail(FString::Printf(TEXT("focus is on %s"), *GetNameSafe(GetInteractor(false)->GetFocusedActor())));
 	}
+	if (bControlShots && !bVR)
+	{
+		CheckHint(Control);
+	}
+}
+
+void UStratumRouteTest::CheckHint(const AActor* Control)
+{
+	const AStratumFlatCharacter* Player = Cast<AStratumFlatCharacter>(GetPlayer(GetWorld()));
+	const IStratumInteractable* Thing = Cast<IStratumInteractable>(Control);
+	if (!Player || !Thing || !UStratumUserSettings::Get()->bShowHints)
+	{
+		return;
+	}
+	const SStratumUseHint* Hint = Player->GetUseHint()->GetHint();
+	const bool bShown = Hint && Hint->GetRenderOpacity() > 0.8f;
+	const bool bUseful = Thing->GetUse().Kind != EStratumUse::None;
+	Note(bShown ? FString::Printf(TEXT("the hint says [%s] %s"), *Hint->GetKey().ToString(), *Hint->GetText().ToString()) : FString(TEXT("no hint")));
+	// Used twice in a row it is not said again
+	if (bShown != bUseful && !(bUseful && LastHint == Control->GetFName()))
+	{
+		Fail(bUseful ? TEXT("there is no hint for something that can be used") : TEXT("there is a hint for something dead"));
+	}
+	LastHint = Control->GetFName();
 }
 
 void UStratumRouteTest::RestHand() const
@@ -318,10 +386,19 @@ void UStratumRouteTest::TickUse()
 		return;
 	}
 	// Aim again every frame, because the control may ride on a lift.
-	AimAt(Control->GetActorLocation(), Control->GetActorForwardVector());
+	if (const AStratumLooseStack* Stack = Cast<AStratumLooseStack>(Control))
+	{
+		// A piece somewhere in the middle, from where the player is. TickCarry takes the highest one.
+		const FVector Piece = Stack->GetMiddle();
+		AimAt(Piece, (GetPlayer(GetWorld())->GetActorLocation() - Piece).GetSafeNormal2D());
+	}
+	else
+	{
+		AimAt(Control->GetActorLocation(), Control->GetActorForwardVector());
+	}
 	const AStratumLever* Lever = Cast<AStratumLever>(Control);
 	const bool bGoesBack = Lever && Lever->bCanGoBack;
-	const double Elapsed = Time - StepStart;
+	const double Elapsed = Time - StepStart - GetHintTime();
 	if (Phase == 0 && Elapsed > 0.3)
 	{
 		CheckFocus(Control);
@@ -389,8 +466,10 @@ void UStratumRouteTest::CheckGlove(bool bHolds, double MostAskew)
 void UStratumRouteTest::TickCarry(float DeltaTime)
 {
 	const UStratumInputSet* Set = UStratumSettings::GetInputSet();
-	AStratumLooseThing* Thing = Cast<AStratumLooseThing>(FindLabel(Args[1]));
-	if (!Thing)
+	const AStratumLooseStack* Stack = Cast<AStratumLooseStack>(FindLabel(Args[1]));
+	const bool bFromStack = Stack && Phase < 2;
+	AStratumLooseThing* Thing = Stack ? Stack->GetLastTaken() : Cast<AStratumLooseThing>(FindLabel(Args[1]));
+	if (!Thing && !bFromStack)
 	{
 		Fail(TEXT("no such thing"));
 		Next();
@@ -399,7 +478,7 @@ void UStratumRouteTest::TickCarry(float DeltaTime)
 	const bool bThrow = Args[0] == TEXT("throw");
 	const AStratumCharacterBase* Player = GetPlayer(GetWorld());
 	const FVector Eyes = Player->FindComponentByClass<UCameraComponent>()->GetComponentLocation();
-	const FVector Middle = Thing->GetComponentsBoundingBox().GetCenter();
+	const FVector Middle = bFromStack ? Stack->GetHighest() : Thing->GetComponentsBoundingBox().GetCenter();
 	const double Elapsed = Time - PhaseStart;
 	constexpr double SwingTime = 0.18;
 	const FVector Direction = bThrow ? FRotator(12.0, Arg(2), 0.0).Vector() : FVector::ZeroVector;
@@ -431,7 +510,7 @@ void UStratumRouteTest::TickCarry(float DeltaTime)
 		}
 		if (Elapsed > 0.35)
 		{
-			CheckFocus(Thing);
+			CheckFocus(Stack ? static_cast<const AActor*>(Stack) : Thing);
 			Enter(1);
 		}
 		break;
@@ -439,7 +518,7 @@ void UStratumRouteTest::TickCarry(float DeltaTime)
 		// Until it is in the hand
 		if (Elapsed > 0.5)
 		{
-			if (!Thing->IsHeld())
+			if (!Thing || !Thing->IsHeld())
 			{
 				Fail(TEXT("it was not taken"));
 				Next();
@@ -744,7 +823,7 @@ void UStratumRouteTest::TickCrank()
 	}
 	const UStaticMeshComponent* Wheel = Crank->GetWheel();
 	const FVector Center = Wheel->GetComponentLocation();
-	const double Elapsed = Time - StepStart;
+	const double Elapsed = Time - StepStart - GetHintTime();
 	if (Phase == 0)
 	{
 		AimAt(Center, Crank->GetActorForwardVector());
@@ -815,6 +894,114 @@ void UStratumRouteTest::TickCrank()
 		Look(Aim.Yaw, Aim.Pitch);
 	}
 	GetHand(false)->SetWorldLocationAndRotation(Center + Crank->GetActorRotation().RotateVector(Local), (-Crank->GetActorForwardVector()).Rotation());
+}
+
+void UStratumRouteTest::TickLeap()
+{
+	enum { RunUp, Ground, Air, Arrived, PutBack };
+	AStratumCharacterBase* Player = GetPlayer(GetWorld());
+	const UStratumInputSet* Set = UStratumSettings::GetInputSet();
+	const bool bBack = Args.IsValidIndex(5) && Args[5] == TEXT("back");
+	const FVector2D At(Player->GetActorLocation());
+	const FVector2D Way = (Target(3) - Target(1)).GetSafeNormal();
+	const double Below = (LeapFrom.Z - FeetZ()) / 100.0;
+	const double Further = FVector2D::Distance(At, FVector2D(LeapFrom)) / 100.0;
+	const FString Where = FString::Printf(TEXT("at %.0f %.0f %.0f, %.1f m below and %.1f m away from jump %d"), At.X, At.Y, FeetZ(), Below, Further, Leaps);
+	if (Player->IsRecovering())
+	{
+		if (Phase != PutBack)
+		{
+			const FString Text = TEXT("put back ") + Where;
+			bBack && Leaps > 0 ? Note(Text) : Fail(Text);
+			Phase = PutBack;
+		}
+		return;
+	}
+	if (Phase == PutBack)
+	{
+		Next();
+		return;
+	}
+	if (Phase == Arrived)
+	{
+		if (Time - PhaseStart > 0.3)
+		{
+			if (bBack)
+			{
+				Fail(TEXT("this has to lead back, but it ended ") + Where);
+			}
+			else
+			{
+				CheckFloor(5);
+			}
+			Next();
+		}
+		return;
+	}
+	Press(Set->Sprint);
+	const bool bOnGround = Player->GetCharacterMovement()->IsMovingOnGround();
+	const auto Enter = [this](int32 New) { Phase = New; PhaseStart = LastProgress = Time; BestDistance = UE_BIG_NUMBER; };
+	if (Phase == RunUp)
+	{
+		Leaps = 0;
+		LeapFrom = FVector(At, FeetZ());
+		if (TickWalk(Target(1), 20.f))
+		{
+			Enter(Ground);
+		}
+		else if (Time - LastProgress > StuckTime)
+		{
+			Fail(TEXT("stuck before the jump"));
+			Next();
+		}
+		return;
+	}
+	// Always the same direction, also behind the second point: a jump down a stair carries far
+	StepTowards(At + Way * 1000.0);
+	const double Left = FVector2D::DotProduct(Target(3) - At, Way);
+	if (Phase == Ground)
+	{
+		if (!bOnGround)
+		{
+			++Leaps;
+			Enter(Air);
+			return;
+		}
+		LeapFrom = FVector(At, FeetZ());
+		if (Left < 60.0)
+		{
+			Enter(Arrived);
+			return;
+		}
+		if (Left < BestDistance - 5.0)
+		{
+			BestDistance = Left;
+			LastProgress = Time;
+		}
+		if (Time - LastProgress > StuckTime)
+		{
+			Fail(FString::Printf(TEXT("stuck at %.0f %.0f %.0f after %d jumps"), At.X, At.Y, FeetZ(), Leaps));
+			Next();
+			return;
+		}
+		// The body jumps where the last input pointed, see `jump`
+		if (Time - PhaseStart > FMath::Max(0.03, 1.5 * GetWorld()->GetDeltaSeconds()))
+		{
+			Press(Set->Jump);
+			TopSpeed = Player->GetVelocity().Size2D();
+		}
+	}
+	else if (bOnGround)
+	{
+		Note(FString::Printf(TEXT("jump %d with %.0f cm/s landed "), Leaps, TopSpeed) + Where);
+		TopSpeed = 0.0;
+		Enter(Ground);
+	}
+	else if (Time - PhaseStart > 6.0)
+	{
+		Fail(TEXT("still in the air ") + Where);
+		Next();
+	}
 }
 
 void UStratumRouteTest::TickStray()
@@ -1073,6 +1260,8 @@ void UStratumRouteTest::Tick(float DeltaTime)
 				// Not saved, only for this run
 				UStratumUserSettings::Get()->bTeleportMovement = false;
 			}
+			UStratumUserSettings::Get()->bAlwaysRun = StratumDefaults::bAlwaysRun;
+			UStratumUserSettings::Get()->bCalmRides = StratumDefaults::bCalmRides;
 			Next();
 		}
 		return;
@@ -1098,6 +1287,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	LastLocation = Location;
 	LowestZ = FMath::Min(LowestZ, double(FeetZ()));
 	HighestZ = FMath::Max(HighestZ, double(FeetZ()));
+	EdgesMost = FMath::Max(EdgesMost, GetEdges());
 
 	const UStratumInputSet* Set = UStratumSettings::GetInputSet();
 	const FString& Command = Args[0];
@@ -1116,6 +1306,11 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	if (Command == TEXT("stray"))
 	{
 		TickStray();
+		return;
+	}
+	if (Command == TEXT("leap"))
+	{
+		TickLeap();
 		return;
 	}
 	if (Player->IsRecovering() && Command != TEXT("fall") && Command != TEXT("light") && !(Command == TEXT("climb") && Args.IsValidIndex(6)))
@@ -1279,6 +1474,31 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	else if (Command == TEXT("stick"))
 	{
 		TickStick();
+	}
+	else if (Command == TEXT("pace"))
+	{
+		TickPace();
+	}
+	else if (Command == TEXT("option"))
+	{
+		UStratumUserSettings* Settings = UStratumUserSettings::Get();
+		(Args[1] == TEXT("run") ? Settings->bAlwaysRun : Settings->bCalmRides) = Arg(2) > 0.0;
+		// Whoever has chosen darker edges for walking has them all the time, and would not see a difference
+		Settings->Vignette = EStratumVignette::Off;
+		EdgesBefore = EdgesMost = GetEdges();
+		EdgesSince = Time;
+		Next();
+	}
+	else if (Command == TEXT("edges"))
+	{
+		const bool bDarker = EdgesMost > EdgesBefore + 0.3f;
+		Note(FString::Printf(TEXT("edges of the view with 'Calm rides' %s: %.2f at first, up to %.2f in the %.1f s since then, now %.2f"), UStratumUserSettings::Get()->bCalmRides ? TEXT("on") : TEXT("off"),
+			EdgesBefore, EdgesMost, Time - EdgesSince, GetEdges()));
+		if (bDarker != (Arg(1) > 0.0))
+		{
+			Fail(bDarker ? TEXT("the edges became darker") : TEXT("the edges stayed as they were"));
+		}
+		Next();
 	}
 	else if (Command == TEXT("mark"))
 	{
@@ -1507,6 +1727,67 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			Next();
 		}
 	}
+	else if (Command == TEXT("lit"))
+	{
+		// lit <lamp> <0|1|try>: is it on, or does it just answer a cord without power
+		const AStratumHomeLamp* Lamp = Cast<AStratumHomeLamp>(FindLabel(Args[1]));
+		const bool bTry = Args[2] == TEXT("try");
+		if (!Lamp)
+		{
+			Fail(TEXT("no such lamp"));
+			Next();
+		}
+		else if (bTry ? Lamp->IsRefusing() && !Lamp->IsLit() : Lamp->IsLit() == (Arg(2) > 0.5) && !Lamp->IsRefusing())
+		{
+			Note(FString::Printf(TEXT("%s: %s after %.1f s"), *Args[1], *Args[2], Elapsed));
+			Next();
+		}
+		else if (Elapsed > 4.0)
+		{
+			Fail(FString::Printf(TEXT("it is %s"), Lamp->IsRefusing() ? TEXT("still answering") : Lamp->IsLit() ? TEXT("on") : TEXT("dark")));
+			Next();
+		}
+	}
+	else if (Command == TEXT("stack"))
+	{
+		const AStratumLooseStack* Stack = Cast<AStratumLooseStack>(FindLabel(Args[1]));
+		if (Args.IsValidIndex(4) && Args[4] == (bVR ? TEXT("flat") : TEXT("vr")))
+		{
+			Next();
+			return;
+		}
+		// A moment for what the last command did
+		if (Stack && (Elapsed < 0.1 || !Stack->IsAtRest()) && Elapsed < 20.0)
+		{
+			return;
+		}
+		if (!Stack)
+		{
+			Fail(TEXT("no such tower"));
+		}
+		else
+		{
+			constexpr double MostReach = 250.0;
+			Note(FString::Printf(TEXT("%s: its top is %.1f cm high, %d of %d pieces moved, the furthest is %.0f cm away, still after %.1f s"), *Args[1], Stack->GetTop(), Stack->GetNumMoved(), Stack->Pieces.Num(), Stack->GetReach(), Elapsed));
+			if (!Stack->IsAtRest())
+			{
+				Fail(TEXT("it does not come to rest"));
+			}
+			else if (Stack->GetTop() < Arg(2) || Stack->GetTop() > Arg(3))
+			{
+				Fail(TEXT("it is not as high as it should be"));
+			}
+			else if (Stack->GetReach() > MostReach)
+			{
+				Fail(TEXT("a piece flew away"));
+			}
+			if (Args.IsValidIndex(5))
+			{
+				Shot(Args[5]);
+			}
+		}
+		Next();
+	}
 	else if (Command == TEXT("train"))
 	{
 		const AStratumMaglev* Train = Cast<AStratumMaglev>(FindLabel(Args[1]));
@@ -1729,12 +2010,19 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			const AStratumFallZone* Zone = Args.IsValidIndex(3) ? Cast<AStratumFallZone>(FindLabel(Args[3])) : nullptr;
 			FVector Expected = Player->GetSafeLocation();
 			FString Place = TEXT("the last ledge");
-			if (Zone)
+			const FString& ReturnedTo = Player->GetLastReturn();
+			if (Args.IsValidIndex(4) && Args[4] != ReturnedTo)
+			{
+				Fail(FString::Printf(TEXT("came back to the %s instead of the %s"), *ReturnedTo, *Args[4]));
+				Next();
+				return;
+			}
+			if (Zone && ReturnedTo == TEXT("zone"))
 			{
 				Expected = Zone->GetRespawn(*Player).GetLocation();
 				Place = Args[3];
 			}
-			else if (Progress && Progress->GetRespawn(Respawn))
+			else if (ReturnedTo == TEXT("sphere") && Progress && Progress->GetRespawn(Respawn))
 			{
 				Expected = Respawn.GetLocation();
 				Place = Stratum::GetLabel(Progress->GetLastSphere());
@@ -2208,8 +2496,8 @@ void UStratumRouteTest::Tick(float DeltaTime)
 		const TArray<FStratumDropCheck::FFinding> Findings = Check.Run(DropSeeds, Arg(1), Arg(2));
 		for (const FStratumDropCheck::FFinding& Found : Findings)
 		{
-			const FString Text = FString::Printf(TEXT("from %.0f %.0f %.0f to %.0f %.0f %.0f, %.1f m deep"), Found.From.X, Found.From.Y, Found.From.Z, Found.To.X, Found.To.Y, Found.To.Z,
-				(Found.From.Z - Found.To.Z) / 100.0);
+			const FString Text = FString::Printf(TEXT("from %.0f %.0f %.0f to %.0f %.0f %.0f, %.1f m deep%s"), Found.From.X, Found.From.Y, Found.From.Z, Found.To.X, Found.To.Y, Found.To.Z,
+				(Found.From.Z - Found.To.Z) / 100.0, Found.Zone.IsEmpty() ? TEXT("") : *FString::Printf(TEXT(", in %s"), *Found.Zone));
 			if (Found.DeadEnd > 0)
 			{
 				Fail(FString::Printf(TEXT("dead end %s, %d spots"), *Text, Found.DeadEnd));
@@ -2218,6 +2506,11 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			{
 				Note(FString::Printf(TEXT("shortcut %s, leaves out %.0f m"), *Text, Found.Skips));
 			}
+		}
+		for (const FStratumDropCheck::FZone& Zone : Check.GetZones())
+		{
+			Note(FString::Printf(TEXT("zone %s: %d spots, %d dead ends (%.0f %.0f %.0f), %d on what moves, %d on what nobody sees: %s"), *Zone.Name, Zone.Spots, Zone.DeadEnds,
+				Zone.DeadEnd.X, Zone.DeadEnd.Y, Zone.DeadEnd.Z, Zone.Moving, Zone.Unseen, *FString::Join(Zone.Things, TEXT(" "))));
 		}
 		Note(FString::Printf(TEXT("drops: %d seeds, %d spots, %d deep drops, %d findings"), DropSeeds.Num(), Check.NumSpots(), Check.NumDrops(), Findings.Num()));
 		FString Table = TEXT("actor,mesh,instance,x,y,z,spots\n");

@@ -9,17 +9,18 @@ ROOT = pathlib.Path(__file__).resolve().parent
 # name: place, last step of the first run, step at which the second goes on, what it checks before
 TESTS = {
     'strata_save_wheel': ('wheel', 'wait Wheel_Chain 1', 'expect Sphere_Hub', ['wait Bridge_Wheel 1', 'wait Wheel_Chain 1']),
+    'strata_save_leaning': ('board', 'expect Sphere_Leaning', 'expect Sphere_Leaning', []),
     'strata_save_board': ('board', 'wait Board_Slide_B 1', 'expect Sphere_Board', ['wait Board_Bridge 1', 'wait Board_Slide_B 1']),
     'strata_save_lake': ('cistern', 'wait Cistern_Gate_3 1', 'expect Sphere_Tower', ['wait Cistern_Water_2 1', 'wait Cistern_Gate_2 1', 'wait Cistern_Gate_Loop 1', 'wait Cistern_Water_3 1']),
     'strata_save_seam': ('seam', 'wait Door_Plug 1', 'expect Sphere_Hum', ['wait Seam_Plug_Carriage 1', 'wait Door_Plug 1']),
     'strata_save_crane': ('crane', 'wait Loft_Gate 1', 'expect Sphere_Loft', ['wait Gantry 0', 'wait Brake_1 1', 'wait Loft_Shutter_1 1', 'wait Loft_Gate 1']),
     'strata_save_fans': ('fans', 'wait Fans_Door 1', 'expect Sphere_Axle', ['wait Fans_Gate_1_Pier 0', 'wait Fans_Gate_2_Left_Pier 0', 'wait Fans_Air 1', 'wait Fans_Door 1']),
-    'strata_save_dawn': ('dawn', 'wait Dawn_Dust_West 1', 'expect Sphere_Roofs', ['turn Dawn_Crane 1', 'wait Dawn_Hook 0', 'wait Dawn_Set 1', 'wait Dawn_Cage 1']),
+    'strata_save_dawn': ('dawn', 'wait Dawn_Dust_West 1', 'expect Sphere_Corner', ['turn Dawn_Crane 1', 'wait Dawn_Hook 0', 'wait Dawn_Set 1', 'wait Dawn_Cage 1']),
     'strata_save_rift': ('builders', 'wait Builders_Step 1', 'expect Sphere_Rift', ['wait Builders_Great 1']),
     'strata_save_mist': ('mist', 'wait Mist_Gate 1', 'expect Sphere_Outpost', ['wait Mist_Gate 1']),
     'strata_save_stacks': ('stacks', 'wait Stacks_Column 1', 'expect Sphere_Stacks', ['wait Stacks_Column 1']),
     'strata_save_chain': ('chain', 'expect Sphere_Hollow', 'expect Sphere_Hollow', []),
-    'strata_save_swing': ('chain', 'wait Chain_Latch 1', 'expect Sphere_Hollow', ['wait Chain_Latch 1', 'turn Chain_Bridge 1']),
+    'strata_save_scale': ('chain', 'wait Chain_Bar_Across 1', 'expect Sphere_Hollow', ['wait Chain_Bar_Across 1']),
     'strata_save_blinds': ('blinds', 'wait Blinds_Door_Out 1', 'expect Sphere_Center', ['wait Blinds_Bolt_0 1', 'wait Blinds_Post 0', 'wait Blinds_Door_Out 1']),
     'strata_save_towers': ('blinds', 'wait Blinds_Door_In 1', 'expect Sphere_Outside', ['wait Blinds_Door_Out 1', 'wait Blinds_Door_In 1']),
     'strata_save_rise': ('rise', 'wait Rise_Door_Drums 1', 'expect Sphere_Rise', ['wait Rise_Town 0', 'wait Rise_Gate_Pier 0']),
@@ -54,6 +55,15 @@ for test, (place, last, first, checks) in TESTS.items():
         x, y, z = map(float, two[cage - 2].split()[1:])                        # in front of the cage. The button that calls it is 2.2 m beside that
         two[cage - 1:cage] = [f'walk {x - 74:.0f} {y - 224:.0f} {z:.0f}', 'use Button_Dawn_Cage_Start', 'wait Dawn_Cage 0', two[cage - 2], two[cage - 1], 'use Button_Dawn_Cage']
     write(test, one, two)
+
+# Quits in the middle of the scale of `chain`: once with one plate on it, and once while the last one is still in the air. The first has to be as it was left and can be finished, the second is level at once
+chain = [l for l in places['chain'] if l != 'done']
+sphere, pulls = chain.index('expect Sphere_Hollow'), [i for i, l in enumerate(chain) if l.startswith('use Lever_Scale')]
+begin = [f'# from Sphere_Hollow', 'part ' + chain[sphere - 1].split(' ', 1)[1]]
+write('strata_save_scale_one', [*begin, *chain[sphere:pulls[0] + 1], 'sleep 9', 'done'],
+      ['expect Sphere_Hollow', 'sleep 2', 'shot loaded_one 217.5 14', 'wait Chain_Bar_Across 0', *chain[pulls[0] + 1:], 'done'])
+write('strata_save_scale_air', [*begin, *chain[sphere:pulls[-1] + 1], 'sleep 0.6', 'done'],
+      ['expect Sphere_Hollow', 'sleep 2', 'shot loaded_air 217.5 14', 'wait Chain_Bar_Across 1', *chain[chain.index('wait Chain_Bar_Across 1') + 1:], 'done'])
 
 # Quits while the town of `rise` is on its way: the lever stands on it, the last sphere is down on the pier. So the town has to come back by itself, with its gate open
 blinds, rise = ([l for l in places[name] if l != 'done'] for name in ('blinds', 'rise'))

@@ -8,6 +8,8 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "StaticMeshResources.h"
 #include "Player/StratumLimits.h"
@@ -17,7 +19,7 @@
 namespace
 {
 	/** Size of a cell on the ground. */
-	constexpr double Cell = 40.0;
+	constexpr double GridCell = 40.0;
 	constexpr double StepUp = 34.0;
 	constexpr double SprintSpeed = 560.0;
 	constexpr double WalkableZ = 0.7;
@@ -32,6 +34,7 @@ FStratumDropCheck::FStratumDropCheck(const ACharacter& InBody)
 	const UCapsuleComponent* Capsule = Body.GetCapsuleComponent();
 	Radius = Capsule->GetScaledCapsuleRadius() - 1.0;
 	HalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+	bAllOpen = FParse::Param(FCommandLine::Get(), TEXT("StratumDropOpen"));
 	for (TActorIterator<AStratumLadder> It(Body.GetWorld()); It; ++It)
 	{
 		FLink Link;
@@ -44,9 +47,18 @@ FStratumDropCheck::FStratumDropCheck(const ACharacter& InBody)
 	}
 }
 
+const UPrimitiveComponent* FStratumDropCheck::FindGround(const FVector& Feet) const
+{
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumDropGround), false, &Body);
+	const FVector Middle = Feet + FVector(0.0, 0.0, HalfHeight + 2.0);
+	FHitResult Hit;
+	Body.GetWorld()->SweepSingleByChannel(Hit, Middle, Middle - FVector(0.0, 0.0, 8.0), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Radius, HalfHeight), Params);
+	return Hit.GetComponent();
+}
+
 int32 FStratumDropCheck::FindOrAdd(const FVector& Feet)
 {
-	const FIntVector Key(FMath::RoundToInt32(Feet.X / Cell), FMath::RoundToInt32(Feet.Y / Cell), 0);
+	const FIntVector Key(FMath::RoundToInt32(Feet.X / GridCell), FMath::RoundToInt32(Feet.Y / GridCell), 0);
 	TArray<int32>& Here = Cells.FindOrAdd(Key);
 	for (const int32 Index : Here)
 	{
@@ -128,17 +140,17 @@ void FStratumDropCheck::Expand(int32 Index, TArray<int32>& OutNear, TArray<TPair
 		{
 			OutNear.Add(FindOrAdd(To));
 		}
-		else if (!AStratumFallZone::Find(Body.GetWorld(), To + FVector(0.0, 0.0, HalfHeight)))
-		{
-			OutDeep.Emplace(FindOrAdd(To), To);
-		}
-		else
+		else if (const AStratumFallZone* Zone = AStratumFallZone::Find(Body.GetWorld(), To + FVector(0.0, 0.0, HalfHeight)); Zone && Zone->bNoWayOut && !bAllOpen)
 		{
 			Nodes[Index].bReturns = true;
 		}
+		else
+		{
+			OutDeep.Emplace(FindOrAdd(To), To);
+		}
 	};
 	bool bEdge = false;
-	const FIntPoint Here(FMath::RoundToInt32(Feet.X / Cell), FMath::RoundToInt32(Feet.Y / Cell));
+	const FIntPoint Here(FMath::RoundToInt32(Feet.X / GridCell), FMath::RoundToInt32(Feet.Y / GridCell));
 	for (int32 X = -1; X <= 1; ++X)
 	{
 		for (int32 Y = -1; Y <= 1; ++Y)
@@ -147,7 +159,7 @@ void FStratumDropCheck::Expand(int32 Index, TArray<int32>& OutNear, TArray<TPair
 			{
 				continue;
 			}
-			const FVector To((Here.X + X) * Cell, (Here.Y + Y) * Cell, Feet.Z);
+			const FVector To((Here.X + X) * GridCell, (Here.Y + Y) * GridCell, Feet.Z);
 			const FVector Raise(0.0, 0.0, HalfHeight + StepUp * 0.5 + 2.0);
 			FHitResult Hit;
 			FVector Floor;
@@ -181,7 +193,7 @@ void FStratumDropCheck::Expand(int32 Index, TArray<int32>& OutNear, TArray<TPair
 				{
 					Nodes[Index].bReturns = true;
 				}
-				else if (Flight == EFlight::Lands && FVector::DistSquared2D(To, Feet) > FMath::Square(Cell * 0.5))
+				else if (Flight == EFlight::Lands && FVector::DistSquared2D(To, Feet) > FMath::Square(GridCell * 0.5))
 				{
 					Land(To);
 				}
@@ -308,6 +320,48 @@ TArray<FStratumDropCheck::FFinding> FStratumDropCheck::Run(const TArray<FSeed>& 
 		}
 	}
 
+	TSet<int32> Landed;
+	Zones.Reset();
+	for (const TArray<TPair<int32, int32>>* Some : { &Deep, &Deeper })
+	{
+		for (const TPair<int32, int32>& Drop : *Some)
+		{
+			const FNode& Under = Nodes[Drop.Value];
+			const AStratumFallZone* Zone = AStratumFallZone::Find(Body.GetWorld(), Under.Feet + FVector(0.0, 0.0, HalfHeight));
+			bool bKnown = false;
+			Landed.Add(Drop.Value, &bKnown);
+			if (!Zone || bKnown)
+			{
+				continue;
+			}
+			const FString Name = Zone->GetActorNameOrLabel();
+			FZone* Found = Zones.FindByPredicate([&Name](const FZone& Old) { return Old.Name == Name; });
+			if (!Found)
+			{
+				Found = &Zones.AddDefaulted_GetRef();
+				Found->Name = Name;
+			}
+			++Found->Spots;
+			if (!Under.bReturns)
+			{
+				++Found->DeadEnds;
+				Found->DeadEnd = Under.Feet;
+			}
+			if (const UPrimitiveComponent* Ground = FindGround(Under.Feet))
+			{
+				const UMaterialInterface* Material = Ground->GetMaterial(0);
+				const bool bMoving = Ground->Mobility == EComponentMobility::Movable;
+				const bool bUnseen = !Ground->IsVisible() || (Ground->GetOwner() && Ground->GetOwner()->IsHidden()) || (Material && IsTranslucentBlendMode(*Material));
+				Found->Moving += bMoving;
+				Found->Unseen += bUnseen;
+				if ((bMoving || bUnseen) && Ground->GetOwner())
+				{
+					Found->Things.AddUnique(Ground->GetOwner()->GetActorNameOrLabel());
+				}
+			}
+		}
+	}
+
 	TArray<FFinding> Out;
 	/** One finding for everything that is this close together. */
 	constexpr double Together = 400.0;
@@ -338,6 +392,10 @@ TArray<FStratumDropCheck::FFinding> FStratumDropCheck::Run(const TArray<FSeed>& 
 		FFinding New;
 		New.From = Above.Feet;
 		New.To = Under.Feet;
+		if (const AStratumFallZone* Zone = AStratumFallZone::Find(Body.GetWorld(), Under.Feet + FVector(0.0, 0.0, HalfHeight)))
+		{
+			New.Zone = Zone->GetActorNameOrLabel();
+		}
 		if (Under.bOnWay)
 		{
 			New.Skips = Under.Order - Above.Order;

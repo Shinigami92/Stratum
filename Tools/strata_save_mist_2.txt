@@ -2,7 +2,7 @@
 expect Sphere_Outpost
 shot loaded_mist 0 0
 wait Mist_Gate 1
-walk 993293 -74242 -33700
+walk 993356 -74198 -33700
 shot 08_TheTrainWaits -138 0
 sleep 6.5
 shot 09_Beacons -152 2
@@ -64,12 +64,21 @@ shot 16d_SetForThree -110 -7
 walk 999220 -63790 -33534
 shot 16e_WhatTheySaw -174 0
 walk 999160 -63130 -33534
+walk 999600 -63130 -33534
+walk 999730 -63225 -33534
+use Lever_House
+sleep 2
 walk 999550 -63130 -33534
 walk 999550 -62845 -33534
 use Button_Mist_Hoist
 wait Mist_Hoist 0
 walk 999550 -63028 -34700
-walk 999800 -63010 -34700
+walk 999855 -63000 -34700
+shot 16f_TheHouse -82 12
+walk 999858 -63205 -34700
+sleep 7
+shot 16g_BehindTheDoor -104 -16
+walk 999858 -63000 -34700
 walk 1000330 -62910 -34700
 walk 1000360 -62750 -34700
 walk 1000640 -62745 -34700

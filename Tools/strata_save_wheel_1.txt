@@ -1,5 +1,5 @@
 # written by make_save_tests.py, do not edit. Run 1: MAP=L_Strata Tools/run_save_check.sh strata_save_wheel -StratumNoEnding
-# from Sphere_Pit
+# from Sphere_Balance
 part -14600 3100 -46800
 walk -14600 3100 -46800
 walk -14600 3740 -46800

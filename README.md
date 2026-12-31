@@ -2,7 +2,7 @@
 
 A walking simulator set in an endless megastructure. Where you are and what it was built for is yours to find out. Playable on a flat screen and in PC VR.
 
-![A long bridge in a huge dark shaft, with a few warm lamps far away](docs/images/shaft.jpg)
+![The name of the game glows in a huge dark shaft, with bridges, pipes and a few lamps far away](docs/images/shaft.jpg)
 
 You are alone. There are no enemies, no horror elements, no texts, no markers and no inventory. It is dark, lonely and very high up, but nothing is after you. You walk, climb, jump and ride, get old machines working again, and look at things that are far too large. One continuous world, about two hours from the first door to the end.
 
@@ -25,7 +25,7 @@ It is a work in progress: the way through is complete, looks, sound and controls
 
 The target is 90 frames per second in VR on this PC. It has not been tested on any other, so there are no minimum requirements yet.
 
-The game itself used up to about 4.6 GB of memory and 2.9 GB of graphics memory there, measured in five large places at the resolution of the Steam Frame, without SteamVR. The download has about 0.9 GB.
+The game itself used up to about 4.6 GB of memory and 2.9 GB of graphics memory there, measured in five large places at the resolution of the Steam Frame, without SteamVR. The download has about 1.1 GB, and the one for ray tracing another 1.1 GB.
 
 ## Play it
 

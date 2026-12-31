@@ -23,6 +23,10 @@ struct FStratumActorState
 	/** How often, how many, or which step of a sequence. */
 	UPROPERTY()
 	int32 Count = 0;
+
+	/** Which ones, for actors with many parts. Saves from before this field have none. */
+	UPROPERTY()
+	TArray<FName> Names;
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))

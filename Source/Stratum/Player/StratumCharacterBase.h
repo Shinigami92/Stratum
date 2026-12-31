@@ -3,10 +3,12 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Player/StratumLimits.h"
+#include "Player/StratumWayBack.h"
 #include "StratumCharacterBase.generated.h"
 
 class AStratumFallZone;
 class AStratumLadder;
+class AStratumLightSphere;
 class UAudioComponent;
 class UEnhancedInputComponent;
 class USpotLightComponent;
@@ -28,6 +30,7 @@ public:
 	virtual void FellOutOfWorld(const UDamageType& DamageType) override;
 	virtual void OnMovementModeChanged(EMovementMode PrevMovementMode, uint8 PreviousCustomMode) override;
 	virtual void Landed(const FHitResult& Hit) override;
+	virtual void SetActorHiddenInGame(bool bNewHidden) override;
 	virtual void CheckJumpInput(float DeltaTime) override;
 	virtual void BaseChange() override;
 
@@ -77,7 +80,7 @@ public:
 	bool IsLampOn() const;
 
 	/** For UStratumLampLink, which tells materials where the light comes from. */
-	const USpotLightComponent* GetLampLight() const { return Lamp; }
+	USpotLightComponent* GetLampLight() const { return Lamp; }
 
 	UFUNCTION(BlueprintCallable, Category = "Lamp")
 	void SetLampOn(bool bOn);
@@ -94,8 +97,12 @@ public:
 	/** Vibration only in the hand that holds something. Source is what it is used with, see FStratumInteraction. On flat there is only one thing to hold, the gamepad. */
 	virtual void Feel(const USceneComponent* Source, float Strength, float Seconds) { Rumble(Strength, Seconds); }
 
+	/** Runs, or would with the next step: the sprint button, or without it if the player always wants to run, see UStratumUserSettings::bAlwaysRun. */
 	UFUNCTION(BlueprintPure, Category = "Movement")
-	bool IsSprinting() const { return bSprinting; }
+	bool IsSprinting() const;
+
+	/** What the last fall led back to: sphere, zone, ledge or ladder. */
+	const FString& GetLastReturn() const { return LastReturn; }
 
 	/** Puts the player somewhere else at once, looking in the given direction. In VR only while the view is black. */
 	UFUNCTION(BlueprintCallable, Category = "Movement")
@@ -135,8 +142,8 @@ protected:
 	/** True if a walkable surface lies within a step below the given body position. */
 	bool HasFloorBelow(const FVector& BodyLocation) const;
 
-	/** Where a falling body would land before a fade that starts now is over, if it would. */
-	TOptional<FVector> FindLandingDuringFade() const;
+	/** Where a falling body would land within this time, if it would. */
+	TOptional<FVector> FindLanding(float Seconds) const;
 	/**
 	 * Lets WayZ sink with what lies below a jump, as long as it is never more than one drop of the way deeper. So a jump down a flight of stairs is as deep as its steps,
 	 * not as deep as the stairs: one could have walked there. A hole beside them still counts from the last step.
@@ -159,6 +166,9 @@ protected:
 
 	void ToggleLamp();
 	void Fade(float From, float To, float Duration) const;
+
+	/** 0 to 1: how much darker the edges of the view should be because of a fast ride. Always 0 unless the player wants calm rides, see UStratumUserSettings::bCalmRides. */
+	float UpdateCalm(float DeltaSeconds);
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Lamp")
 	TObjectPtr<USpotLightComponent> Lamp;
@@ -186,7 +196,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Falling", meta = (Units = "cm"))
 	float MaxDrop = StratumLimits::DeepDrop;
 
-	/** The same for a fall into a hole that has a way back of its own, see AStratumFallZone. */
+	/** The same for a fall into a hole that nobody gets out of again, see AStratumFallZone::bNoWayOut. */
 	UPROPERTY(VisibleAnywhere, Category = "Falling", meta = (Units = "cm"))
 	float MaxDropInHole = StratumLimits::SafeDrop;
 
@@ -203,6 +213,30 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "s"))
 	float FadeInTime = 0.6f;
+
+	/** Whoever fell too deep goes on falling this long before it gets dark, or until they hit the ground. Otherwise nobody understands that it was a fall. */
+	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "s"))
+	float FallOnTime = 0.5f;
+
+	/** How long it stays dark after a fall. */
+	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "s"))
+	float DarkTime = 0.4f;
+
+	/** A fall down to here ends on the feet, in the light, and only then it gets dark. Nobody would get up from a deeper one. */
+	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "cm"))
+	float ShownDrop = 450.f;
+
+	/** The time for getting dark after such a landing. */
+	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "s"))
+	float LandFadeTime = 0.25f;
+
+	/** A fall leads back to the last light sphere if it is no farther than this on foot. Otherwise to the last ledge, or to the place of the zone. */
+	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "cm"))
+	float MaxWayFromLight = 6000.f;
+
+	/** The place of a zone is taken as long as it is no farther behind the player than this. */
+	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "cm"))
+	float MaxWayFromZone = 1500.f;
 
 	/** Safe ground needs floor on all sides within this distance. */
 	UPROPERTY(EditAnywhere, Category = "Falling", meta = (Units = "cm"))
@@ -235,10 +269,23 @@ private:
 	void UpdateSafeLocation();
 	void UpdateSteps(float DeltaSeconds);
 	void UpdateFallWind(float DeltaSeconds);
+	/** A fall that is too deep: one goes on falling, hits something, and it gets dark. */
 	void StartRecovery();
+	/** What is the same for every fall. */
+	void NoteFall();
+	/** From here on the player can do nothing until FinishRecovery. */
+	void BeginRecovery();
+	/** The picture is gone after this time, and with it the fall is over. */
+	void GoDark(float FadeTime);
+	void EndFall();
+	/** What a fall sounds and feels like where it ends. Only once. */
+	void HitGround();
 	/** Into the dark, and then to where FindReturn says. */
 	void FadeAway();
 	void FinishRecovery();
+	/** Whether the last ledge is a better way back than the own place of this zone. */
+	bool IsLedgeBetter(const AStratumFallZone& Zone) const;
+	void UpdateWayBack();
 	/** Where a fall leads back to, and how that is called in the log. Only a ledge says nothing about the view. */
 	const TCHAR* FindReturn(FTransform& Out, bool& bOutTurns) const;
 	void MoveBodyTo(const FVector& Location);
@@ -271,6 +318,12 @@ private:
 	FVector GroundVelocity = FVector::ZeroVector;
 	bool bJumping = false;
 	bool bRecovering = false;
+	/** Fell too deep and is still on the way down. */
+	bool bFallsOn = false;
+	/** That fall ends on the feet before it gets dark. */
+	bool bLandsInSight = false;
+	bool bHitsWater = false;
+	bool bHasHit = false;
 	/** The player asked for the way back, so it leads to the sphere and nowhere else. */
 	bool bReturnToLight = false;
 	bool bFrozen = false;
@@ -282,6 +335,14 @@ private:
 	float ClimbedDistance = 0.f;
 	float DescendTime = 0.f;
 	float WindVolume = 0.f;
+	FStratumWayBack WayBack;
+	/** The light where WayBack begins. */
+	TWeakObjectPtr<const AStratumLightSphere> WayFrom;
+	FString LastReturn;
+	/** The ledge the last fall led back to, and how often in a row. */
+	FVector LastLedge = FVector::ZeroVector;
+	int32 LedgeReturns = 0;
+	float Calm = 0.f;
 	FTimerHandle SafeLocationTimer;
 	FTimerHandle RecoveryTimer;
 };

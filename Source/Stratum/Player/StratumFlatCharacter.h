@@ -6,6 +6,7 @@
 
 class UCameraComponent;
 class UStratumInteractorComponent;
+class UStratumUseHintComponent;
 struct FInputActionValue;
 
 /** Flat screen: mouse/keyboard and gamepad. */
@@ -26,6 +27,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Interaction")
 	UStratumInteractorComponent* GetInteractor() const { return Interactor; }
 
+	const UStratumUseHintComponent* GetUseHint() const { return UseHint; }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void BindInput(UEnhancedInputComponent& Input, const UStratumInputSet& Set) override;
@@ -36,8 +39,16 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<UCameraComponent> Camera;
 
+	/** Darkness of the edges on a fast ride, only if the player wants that, see UpdateCalm. */
+	UPROPERTY(EditAnywhere, Category = "Camera")
+	float CalmVignette = 1.5f;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
 	TObjectPtr<UStratumInteractorComponent> Interactor;
+
+	/** On a screen no hand shows what can be used. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
+	TObjectPtr<UStratumUseHintComponent> UseHint;
 
 	UPROPERTY(EditAnywhere, Category = "Camera", meta = (Units = "DegreesPerSecond"))
 	float LookRateDegrees = 150.f;
@@ -64,6 +75,8 @@ private:
 
 	/** Gets onto a ladder the player walks or falls into, or walks off above. */
 	void LookForLadder();
+	/** Tells the hint about a ladder the player stands in front of. */
+	void LookAtLadder();
 	void UpdateClimb(float DeltaSeconds);
 	void UpdateClimbOver(float DeltaSeconds);
 

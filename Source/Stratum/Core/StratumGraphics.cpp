@@ -18,6 +18,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Player/StratumBodyComponent.h"
 #include "RHI.h"
 #include "RHIGlobals.h"
 #include "Stratum.h"
@@ -334,6 +335,7 @@ void UStratumGraphics::SetLampShadows(const ULevel& Level)
 
 void UStratumGraphics::SetUpLamp(ULocalLightComponent& Light)
 {
+	UStratumBodyComponent::LightShadow(Light);
 	if (!StratumRayTracing::IsOn() || !StratumGraphics::CVarRayLampShadows.GetValueOnGameThread())
 	{
 		return;

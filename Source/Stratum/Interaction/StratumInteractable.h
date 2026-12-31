@@ -6,6 +6,7 @@
 
 class APawn;
 class USceneComponent;
+class UStaticMeshComponent;
 
 /** Who is interacting, and with what: the camera on flat, a hand in VR. */
 struct FStratumInteraction
@@ -33,6 +34,31 @@ struct FStratumGrip
 	bool bThick = false;
 };
 
+/** What a player does with the key for using, in the words of a hint. */
+enum class EStratumUse : uint8
+{
+	/** Nothing happens right now. */
+	None,
+	Press,
+	Pull,
+	/** A lever that is down and can go up again. */
+	PushBack,
+	/** Only as long as the key is held. */
+	Turn,
+	Take,
+	/** Only as long as the key is held. */
+	Carry
+};
+
+/** What using something would do now. */
+struct FStratumUse
+{
+	EStratumUse Kind = EStratumUse::None;
+
+	/** What gets a bright edge. Empty if it has one of its own. */
+	TArray<UStaticMeshComponent*, TInlineAllocator<2>> Parts;
+};
+
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
 class UStratumInteractable : public UInterface
 {
@@ -52,6 +78,9 @@ public:
 
 	/** Something to close the whole hand around, so all fingers stretch out in front of it. In front of anything else one of them points. */
 	virtual bool IsForWholeHand() const { return false; }
+
+	/** For a pawn that says on the screen what can be used and how. Nothing for something without power: a hint must not promise what does not happen. */
+	virtual FStratumUse GetUse() const { return FStratumUse(); }
 
 	/** Called once per source that starts or stops pointing here. Two hands can focus the same object. */
 	virtual void AddFocus() {}

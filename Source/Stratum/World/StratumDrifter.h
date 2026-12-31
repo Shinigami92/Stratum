@@ -78,6 +78,9 @@ public:
 	/** How far along Travel it is. */
 	double GetTraveled() const { return Traveled; }
 
+	/** Degrees it has turned since the level began, on all axes together. For what it drives, see AStratumFollower. */
+	double GetTurned() const { return Turned; }
+
 	virtual void Tick(float DeltaSeconds) override;
 
 	virtual bool ApplyAction(EStratumControlAction Action) override;
@@ -106,6 +109,7 @@ private:
 	TObjectPtr<UAudioComponent> Loop;
 
 	double Traveled = 0.0;
+	double Turned = 0.0;
 	/** Part of the full speed, 0 to 1. */
 	float Pace = 0.f;
 

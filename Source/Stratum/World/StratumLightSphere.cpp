@@ -115,12 +115,24 @@ void AStratumLightSphere::Touch()
 				Row->ApplyAction(EStratumControlAction::PowerOn);
 			}
 		}
+		Pulse = 1.f;
+		SetActorTickEnabled(true);
 	}
-	Pulse = 1.f;
-	SetActorTickEnabled(true);
+	else
+	{
+		// Only heard, it shines already
+		Stratum::PlaySound(this, TEXT("Sphere_Wake"), Sphere->GetComponentLocation(), 0.6f);
+	}
 	Progress->SetLastSphere(this);
 	UE_LOG(LogStratum, Log, TEXT("%s %s"), *Stratum::GetLabel(this), bFirst ? TEXT("woke up") : TEXT("is the current sphere again"));
 	Stratum::Track(this, TEXT("Sphere"), Stratum::GetLabel(this));
+}
+
+void AStratumLightSphere::Greet()
+{
+	Pulse = 1.f;
+	SetActorTickEnabled(true);
+	Stratum::PlaySound(this, TEXT("Sphere_Wake"), Sphere->GetComponentLocation(), 0.7f);
 }
 
 void AStratumLightSphere::StartHum()

@@ -53,8 +53,14 @@ public:
 
 	virtual void Tick(float DeltaSeconds) override;
 
+	bool IsLit() const { return bOn; }
+
+	/** It just answers that there is no power. */
+	bool IsRefusing() const { return bRefusing; }
+
 	virtual bool ApplyAction(EStratumControlAction Action) override;
 	virtual bool CanApply(EStratumControlAction Action) const override;
+	virtual bool Refuse(bool bAnswer) override;
 	virtual void SaveState(FStratumActorState& Out) const override;
 	virtual void LoadState(const FStratumActorState& In) override;
 
@@ -91,4 +97,6 @@ private:
 	/** Of the action that still runs. */
 	float Elapsed = 0.f;
 	bool bOn = true;
+	/** It is dark and somebody pulled its cord: it flares up once and dies away. */
+	bool bRefusing = false;
 };

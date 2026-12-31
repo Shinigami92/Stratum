@@ -5,6 +5,8 @@
 #include "StratumBodyComponent.generated.h"
 
 class AStratumLadder;
+class ULevel;
+class ULightComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -61,8 +63,27 @@ class STRATUM_API UStratumBodyComponent : public USceneComponent
 public:
 	UStratumBodyComponent();
 
-	/** Shows or hides the body. Returns true if it has to be posed. A hidden body costs nothing. */
+	/** Shows or hides the body. Returns true if it can be seen. */
 	bool SetShown(bool bShow);
+
+	/** Whether body and gloves throw a shadow in the light of the world. The pawn decides, because every lamp with shadows close by costs time for it. Read when the parts are made. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body")
+	bool bThrowsShadow = true;
+
+	/** True if the body throws a shadow, also while it is hidden itself. Then it has to be posed. */
+	bool HasShadow() const;
+
+	/**
+	 * A part that only exists as a shadow, for all lights of the world but not for the lamp the player carries: that one sits right in front of the body, and half the view would be dark.
+	 * Lights see it on a lighting channel of its own, see LightShadow. Mesh is that of the part itself if left out.
+	 */
+	static UStaticMeshComponent* AddShadow(UStaticMeshComponent& Part, UStaticMesh* Mesh = nullptr);
+
+	/** For an actor that is hidden as a whole, because hidden parts go on throwing shadows. */
+	static void ShowShadows(const AActor& Body, bool bShow);
+
+	/** From now on this light throws the shadow of the body too. */
+	static void LightShadow(ULightComponent& Light);
 
 	void Pose(const FStratumBodyState& State, float DeltaSeconds);
 
@@ -103,6 +124,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
 	/** The parts that exist once come first, then those with a left and a right one. */
@@ -154,7 +176,13 @@ private:
 	FFootPose GetAirFoot(const FStratumBodyState& State, int32 Side) const;
 	FFootPose GetLadderFoot(const FStratumBodyState& State, int32 Side) const;
 
+	void OnLevelAdded(ULevel* Level, UWorld* World);
+	/** For all lights of this level that throw shadows. */
+	void LightShadows(const ULevel& Level) const;
+
 	void PoseTorso(const FStratumBodyState& State);
+	/** Nobody sees the own head, only its shadow. */
+	void PoseHead(const FStratumBodyState& State);
 	void PoseLeg(int32 Side, const FFootPose& Foot);
 	void PoseArm(int32 Side, const FTransform& Glove, bool bTracked, float DeltaSeconds);
 	/** Flat: where a glove is, in the world. */
@@ -171,8 +199,20 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> Meshes[9];
 
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> HeadMesh;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> NeckMesh;
+
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Parts;
+
+	/** Skull, jaw and neck, only in shadows. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Head;
+
+	FDelegateHandle LevelHandle;
 
 	/** Body space: the ground below the middle of the body, X where the chest points, Z up, scaled to the size of the player. */
 	FTransform Space;

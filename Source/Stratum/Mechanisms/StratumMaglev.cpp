@@ -202,7 +202,7 @@ void AStratumMaglev::SetUpMeshes()
 	MouthA->SetStaticMesh(MouthMesh);
 	MouthB->SetStaticMesh(MouthMesh);
 	DoorBack->SetStaticMesh(DoorMesh);
-	DoorFront->SetStaticMesh(DoorMesh);
+	DoorFront->SetStaticMesh(DoorMeshFront ? DoorMeshFront : DoorMesh);
 }
 
 void AStratumMaglev::BeginPlay()

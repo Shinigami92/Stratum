@@ -61,6 +61,7 @@ bool AStratumHomeLamp::ApplyAction(EStratumControlAction Action)
 		return false;
 	}
 	bOn = !bOn;
+	bRefusing = false;
 	Elapsed = 0.f;
 	SetActorTickEnabled(true);
 	Stratum::Track(this, TEXT("Lights"), Stratum::GetLabel(this));
@@ -68,8 +69,40 @@ bool AStratumHomeLamp::ApplyAction(EStratumControlAction Action)
 	return true;
 }
 
+bool AStratumHomeLamp::Refuse(bool bAnswer)
+{
+	// Not while its light is still sinking
+	if (bOn || (IsActorTickEnabled() && !bRefusing))
+	{
+		return false;
+	}
+	if (bAnswer && !bRefusing)
+	{
+		bRefusing = true;
+		Elapsed = 0.f;
+		SetActorTickEnabled(true);
+		Stratum::Track(this, TEXT("LightRefused"), Stratum::GetLabel(this));
+	}
+	return true;
+}
+
 bool AStratumHomeLamp::GetLevelAt(float Time, float& Out) const
 {
+	if (bRefusing)
+	{
+		// A first try, a brighter second one, then the wire cools down. Never more than that, so nothing strobes.
+		constexpr float Times[] = { 0.f, 0.07f, 0.2f, 0.34f, 0.46f, 1.3f };
+		constexpr float Levels[] = { 0.f, 0.22f, 0.05f, 0.5f, 0.42f, 0.f };
+		constexpr int32 Last = UE_ARRAY_COUNT(Times) - 1;
+		int32 Next = 1;
+		while (Next < Last && Time > Times[Next])
+		{
+			++Next;
+		}
+		const float Part = FMath::Clamp((Time - Times[Next - 1]) / (Times[Next] - Times[Next - 1]), 0.f, 1.f);
+		Out = FMath::Lerp(Levels[Next - 1], Levels[Next], FMath::SmoothStep(0.f, 1.f, Part));
+		return Time < Times[Last];
+	}
 	if (bOn)
 	{
 		Out = FMath::SmoothStep(0.f, 1.f, Time / FMath::Max(WakeTime, 0.1f));
@@ -98,11 +131,12 @@ void AStratumHomeLamp::Tick(float DeltaSeconds)
 	if (!GetLevelAt(Elapsed, Now))
 	{
 		SetActorTickEnabled(false);
-		if (!bOn)
+		if (!bOn && !bRefusing)
 		{
 			// Its shell gets cold
 			Stratum::PlaySound(this, TEXT("Lamp_Cool"), Glass->GetComponentLocation(), 1.f, 1.f, 1200.f, 0, EStratumSoundCategory::Surroundings);
 		}
+		bRefusing = false;
 	}
 	Show(Now);
 }
@@ -146,6 +180,7 @@ void AStratumHomeLamp::SaveState(FStratumActorState& Out) const
 void AStratumHomeLamp::LoadState(const FStratumActorState& In)
 {
 	bOn = !In.bOn;
+	bRefusing = false;
 	SetActorTickEnabled(false);
 	Show(bOn ? 1.f : 0.f);
 }

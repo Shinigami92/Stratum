@@ -16,6 +16,7 @@
 #include "Interaction/StratumInteractorComponent.h"
 #include "Player/StratumBodyComponent.h"
 #include "Player/StratumInputSet.h"
+#include "Player/StratumUseHintComponent.h"
 #include "World/StratumLadder.h"
 #include "World/StratumSound.h"
 
@@ -58,6 +59,8 @@ AStratumFlatCharacter::AStratumFlatCharacter()
 	// Turning the view is all the swing there is.
 	Interactor->ThrowScale = 2.f;
 
+	UseHint = CreateDefaultSubobject<UStratumUseHintComponent>(TEXT("UseHint"));
+
 	Lamp->SetupAttachment(Camera);
 	// Where a hand would hold it, as in VR. Close to the eyes it lit everything from the front: no shadow could be seen and all surfaces looked flat.
 	// It stays inside the capsule, so it never ends up in a wall, and points up a little to meet the middle of the view about 6 m away.
@@ -67,6 +70,7 @@ AStratumFlatCharacter::AStratumFlatCharacter()
 void AStratumFlatCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	UseHint->Follow(*Interactor);
 	UStratumGraphics::Follow(this, &UStratumUserSettings::FlatPicture);
 	UStratumUserSettings::Get()->UseVolumes(&UStratumUserSettings::FlatVolumes);
 	UpdateView();
@@ -122,6 +126,11 @@ void AStratumFlatCharacter::BindInput(UEnhancedInputComponent& Input, const UStr
 void AStratumFlatCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	const float CalmRide = UpdateCalm(DeltaSeconds);
+	Camera->PostProcessSettings.bOverride_VignetteIntensity = CalmRide > 0.f;
+	// The edges are a little darker all the time, so it begins there and not at nothing
+	static const float Usual = FPostProcessSettings().VignetteIntensity;
+	Camera->PostProcessSettings.VignetteIntensity = FMath::Lerp(Usual, CalmVignette, CalmRide);
 	if (IsClimbing())
 	{
 		UpdateClimb(DeltaSeconds);
@@ -129,6 +138,14 @@ void AStratumFlatCharacter::Tick(float DeltaSeconds)
 	else
 	{
 		LookForLadder();
+	}
+	if (IsClimbing())
+	{
+		UseHint->OnClimbed();
+	}
+	else if (!UseHint->KnowsLadders())
+	{
+		LookAtLadder();
 	}
 	ClimbInput = FVector2D::ZeroVector;
 	UpdateView();
@@ -146,6 +163,10 @@ void AStratumFlatCharacter::Move(const FInputActionValue& Value)
 	if (IsClimbing())
 	{
 		ClimbInput = Axis;
+		return;
+	}
+	if (IsRecovering())
+	{
 		return;
 	}
 	AddMovementInput(GetActorForwardVector(), Axis.Y);
@@ -238,6 +259,25 @@ void AStratumFlatCharacter::LookForLadder()
 		BeginClimb(*Found);
 		bKeepDescending = bFromTop;
 	}
+}
+
+void AStratumFlatCharacter::LookAtLadder()
+{
+	/** From here on the ladder is what the player walks to. */
+	constexpr float Near = 140.f;
+	if (IsRecovering() || !GetCharacterMovement()->IsMovingOnGround())
+	{
+		return;
+	}
+	const FVector Facing = GetActorForwardVector();
+	const float HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	UseHint->SetLadderAhead(AStratumLadder::Find(GetWorld(), [&](const AStratumLadder& Candidate)
+	{
+		const FVector Local = Candidate.ToLocal(GetActorLocation());
+		const double Feet = Local.Z - HalfHeight;
+		return Local.X > 0.0 && Local.X < Near && FMath::Abs(Local.Y) < Candidate.Width * 0.5f + ReachSideways
+			&& Feet > -20.0 && Feet < Candidate.Height - ClimbOverDepth && FVector::DotProduct(Facing, -Candidate.GetActorForwardVector()) > 0.8;
+	}) != nullptr);
 }
 
 void AStratumFlatCharacter::UpdateClimb(float DeltaSeconds)

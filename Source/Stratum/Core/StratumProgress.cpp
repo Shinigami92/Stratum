@@ -27,6 +27,7 @@
 #include "World/StratumLightRow.h"
 #include "World/StratumLightSphere.h"
 #include "World/StratumLoadArea.h"
+#include "World/StratumTrail.h"
 #include "World/StratumTrigger.h"
 
 namespace
@@ -392,6 +393,10 @@ bool UStratumProgress::StartAtSphere()
 		{
 			ApplyBefore(**It);
 		}
+		for (TActorIterator<AStratumTrail> Trail(GetWorld()); Trail; ++Trail)
+		{
+			Trail->LightUpTo(**It);
+		}
 		for (TActorIterator<AStratumMaglev> Train(GetWorld()); Train; ++Train)
 		{
 			Train->StartNear(It->GetActorLocation());
@@ -488,6 +493,14 @@ void UStratumProgress::ApplySave(const UStratumSaveGame& Save)
 		if (AStratumLightSphere* Sphere = Cast<AStratumLightSphere>(*It); Sphere && Sphere->GetFName() == Save.LastSphere)
 		{
 			LastSphere = Sphere;
+		}
+	}
+	for (TActorIterator<AStratumTrail> Trail(GetWorld()); Trail && LastSphere.IsValid(); ++Trail)
+	{
+		// The game was saved before there were such lamps
+		if (!Save.Actors.Contains(Trail->GetFName()))
+		{
+			Trail->LightUpTo(*LastSphere);
 		}
 	}
 	if (!LastSphere.IsValid() && !Save.LastSphere.IsNone())

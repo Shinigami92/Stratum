@@ -8,6 +8,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumProgress.h"
 #include "Core/StratumSettings.h"
+#include "Core/StratumUserSettings.h"
 #include "Dev/StratumMark.h"
 #include "Dev/StratumPlaytest.h"
 #include "Engine/StaticMesh.h"
@@ -17,6 +18,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Interaction/StratumInteractorComponent.h"
+#include "Mechanisms/StratumMaglev.h"
 #include "Player/StratumBodyComponent.h"
 #include "Player/StratumHandComponent.h"
 #include "Player/StratumInputSet.h"
@@ -27,6 +29,7 @@
 #include "World/StratumFallZone.h"
 #include "World/StratumLadder.h"
 #include "World/StratumLampPickup.h"
+#include "World/StratumLightSphere.h"
 #include "World/StratumSound.h"
 
 namespace
@@ -256,8 +259,13 @@ void AStratumCharacterBase::PressSprint()
 	if (!bSprinting)
 	{
 		bSprinting = true;
-		Stratum::Track(this, TEXT("Sprint"));
+		Stratum::Track(this, IsSprinting() ? TEXT("Sprint") : TEXT("Walk"));
 	}
+}
+
+bool AStratumCharacterBase::IsSprinting() const
+{
+	return bSprinting != UStratumUserSettings::Get()->bAlwaysRun;
 }
 
 void AStratumCharacterBase::ReleaseSprint()
@@ -286,7 +294,7 @@ void AStratumCharacterBase::UpdateSprint(float DeltaSeconds)
 	}
 	// Speeds up and slows down over a few steps.
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
-	Movement->MaxWalkSpeed = FMath::FInterpConstantTo(Movement->MaxWalkSpeed, bSprinting ? SprintSpeed : WalkSpeed, DeltaSeconds, 500.f);
+	Movement->MaxWalkSpeed = FMath::FInterpConstantTo(Movement->MaxWalkSpeed, IsSprinting() ? SprintSpeed : WalkSpeed, DeltaSeconds, 500.f);
 }
 
 void AStratumCharacterBase::Fade(float From, float To, float Duration) const
@@ -355,6 +363,10 @@ void AStratumCharacterBase::UpdateSafeLocation()
 {
 	const UCharacterMovementComponent* Movement = GetCharacterMovement();
 	const UPrimitiveComponent* Floor = Movement->CurrentFloor.HitResult.GetComponent();
+	if (!bRecovering && Movement->IsMovingOnGround() && Movement->GetImpartedMovementBaseVelocity().SizeSquared() > FMath::Square(10.f))
+	{
+		WayBack.Ride();
+	}
 
 	// Lifts and doors move away, so they never count as safe ground.
 	if (bRecovering || !Movement->IsMovingOnGround() || !Floor || Floor->Mobility == EComponentMobility::Movable)
@@ -371,6 +383,25 @@ void AStratumCharacterBase::UpdateSafeLocation()
 		}
 	}
 	SafeLocation = Location;
+	UpdateWayBack();
+}
+
+void AStratumCharacterBase::UpdateWayBack()
+{
+	constexpr double AtTheLight = 300.0;
+	const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
+	const AStratumLightSphere* Light = Progress ? Progress->GetLastSphere() : nullptr;
+	if (Light)
+	{
+		// The way begins at the light, also if the body is somewhere else by now. Then the step from there is one that nobody walks, see FStratumWayBack.
+		const FVector Place = Light->GetRespawnFeet().GetLocation() + FVector(0.0, 0.0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+		if (Light != WayFrom || FVector::DistSquared(Place, SafeLocation) < FMath::Square(AtTheLight))
+		{
+			WayFrom = Light;
+			WayBack.Restart(Place);
+		}
+	}
+	WayBack.Add(SafeLocation);
 }
 
 void AStratumCharacterBase::OnMovementModeChanged(EMovementMode PrevMovementMode, uint8 PreviousCustomMode)
@@ -453,7 +484,17 @@ void AStratumCharacterBase::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
 
-	// The landing of a deep fall is never shown, and never heard either.
+	if (bFallsOn)
+	{
+		HitGround();
+		if (bLandsInSight)
+		{
+			bLandsInSight = false;
+			VisibleBody->Land(1.f);
+			GoDark(LandFadeTime);
+		}
+		return;
+	}
 	if (bRecovering || GetWorld()->GetTimeSeconds() - AirStartTime < SilentAirTime)
 	{
 		return;
@@ -478,6 +519,12 @@ void AStratumCharacterBase::Landed(const FHitResult& Hit)
 	}
 }
 
+void AStratumCharacterBase::SetActorHiddenInGame(bool bNewHidden)
+{
+	Super::SetActorHiddenInGame(bNewHidden);
+	UStratumBodyComponent::ShowShadows(*this, !bNewHidden);
+}
+
 void AStratumCharacterBase::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -496,7 +543,7 @@ void AStratumCharacterBase::Tick(float DeltaSeconds)
 		bool bTooDeep = Drop > FallDistance;
 		if (!bTooDeep && Drop > MaxDropInHole + DropTolerance)
 		{
-			const TOptional<FVector> Landing = FindLandingDuringFade();
+			const TOptional<FVector> Landing = FindLanding(FadeOutTime);
 			bTooDeep = Landing ? WayZ - Landing->Z > GetAllowedDrop(*Landing) + DropTolerance : bFast;
 		}
 		if (bTooDeep)
@@ -523,7 +570,7 @@ bool AStratumCharacterBase::UpdateBody(bool bShow, FStratumBodyState& State, flo
 		LeftGlove->SetShown(bShown);
 		RightGlove->SetShown(bShown);
 	}
-	if (!bShown)
+	if (!bShown && !VisibleBody->HasShadow())
 	{
 		return false;
 	}
@@ -551,6 +598,11 @@ bool AStratumCharacterBase::UpdateBody(bool bShow, FStratumBodyState& State, flo
 			Glove->SetWorldTransform(VisibleBody->GetHand(Glove->bLeft ? 0 : 1));
 			Glove->UpdatePose(HandPose, DeltaSeconds);
 		}
+	}
+	if (!bShown)
+	{
+		// Only its shadow can be seen
+		return false;
 	}
 	// After the gloves are in their place
 	LeftGlove->SetForearm(VisibleBody->GetForearm(0));
@@ -589,7 +641,7 @@ void AStratumCharacterBase::UpdateFallWind(float DeltaSeconds)
 	DescendTime = bDescending ? DescendTime + DeltaSeconds : 0.f;
 
 	// Fades with the picture, not after it.
-	const float Target = bDescending && !bRecovering
+	const float Target = bDescending && (!bRecovering || bFallsOn)
 		? FMath::GetMappedRangeValueClamped(FVector2f(0.5f, 1.4f), FVector2f(0.f, 1.f), DescendTime) : 0.f;
 	const float FadeTime = bRecovering ? FMath::Max(FadeOutTime, 0.05f) : 0.25f;
 	WindVolume = FMath::FInterpConstantTo(WindVolume, Target, DeltaSeconds, 1.f / FadeTime);
@@ -615,9 +667,9 @@ void AStratumCharacterBase::UpdateFallWind(float DeltaSeconds)
 	}
 }
 
-TOptional<FVector> AStratumCharacterBase::FindLandingDuringFade() const
+TOptional<FVector> AStratumCharacterBase::FindLanding(float Seconds) const
 {
-	const float Travel = -GetVelocity().Z * FadeOutTime - 0.5f * GetCharacterMovement()->GetGravityZ() * FMath::Square(FadeOutTime);
+	const float Travel = -GetVelocity().Z * Seconds - 0.5f * GetCharacterMovement()->GetGravityZ() * FMath::Square(Seconds);
 	const FVector Start = GetActorLocation();
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumLanding), false, this);
 	FHitResult Hit;
@@ -652,7 +704,8 @@ bool AStratumCharacterBase::IsAboveLadderFoot() const
 
 float AStratumCharacterBase::GetAllowedDrop(const FVector& Landing) const
 {
-	if (!AStratumFallZone::Find(GetWorld(), Landing))
+	const AStratumFallZone* Zone = AStratumFallZone::Find(GetWorld(), Landing);
+	if (!Zone || !Zone->bNoWayOut)
 	{
 		return MaxDrop;
 	}
@@ -680,10 +733,84 @@ void AStratumCharacterBase::Sink()
 		FallStartZ = GetActorLocation().Z;
 		WayZ = FallStartZ;
 	}
-	StartRecovery();
+	NoteFall();
+	FadeAway();
 }
 
 void AStratumCharacterBase::StartRecovery()
+{
+	NoteFall();
+	BeginRecovery();
+	bFallsOn = true;
+	bHasHit = false;
+
+	// Both count as positive downwards here
+	const double Speed = FMath::Max(-GetVelocity().Z, 0.0);
+	const double Gravity = FMath::Max(-GetCharacterMovement()->GetGravityZ(), 1.f);
+	const auto GetTime = [Speed, Gravity](double Height) { return static_cast<float>((FMath::Sqrt(Speed * Speed + 2.0 * Gravity * FMath::Max(Height, 0.0)) - Speed) / Gravity); };
+
+	const bool bIsDown = GetCharacterMovement()->IsMovingOnGround();
+	const float Longest = FallOnTime + FadeOutTime;
+	const TOptional<FVector> Landing = bIsDown ? TOptional<FVector>(GetActorLocation()) : FindLanding(Longest);
+	float HitTime = Landing ? GetTime(GetActorLocation().Z - Landing->Z) : Longest;
+	const AActor* Water = FallZone.IsValid() ? FallZone->Water.Get() : nullptr;
+	const double AboveWater = Water ? GetFeetZ() - Water->GetActorLocation().Z : -1.0;
+	bHitsWater = AboveWater > 0.0 && GetTime(AboveWater) < HitTime + 0.01f;
+	if (bHitsWater)
+	{
+		HitTime = GetTime(AboveWater);
+	}
+	if (bIsDown)
+	{
+		// In a long frame the body is at the bottom already
+		HitGround();
+		GoDark(LandFadeTime);
+		return;
+	}
+	bLandsInSight = Landing && !bHitsWater && FallStartZ - Landing->Z <= ShownDrop && HitTime <= FallOnTime;
+	// If that landing does not come, it gets dark all the same
+	constexpr float Late = 0.25f;
+	const float FadeTime = bLandsInSight ? FadeOutTime : FMath::Clamp(HitTime, 0.1f, FadeOutTime);
+	const float Wait = bLandsInSight ? HitTime + Late : HitTime - FadeTime;
+	if (Wait <= 0.f)
+	{
+		GoDark(FadeTime);
+		return;
+	}
+	GetWorldTimerManager().SetTimer(RecoveryTimer, FTimerDelegate::CreateUObject(this, &AStratumCharacterBase::GoDark, FadeTime), Wait, false);
+}
+
+void AStratumCharacterBase::GoDark(float FadeTime)
+{
+	Fade(0.f, 1.f, FadeTime);
+	GetWorldTimerManager().SetTimer(RecoveryTimer, this, &AStratumCharacterBase::EndFall, FadeTime, false);
+}
+
+void AStratumCharacterBase::EndFall()
+{
+	// Nobody sees any more how deep it goes on, and nothing down there should notice the body.
+	HitGround();
+	bFallsOn = false;
+	bLandsInSight = false;
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCharacterMovement()->DisableMovement();
+	GetWorldTimerManager().SetTimer(RecoveryTimer, this, &AStratumCharacterBase::FinishRecovery, DarkTime, false);
+}
+
+void AStratumCharacterBase::HitGround()
+{
+	if (bHasHit)
+	{
+		return;
+	}
+	bHasHit = true;
+	const FVector Feet(GetActorLocation().X, GetActorLocation().Y, GetFeetZ());
+	UE_LOG(LogStratum, Log, TEXT("The fall ends %s at %s"), bHitsWater ? TEXT("in water") : TEXT("hard"), *Feet.ToCompactString());
+	Stratum::PlaySound(this, bHitsWater ? TEXT("Splash") : TEXT("Land_Hard"), Feet, 1.f, bHitsWater ? 1.f : 0.85f, StepRadius);
+	Rumble(bHitsWater ? 0.5f : 1.f, 0.3f);
+}
+
+void AStratumCharacterBase::NoteFall()
 {
 	const float Drop = FallStartZ - GetActorLocation().Z;
 	UE_LOG(LogStratum, Log, TEXT("Fell at %s"), *GetActorLocation().ToCompactString());
@@ -692,9 +819,15 @@ void AStratumCharacterBase::StartRecovery()
 	{
 		Progress->AddFall();
 	}
-	FallZone = AStratumFallZone::Find(GetWorld(), GetActorLocation());
+	const FVector Place = GetActorLocation();
+	FallZone = AStratumFallZone::Find(GetWorld(), Place);
+	// Over open depth a fall only counts after 9 m, and not every zone is that deep. Then it is the last one the body fell through.
+	constexpr double Step = 100.0;
+	for (double Z = Place.Z + Step; !FallZone.IsValid() && Z < FallStartZ; Z += Step)
+	{
+		FallZone = AStratumFallZone::Find(GetWorld(), FVector(Place.X, Place.Y, Z));
+	}
 	bReturnToLadder = IsAboveLadderFoot();
-	FadeAway();
 }
 
 void AStratumCharacterBase::ReturnToLight()
@@ -715,11 +848,16 @@ void AStratumCharacterBase::ReturnToLight()
 
 void AStratumCharacterBase::FadeAway()
 {
+	BeginRecovery();
+	Fade(0.f, 1.f, FadeOutTime);
+	GetWorldTimerManager().SetTimer(RecoveryTimer, this, &AStratumCharacterBase::FinishRecovery, FadeOutTime, false);
+}
+
+void AStratumCharacterBase::BeginRecovery()
+{
 	bRecovering = true;
 	EndClimb(MOVE_Falling);
 	JumpWantedUntil = -1.0;
-	Fade(0.f, 1.f, FadeOutTime);
-	GetWorldTimerManager().SetTimer(RecoveryTimer, this, &AStratumCharacterBase::FinishRecovery, FadeOutTime, false);
 
 	if (UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>())
 	{
@@ -741,18 +879,38 @@ const TCHAR* AStratumCharacterBase::FindReturn(FTransform& Out, bool& bOutTurns)
 	}
 	bOutTurns = true;
 	const UStratumProgress* Progress = GetWorld()->GetSubsystem<UStratumProgress>();
-	if (const AStratumFallZone* Zone = bReturnToLight ? nullptr : FallZone.Get())
+	const AStratumFallZone* Zone = bReturnToLight ? nullptr : FallZone.Get();
+	const TOptional<double> FromLight = WayBack.GetLength();
+	const bool bLightIsNear = FromLight && *FromLight <= MaxWayFromLight && !(Zone && Zone->bOnlyOwnPlace);
+	if ((!Zone || bLightIsNear) && Progress && Progress->GetRespawn(Out))
+	{
+		return TEXT("sphere");
+	}
+	if (Zone && !IsLedgeBetter(*Zone))
 	{
 		Out = Zone->GetRespawn(*this);
 		return TEXT("zone");
 	}
-	if (Progress && Progress->GetRespawn(Out))
-	{
-		return TEXT("sphere");
-	}
 	bOutTurns = false;
 	Out = FTransform(SafeLocation);
 	return TEXT("ledge");
+}
+
+bool AStratumCharacterBase::IsLedgeBetter(const AStratumFallZone& Zone) const
+{
+	if (Zone.bOnlyOwnPlace || WayBack.HasRidden())
+	{
+		// What carried the player there is somewhere else now
+		return false;
+	}
+	// Whoever falls again and again from the same place may not get any further there
+	constexpr int32 MaxReturns = 3;
+	if (LedgeReturns >= MaxReturns && FVector::DistSquared(LastLedge, SafeLocation) < FMath::Square(500.0))
+	{
+		return false;
+	}
+	const TOptional<double> Behind = WayBack.GetLengthSince(Zone.GetRespawn(*this).GetLocation());
+	return !Behind || *Behind > MaxWayFromZone;
 }
 
 void AStratumCharacterBase::FinishRecovery()
@@ -781,9 +939,26 @@ void AStratumCharacterBase::FinishRecovery()
 	bReturnToLadder = false;
 	bReturnToLight = false;
 	LadderFoot.Reset();
-	UE_LOG(LogStratum, Log, TEXT("Returned to %s at %s"), Reason, *GetActorLocation().ToCompactString());
+	LastReturn = Reason;
+	const TOptional<double> FromLight = WayBack.GetLength();
+	UE_LOG(LogStratum, Log, TEXT("Returned to %s at %s, the fall was %s from the last light"), Reason, *GetActorLocation().ToCompactString(),
+		FromLight ? *FString::Printf(TEXT("%.0f m on foot"), *FromLight / 100.0) : TEXT("a ride away"));
 	Stratum::Track(this, TEXT("Return"), Reason);
+	if (LastReturn == TEXT("ledge"))
+	{
+		LedgeReturns = FVector::DistSquared(LastLedge, GetActorLocation()) < FMath::Square(500.0) ? LedgeReturns + 1 : 1;
+		LastLedge = GetActorLocation();
+	}
 	Unfreeze();
+	if (AStratumLightSphere* Light = Progress && LastReturn == TEXT("sphere") ? Progress->GetLastSphere() : nullptr)
+	{
+		Light->Greet();
+	}
+	else if (LastReturn != TEXT("ladder"))
+	{
+		// No light near enough to say it, so its voice alone, from right here
+		Stratum::PlaySound(this, TEXT("Sphere_Wake"), GetActorLocation(), 0.25f, 1.f, StepRadius);
+	}
 	AStratumAtmosphere::Snap(this);
 	if (Progress)
 	{
@@ -851,6 +1026,7 @@ void AStratumCharacterBase::ShiftBy(const FVector& Offset)
 	SetActorLocation(GetActorLocation() + Offset, false, nullptr, ETeleportType::TeleportPhysics);
 	VisibleBody->ShiftBy(Offset);
 	SafeLocation += Offset;
+	WayBack.Ride();
 	// Whoever is in the air on the way has not fallen any deeper by this.
 	FallStartZ += Offset.Z;
 	WayZ += Offset.Z;
@@ -903,4 +1079,25 @@ void AStratumCharacterBase::AddClimbedDistance(float Distance)
 		Stratum::PlaySound(this, TEXT("Ladder"), GetActorLocation(), 0.5f, FMath::FRandRange(0.95f, 1.05f), StepRadius, 4);
 		Rumble(0.12f, 0.04f);
 	}
+}
+
+float AStratumCharacterBase::UpdateCalm(float DeltaSeconds)
+{
+	float Rush = 0.f;
+	if (UStratumUserSettings::Get()->bCalmRides)
+	{
+		// In a train the world passes and the body stands still. Everything else carries the body.
+		Rush = FMath::GetMappedRangeValueClamped(FVector2f(300.f, 800.f), FVector2f(0.f, 1.f), static_cast<float>(GetCharacterMovement()->GetImpartedMovementBaseVelocity().Size()));
+		for (TActorIterator<AStratumMaglev> Train(GetWorld()); Train; ++Train)
+		{
+			if (Train->IsRiding() && Train->HasPassenger())
+			{
+				const float Share = FMath::GetMappedRangeValueClamped(FVector2f(300.f, 2500.f), FVector2f(0.f, 0.7f), static_cast<float>(Train->GetPassingSpeed().Size()));
+				Rush = FMath::Max(Rush, FMath::Lerp(Share, 1.f, Train->GetFastShare()));
+			}
+		}
+	}
+	// Slowly, so that the edge itself is nothing that moves
+	Calm = FMath::FInterpConstantTo(Calm, Rush, DeltaSeconds, 0.7f);
+	return Calm;
 }

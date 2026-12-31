@@ -31,7 +31,7 @@ enum class EStratumHandPose : uint8
 
 /**
  * A glove made of separate parts, moved by code. The origin is the middle of a closed fist, +X is where the fingers point,
- * +Z is the side of the thumb. The pawn places it and says what it does. It has no collision and no shadow.
+ * +Z is the side of the thumb. The pawn places it and says what it does. It has no collision, and its shadow is that of UStratumBodyComponent::AddShadow.
  */
 UCLASS()
 class STRATUM_API UStratumHandComponent : public USceneComponent

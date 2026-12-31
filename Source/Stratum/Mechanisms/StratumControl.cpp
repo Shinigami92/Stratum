@@ -57,6 +57,17 @@ bool AStratumControl::CanInteract(const FStratumInteraction& Interaction) const
 	return !IsSpent() && !IsBusy();
 }
 
+FStratumUse AStratumControl::GetUse() const
+{
+	FStratumUse Use;
+	if (!IsSpent() && !IsBusy() && HasPower())
+	{
+		Use.Kind = EStratumUse::Press;
+		Use.Parts.Add(Mesh);
+	}
+	return Use;
+}
+
 void AStratumControl::AddFocus()
 {
 	++FocusCount;

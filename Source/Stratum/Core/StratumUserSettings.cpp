@@ -3,7 +3,9 @@
 #include "Engine/Engine.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
+#include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/Parse.h"
 #include "World/StratumSound.h"
 
 UStratumUserSettings* UStratumUserSettings::Get()
@@ -25,6 +27,11 @@ void UStratumUserSettings::LoadSettings(bool bForceReload)
 
 void UStratumUserSettings::SaveSettings()
 {
+	// The automatic player changes some of them for its run, see UStratumRouteTest. They belong to whoever plays here.
+	if (FString Route; FParse::Value(FCommandLine::Get(), TEXT("StratumRoute="), Route))
+	{
+		return;
+	}
 	if (bLanguageChosen)
 	{
 		// The engine reads this at the next start, long before there are any settings of the game.

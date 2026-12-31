@@ -81,6 +81,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sphere")
 	TArray<FName> Before;
 
+	/** Names of the lamps along the way (AStratumTrail) that came on before the player got here. The map script finds them. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sphere")
+	TArray<FName> TrailBefore;
+
 	/** Feet position and view direction in the world. */
 	FTransform GetRespawnFeet() const;
 
@@ -90,6 +94,9 @@ public:
 	/** Wakes the sphere, or makes it the current one again. */
 	UFUNCTION(BlueprintCallable, Category = "Sphere")
 	void Touch();
+
+	/** Lights up and sounds for a moment, because somebody was brought back here. */
+	void Greet();
 
 	virtual void Tick(float DeltaSeconds) override;
 

@@ -68,6 +68,9 @@ namespace StratumDefaults
 	constexpr float MouseSpeed = 1.f;
 	constexpr float StickSensitivity = 1.f;
 	constexpr bool bInvertLook = false;
+	constexpr bool bShowHints = true;
+	constexpr bool bAlwaysRun = false;
+	constexpr bool bCalmRides = false;
 	constexpr float FieldOfView = 90.f;
 	constexpr float MinFieldOfView = 70.f;
 	constexpr float MaxFieldOfView = 110.f;
@@ -280,6 +283,18 @@ public:
 	/** Flat: looking up and down reversed. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
 	bool bInvertLook = StratumDefaults::bInvertLook;
+
+	/** Runs without the sprint button, which then lets the player walk. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Comfort")
+	bool bAlwaysRun = StratumDefaults::bAlwaysRun;
+
+	/** Darkens the edges of the view while a train or something else carries the player fast. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Comfort")
+	bool bCalmRides = StratumDefaults::bCalmRides;
+
+	/** Flat: a bright edge around what can be used, and the key for it, see UStratumUseHintComponent. */
+	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")
+	bool bShowHints = StratumDefaults::bShowHints;
 
 	/** Larger text in the menu, for a TV on the other side of the room. A screen and a headset each have their own. */
 	UPROPERTY(Config, BlueprintReadWrite, Category = "Flat")

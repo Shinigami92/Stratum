@@ -665,6 +665,12 @@ namespace StratumMenuPages
 				5.0, 300.0, 5.0, 1.0, &Percent), &UStratumUserSettings::StickSensitivity, StratumDefaults::StickSensitivity, 100.0);
 			Connect(Toggle(TEXT("InvertLook"), LOCTEXT("InvertLook", "Invert up and down"), LOCTEXT("InvertLookHelp", "Pulling the mouse or the stick back looks up.")),
 				&UStratumUserSettings::bInvertLook, StratumDefaults::bInvertLook);
+			Connect(Toggle(TEXT("ShowHints"), LOCTEXT("ShowHints", "Show what can be used"), LOCTEXT("ShowHintsHelp", "A bright edge around the button or lever in front of you, and the key for it.")),
+				&UStratumUserSettings::bShowHints, StratumDefaults::bShowHints);
+			Connect(Toggle(TEXT("AlwaysRun"), LOCTEXT("AlwaysRun", "Always run"), LOCTEXT("AlwaysRunHelp", "You run without pressing anything. The sprint button then lets you walk.")),
+				&UStratumUserSettings::bAlwaysRun, StratumDefaults::bAlwaysRun);
+			Connect(Toggle(TEXT("CalmRides"), LOCTEXT("CalmRides", "Calm rides"), LOCTEXT("CalmRidesHelp", "Darkens the edge of the view on fast rides. Helps against dizziness.")),
+				&UStratumUserSettings::bCalmRides, StratumDefaults::bCalmRides);
 		}
 		Defaults();
 	}
@@ -783,6 +789,10 @@ namespace StratumMenuPages
 		Connect(Straight, &UStratumUserSettings::StraightAngle, StratumDefaults::StraightAngle);
 		Straight.IsIdle = [] { return UStratumUserSettings::Get()->bTeleportMovement; };
 		Straight.WhyIdle = LOCTEXT("OnlyWalking", "Only used for walking. You move by teleport at the moment.");
+		FStratumMenuEntry& Run = Toggle(TEXT("AlwaysRun"), LOCTEXT("AlwaysRun", "Always run"), LOCTEXT("AlwaysRunHelp", "You run without pressing anything. The sprint button then lets you walk."));
+		Connect(Run, &UStratumUserSettings::bAlwaysRun, StratumDefaults::bAlwaysRun);
+		Run.IsIdle = [] { return UStratumUserSettings::Get()->bTeleportMovement; };
+		Run.WhyIdle = LOCTEXT("OnlyWalking", "Only used for walking. You move by teleport at the moment.");
 		Connect(Choice(TEXT("Turning"), LOCTEXT("Turning", "Turning"), LOCTEXT("TurningHelp", "In steps is easier on the stomach. You can always turn yourself."),
 			{ 1.0, 0.0 }, [](double Value) { return Value > 0.0 ? LOCTEXT("Steps", "In steps") : LOCTEXT("Smooth", "Smooth"); }),
 			&UStratumUserSettings::bSnapTurn, StratumDefaults::bSnapTurn);
@@ -812,6 +822,8 @@ namespace StratumMenuPages
 			});
 		Connect(Vignette, &UStratumUserSettings::Vignette, StratumDefaults::Vignette);
 		Vignette.bWraps = true;
+		Connect(Toggle(TEXT("CalmRides"), LOCTEXT("CalmRides", "Calm rides"), LOCTEXT("CalmRidesHelp", "Darkens the edge of the view on fast rides. Helps against dizziness.")),
+			&UStratumUserSettings::bCalmRides, StratumDefaults::bCalmRides);
 
 		Connect(Slider(TEXT("Height"), LOCTEXT("Height", "Height"), LOCTEXT("HeightHelp", "Raises or lowers you, for example to stand in the game while you sit."),
 			-60.0, 60.0, 6.0, 1.0, [](double Value) { return FText::Format(LOCTEXT("Centimeters", "{0} cm"), Signed(Value)); }),

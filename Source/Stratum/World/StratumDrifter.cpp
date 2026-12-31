@@ -182,6 +182,7 @@ void AStratumDrifter::Tick(float DeltaSeconds)
 	if (!TurnRate.IsZero())
 	{
 		Mesh->AddLocalRotation(TurnRate * DeltaSeconds);
+		Turned += (FMath::Abs(TurnRate.Yaw) + FMath::Abs(TurnRate.Pitch) + FMath::Abs(TurnRate.Roll)) * DeltaSeconds;
 	}
 
 	const double Length = Travel.Size();

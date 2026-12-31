@@ -156,8 +156,8 @@ public:
 	bool bToMinusX = false;
 
 	/**
-	 * The middle pieces of the tunnel, where the train goes so fast that lamps become a line. Nothing in this mesh may begin or end along X, so it doesn't
-	 * show any speed: these seconds stand for as many kilometers as lie between the stations, without anything that could make a player sick.
+	 * The middle pieces of the tunnel. These seconds stand for as many kilometers as lie between the stations. What passes in this mesh shows the speed, but
+	 * calmly, or it could make a player sick: about one large thing per second. It has to repeat with every piece, because the player changes cabins here.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tunnel")
 	TObjectPtr<UStaticMesh> FastTunnelMesh;
@@ -172,6 +172,10 @@ public:
 	/** One of the two halves: the origin is at the edge in the middle of the doorway, the mesh goes along -X and looks the same from both sides. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Doors")
 	TObjectPtr<UStaticMesh> DoorMesh;
+
+	/** The other half, in the same coordinates before it is turned around. Without it both halves show the same rust, like a picture and its mirror. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Doors")
+	TObjectPtr<UStaticMesh> DoorMeshFront;
 
 	/** Middle of the doorway, on the floor. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Doors")

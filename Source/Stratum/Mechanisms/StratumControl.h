@@ -70,6 +70,7 @@ public:
 	virtual bool ActsOn(const AActor* Receiver) const;
 
 	virtual bool CanInteract(const FStratumInteraction& Interaction) const override;
+	virtual FStratumUse GetUse() const override;
 	virtual void AddFocus() override;
 	virtual void RemoveFocus() override;
 	virtual void BeginInteract(const FStratumInteraction& Interaction) override;

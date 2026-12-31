@@ -5,6 +5,7 @@
 #include "GameFramework/Actor.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Player/StratumBodyComponent.h"
 #include "Stratum.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -168,6 +169,13 @@ bool UStratumHandComponent::Prepare()
 		Part->RegisterComponent();
 		(bCuff ? Cuff : Wrist) = Part;
 	}
+	UStratumBodyComponent::AddShadow(*Palm);
+	for (UStaticMeshComponent* Part : Parts)
+	{
+		UStratumBodyComponent::AddShadow(*Part);
+	}
+	UStratumBodyComponent::AddShadow(*Cuff);
+	UStratumBodyComponent::AddShadow(*Wrist);
 	PlaceFingers();
 	SetForearm(GetForwardVector());
 	return true;

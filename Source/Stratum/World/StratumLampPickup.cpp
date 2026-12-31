@@ -72,6 +72,18 @@ bool AStratumLampPickup::IsThere() const
 	return !bTaken && !(bSpare && HasPlayerLamp(GetWorld()));
 }
 
+FStratumUse AStratumLampPickup::GetUse() const
+{
+	FStratumUse Use;
+	if (IsThere())
+	{
+		Use.Kind = EStratumUse::Take;
+		Use.Parts.Add(Mesh);
+		Use.Parts.Add(Glass);
+	}
+	return Use;
+}
+
 void AStratumLampPickup::UpdateLook()
 {
 	const bool bThere = IsThere();

@@ -37,6 +37,7 @@ public:
 	virtual bool CanInteract(const FStratumInteraction& Interaction) const override { return IsThere(); }
 	virtual bool CanTakeFromAfar() const override { return true; }
 	virtual bool IsForWholeHand() const override { return true; }
+	virtual FStratumUse GetUse() const override;
 	virtual void AddFocus() override;
 	virtual void RemoveFocus() override;
 	virtual void BeginInteract(const FStratumInteraction& Interaction) override;

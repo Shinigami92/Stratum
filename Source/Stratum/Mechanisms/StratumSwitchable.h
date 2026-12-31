@@ -36,6 +36,9 @@ public:
 	/** False if the action would do nothing now. Controls without anything to do stay dark. */
 	virtual bool CanApply(EStratumControlAction Action) const { return true; }
 
+	/** Somebody tried to switch it on while there is no power. True if it answers that itself for a moment, with bAnswer = false only if it could. Nothing about it changes. */
+	virtual bool Refuse(bool bAnswer) { return false; }
+
 	/** Same as ApplyAction, but the receiver can see who asks, see GetSender. False if the receiver can't be switched at all. */
 	static bool Send(const AActor* Sender, AActor* Receiver, EStratumControlAction Action);
 

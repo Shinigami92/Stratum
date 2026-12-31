@@ -1,8 +1,11 @@
 #include "Mechanisms/StratumLever.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Dev/StratumPlaytest.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Stratum.h"
 #include "TimerManager.h"
 #include "World/StratumSound.h"
 
@@ -12,6 +15,15 @@ namespace
 	constexpr double LinkPinRadius = 18.0;
 	constexpr double LinkWheelRadius = 10.4;
 	constexpr double LinkAxis = -32.8;
+
+	/** How far above its knob a cord is tied to its lamp, as in SM_Cell_Cord. */
+	constexpr double CordLength = 66.0;
+	/** Seconds until the first hint after the player came near, and between two of them. */
+	constexpr float FirstHint = 5.f;
+	constexpr float MinHintPause = 13.f;
+	constexpr float MaxHintPause = 18.f;
+	/** Seconds until it hangs still again. */
+	constexpr float HintLength = 7.f;
 }
 
 AStratumLever::AStratumLever()
@@ -56,11 +68,44 @@ void AStratumLever::BeginPlay()
 	Super::BeginPlay();
 	HandleRest = Handle->GetRelativeLocation();
 	ApplyPull();
+	if (bCord && HintSwing > 0.f)
+	{
+		constexpr float Interval = 1.f;
+		HintIn = FirstHint;
+		GetWorldTimerManager().SetTimer(HintTimer, this, &AStratumLever::CheckHint, Interval, true);
+	}
 }
 
 bool AStratumLever::CanInteract(const FStratumInteraction& Interaction) const
 {
 	return State != EState::Down && Super::CanInteract(Interaction);
+}
+
+FStratumUse AStratumLever::GetUse() const
+{
+	FStratumUse Use;
+	// While it swings by itself another press does nothing
+	const bool bStill = State == EState::Resting || State == EState::Held || State == EState::Kept;
+	if (bStill && !IsSpent() && !IsBusy() && (HasPower() || RefuseEffects(false)))
+	{
+		Use.Kind = GoesBackNext() && !bPullDown ? EStratumUse::PushBack : EStratumUse::Pull;
+		Use.Parts.Add(Handle);
+	}
+	return Use;
+}
+
+bool AStratumLever::RefuseEffects(bool bAnswer) const
+{
+	bool bAny = false;
+	if (bCord && !bUsed)
+	{
+		for (const FStratumControlEffect& Effect : Effects)
+		{
+			IStratumSwitchable* Receiver = Effect.Action == EStratumControlAction::PowerOn ? Cast<IStratumSwitchable>(Effect.Target.Get()) : nullptr;
+			bAny |= Receiver && Receiver->Refuse(bAnswer);
+		}
+	}
+	return bAny;
 }
 
 bool AStratumLever::ActsOn(const AActor* Receiver) const
@@ -188,12 +233,16 @@ void AStratumLever::SetState(EState NewState)
 	{
 		Hand.Reset();
 	}
-	SetActorTickEnabled(NewState != EState::Resting && NewState != EState::Down);
+	SetActorTickEnabled((NewState != EState::Resting && NewState != EState::Down) || HintTime >= 0.f);
 }
 
 void AStratumLever::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (HintTime >= 0.f)
+	{
+		StepHint(DeltaSeconds);
+	}
 
 	const float Step = 1.f / FMath::Max(SwingTime, 0.05f);
 	switch (State)
@@ -300,6 +349,10 @@ void AStratumLever::FollowHand()
 void AStratumLever::Arrive()
 {
 	const bool bWorked = Trigger();
+	if (!bWorked)
+	{
+		RefuseEffects(true);
+	}
 	FeelEnd(bWorked);
 	SoundEnd(bWorked);
 	// Down for good, down until the next use, or back up at once.
@@ -387,16 +440,76 @@ void AStratumLever::SoundEnd(bool bWorked)
 	}), RoomDelay, false);
 }
 
+void AStratumLever::CheckHint()
+{
+	constexpr double Near = 900.0;
+	if (IsSpent())
+	{
+		GetWorldTimerManager().ClearTimer(HintTimer);
+		return;
+	}
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (!Pawn || bUsed || State != EState::Resting || !HasPower() || FVector::DistSquared(Pawn->GetActorLocation(), Handle->GetComponentLocation()) > FMath::Square(Near))
+	{
+		HintIn = FirstHint;
+		return;
+	}
+	HintIn -= GetWorldTimerManager().GetTimerRate(HintTimer);
+	if (HintIn > 0.f || HintTime >= 0.f)
+	{
+		return;
+	}
+	HintIn = FMath::FRandRange(MinHintPause, MaxHintPause);
+	HintTime = 0.f;
+	SetActorTickEnabled(true);
+	UE_LOG(LogStratum, Verbose, TEXT("%s swings by itself"), *Stratum::GetLabel(this));
+	// Hardly louder than the room: the knob at its cord
+	Stratum::PlaySound(this, TEXT("Cord_Click"), Handle->GetComponentLocation(), 0.1f, 0.8f, 800.f);
+}
+
+void AStratumLever::StepHint(float DeltaSeconds)
+{
+	/** Seconds for once to and fro, as a cord of this length does. */
+	constexpr float Period = 1.63f;
+	/** Degrees per second back to the middle in a hand: at once, but without a jump. */
+	constexpr float HeldSpeed = 80.f;
+
+	if (State != EState::Resting)
+	{
+		HintAngle = FMath::FInterpConstantTo(HintAngle, 0.f, DeltaSeconds, HeldSpeed);
+		if (HintAngle == 0.f)
+		{
+			HintTime = -1.f;
+		}
+		ApplyPull();
+		return;
+	}
+	HintTime += DeltaSeconds;
+	const float Strength = FMath::SmoothStep(0.f, 0.7f, HintTime) * FMath::Square(1.f - FMath::Min(HintTime / HintLength, 1.f));
+	HintAngle = HintSwing * Strength * FMath::Sin(UE_TWO_PI * HintTime / Period);
+	if (HintTime >= HintLength)
+	{
+		HintAngle = 0.f;
+		HintTime = -1.f;
+		SetActorTickEnabled(false);
+	}
+	ApplyPull();
+}
+
 void AStratumLever::ApplyPull()
 {
 	if (bPullDown)
 	{
 		// The angle belongs to a lever. A chain hangs straight down.
-		Handle->SetRelativeRotation(FRotator(0.0, Handle->GetRelativeRotation().Yaw, 0.0));
+		const FRotator Hangs(HintAngle, Handle->GetRelativeRotation().Yaw, 0.0);
+		Handle->SetRelativeRotation(Hangs);
 		// In the editor it only hangs there. Where, is known once the game runs.
 		if (HasActorBegunPlay())
 		{
-			Handle->SetRelativeLocation(HandleRest - FVector(0.0, 0.0, Travel * Pull));
+			// A cord swings around the end at which it is tied
+			const FVector Tied(0.0, 0.0, CordLength);
+			Handle->SetRelativeLocation(HandleRest - FVector(0.0, 0.0, Travel * Pull) + Tied - Hangs.RotateVector(Tied));
 		}
 		return;
 	}

@@ -1,8 +1,10 @@
 #include "Player/StratumBodyComponent.h"
 
 #include "CollisionQueryParams.h"
+#include "Components/LightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/HitResult.h"
+#include "Engine/Level.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
@@ -14,6 +16,8 @@
 namespace StratumBody
 {
 	TAutoConsoleVariable<int32> CVarBody(TEXT("Stratum.Body"), 1, TEXT("0 hides the body of the player, to compare pictures and frame times."));
+
+	TAutoConsoleVariable<int32> CVarBodyShadow(TEXT("Stratum.BodyShadow"), 1, TEXT("0: the body of the player throws no shadow, to compare pictures and frame times. Only read when it is made."));
 
 	/** In the order of EPart. */
 	const TCHAR* const MeshNames[] = { TEXT("Hips"), TEXT("Waist"), TEXT("Chest"), TEXT("UpperArm"), TEXT("Forearm"), TEXT("Thigh"), TEXT("Shin"), TEXT("Boot"), TEXT("Toe") };
@@ -98,6 +102,8 @@ UStratumBodyComponent::UStratumBodyComponent()
 		const FString Path = FString::Printf(TEXT("/Game/Stratum/Greybox/SM_Player_%s.SM_Player_%s"), StratumBody::MeshNames[Index], StratumBody::MeshNames[Index]);
 		Meshes[Index] = StratumFindPlayerMesh(*Path);
 	}
+	HeadMesh = StratumFindPlayerMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	NeckMesh = StratumFindPlayerMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 }
 
 void UStratumBodyComponent::BeginPlay()
@@ -105,6 +111,99 @@ void UStratumBodyComponent::BeginPlay()
 	Super::BeginPlay();
 	// Not when it is first seen, that would be a hitch in the middle of the game.
 	Prepare();
+	for (const ULevel* Level : GetWorld()->GetLevels())
+	{
+		if (Level && Level->bIsVisible)
+		{
+			LightShadows(*Level);
+		}
+	}
+	LevelHandle = FWorldDelegates::LevelAddedToWorld.AddUObject(this, &UStratumBodyComponent::OnLevelAdded);
+}
+
+void UStratumBodyComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	FWorldDelegates::LevelAddedToWorld.Remove(LevelHandle);
+	Super::EndPlay(EndPlayReason);
+}
+
+void UStratumBodyComponent::OnLevelAdded(ULevel* Level, UWorld* World)
+{
+	if (Level && World == GetWorld())
+	{
+		LightShadows(*Level);
+	}
+}
+
+void UStratumBodyComponent::LightShadows(const ULevel& Level) const
+{
+	if (Head.IsEmpty())
+	{
+		return;
+	}
+	for (const AActor* Actor : Level.Actors)
+	{
+		if (!Actor || Actor == GetOwner())
+		{
+			continue;
+		}
+		Actor->ForEachComponent<ULightComponent>(false, [](ULightComponent* Light)
+		{
+			// The others would only be made anew for nothing. Who gets shadows later goes through UStratumGraphics::SetUpLamp.
+			if (Light->CastShadows)
+			{
+				LightShadow(*Light);
+			}
+		});
+	}
+}
+
+void UStratumBodyComponent::LightShadow(ULightComponent& Light)
+{
+	Light.SetLightingChannels(true, true, false);
+}
+
+UStaticMeshComponent* UStratumBodyComponent::AddShadow(UStaticMeshComponent& Part, UStaticMesh* Mesh)
+{
+	const UStratumBodyComponent* Body = Part.GetOwner()->FindComponentByClass<UStratumBodyComponent>();
+	if (StratumBody::CVarBodyShadow.GetValueOnGameThread() == 0 || (Body && !Body->bThrowsShadow))
+	{
+		return nullptr;
+	}
+	UStaticMeshComponent* Shadow = NewObject<UStaticMeshComponent>(Part.GetOwner(), NAME_None, RF_Transient);
+	Shadow->SetupAttachment(&Part);
+	Shadow->SetStaticMesh(Mesh ? Mesh : Part.GetStaticMesh().Get());
+	Shadow->SetCollisionProfileName(TEXT("NoCollision"));
+	Shadow->SetGenerateOverlapEvents(false);
+	Shadow->SetCanEverAffectNavigation(false);
+	Shadow->bReceivesDecals = false;
+	Shadow->bAffectDistanceFieldLighting = false;
+	Shadow->bAffectDynamicIndirectLighting = false;
+	// Never seen, only its shadow
+	Shadow->SetHiddenInGame(true);
+	Shadow->SetCastShadow(true);
+	Shadow->bCastHiddenShadow = true;
+	Shadow->SetLightingChannels(false, true, false);
+	Shadow->BoundsScale = Part.BoundsScale;
+	Shadow->bUseAttachParentBound = Part.bUseAttachParentBound;
+	Shadow->RegisterComponent();
+	return Shadow;
+}
+
+void UStratumBodyComponent::ShowShadows(const AActor& Body, bool bShow)
+{
+	Body.ForEachComponent<UStaticMeshComponent>(false, [bShow](UStaticMeshComponent* Part)
+	{
+		if (Part->LightingChannels.bChannel1 && !Part->LightingChannels.bChannel0)
+		{
+			Part->SetCastHiddenShadow(bShow);
+		}
+	});
+}
+
+bool UStratumBodyComponent::HasShadow() const
+{
+	return !Head.IsEmpty() && StratumBody::CVarBody.GetValueOnGameThread() != 0;
 }
 
 bool UStratumBodyComponent::SetShown(bool bShow)
@@ -145,7 +244,7 @@ bool UStratumBodyComponent::Prepare()
 		Part->SetCollisionProfileName(TEXT("NoCollision"));
 		Part->SetGenerateOverlapEvents(false);
 		Part->SetCanEverAffectNavigation(false);
-		// The lamp sits right in front of the body, so its shadow would cover half the view.
+		// The shadow is a part of its own, see AddShadow
 		Part->SetCastShadow(false);
 		Part->bReceivesDecals = false;
 		// Whatever moves in there is drawn into the distance map of the scene again, every frame.
@@ -154,6 +253,15 @@ bool UStratumBodyComponent::Prepare()
 		Part->SetVisibility(false);
 		Part->RegisterComponent();
 		Parts.Add(Part);
+		AddShadow(*Part);
+	}
+	// Moved by PoseHead, so they hang on the chest only to have something to hang on
+	for (UStaticMesh* Mesh : { HeadMesh.Get(), HeadMesh.Get(), NeckMesh.Get() })
+	{
+		if (UStaticMeshComponent* Shadow = Mesh ? AddShadow(*Parts[EPart::Chest], Mesh) : nullptr)
+		{
+			Head.Add(Shadow);
+		}
 	}
 	return true;
 }
@@ -278,6 +386,7 @@ void UStratumBodyComponent::Pose(const FStratumBodyState& State, float DeltaSeco
 		}
 	}
 	PoseTorso(State);
+	PoseHead(State);
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
 		PoseLeg(Side, Feet[Side]);
@@ -536,6 +645,28 @@ void UStratumBodyComponent::PoseTorso(const FStratumBodyState& State)
 	Place(EPart::Hips, Pelvis.GetLocation(), PelvisTurn);
 	Place(EPart::Waist, Spine, WaistTurn);
 	Place(EPart::Chest, Ribs.GetLocation(), RibsTurn);
+}
+
+void UStratumBodyComponent::PoseHead(const FStratumBodyState& State)
+{
+	using namespace StratumBody;
+	constexpr int32 HeadParts = 3;
+	if (Head.Num() < HeadParts)
+	{
+		return;
+	}
+	const double Scale = Space.GetScale3D().X;
+	/** The shapes of the engine are this large. */
+	constexpr double ShapeSize = 100.0;
+	const FQuat View = State.View.Quaternion();
+	const FVector Skull = State.Eyes + View.RotateVector(FVector(-8.5, 0.0, 3.0) * Scale);
+	const FVector Jaw = State.Eyes + View.RotateVector(FVector(-5.0, 0.0, -6.5) * Scale);
+	Head[0]->SetWorldTransform(FTransform(View, Skull, FVector(20.0, 15.6, 21.0) * Scale / ShapeSize));
+	Head[1]->SetWorldTransform(FTransform(View, Jaw, FVector(14.0, 12.0, 13.0) * Scale / ShapeSize));
+
+	const FVector Below = Space.TransformPosition(Ribs.TransformPosition(NeckInRibs - FVector(0.0, 0.0, 6.0)));
+	const FVector Up = Skull - Below;
+	Head[2]->SetWorldTransform(FTransform(FQuat::FindBetweenVectors(FVector::UpVector, Up), (Skull + Below) * 0.5, FVector(11.0 * Scale, 11.0 * Scale, Up.Size()) / ShapeSize));
 }
 
 void UStratumBodyComponent::PoseLeg(int32 Side, const FFootPose& Foot)

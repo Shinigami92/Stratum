@@ -44,6 +44,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Menu")
 	bool IsOpen() const { return State != EState::Closed; }
 
+	/** True if the player pressed something on a gamepad last, and nothing on the keyboard or the mouse since then. */
+	bool IsOnGamepad() const { return bGamepad; }
+
 	/** False while the card at the end still ignores all input. */
 	UFUNCTION(BlueprintPure, Category = "Menu")
 	bool IsListening() const;

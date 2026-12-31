@@ -132,6 +132,8 @@ AStratumVRCharacter::AStratumVRCharacter()
 	GetCharacterMovement()->MaxWalkSpeed = 300.f;
 	// Fast enough to shorten long bridges. More than this is hard on the stomach.
 	SprintSpeed = 430.f;
+	// Until somebody has seen it in a headset. Costs nothing that can be measured in views 418, 423 and 439 in stereo, right beside a lamp it was not measured.
+	VisibleBody->bThrowsShadow = false;
 
 	TrackingOrigin = CreateDefaultSubobject<USceneComponent>(TEXT("TrackingOrigin"));
 	TrackingOrigin->SetupAttachment(GetCapsuleComponent());
@@ -803,7 +805,7 @@ void AStratumVRCharacter::UpdateTrackedBody(float DeltaSeconds)
 
 	FStratumBodyState State;
 	State.bTracked = true;
-	if (bShow)
+	if (bShow || VisibleBody->HasShadow())
 	{
 		State.Eyes = Camera->GetComponentLocation();
 		State.View = Camera->GetComponentRotation();
@@ -1279,7 +1281,7 @@ void AStratumVRCharacter::UpdateVignette(float DeltaSeconds)
 	const bool bMoving = bSmoothTurning || bCarried || Movement->Velocity.SizeSquared() > FMath::Square(20.f);
 	const EStratumVignette Mode = UStratumUserSettings::Get()->Vignette;
 	const bool bShow = Mode == EStratumVignette::Always || (Mode == EStratumVignette::WhileMoving && bMoving);
-	const float Target = bShow ? VignetteStrength : 0.f;
+	const float Target = VignetteStrength * FMath::Max(bShow ? 1.f : 0.f, UpdateCalm(DeltaSeconds));
 	Vignette = FMath::FInterpTo(Vignette, Target, DeltaSeconds, 8.f);
 	Camera->PostProcessSettings.bOverride_VignetteIntensity = true;
 	Camera->PostProcessSettings.VignetteIntensity = Vignette;

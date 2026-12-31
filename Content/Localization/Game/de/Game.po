@@ -61,6 +61,46 @@ msgctxt "StratumRayTracing,NoFiles"
 msgid "The files for it are missing. They belong into the folder RayTracing beside the game."
 msgstr "Die Dateien dafür fehlen. Sie gehören in den Ordner RayTracing neben dem Spiel."
 
+#. Key:	LeftStick
+msgctxt "StratumHint,LeftStick"
+msgid "Left stick"
+msgstr "Linker Stick"
+
+#. Key:	Press
+msgctxt "StratumHint,Press"
+msgid "Press"
+msgstr "Drücken"
+
+#. Key:	Pull
+msgctxt "StratumHint,Pull"
+msgid "Pull"
+msgstr "Ziehen"
+
+#. Key:	PushBack
+msgctxt "StratumHint,PushBack"
+msgid "Push back"
+msgstr "Zurückschieben"
+
+#. Key:	Turn
+msgctxt "StratumHint,Turn"
+msgid "Hold to turn"
+msgstr "Zum Drehen halten"
+
+#. Key:	Take
+msgctxt "StratumHint,Take"
+msgid "Take"
+msgstr "Nehmen"
+
+#. Key:	Carry
+msgctxt "StratumHint,Carry"
+msgid "Hold to carry"
+msgstr "Zum Tragen halten"
+
+#. Key:	Climb
+msgctxt "StratumHint,Climb"
+msgid "Climb"
+msgstr "Klettern"
+
 #. Key:	KeyboardHead
 msgctxt "StratumMenu,KeyboardHead"
 msgid "Keyboard and mouse"
@@ -1385,6 +1425,36 @@ msgstr "Oben und unten tauschen"
 msgctxt "StratumMenu,InvertLookHelp"
 msgid "Pulling the mouse or the stick back looks up."
 msgstr "Die Maus oder den Stick zu dir ziehen schaut nach oben."
+
+#. Key:	ShowHints
+msgctxt "StratumMenu,ShowHints"
+msgid "Show what can be used"
+msgstr "Zeigen, was man benutzen kann"
+
+#. Key:	ShowHintsHelp
+msgctxt "StratumMenu,ShowHintsHelp"
+msgid "A bright edge around the button or lever in front of you, and the key for it."
+msgstr "Ein heller Rand um den Knopf oder Hebel vor dir, und die Taste dafür."
+
+#. Key:	AlwaysRun
+msgctxt "StratumMenu,AlwaysRun"
+msgid "Always run"
+msgstr "Immer rennen"
+
+#. Key:	AlwaysRunHelp
+msgctxt "StratumMenu,AlwaysRunHelp"
+msgid "You run without pressing anything. The sprint button then lets you walk."
+msgstr "Du rennst, ohne etwas zu drücken. Die Taste zum Rennen lässt dich dann gehen."
+
+#. Key:	CalmRides
+msgctxt "StratumMenu,CalmRides"
+msgid "Calm rides"
+msgstr "Ruhige Fahrten"
+
+#. Key:	CalmRidesHelp
+msgctxt "StratumMenu,CalmRidesHelp"
+msgid "Darkens the edge of the view on fast rides. Helps against dizziness."
+msgstr "Macht bei schnellen Fahrten den Rand des Bildes dunkel. Hilft gegen Schwindel."
 
 #. Key:	LeftHand
 msgctxt "StratumMenu,LeftHand"

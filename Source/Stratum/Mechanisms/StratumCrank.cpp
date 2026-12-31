@@ -51,6 +51,17 @@ bool AStratumCrank::RidesAlong() const
 	return Driven && IsAttachedTo(Driven);
 }
 
+FStratumUse AStratumCrank::GetUse() const
+{
+	FStratumUse Use;
+	if (!IsSpent() && HasPower())
+	{
+		Use.Kind = EStratumUse::Turn;
+		Use.Parts.Add(Wheel);
+	}
+	return Use;
+}
+
 void AStratumCrank::BeginInteract(const FStratumInteraction& Interaction)
 {
 	++PressCount;

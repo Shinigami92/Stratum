@@ -48,6 +48,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lever", meta = (EditCondition = "bPullDown"))
 	bool bCord = false;
 
+	/**
+	 * Only for a cord: how far it swings now and then, while the player is near, it would do something and nobody has pulled it yet. 0: never.
+	 * A hand that takes it ends that at once.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lever", meta = (EditCondition = "bCord", ClampMin = "0", ClampMax = "15", Units = "deg"))
+	float HintSwing = 0.f;
+
 	/** How loud the room answers when it has worked: what it switched runs through the walls, 0 to 1. One that goes back and forth gets half of it. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lever", meta = (ClampMin = "0"))
 	float RoomVolume = 1.f;
@@ -61,6 +68,7 @@ public:
 
 	virtual bool CanInteract(const FStratumInteraction& Interaction) const override;
 	virtual bool IsForWholeHand() const override { return true; }
+	virtual FStratumUse GetUse() const override;
 	virtual void BeginInteract(const FStratumInteraction& Interaction) override;
 	virtual void EndInteract(const FStratumInteraction& Interaction) override;
 	virtual bool GetGrip(const FStratumInteraction& Interaction, FStratumGrip& Grip) const override;
@@ -122,6 +130,8 @@ private:
 	/** At the bottom after a pull, and at the top after it was pushed back. */
 	void Arrive();
 	void ArriveBack();
+	/** A cord without power: true if one of its lamps shows that somebody pulled. */
+	bool RefuseEffects(bool bAnswer) const;
 	/** The clunk at the end, in the hand that did it. */
 	void FeelEnd(bool bWorked);
 	/** The end of the way as one hears it: the handle at its stop, the switch behind the plate, then the room. */
@@ -129,6 +139,18 @@ private:
 	/** One tooth after the other, as fast as the handle moves. */
 	void SoundTeeth();
 	void ApplyPull();
+
+	/** Once a second for a cord with HintSwing. */
+	void CheckHint();
+	void StepHint(float DeltaSeconds);
+
+	FTimerHandle HintTimer;
+	/** Seconds until it swings the next time. */
+	float HintIn = 0.f;
+	/** Seconds since it began to swing. Below 0 it hangs still. */
+	float HintTime = -1.f;
+	/** Where it hangs because of that, in degrees. */
+	float HintAngle = 0.f;
 
 	TWeakObjectPtr<USceneComponent> Hand;
 	/** Whoever feels it. A hand only as long as it holds on, on flat until it arrives. */

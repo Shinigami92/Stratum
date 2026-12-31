@@ -450,7 +450,7 @@ bool FStratumMenuModel::SetValue(const FStratumMenuEntry& Entry, double Value) c
 	return true;
 }
 
-int32 FStratumMenuModel::CountSteps(const FStratumMenuEntry& Entry, int32 Direction, bool bHeld)
+int32 FStratumMenuModel::CountSteps(const FStratumMenuEntry& Entry, int32 Direction, double StepSize, bool bHeld)
 {
 	using namespace StratumMenuModel;
 	const FIntPoint Now(Selected, Direction);
@@ -462,7 +462,7 @@ int32 FStratumMenuModel::CountSteps(const FStratumMenuEntry& Entry, int32 Direct
 		return 1;
 	}
 	const double Faster = FMath::Clamp((Time - HeldSince - SlowTime) / FasterTime, 0.0, 1.0);
-	const double Speed = (Entry.Max - Entry.Min) / Entry.KeyStep / CrossTime * Faster * Faster;
+	const double Speed = (Entry.Max - Entry.Min) / StepSize / CrossTime * Faster * Faster;
 	HeldRest += FMath::Max(Speed * (Time - HeldAt), 1.0);
 	HeldAt = Time;
 	const int32 Steps = FMath::FloorToInt32(HeldRest);
@@ -472,30 +472,42 @@ int32 FStratumMenuModel::CountSteps(const FStratumMenuEntry& Entry, int32 Direct
 
 void FStratumMenuModel::Step(int32 Direction, bool bWrap, bool bHeld)
 {
-	EndDrag();
 	const FStratumMenuEntry& Entry = Entries[Selected];
-	if (Entry.IsStuck())
-	{
-		return;
-	}
-	const double Old = Entry.Get();
-	double New = Old;
 	if (Entry.Kind == EStratumMenuKind::Slider)
 	{
-		// Dragging or the config file can leave it between two steps. Then the next step is the closest one in this direction.
-		const double Steps = (Old - Entry.Min) / Entry.KeyStep;
-		const double Count = CountSteps(Entry, Direction, bHeld);
-		const double Next = Direction > 0 ? FMath::FloorToDouble(Steps + 0.001) + Count : FMath::CeilToDouble(Steps - 0.001) - Count;
-		New = FMath::Clamp(Entry.Min + Next * Entry.KeyStep, Entry.Min, Entry.Max);
+		Slide(Direction, Entry.KeyStep, bHeld);
+		return;
 	}
-	else
-	{
-		const int32 Index = Entry.GetValueIndex() + Direction;
-		New = Entry.Values[bWrap ? (Index + Entry.Values.Num()) % Entry.Values.Num() : FMath::Clamp(Index, 0, Entry.Values.Num() - 1)];
-	}
-	if (SetValue(Entry, New) && Actions.Changed)
+	const int32 Index = Entry.GetValueIndex() + Direction;
+	Take(Entry.Values[bWrap ? (Index + Entry.Values.Num()) % Entry.Values.Num() : FMath::Clamp(Index, 0, Entry.Values.Num() - 1)]);
+}
+
+void FStratumMenuModel::Slide(int32 Direction, double StepSize, bool bHeld)
+{
+	// Dragging or the config file can leave it between two steps. Then the next step is the closest one in this direction.
+	const FStratumMenuEntry& Entry = Entries[Selected];
+	const double Steps = (Entry.Get() - Entry.Min) / StepSize;
+	const double Count = CountSteps(Entry, Direction, StepSize, bHeld);
+	const double Next = Direction > 0 ? FMath::FloorToDouble(Steps + 0.001) + Count : FMath::CeilToDouble(Steps - 0.001) - Count;
+	Take(FMath::Clamp(Entry.Min + Next * StepSize, Entry.Min, Entry.Max));
+}
+
+void FStratumMenuModel::Take(double Value)
+{
+	EndDrag();
+	const FStratumMenuEntry& Entry = Entries[Selected];
+	if (!Entry.IsStuck() && SetValue(Entry, Value) && Actions.Changed)
 	{
 		Actions.Changed(Entry);
+	}
+}
+
+void FStratumMenuModel::Nudge(int32 Index, int32 Direction, bool bHeld)
+{
+	if (!bLocked && !IsWaiting() && Entries.IsValidIndex(Index) && Entries[Index].Kind == EStratumMenuKind::Slider)
+	{
+		Select(Index);
+		Slide(Direction, Entries[Index].DragStep, bHeld);
 	}
 }
 

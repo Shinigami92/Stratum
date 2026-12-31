@@ -39,7 +39,7 @@ public:
 	/**
 	 * For pointers that are not a mouse, such as a hand. Coordinates are 0 to 1 from the top left.
 	 * Pointing selects a line only when the pointer gets to a new one, so it does not work against a stick.
-	 * A slider follows from PressAt until Release, also if the pointer leaves it. StopPointing does not let go of it.
+	 * A slider follows from PressAt until Release, also if the pointer leaves it, and so does an arrow beside it. StopPointing does not let go of them.
 	 */
 	void PointAt(const FVector2D& Position);
 	void PressAt(const FVector2D& Position);
@@ -51,6 +51,8 @@ public:
 	bool IsLineSeen(int32 Entry) const;
 	/** Where something is, in the same coordinates. Part goes from the left to the right end of what can be changed. Not set if it is not on the page. */
 	TOptional<FVector2D> FindLine(int32 Entry, double Part) const;
+	/** The arrow to the left (-1) or right (1) of a slider. */
+	TOptional<FVector2D> FindSliderArrow(int32 Entry, int32 Direction) const;
 	TOptional<FVector2D> FindTab(EStratumMenuPage Page) const;
 	TOptional<FVector2D> FindAnswer(int32 Index) const;
 	/** A value of the open list. Not set while it has to be scrolled to. */
@@ -79,6 +81,8 @@ private:
 		TSharedPtr<SWidget> Line;
 		/** Right side of a choice or a toggle, line of a slider. */
 		TSharedPtr<SWidget> Value;
+		/** To the left and right of a slider. */
+		TSharedPtr<SWidget> Arrows[2];
 		/** Keyboard and gamepad. */
 		TSharedPtr<SWidget> Cells[2];
 	};
@@ -118,6 +122,8 @@ private:
 	/** Text of this line: selected, normal or dimmed. */
 	FLinearColor GetLineColor(int32 Index) const;
 	FLinearColor GetArrowColor(int32 Index) const;
+	/** Of an arrow beside a slider: bright under the pointer, dimmed where the slider ends. */
+	FLinearColor GetSliderArrowColor(int32 Index, int32 Direction) const;
 	/** Always the color that the window needs right now. */
 	TAttribute<FSlateColor> Tint(FLinearColor FStratumMenuColors::* Which) const;
 	/** The first page, with large lines. */
@@ -128,6 +134,8 @@ private:
 	void Hover(const FVector2f& Absolute);
 	void Press(const FVector2f& Absolute);
 	const FRow* FindRow(const FVector2f& Absolute) const;
+	/** The line and direction of an arrow beside a slider. A direction of 0 if there is none. */
+	static FIntPoint FindSliderArrowAt(const FRow* Row, const FVector2f& Absolute);
 	int32 FindAnswerAt(const FVector2f& Absolute) const;
 	/** Place in the visible part of the open list. */
 	int32 FindSlotAt(const FVector2f& Absolute) const;
@@ -179,8 +187,13 @@ private:
 	int32 HoveredAnswer = INDEX_NONE;
 	/** The place and not the value: when the keys scroll the list below a pointer that stays where it is, that is not pointing. */
 	int32 HoveredSlot = INDEX_NONE;
-	/** Slider that is being pulled. */
+	/** Line and direction of the arrow under the pointer. */
+	FIntPoint HoveredArrow = FIntPoint(INDEX_NONE, 0);
+	/** Slider that is being pulled, or that has an arrow which is held. */
 	int32 Dragged = INDEX_NONE;
+	/** Direction of the arrow that is held, 0 while the slider itself is pulled, and when it makes the next step. */
+	int32 Nudging = 0;
+	double NudgeAt = 0.0;
 	/** Drawn as a dot. Not used for the mouse, which has its own cursor. */
 	TOptional<FVector2f> Pointer;
 };

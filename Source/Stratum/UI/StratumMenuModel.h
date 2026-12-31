@@ -90,7 +90,7 @@ struct FStratumMenuEntry
 	/** After the last value comes the first one again. For choices without a scale. */
 	bool bWraps = false;
 
-	/** Sliders: one press of a key moves by KeyStep, a mouse or a hand by DragStep. A key that is held moves faster and faster. */
+	/** Sliders: one press of a key moves by KeyStep, a mouse or a hand by DragStep, also with the arrows beside the slider. What is held moves faster and faster. */
 	double Min = 0.0;
 	double Max = 1.0;
 	double KeyStep = 0.05;
@@ -129,6 +129,8 @@ struct FStratumMenuEntry
 	bool IsChanged() const { return IsOption() && Default.IsSet() && !IsStuck() && !FMath::IsNearlyEqual(Get(), Default.GetValue(), 0.0001); }
 	/** Sliders: 0 at the left end, 1 at the right one. */
 	double GetPart() const { return FMath::Clamp((Get() - Min) / (Max - Min), 0.0, 1.0); }
+	/** Sliders: nothing is left to the right (1) or to the left (-1). */
+	bool IsAtEnd(int32 Direction) const { return Direction > 0 ? Get() >= Max - 0.0001 : Get() <= Min + 0.0001; }
 };
 
 /** A question on top of the page. Everything else waits until it is answered. */
@@ -280,6 +282,8 @@ public:
 	void Change(int32 Direction, bool bHeld = false);
 	/** Runs the selected action, asks for a key, opens the list of a choice, takes a value from it, or goes to the other one of two values. */
 	void Accept();
+	/** Sliders: selects the line and makes the smallest step there is, for a pointer that can't pull that finely. bHeld as for Change. */
+	void Nudge(int32 Index, int32 Direction, bool bHeld = false);
 	/** Sliders: moves the handle, 0 to 1. The change is only reported by EndDrag. */
 	void Drag(int32 Index, double Part);
 	void EndDrag();
@@ -330,8 +334,12 @@ public:
 
 private:
 	void Step(int32 Direction, bool bWrap, bool bHeld = false);
+	/** Moves the selected slider to the next multiple of StepSize. */
+	void Slide(int32 Direction, double StepSize, bool bHeld);
+	/** Sets the value of the selected line and reports it. */
+	void Take(double Value);
 	/** How many steps a slider makes at once. More and more while it is held, no matter how often the key or the stick repeats. */
-	int32 CountSteps(const FStratumMenuEntry& Entry, int32 Direction, bool bHeld);
+	int32 CountSteps(const FStratumMenuEntry& Entry, int32 Direction, double StepSize, bool bHeld);
 	/** Sets the value if it is another one. */
 	bool SetValue(const FStratumMenuEntry& Entry, double Value) const;
 	void OfferSwap(FName Mapping, FName Other, const FKey& Key);
@@ -354,7 +362,7 @@ private:
 	/** Line of the open list, and the value that is selected in it. */
 	int32 ListLine = INDEX_NONE;
 	int32 ListSelected = 0;
-	/** The slider that is moved with a held key: which line and direction, since when, the last step, and the part of a step that is left over. */
+	/** The slider that is moved with a held key or arrow: which line and direction, since when, the last step, and the part of a step that is left over. */
 	FIntPoint Holding = FIntPoint(INDEX_NONE, 0);
 	double HeldSince = 0.0;
 	double HeldAt = 0.0;

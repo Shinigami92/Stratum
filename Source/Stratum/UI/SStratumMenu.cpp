@@ -64,9 +64,14 @@ namespace StratumMenuStyle
 	constexpr int32 ListRows = 9;
 	constexpr float ListRowHeight = 44.f;
 	constexpr float ListArrowHeight = 26.f;
+	/** What can be hit of an arrow beside a slider, for a hand that is not steady. It is as high as the line. */
+	constexpr float SliderArrowWidth = 40.f;
 	/** From the frame of the list to its text. */
 	constexpr float ListEdge = 18.f;
 
+	/** An arrow that is held makes its second step after this time, and then one after the other. */
+	constexpr double FirstNudge = 0.45;
+	constexpr double NextNudge = 0.1;
 	/** The lines of another page, in seconds. */
 	constexpr float PageFadeTime = 0.1f;
 	/** What is left of the page behind a question. */
@@ -167,6 +172,11 @@ void SStratumMenu::Refresh()
 	PageKeys = Model->GetPageKeys();
 	KeepValueInView();
 	KeepLineInView();
+	if (IsDragging() && Nudging != 0 && Model->GetTime() >= NudgeAt)
+	{
+		NudgeAt = Model->GetTime() + NextNudge;
+		Model->Nudge(Dragged, Nudging, true);
+	}
 
 	// Nothing moves, it only fades. What is selected is there at once.
 	const auto GetPart = [this](double Since, float Time) { return FMath::Clamp(static_cast<float>(Model->GetTime() - Since) / Time, 0.f, 1.f); };
@@ -212,6 +222,16 @@ FLinearColor SStratumMenu::GetArrowColor(int32 Index) const
 {
 	const FStratumMenuEntry& Entry = Model->GetEntries()[Index];
 	return Model->IsMarked(Index) && !Entry.IsStuck() ? Colors.Accent : Entry.IsDimmed() ? Colors.DimText : Colors.QuietText;
+}
+
+FLinearColor SStratumMenu::GetSliderArrowColor(int32 Index, int32 Direction) const
+{
+	const FStratumMenuEntry& Entry = Model->GetEntries()[Index];
+	if (Model->IsLocked() || Entry.IsStuck() || Entry.IsAtEnd(Direction))
+	{
+		return Colors.DimText;
+	}
+	return Model->IsMarked(Index) && HoveredArrow == FIntPoint(Index, Direction) ? Colors.BrightText : GetArrowColor(Index);
 }
 
 TSharedRef<SWidget> SStratumMenu::MakeGlow(TFunction<float()> Strength) const
@@ -423,6 +443,7 @@ void SStratumMenu::Rebuild()
 	Rows.Reset();
 	Tabs.Reset();
 	Hovered = FIntPoint(INDEX_NONE, 0);
+	HoveredArrow = FIntPoint(INDEX_NONE, 0);
 	Dragged = INDEX_NONE;
 	LinesView.Reset();
 	Lines.Reset();
@@ -674,9 +695,18 @@ TSharedRef<SWidget> SStratumMenu::MakeSlider(int32 Index, FRow& Row) const
 {
 	using namespace StratumMenuStyle;
 	const TSharedPtr<FStratumMenuModel> Shared = Model;
+	for (const int32 Direction : { -1, 1 })
+	{
+		// The left one stands where the values of the other lines begin.
+		SAssignNew(Row.Arrows[Direction > 0 ? 1 : 0], SBox).WidthOverride(SliderArrowWidth).HAlign(Direction > 0 ? HAlign_Right : HAlign_Left).VAlign(VAlign_Center).Padding(FMargin(SStratumSlider::Margin, 2.f, SStratumSlider::Margin, 0.f))
+		[
+			SNew(SStratumArrow).Degrees(Direction > 0 ? 270.f : 90.f).Color_Lambda([this, Index, Direction] { return GetSliderArrowColor(Index, Direction); })
+		];
+	}
 	return SNew(SBox).WidthOverride(GetValueWidth())
 	[
 		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth()[Row.Arrows[0].ToSharedRef()]
 		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Fill)
 		[
 			SAssignNew(Row.Value, SStratumSlider)
@@ -684,6 +714,7 @@ TSharedRef<SWidget> SStratumMenu::MakeSlider(int32 Index, FRow& Row) const
 			.FillColor_Lambda([this, Shared, Index] { return Shared->IsMarked(Index) && !Shared->GetEntries()[Index].IsDimmed() ? Colors.Accent : GetLineColor(Index); })
 			.LineColor_Lambda([this] { return Colors.DimText; })
 		]
+		+ SHorizontalBox::Slot().AutoWidth()[Row.Arrows[1].ToSharedRef()]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
 			SNew(SBox).WidthOverride(112.f + Edge).HAlign(HAlign_Right).VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, Edge, 0.f))
@@ -946,6 +977,19 @@ const SStratumMenu::FRow* SStratumMenu::FindRow(const FVector2f& Absolute) const
 	return Rows.FindByPredicate([&Absolute](const FRow& Row) { return Row.Line->GetTickSpaceGeometry().IsUnderLocation(Absolute); });
 }
 
+FIntPoint SStratumMenu::FindSliderArrowAt(const FRow* Row, const FVector2f& Absolute)
+{
+	for (const int32 Direction : { -1, 1 })
+	{
+		const SWidget* Arrow = Row ? Row->Arrows[Direction > 0 ? 1 : 0].Get() : nullptr;
+		if (Arrow && Arrow->GetTickSpaceGeometry().IsUnderLocation(Absolute))
+		{
+			return FIntPoint(Row->Entry, Direction);
+		}
+	}
+	return FIntPoint(INDEX_NONE, 0);
+}
+
 int32 SStratumMenu::FindAnswerAt(const FVector2f& Absolute) const
 {
 	return Answers.IndexOfByPredicate([&Absolute](const TSharedPtr<SWidget>& Box) { return Box->GetTickSpaceGeometry().IsUnderLocation(Absolute); });
@@ -990,8 +1034,8 @@ void SStratumMenu::Hover(const FVector2f& Absolute)
 	const FRow* Row = FindRow(Absolute);
 	if (IsDragging())
 	{
-		// Up and down don't matter while pulling.
-		const FRow* Pulled = Rows.FindByPredicate([this](const FRow& Other) { return Other.Entry == Dragged; });
+		// Up and down don't matter while pulling, and a hand that holds an arrow may tremble.
+		const FRow* Pulled = Nudging == 0 ? Rows.FindByPredicate([this](const FRow& Other) { return Other.Entry == Dragged; }) : nullptr;
 		if (Pulled && Pulled->Value.IsValid())
 		{
 			Model->Drag(Dragged, SStratumSlider::GetPartAt(Pulled->Value->GetTickSpaceGeometry(), Absolute));
@@ -999,6 +1043,7 @@ void SStratumMenu::Hover(const FVector2f& Absolute)
 		return;
 	}
 
+	HoveredArrow = FindSliderArrowAt(Row, Absolute);
 	const bool bGamepad = Row && Row->Cells[1].IsValid() && Row->Cells[1]->GetTickSpaceGeometry().IsUnderLocation(Absolute);
 	const FIntPoint Now(Row ? Row->Entry : INDEX_NONE, bGamepad ? 1 : 0);
 	if (Now != Hovered)
@@ -1059,9 +1104,22 @@ void SStratumMenu::Press(const FVector2f& Absolute)
 	case EStratumMenuKind::Slider:
 	{
 		const FGeometry& Value = Row->Value->GetTickSpaceGeometry();
-		if (!Model->IsLocked() && Value.IsUnderLocation(Absolute))
+		const int32 Direction = FindSliderArrowAt(Row, Absolute).Y;
+		if (Model->IsLocked())
+		{
+			break;
+		}
+		if (Direction != 0)
 		{
 			Dragged = Entry;
+			Nudging = Direction;
+			NudgeAt = Model->GetTime() + StratumMenuStyle::FirstNudge;
+			Model->Nudge(Entry, Direction);
+		}
+		else if (Value.IsUnderLocation(Absolute))
+		{
+			Dragged = Entry;
+			Nudging = 0;
 			Model->Drag(Entry, SStratumSlider::GetPartAt(Value, Absolute));
 		}
 		break;
@@ -1125,6 +1183,7 @@ void SStratumMenu::StopPointing()
 {
 	Pointer.Reset();
 	Hovered = FIntPoint(INDEX_NONE, 0);
+	HoveredArrow = FIntPoint(INDEX_NONE, 0);
 	HoveredAnswer = INDEX_NONE;
 	HoveredSlot = INDEX_NONE;
 }
@@ -1152,6 +1211,13 @@ TOptional<FVector2D> SStratumMenu::FindLine(int32 Entry, double Part) const
 		return ToPosition(SStratumSlider::GetPlaceOf(Row->Value->GetTickSpaceGeometry(), Part));
 	}
 	return ToPosition(FVector2f(Row->Line->GetTickSpaceGeometry().GetAbsolutePositionAtCoordinates(FVector2f(0.5f, 0.5f))));
+}
+
+TOptional<FVector2D> SStratumMenu::FindSliderArrow(int32 Entry, int32 Direction) const
+{
+	const FRow* Row = Rows.FindByPredicate([Entry](const FRow& Other) { return Other.Entry == Entry; });
+	const SWidget* Arrow = Row ? Row->Arrows[Direction > 0 ? 1 : 0].Get() : nullptr;
+	return Arrow ? ToPosition(FVector2f(Arrow->GetTickSpaceGeometry().GetAbsolutePositionAtCoordinates(FVector2f(0.5f, 0.5f)))) : TOptional<FVector2D>();
 }
 
 TOptional<FVector2D> SStratumMenu::FindTab(EStratumMenuPage Page) const
@@ -1276,6 +1342,7 @@ FReply SStratumMenu::OnMouseWheel(const FGeometry& MyGeometry, const FPointerEve
 		ScrollLines(MouseEvent.GetWheelDelta() * -2.f * StratumMenuStyle::RowHeight);
 		// Now there is another line under the mouse. It counts once the mouse moves.
 		Hovered = FIntPoint(INDEX_NONE, 0);
+		HoveredArrow = FIntPoint(INDEX_NONE, 0);
 	}
 	return FReply::Handled();
 }

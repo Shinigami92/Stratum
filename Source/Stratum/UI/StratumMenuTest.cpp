@@ -55,7 +55,7 @@ namespace StratumMenuTest
 	constexpr double AskTime = 0.4;
 	/** A held key has to get across every slider in this time. */
 	constexpr double HoldTime = 6.0;
-	const TCHAR* const InputNames[] = { TEXT("keyboard"), TEXT("gamepad"), TEXT("stick"), TEXT("pointer") };
+	const TCHAR* const InputNames[] = { TEXT("keyboard"), TEXT("gamepad"), TEXT("stick"), TEXT("pointer"), TEXT("arrows") };
 
 	static FIntPoint GetShownSize()
 	{
@@ -312,6 +312,16 @@ void FStratumMenuTest::Hold(EInput Input)
 		Push = FVector2D(1.0, 0.0);
 		return;
 	}
+	if (Input == EInput::Arrows)
+	{
+		HeldAt = Menu.Widget->FindSliderArrow(Menu.Model->GetSelected(), 1);
+		if (HeldAt.IsSet())
+		{
+			PointerMove(HeldAt.GetValue());
+			PointerDown(HeldAt.GetValue(), EKeys::LeftMouseButton);
+		}
+		return;
+	}
 	// As fast as Windows and the engine repeat them
 	const bool bGamepad = Input == EInput::Gamepad;
 	Held = bGamepad ? EKeys::Gamepad_DPad_Right : EKeys::Right;
@@ -323,6 +333,11 @@ void FStratumMenuTest::Hold(EInput Input)
 void FStratumMenuTest::LetGo()
 {
 	Push = FVector2D::ZeroVector;
+	if (HeldAt.IsSet())
+	{
+		PointerUp(HeldAt.GetValue());
+		HeldAt.Reset();
+	}
 	if (Held.IsValid())
 	{
 		Menu.Controller->InputKey(FInputKeyEventArgs::CreateSimulated(Held, IE_Released, 0.f));
@@ -400,6 +415,9 @@ void FStratumMenuTest::Use(EInput Input, int32 Index, int32 Direction, double Ta
 		break;
 	case EInput::Stick:
 		Push = FVector2D(Direction, 0.0);
+		break;
+	case EInput::Arrows:
+		Click(Menu.Widget->FindSliderArrow(Index, Direction));
 		break;
 	default:
 		if (Line(Index).Kind == EStratumMenuKind::Slider)
@@ -838,6 +856,10 @@ void FStratumMenuTest::PlanOption(int32 Index)
 	{
 		const EInput With = static_cast<EInput>(Input);
 		const TCHAR* const Name = StratumMenuTest::InputNames[Input];
+		if (With == EInput::Arrows && Line(Index).Kind != EStratumMenuKind::Slider)
+		{
+			continue;
+		}
 		Then([this, Index, Memo, With]
 		{
 			Memo->Direction = 1;
@@ -866,8 +888,8 @@ void FStratumMenuTest::PlanOption(int32 Index)
 			const FStratumMenuEntry& Entry = Line(Index);
 			// What this PC can't do must not change either, and has to say why.
 			bool bOk = Entry.IsStuck() ? IsSame(Memo->New, Memo->Old) && !Entry.WhyIdle.Get().IsEmpty() : !IsSame(Memo->New, Memo->Old) && IsInEffect(Entry);
-			// One press is one step.
-			bOk &= Entry.Kind != EStratumMenuKind::Slider || With == EInput::Pointer || FMath::Abs(Memo->New - Memo->Old) <= Entry.KeyStep + 0.01;
+			// One press is one step, and with an arrow the smallest there is.
+			bOk &= Entry.Kind != EStratumMenuKind::Slider || With == EInput::Pointer || FMath::Abs(Memo->New - Memo->Old) <= (With == EInput::Arrows ? Entry.DragStep : Entry.KeyStep) + 0.01;
 			Memo->bOk &= bOk;
 			Memo->Text += FString::Printf(TEXT(", %s %s%s"), Name, *Line(Index).GetValueText().BuildSourceString(), bOk ? TEXT("") : TEXT(" (wrong)"));
 			Use(With, Index, -Memo->Direction, Memo->OldPart);
@@ -1057,7 +1079,7 @@ void FStratumMenuTest::PlanHold(int32 Index)
 		Menu.Model->Select(Index);
 		Memo->Old = Line(Index).Get();
 	});
-	for (const EInput With : { EInput::Keyboard, EInput::Gamepad, EInput::Stick })
+	for (const EInput With : { EInput::Keyboard, EInput::Gamepad, EInput::Stick, EInput::Arrows })
 	{
 		Then([this, Index, Memo, With]
 		{
@@ -1074,8 +1096,22 @@ void FStratumMenuTest::PlanHold(int32 Index)
 			Memo->Text += FString::Printf(TEXT(", %s %.1f s%s"), StratumMenuTest::InputNames[static_cast<int32>(With)], Time - Memo->Start, bThere ? TEXT("") : TEXT(" (did not get there)"));
 		});
 	}
+	// Let go in the middle, nothing may move any more
+	Then([this, Index]
+	{
+		Line(Index).Set(Line(Index).Min);
+		Hold(EInput::Arrows);
+	}, 0.9);
 	Then([this, Index, Memo]
 	{
+		LetGo();
+		Memo->Start = Line(Index).Get();
+	}, 0.7);
+	Then([this, Index, Memo]
+	{
+		const bool bStops = Memo->Start > Line(Index).Min + Line(Index).DragStep && Memo->Start < Line(Index).Max && IsSame(Line(Index).Get(), Memo->Start);
+		Memo->bOk &= bStops;
+		Memo->Text += bStops ? TEXT(", stops when it is let go") : TEXT(", does not stop when it is let go");
 		Line(Index).Set(Memo->Old);
 		UE_LOG(LogStratum, Display, TEXT("MenuTest: '%s' held from end to end%s, %s"), *Line(Index).Label.BuildSourceString(), *Memo->Text, Check(Memo->bOk));
 	});

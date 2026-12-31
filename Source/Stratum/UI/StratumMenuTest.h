@@ -10,7 +10,7 @@ struct FStratumMenuEntry;
 
 /**
  * -StratumMenuTest: 3 s after the start this opens the menu and goes through every page. Every option is changed with the keyboard, the gamepad,
- * the stick and the pointer, and put back. Lists are opened, left and used with all of them, and sliders are held. It also checks what the setting does, where that can be read back, and tries out new keys,
+ * the stick, the pointer and the arrows beside a slider, and put back. Lists are opened, left and used with all of them, and sliders are held. It also checks what the setting does, where that can be read back, and tries out new keys,
  * a new resolution, going back to defaults and the card at the end. Nothing is saved.
  * Everything is logged with "MenuTest:" in front, and there is a picture of every page in Saved/MenuTest.
  * With -StratumMenuTestQuit the game ends afterwards.
@@ -26,7 +26,8 @@ public:
 	void Fail(const TCHAR* What);
 
 private:
-	enum class EInput : uint8 { Keyboard, Gamepad, Stick, Pointer, Num };
+	/** Arrows: the pointer on the arrows beside a slider. */
+	enum class EInput : uint8 { Keyboard, Gamepad, Stick, Pointer, Arrows, Num };
 
 	struct FStep
 	{
@@ -54,7 +55,7 @@ private:
 	void PlanLongList(int32 Index);
 	/** Enter, A or a trigger on a line with two values: to the other one and back. */
 	void PlanFlip(int32 Index);
-	/** From one end of a slider to the other with a held key, a held button and a held stick. */
+	/** From one end of a slider to the other with a held key, a held button, a held stick and a held arrow, which stops when it is let go. */
 	void PlanHold(int32 Index);
 	/** Screen and headset must not change each other's volumes. */
 	void PlanVolumes();
@@ -95,6 +96,7 @@ private:
 	void GoBack(EInput Input) const;
 	/** One line up (-1) or down (1). The stick stays there until it is let go. */
 	void Move(EInput Input, int32 Direction);
+	/** To the right, on the selected line. */
 	void Hold(EInput Input);
 	void LetGo();
 	void Use(EInput Input, int32 Index, int32 Direction, double TargetPart);
@@ -137,6 +139,8 @@ private:
 	FVector2D Push = FVector2D::ZeroVector;
 	/** A held key or button repeats itself. */
 	FKey Held;
+	/** Where the pointer is held down. */
+	TOptional<FVector2D> HeldAt;
 	double RepeatAt = 0.0;
 	double RepeatTime = 0.0;
 	FVector Place = FVector::ZeroVector;

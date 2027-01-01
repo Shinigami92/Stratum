@@ -58,7 +58,8 @@ namespace
 	/** The zones look for the player ten times a second, and the areas that belong to them must not go before they have found them. */
 	constexpr float HandOverTime = 1.f;
 
-#if !UE_BUILD_SHIPPING
+	// What a test needs to begin somewhere in the middle, see -StratumStart. It is in the download as well, because the tests before a release play exactly that file
+
 	/** Puts something that was just switched where it will end up, without the way there. */
 	void PutAtGoal(AActor* Actor)
 	{
@@ -132,7 +133,6 @@ namespace
 		}
 		RunAtOnce(Control, Effects);
 	}
-#endif
 }
 
 bool UStratumProgress::ShouldCreateSubsystem(UObject* Outer) const
@@ -205,9 +205,7 @@ void UStratumProgress::FindEarlierGame()
 const AStratumLightSphere* UStratumProgress::FindStartSphere() const
 {
 	FString Label;
-#if !UE_BUILD_SHIPPING
 	FParse::Value(FCommandLine::Get(), TEXT("StratumStart="), Label);
-#endif
 	for (TActorIterator<AStratumLightSphere> It(GetWorld()); It; ++It)
 	{
 		if (Label.IsEmpty() ? (SaveToApply && It->GetFName() == SaveToApply->LastSphere) : Stratum::GetLabel(*It) == Label)
@@ -398,7 +396,6 @@ void UStratumProgress::ReleasePlaces()
 
 bool UStratumProgress::StartAtSphere()
 {
-#if !UE_BUILD_SHIPPING
 	FString Label;
 	if (!FParse::Value(FCommandLine::Get(), TEXT("StratumStart="), Label))
 	{
@@ -450,13 +447,11 @@ bool UStratumProgress::StartAtSphere()
 		return true;
 	}
 	UE_LOG(LogStratum, Warning, TEXT("-StratumStart: there is no light sphere %s in this map"), *Label);
-#endif
 	return false;
 }
 
 void UStratumProgress::ApplyBefore(const AStratumLightSphere& Sphere)
 {
-#if !UE_BUILD_SHIPPING
 	TMap<FName, AActor*> ByLabel;
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
@@ -510,7 +505,6 @@ void UStratumProgress::ApplyBefore(const AStratumLightSphere& Sphere)
 			PutAtGoal(Pair.Value);
 		}
 	}
-#endif
 }
 
 void UStratumProgress::ApplySave(const UStratumSaveGame& Save)

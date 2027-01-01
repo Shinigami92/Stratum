@@ -106,6 +106,11 @@ void UStratumRouteTest::OnWorldBeginPlay(UWorld& InWorld)
 	FParse::Value(FCommandLine::Get(), TEXT("StratumRouteFilm="), FilmEvery);
 	NearPlane = GNearClippingPlane;
 	bVR = Stratum::IsVRSession();
+	// Shipping builds of the engine ignore this option and would test with 30
+	if (float Frames = 0.f; FParse::Value(FCommandLine::Get(), TEXT("FPS="), Frames) && Frames > 0.f)
+	{
+		FApp::SetFixedDeltaTime(1.0 / Frames);
+	}
 
 	FString File = TEXT("Tools/demo_route.txt");
 	FParse::Value(FCommandLine::Get(), TEXT("StratumRouteFile="), File);
@@ -1390,7 +1395,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			const double Air = Time - PhaseStart;
 			StepTowards(Target(3));
 			// The body jumps where the last input pointed, so look there first. The flat one turns a frame later,
-			// so that takes two frames. It matters in shipping builds, which ignore -FPS and test with 30
+			// so that takes two frames. It matters for tests with -FPS=30
 			const double Frame = GetWorld()->GetDeltaSeconds();
 			if (Air > FMath::Max(0.03, 1.5 * Frame) && Air < FMath::Max(0.12, 3.5 * Frame))
 			{
@@ -1521,6 +1526,10 @@ void UStratumRouteTest::Tick(float DeltaTime)
 	}
 	else if (Command == TEXT("mark"))
 	{
+#if UE_BUILD_SHIPPING
+		Note(TEXT("players have no key for marks"));
+		Next();
+#else
 		if (Phase == 0)
 		{
 			Phase = 1 + Player->GetMarks();
@@ -1534,6 +1543,7 @@ void UStratumRouteTest::Tick(float DeltaTime)
 			}
 			Next();
 		}
+#endif
 	}
 	else if (Command == TEXT("crank"))
 	{

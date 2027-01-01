@@ -127,7 +127,7 @@ void AStratumTrail::Check()
 		GetWorldTimerManager().ClearTimer(CheckTimer);
 		return;
 	}
-	if (!Pawn || !Progress || !Progress->IsReady() || (Body && Body->IsFrozen()))
+	if (!Pawn || !Progress || !Progress->IsReady() || (Body && Body->IsFrozen()) || (bNeedsPower && !bPowered))
 	{
 		Last.Reset();
 		return;
@@ -299,8 +299,25 @@ void AStratumTrail::LightUpTo(const AStratumLightSphere& Sphere)
 	}
 }
 
+bool AStratumTrail::CanApply(EStratumControlAction Action) const
+{
+	return Action == EStratumControlAction::PowerOn && bNeedsPower && !bPowered;
+}
+
+bool AStratumTrail::ApplyAction(EStratumControlAction Action)
+{
+	if (!CanApply(Action))
+	{
+		return false;
+	}
+	bPowered = true;
+	UStratumProgress::RequestSave(this);
+	return true;
+}
+
 void AStratumTrail::SaveState(FStratumActorState& Out) const
 {
+	Out.bPowered = bPowered;
 	for (int32 i = 0; i < States.Num(); ++i)
 	{
 		if (States[i].bOn)
@@ -312,6 +329,8 @@ void AStratumTrail::SaveState(FStratumActorState& Out) const
 
 void AStratumTrail::LoadState(const FStratumActorState& In)
 {
+	// Saves from before there was power have bPowered too, but lamps that need it were not in them
+	bPowered = In.bPowered;
 	for (int32 i = 0; i < Lamps.Num(); ++i)
 	{
 		if (In.Names.Contains(Lamps[i].Name))

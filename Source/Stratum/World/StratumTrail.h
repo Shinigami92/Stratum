@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Core/StratumSaveable.h"
 #include "GameFramework/Actor.h"
+#include "Mechanisms/StratumSwitchable.h"
 #include "StratumTrail.generated.h"
 
 class AStratumLightSphere;
@@ -66,10 +67,12 @@ struct FStratumTrailLamp
  * Lights and lit air are made when a lamp comes on, so dark ones cost nothing.
  * Always loaded, because it has to remember them. A StratumLoadArea with a tag of this actor hides them together with their place.
  *
+ * With bNeedsPower they stay dark until a control gives power, for a way that is walked twice: on the way back other lamps come on than on the way there.
+ *
  * stratum.TrailLit 1 turns all of them on, to measure what they cost and for pictures. That is not saved.
  */
 UCLASS()
-class STRATUM_API AStratumTrail : public AActor, public IStratumSaveable
+class STRATUM_API AStratumTrail : public AActor, public IStratumSaveable, public IStratumSwitchable
 {
 	GENERATED_BODY()
 
@@ -104,11 +107,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trail")
 	FName Sound = TEXT("Lamp_On");
 
+	/** Dark until it gets PowerOn, no matter who passes. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trail")
+	bool bNeedsPower = false;
+
 	/** Those that somebody has passed who gets to this sphere. For saves from before there were such lamps, and for tests that begin at the sphere. */
 	void LightUpTo(const AStratumLightSphere& Sphere);
 
 	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void Tick(float DeltaSeconds) override;
+
+	virtual bool ApplyAction(EStratumControlAction Action) override;
+	virtual bool CanApply(EStratumControlAction Action) const override;
 
 	virtual void SaveState(FStratumActorState& Out) const override;
 	virtual void LoadState(const FStratumActorState& In) override;
@@ -142,6 +152,8 @@ private:
 	void ShowOn(int32 Index);
 	void Show(int32 Index, float Level);
 
+	/** Only counts with bNeedsPower. */
+	bool bPowered = false;
 	/** By the number of the lamp. */
 	TArray<FLamp> States;
 	int32 LastStart = 0;

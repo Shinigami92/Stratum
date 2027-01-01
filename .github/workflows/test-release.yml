@@ -1,0 +1,94 @@
+# Plays the tests in the download of a release, on GitHub's machines. Only by hand:
+#   gh workflow run test-release.yml -f tag=v0.2.1
+# It takes the finished download and never the large files of the repository: those count against the 10 GB of Git LFS traffic a month, downloads of a release don't.
+name: Test a release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to test
+        required: true
+        default: v0.2.1
+      machines:
+        description: Machines beside each other, as a list
+        default: '[1, 2, 3, 4]'
+      games:
+        description: Games at the same time on each machine
+        default: '3'
+      groups:
+        description: Groups of tests, see Tools/packaged_tests.py
+        default: walks+loops+checks+saves+zip
+      only:
+        description: Only tests with such a name (regular expression)
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-release
+  cancel-in-progress: true
+
+jobs:
+  play:
+    name: Part ${{ matrix.part }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.machines) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      GIT_LFS_SKIP_SMUDGE: 1
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      GAMES: ${{ inputs.games }}
+      GROUPS_TO_PLAY: ${{ inputs.groups }}
+      ONLY: ${{ inputs.only }}
+      PART: ${{ matrix.part }}/${{ strategy.job-total }}
+    steps:
+      - name: Get the test scripts, without any large file
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: Tools
+          filter: blob:none
+          lfs: false
+          persist-credentials: false
+
+      - name: Get the download
+        run: |
+          temp=$(cygpath -m "$RUNNER_TEMP")
+          begin=$SECONDS
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Stratum-*.zip' --dir "$temp/download"
+          loaded=$((SECONDS - begin))
+          size=$(du -cm "$temp/download"/*.zip | tail -1 | cut -f1)
+          # Without the ray tracing build: there is no graphics card here
+          python - "$temp/download" "$temp/game" <<'P'
+          import pathlib, sys, zipfile
+          for file in pathlib.Path(sys.argv[1]).glob('Stratum-*.zip'):
+              with zipfile.ZipFile(file) as z:
+                  z.extractall(sys.argv[2], [n for n in z.namelist() if '/RayTracing/' not in n])
+          P
+          # Everything Git LFS has loaded on this machine is in this folder
+          if [ -d .git/lfs/objects ]; then lfs="$(du -sm .git/lfs/objects | cut -f1) MB"; else lfs="none, nothing was loaded"; fi
+          {
+            echo "### Part $PART"
+            echo "- Download of the release: $size MB in $loaded s, unpacked after $((SECONDS - begin)) s"
+            echo "- Git LFS traffic: $lfs"
+            echo "- Free disk: $(df -h "$temp" | awk 'END {print $4}')"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Play
+        run: |
+          temp=$(cygpath -m "$RUNNER_TEMP")
+          # Windows Server can come without the parts for video, which the engine looks for
+          [ -e /c/Windows/System32/mfplat.dll ] || powershell -NoProfile -Command 'Install-WindowsFeature Server-Media-Foundation'
+          set +e
+          python -u Tools/packaged_tests.py "$temp"/game/Stratum-* "$temp/results" "$GROUPS_TO_PLAY" "$GAMES" --blind --part "$PART" --only "$ONLY" 2>&1 | tee "$temp/play.txt"
+          code=${PIPESTATUS[0]}
+          { echo '```'; cat "$temp/play.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code

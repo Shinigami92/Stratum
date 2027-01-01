@@ -195,7 +195,8 @@ p.lamp_to_take('Lamp_Test', 4300, LOW_Y + 25, 109.2, 90)
 p.single('Hall_Motes', 'SM_Dust', 4300, LOW_Y + 200, 0)         # the menu test looks whether the setting turns it off
 
 # One of every loose thing on a bench. What one takes with the hand lies at the height of a table
-LOOSE_X = {name: 4560 + 45 * i for i, name in enumerate(sorted(name for name in loose_lib.LOOSE if name.startswith('SM_Loose_')))}
+LOOSE_X = sorted(name for name in loose_lib.LOOSE if name.startswith('SM_Loose_'))
+LOOSE_X = {name: 4440 + 570 / (len(LOOSE_X) - 1) * i for i, name in enumerate(LOOSE_X)}          # between the shelf and the end of the floor
 p.block('Hall/Bench', min(LOOSE_X.values()) - 40, max(LOOSE_X.values()) + 40, LOW_Y, LOW_Y + 60, 0, 78)
 p.thing_to_take('Loose_Rider', 'SM_Loose_Stone_2', LX + 45, LY - 60, 0.5, 30)       # goes up with the lift
 for name, x in LOOSE_X.items():

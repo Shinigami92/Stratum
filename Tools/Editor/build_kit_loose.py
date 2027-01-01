@@ -555,6 +555,47 @@ def bucket_grip():
 
 # --- What the small tower is built of --------------------------------------------------------------------
 
+def tin(radius, high, lid=True):
+    """A tin of something to eat: a rim above and below, grooves around it, one side of its lid is bent up where somebody has looked into it."""
+    s, c = Loose(), Hull()
+    line = [(0, 0.35), (radius - 0.5, 0.35), (radius - 0.35, 0.02), (radius - 0.05, 0), (radius, 0.25), (radius - 0.12, 0.55)]
+    n = 3 if high > 9 else 2
+    for i in range(n):
+        z = high * (i + 1) / (n + 1)
+        line += [(radius - 0.12, z - 0.5), (radius - 0.3, z), (radius - 0.12, z + 0.5)]
+    line += [(radius - 0.12, high - 0.55), (radius, high - 0.25), (radius - 0.05, high), (radius - 0.35, high - 0.02), (radius - 0.5, high - 0.4)]
+    line += [(radius * 0.72, high - 0.4), (radius * 0.68, high - 0.3), (0, high - 0.3)] if lid else [(radius - 0.55, 0.7), (0, 0.7)]
+    s.lathe(0, 0, 0, line, 28, smooth=True, size=ALWAYS)
+    rolls(c, radius, 0, high)
+    return s, c
+
+
+def tin_box():
+    """13 x 9, 10 high, with a lid that reaches over it, a hinge behind and a catch in front."""
+    s, c = Loose(), Hull()
+    s.box(0, 0, 3.9, 12.6, 8.6, 7.8, bevel=0.5, size=ALWAYS).box(0, 0, 8.6, 13, 9, 2.8, bevel=0.6, size=ALWAYS)
+    s.box(0, 4.5, 7.6, 1.8, 0.5, 2.6, bevel=0.15, size=6)
+    for x in (-4, 4):
+        s.tube(x, -4.55, 7.2, 0.35, 2.2, 8, pitch=90, size=5)
+    c.span(-6.5, 6.5, -4.5, 4.5, 0, 10)
+    return s, c
+
+
+def battery():
+    """26 x 14, 9 high without its poles: a case with ribs, a cover with six plugs, and two poles."""
+    s, c = Loose(), Hull()
+    s.box(0, 0, 3.7, 25.4, 13.4, 7.4, bevel=0.4, size=ALWAYS).box(0, 0, 8.1, 26, 14, 1.6, bevel=0.4, size=ALWAYS)
+    for side in (-1, 1):
+        for i in range(8):
+            s.box(-10.5 + 3 * i, side * 6.8, 3.7, 0.8, 0.5, 6.2, bevel=0.12, size=6)
+    for i in range(6):
+        s.tube(-9 + 3.6 * i, 1.6, 9.2, 1.1, 0.8, 12, bevel=0.15, size=6)
+    for side in (-1, 1):
+        s.tube(side * 9.6, -4.2, 9.5, 1.0, 1.4, 12, bevel=0.15, size=8)
+    c.span(-13, 13, -7, 7, 0, 9)
+    return s, c
+
+
 def sawn(size, seed, slant=0.0):
     """A piece of a wooden bar, cut by hand: its long edges were planed, its ends come from the saw. `slant`: how far one end is out of true. The body for the physics is exact, so it stands."""
     w, d, h = size
@@ -603,6 +644,11 @@ add('SM_Loose_Kettle', kettle(), enamel)
 add('SM_Loose_Kettle_Grip', kettle_grip(), planks)
 add('SM_Loose_Bucket', bucket(), metal)
 add('SM_Loose_Bucket_Grip', bucket_grip(), planks)
+add('SM_Loose_Tin', tin(5.2, 11), metal)
+add('SM_Loose_Tin_Low', tin(5.2, 8), metal)
+add('SM_Loose_Tin_Open', tin(4.2, 9, lid=False), metal)
+add('SM_Loose_Tin_Box', tin_box(), metal)
+add('SM_Loose_Battery', battery(), metal)
 for number, (block_name, row) in enumerate(loose_lib.BLOCKS.items()):
     plate = '_Floor_' in block_name
     add(block_name, (cut_plate if plate else sawn)(row['size'], 40 + number), metal if plate else planks)

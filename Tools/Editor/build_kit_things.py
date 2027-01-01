@@ -838,6 +838,14 @@ def broom_bristles():
     return s
 
 
+def open_box(x, y, high, floor, wall=2.0):
+    """What a crate is for the physics: a floor and four walls, so that what one puts into it lies in it and not on its rim."""
+    c = Hull().span(-x, x, -y, y, 0, floor)
+    for side in (-1, 1):
+        c.span(*sorted((side * x, side * (x - wall))), -y, y, floor, high).span(-x + wall, x - wall, *sorted((side * y, side * (y - wall))), floor, high)
+    return c
+
+
 def crate_wood():
     """60 along Y, 42 deep, 38 high, open at the top. Upside down (z + 38, pitch 180) its bottom is a seat or a table."""
     s, r = wood(), random.Random(6)
@@ -855,7 +863,7 @@ def crate_wood():
     s.box(0, y - 2.4, 23.6, 2 * x - 3.7, 1.6, 8.0, pitch=7, bevel=0.3)      # came loose
     for k in range(4):
         s.box(0, -19.8 + 13.2 * k, 0.9, 2 * x - 4.0, 12.6, 1.5, bevel=0.3)
-    return s, Hull().span(-x, x, -y, y, 0, high)
+    return s, open_box(x, y, high, 1.7)
 
 
 def crate_bands():
@@ -901,7 +909,7 @@ def crate_plastic():
         s.span(a * x, a * (x - 2.2), -y, y, high - 2.2, high, bevel=0.4, size=ALWAYS).span(-x + 2.2, x - 2.2, a * y, a * (y - 2.2), high - 2.15, high - 0.05, bevel=0.4, size=ALWAYS)
         for b in (-1, 1):
             s.tube(a * (x - 1.75), b * (y - 1.75), 13.4, 1.7, 26, sides=12)
-    return s, Hull().span(-x, x, -y, y, 0, high)
+    return s, open_box(x, y, high, 1.2)
 
 
 # --- Small things that say somebody was here -----------------------------------------------------------------

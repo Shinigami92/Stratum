@@ -372,51 +372,66 @@ done
 # from -
 part 4700 -3000 0
 sleep 0.5
-walk 4560 -3275 0
-carry Loose_Bolt 4560 -3312 112 loose_bolt
-walk 4560 -3200 0
-walk 4605 -3275 0
-carry Loose_Bucket 4605 -3312 112 loose_bucket
-walk 4605 -3200 0
-walk 4650 -3275 0
-carry Loose_Hammer 4650 -3312 112 loose_hammer
-walk 4650 -3200 0
-walk 4695 -3275 0
-carry Loose_Kettle 4695 -3312 112 loose_kettle
-walk 4695 -3200 0
-walk 4740 -3275 0
-carry Loose_Mug 4740 -3312 112 loose_mug
-walk 4740 -3200 0
-walk 4785 -3275 0
-carry Loose_Pipe 4785 -3312 112 loose_pipe
-walk 4785 -3200 0
-walk 4830 -3275 0
-carry Loose_Spanner 4830 -3312 112 loose_spanner
-walk 4830 -3200 0
-walk 4875 -3275 0
-carry Loose_Stone_1 4875 -3312 112 loose_stone_1
-walk 4875 -3200 0
-walk 4920 -3275 0
-carry Loose_Stone_2 4920 -3312 112 loose_stone_2
-walk 4920 -3200 0
-walk 4965 -3275 0
-carry Loose_Stone_3 4965 -3312 112 loose_stone_3
-walk 4965 -3200 0
-walk 4875 -3200 0
+walk 4440 -3275 0
+carry Loose_Battery 4440 -3312 112 loose_battery
+walk 4440 -3200 0
+walk 4480.714286 -3275 0
+carry Loose_Bolt 4480.714286 -3312 112 loose_bolt
+walk 4480.714286 -3200 0
+walk 4521.428571 -3275 0
+carry Loose_Bucket 4521.428571 -3312 112 loose_bucket
+walk 4521.428571 -3200 0
+walk 4562.142857 -3275 0
+carry Loose_Hammer 4562.142857 -3312 112 loose_hammer
+walk 4562.142857 -3200 0
+walk 4602.857143 -3275 0
+carry Loose_Kettle 4602.857143 -3312 112 loose_kettle
+walk 4602.857143 -3200 0
+walk 4643.571429 -3275 0
+carry Loose_Mug 4643.571429 -3312 112 loose_mug
+walk 4643.571429 -3200 0
+walk 4684.285714 -3275 0
+carry Loose_Pipe 4684.285714 -3312 112 loose_pipe
+walk 4684.285714 -3200 0
+walk 4725 -3275 0
+carry Loose_Spanner 4725 -3312 112 loose_spanner
+walk 4725 -3200 0
+walk 4765.714286 -3275 0
+carry Loose_Stone_1 4765.714286 -3312 112 loose_stone_1
+walk 4765.714286 -3200 0
+walk 4806.428571 -3275 0
+carry Loose_Stone_2 4806.428571 -3312 112 loose_stone_2
+walk 4806.428571 -3200 0
+walk 4847.142857 -3275 0
+carry Loose_Stone_3 4847.142857 -3312 112 loose_stone_3
+walk 4847.142857 -3200 0
+walk 4887.857143 -3275 0
+carry Loose_Tin 4887.857143 -3312 112 loose_tin
+walk 4887.857143 -3200 0
+walk 4928.571429 -3275 0
+carry Loose_Tin_Box 4928.571429 -3312 112 loose_tin_box
+walk 4928.571429 -3200 0
+walk 4969.285714 -3275 0
+carry Loose_Tin_Low 4969.285714 -3312 112 loose_tin_low
+walk 4969.285714 -3200 0
+walk 5010 -3275 0
+carry Loose_Tin_Open 5010 -3312 112 loose_tin_open
+walk 5010 -3200 0
+walk 4765.714286 -3200 0
 done
 
 # loop Throw
 # from -
 part 4700 -3000 0
 sleep 0.5
-walk 4875 -3275 0
+walk 4765.714286 -3275 0
 throw Loose_Stone_1 60 7 3
-walk 4830 -3275 0
+walk 4725 -3275 0
 throw Loose_Spanner 90 5 2
-walk 4740 -3275 0
+walk 4643.571429 -3275 0
 throw Loose_Mug 120 4 1.2
-walk 4920 -3275 0
+walk 4806.428571 -3275 0
 throw Loose_Stone_2 90 9 4
-walk 4785 -3275 0
-carry Loose_Pipe 4785 -3412 125 wall
+walk 4684.285714 -3275 0
+carry Loose_Pipe 4684.285714 -3412 125 wall
 done

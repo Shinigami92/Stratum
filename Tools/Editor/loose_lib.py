@@ -27,6 +27,12 @@ LOOSE = {
     'SM_Loose_Kettle': dict(parts=('SM_Loose_Kettle_Grip',), grip=(0.0, 0.0, 28.7), axis=(0.0, -1.0, 0.0), reach=(-1.0, 1.0), front=(0.0, 0.0, -1.0), hangs=True, round=False, mass=1.2, sound='Tin'),
     'SM_Loose_Bucket': dict(parts=('SM_Loose_Bucket_Grip',), grip=(0.0, 0.0, 33.0), axis=(0.0, -1.0, 0.0), reach=(-1.5, 1.5), front=(0.0, 0.0, -1.0), hangs=True, round=False, mass=1.3, sound='Tin'),
 
+    'SM_Loose_Tin': dict(parts=(), grip=(0.0, 0.0, 5.5), axis=(0.0, 0.0, 1.0), round=True, mass=0.5, sound='Tin'),
+    'SM_Loose_Tin_Low': dict(parts=(), grip=(0.0, 0.0, 4.0), axis=(0.0, 0.0, 1.0), round=True, mass=0.4, sound='Tin'),
+    'SM_Loose_Tin_Open': dict(parts=(), grip=(0.0, 0.0, 4.5), axis=(0.0, 0.0, 1.0), round=True, mass=0.1, sound='Tin'),
+    'SM_Loose_Tin_Box': dict(parts=(), grip=(0.0, 0.0, 5.0), axis=(1.0, 0.0, 0.0), round=True, mass=0.6, sound='Tin'),
+    'SM_Loose_Battery': dict(parts=(), grip=(0.0, 0.0, 4.5), axis=(1.0, 0.0, 0.0), round=True, mass=3.2, sound='Steel'),
+
     # Made by build_kit_things.py
     'SM_Thermos': dict(parts=('SM_Thermos_Cup',), grip=(7.6, 0.0, 13.7), axis=(0.0, 0.0, 1.0), reach=(-2.2, 2.2), front=(-1.0, 0.0, 0.0), round=False, mass=0.9, sound='Tin'),
     'SM_Plate': dict(parts=('SM_Plate_Spoon',), grip=(0.0, 0.0, 1.3), axis=(1.0, 0.0, 0.0), round=True, mass=0.35, sound='Tin'),
@@ -53,8 +59,6 @@ TWIN_PARTS = {'SM_Kettle_Grip', 'SM_Bucket_Tall_Grip', 'SM_Thermos_Cup', 'SM_Pla
 
 # What stays as it is, by place and group: nobody gets there, or it hangs on something
 TWINS_STAY = {('wheel', 'View_Room/Things'), ('rim', 'Hoist/Service'), ('spiral', 'Things')}
-# Where they are loose. The others are still scenery
-TWIN_PLACES = {'wheel', 'outside'}
 
 # What the small tower in `outside` is built of: posts and floors, and blocks that were cut and never used. Boxes of this size, their origin is the middle of their underside.
 # Not in LOOSE, because they are pieces of an AStratumLooseStack (loose_stack() in map_lib.py) until somebody takes one: then a long one is held like a stick and the others like a stone

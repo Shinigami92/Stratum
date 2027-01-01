@@ -124,8 +124,8 @@ for end, (x, y, z) in TRAIN.items():
     # A cabin that stands still, exactly like the other one
     for name in ('Deck', 'Cabin', 'Trim', 'Seats', 'Lights', 'Hull', 'Lights_Front'):
         a = stay(p.single(f'Ring_Cabin_{end}_{name}', f'SM_Maglev_{name}', x, y, z, folder='Train', scale=(AHEAD, 1, 1), only_seen=name in ('Trim', 'Lights', 'Hull', 'Lights_Front')))
-        if name not in ('Trim', 'Seats'):           # only what one walks past inside throws a shadow in the lamp of the player. The shell around it has nothing behind it that one sees
-            a.static_mesh_component.set_editor_property('cast_shadow', False)
+        # Only what one walks past inside throws a shadow in the lamp of the player. The shell around it has nothing behind it that one sees
+        a.static_mesh_component.set_editor_property('cast_shadow', name in ('Trim', 'Seats'))
     a = stay(p.single(f'Ring_Cabin_{end}_Caps', 'SM_Ring_Caps', x, y, z, folder='Train'))
     a.static_mesh_component.set_editor_property('cast_shadow', False)
     for i, dx in enumerate((-190, 190)):

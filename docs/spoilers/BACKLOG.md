@@ -374,7 +374,7 @@ Built on 2027-01-01, to look at in the next run:
 - [x] Parts without a surface: cables, ropes, rubber, pipe bends, cloth, blanket, mattress, benches and floors of wood (13, 15, 21, 25, 26, 28 to 31, 36, 43, 44, 48, 51, 66).
 - [x] Brackets of pipes showed only some of their sides (6, 7, 8, 23). They are a mesh of their own now, and only where something is close enough to hold them.
 - [x] `power`: a slit above the window (9, 12).
-- [x] `rise` and the trains: nearly nothing threw a shadow (53 to 58).
+- [x] `rise` and the trains: nearly nothing threw a shadow in the lamp of the player (53 to 58), because it was switched off for everything that moves. The first repair changed nothing: a place that is built again uses what is in the level already, and that keeps every property its script does not write. Now `cast_shadow` is always written. Costs 0 to 0.4 ms in stereo with the lamp on, the hardest view of `rise` takes 6.7 ms. `Tools/run_scripts.sh check_no_shadow` lists what throws none.
 - [x] Orange lamps were missing beside the way, above all on the way back from the planet (4, 5, 19, 62 to 65). Those at the ring stay dark until the power is on.
 - [x] The city behind the windows of `weights` was not loaded yet (18). A static wall stood in the door of the train and hid the one that passes (59). Seen from the train, the bridge in `yard` looked as if it was not loaded, its deck is planks now (20).
 - [x] The gate at the lake opens sooner (22).
@@ -389,7 +389,8 @@ Open:
 - [ ] One of the two falls of 9 m was not on purpose, the user did not say which one. In the tilting hall of `board` at 26:40 it begins with a jump. In the yard of `line` at 31:08, right after the third wagon, there is no jump, so that is probably the accident. Ask before anything is changed there.
 - [ ] `find_floating.mjs` only looks at one place at a time, so what is held by the neighbour is listed too. Small rivets of iron walls stand up to 6 cm off.
 - [ ] `fans`: the plate behind the lever for the wind shows fine stripes and dots from less than a meter away (at 971044, -1026, -47487, 3014.73 s of the run). It was like that before this round. It is not a shadow and no second surface lies in its plane, so probably `M_Bar_Block` itself.
-- [ ] The facades far away cost 0.1 to 0.45 ms more on the graphics card (stereo, `403_FirstView` 8.55 -> 9.0, all others under 7.5), the shadows in `rise` up to 0.1 ms. All views stay under 11.1 ms on average. If the headset stutters at the first view, begin there.
+- [ ] The facades far away cost 0.1 to 0.45 ms more on the graphics card (stereo, `403_FirstView` 8.55 -> 9.0, all others under 7.5). All views stay under 11.1 ms on average. If the headset stutters at the first view, begin there.
+- [ ] Small things that still throw no shadow because they only hang or lie there to be looked at: boots and broom in `cistern`, the crates and hoses on the gantry in `crane`, the washing in `spiral`, the tarp in `fans`. `check_no_shadow` lists them.
 
 **8. Ideas after the night of 2026-12-26**
 

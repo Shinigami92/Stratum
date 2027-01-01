@@ -103,16 +103,19 @@ p.attach(town, carrier)
 
 
 def rides(a):
-    """Goes with the town. Moving things must not touch the distance map of the scene. They throw shadows in the lamp that the player carries, all but glass, water and what shines."""
-    clear = any(word in str(a.get_actor_label()) for word in ('Panes', 'Lamps', 'Water', 'Tube'))
+    """Goes with the town. Moving things must not touch the distance map of the scene. They throw shadows in the lamp that the player carries, all but glass, water, paint and what shines.
+    Always written, on as well as off: what is in the level already is used again and keeps what nobody writes."""
+    clear = any(word in str(a.get_actor_label()) for word in ('Panes', 'Lamps', 'Water', 'Tube', 'Paint'))
     for c in a.get_components_by_class(unreal.StaticMeshComponent):
-        for key in ('affect_distance_field_lighting', 'affect_dynamic_indirect_lighting', *(('cast_shadow',) if clear else ())):
+        for key in ('affect_distance_field_lighting', 'affect_dynamic_indirect_lighting'):
             c.set_editor_property(key, False)
+        c.set_editor_property('cast_shadow', not clear)
     return p.attach(a, town)
 
 
 for key in ('affect_distance_field_lighting', 'affect_dynamic_indirect_lighting'):
     town.get_editor_property('moving_mesh').set_editor_property(key, False)
+town.get_editor_property('moving_mesh').set_editor_property('cast_shadow', True)
 town.get_editor_property('moving_mesh').set_material(0, place_lib.lib.load_asset(f'{place_lib.KIT}/{COATS["Ground"]}'))
 for name in ('House_Gate', 'House_Row', 'House_High', 'House_Low', 'House_Back', 'Deck_Iron', 'Wood'):
     rides(p.single(f'Rise_{name}', f'SM_Rise_{name}', 0, 0, -DEEP, folder='Town', only_seen=False, material=COATS.get(name)))

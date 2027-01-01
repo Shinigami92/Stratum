@@ -761,8 +761,7 @@ for end, (x, y, z) in PLACES.items():       # two cabins, exactly alike. They st
         if name == 'Lights' and end == 'B':
             continue
         a = stay(p.single(f'Line_Cabin_{end}_{name}', f'SM_Maglev_{name}', x, y, z, folder='Train', only_seen=name in ('Trim', 'Lights', 'Hull', 'Rubber', 'Glass', 'Lights_Front')))
-        if name not in ('Trim', 'Seats'):           # as in place_ring.py
-            a.static_mesh_component.set_editor_property('cast_shadow', False)
+        a.static_mesh_component.set_editor_property('cast_shadow', name in ('Trim', 'Seats'))          # as in place_ring.py
         if name.startswith('Lights'):
             cabin_lamps.append(a)
     # What its lamps throw ahead, at the end one walks up to: in the first station the back, in the last one the front
@@ -813,8 +812,8 @@ moves('A', p.haze('Line_Bay_Dust', TX + AIM[0], TY + AIM[1] + 60, F - 60, 420, 3
 moves('A', p.haze('Line_Bay', TX + kit.LAMPS[kit.BAY], TY + 2500, F + 60, 1300, 620, 760, [4.5 * v for v in HAZE], 0.0))
 moves('A', p.haze('Line_Bay_Far', TX + kit.LAMPS[kit.BAY] + 100, TY + 3000, F + 150, 900, 420, 800, [4.0 * v for v in HAZE], 0.0))
 for name in ('SM_Crate_Wood', 'SM_Crate_Wood_Bands'):       # somebody waited here
-    part('A', name[3:], name, 270, -690, 0, 77, solid=name == 'SM_Crate_Wood')
-part('A', 'Stool', 'SM_Stool', 352, -668, 0, 20, solid=True)
+    part('A', name[3:], name, 270, -690, 0, 77, solid=name == 'SM_Crate_Wood').static_mesh_component.set_editor_property('cast_shadow', True)
+part('A', 'Stool', 'SM_Stool', 352, -668, 0, 20, solid=True).static_mesh_component.set_editor_property('cast_shadow', True)
 for i in range(kit.PIECES_A):
     part('A', f'Tunnel_{i}', 'SM_Maglev_Tunnel', kit.TUNNEL_A + i * train_kit.PIECE)
 for name in ('Works', 'Works_Molten', 'Works_Sparks'):      # a foundry, see line_works.py

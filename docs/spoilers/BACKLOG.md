@@ -386,7 +386,7 @@ Built on 2027-01-01, to look at in the next run:
 Open:
 
 - [ ] Sit down on a chair (1), the user wanted to.
-- [ ] One of the two falls of 9 m was not on purpose, the user did not say which one. In the tilting hall of `board` at 26:40 it begins with a jump. In the yard of `line` at 31:08, right after the third wagon, there is no jump, so that is probably the accident. Ask before anything is changed there.
+- [x] One of the two falls of 9 m (`board` at 26:40, `line` at 31:08) was not on purpose. The user does not remember which one and said on 2027-01-01 to ignore it. Nothing is changed there.
 - [ ] `find_floating.mjs` only looks at one place at a time, so what is held by the neighbour is listed too. Small rivets of iron walls stand up to 6 cm off.
 - [ ] `fans`: the plate behind the lever for the wind shows fine stripes and dots from less than a meter away (at 971044, -1026, -47487, 3014.73 s of the run). It was like that before this round. It is not a shadow and no second surface lies in its plane, so probably `M_Bar_Block` itself.
 - [ ] The facades far away cost 0.1 to 0.45 ms more on the graphics card (stereo, `403_FirstView` 8.55 -> 9.0, all others under 7.5). All views stay under 11.1 ms on average. If the headset stutters at the first view, begin there.

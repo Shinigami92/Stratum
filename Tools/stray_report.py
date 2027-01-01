@@ -7,6 +7,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 label = sys.argv[1]
+SAVED = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'Saved'          # another one for a packaged game, see Tools/packaged_tests.py
 NEAR, CELL = 450.0, 400.0       # cm that still count as on the way, and the size of a spot
 
 way = set()
@@ -30,7 +31,7 @@ def on_way(x, y, z):
 
 spots = collections.defaultdict(lambda: [0, 0, 0.0, set()])     # visits, came back, seconds, zones
 seconds = 0.0
-for path in sorted((ROOT / 'Saved/Playtests').glob(f'*_{label}_*.csv')):
+for path in sorted((SAVED / 'Playtests').glob(f'*_{label}_*.csv')):
     rows = [r for r in csv.DictReader(path.open(encoding='utf-8')) if not r['event']]
     seconds += float(rows[-1]['time']) if rows else 0
     trip, before = {}, None
@@ -52,7 +53,7 @@ for path in sorted((ROOT / 'Saved/Playtests').glob(f'*_{label}_*.csv')):
             spots[cell][3].add(r['zone'])
         before = p
 fails = []
-for path in sorted((ROOT / 'Saved/RouteTests').glob(f'{label}_*.txt')):
+for path in sorted((SAVED / 'RouteTests').glob(f'{label}_*.txt')):
     fails += [f'{path.stem}: {l.strip()}' for l in path.read_text(encoding='utf-8').splitlines() if 'FAIL' in l]
 
 lost = {c: s for c, s in spots.items() if s[0] >= 2 and s[1] == 0 and s[2] >= 6}

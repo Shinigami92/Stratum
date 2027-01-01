@@ -11,7 +11,7 @@ walks    all places with both pawns              loops   beside the way, Tools/s
 checks   water, hands, gloves, marks, teleport, the ending                      saves   Tools/strata_save_*, each in two runs
 stray    wanders at random from points all along the way, see Tools/make_stray_test.py
 drawn    a few places with pictures, for what only goes wrong while drawing. All others draw nothing
-zip      a Shipping build: starts through its .bat file, walks, loads old saves, ray tracing. It leaves saves of its own in <results>/made for the next version
+zip      what only a PC with a graphics card can test of a download: starts through its .bat file, a few places with pictures, ray tracing, old saves. It leaves saves of its own in <results>/made for the next version
 
 What fails is repeated alone, and the report says so. Exit code 1 if something still fails.
 All files of the games go to the folder for the results (-userdir), so the saves and settings of the person at this PC stay as they are. The games run with a low priority.
@@ -109,7 +109,8 @@ def make_tests(group):
         yield from simple('strata_stray.txt', '# place', ('Flat',), 'Stray', NO_END)
     elif group == 'checks':
         yield from simple('strata_water.txt', '# loop', both, 'Water', NO_END)
-        yield from simple('mark_checks.txt', '# loop', both, 'Mark', NO_END)
+        if 'Shipping' not in program('').name:         # players have no key for marks
+            yield from simple('mark_checks.txt', '# loop', both, 'Mark', NO_END)
         yield from simple('hold_checks.txt', '# loop', ('VR',), 'Hold', NO_END)
         yield from simple('touch_checks.txt', '# loop', ('VR',), 'Touch', NO_END)
         yield Test(group, 'Teleport_VR', (Run('Teleport_VR', 'VR', 'teleport_checks.txt', 1, (NO_SAVE, NO_END)),))
@@ -124,9 +125,7 @@ def make_tests(group):
             yield Test(group, f'Save_{name}', (Run(f'Save_{name}_1', 'Flat', file.name, 1, (*at(sphere), slot, '-StratumNewGame', NO_END)),
                                                Run(f'Save_{name}_2', 'Flat', f'strata_save_{name}_2.txt', 0, (slot, NO_END))))
     elif group == 'zip':
-        # A Shipping build knows no -StratumStart. These places can be walked without what the player would have with them
-        for number, pawn in ((4, 'Flat'), (9, 'Flat'), (1, 'VR'), (4, 'VR'), (9, 'VR')):
-            yield Test(group, f'Zip_{pawn}_{number}', (Run(f'Zip_{pawn}_{number}', pawn, 'strata_route.txt', number, (NO_SAVE, NO_END)),), True)
+        yield from simple('strata_route.txt', '# place', both, 'Zip', NO_END, drawn=True, only=DRAWN)
         yield Test(group, 'Zip_Bat', (Run('Zip_Bat', 'Flat', 'strata_route.txt', 1, (NO_SAVE, NO_END)),), True, bat=True)
         yield Test(group, 'Zip_Rays', (Run('Zip_Rays', 'Flat', 'strata_route.txt', 1, (NO_SAVE, NO_END)),), True, 'RayTracing')
         for name in ('dark', 'deep'):           # the two that begin at the start of the game
@@ -294,6 +293,10 @@ def main():
                 second.append((test, before))
     TIMES.write_text(json.dumps(times, indent=0, sort_keys=True))
 
+    strayed = ''
+    if any(t.group == 'stray' for t in tests):          # somebody who can't get back to the way is no failure for the game itself
+        strayed = subprocess.run([sys.executable, str(TOOLS / 'stray_report.py'), 'Stray', str(OUT / 'Saved')], capture_output=True, text=True, encoding='utf-8').stdout
+
     everything = collections.Counter(t.group for t in tests)
     for group in everything:
         print(f'{group}: {good[group]} of {everything[group]} ok')
@@ -303,6 +306,8 @@ def main():
         print(f'FAILED {test.name}')
         for w in wrong[:6]:
             print(f'    {w[:260]}')
+    if strayed:
+        print('wandering: ' + (strayed if ' 0 failures, 0 spots' not in strayed else strayed.splitlines()[0]))
     for text, count in warnings.most_common(10):
         print(f'warning, {count} times: {text[:200]}')
     print(f'{len(tests)} tests in {time.time() - begin:.0f} s, {JOBS} at the same time, {sum(took.values()):.0f} s one after the other. The longest: ' + ', '.join(f'{n} {s:.0f} s' for n, s in took.most_common(3)))
@@ -311,7 +316,7 @@ def main():
         if test.name.startswith('Make_'):
             (OUT / 'made').mkdir(exist_ok=True)
             shutil.copy2(folder(test) / f'Saved/SaveGames/{test.name[5:]}.sav', OUT / 'made')
-    sys.exit(1 if bad else 0)
+    sys.exit(1 if bad or strayed and ' 0 failures, 0 spots' not in strayed else 0)
 
 
 main()

@@ -1,5 +1,5 @@
-# Plays the tests in the download of a release, on GitHub's machines. Only by hand:
-#   gh workflow run test-release.yml -f tag=v0.2.1
+# Plays the tests in the download of a release, on GitHub's machines. Only by hand, while the release is still a draft, see docs/RELEASE.md:
+#   gh workflow run test-release.yml -f tag=v0.2.2
 # It takes the finished download and never the large files of the repository: those count against the 10 GB of Git LFS traffic a month, downloads of a release don't.
 name: Test a release
 
@@ -7,24 +7,24 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release to test
+        description: Release to test, also one that is still a draft
         required: true
-        default: v0.2.1
       machines:
         description: Machines beside each other, as a list
-        default: '[1, 2, 3, 4]'
+        default: '[1, 2, 3, 4, 5, 6]'
       games:
         description: Games at the same time on each machine
         default: '3'
       groups:
         description: Groups of tests, see Tools/packaged_tests.py
-        default: walks+loops+checks+saves+zip
+        default: walks+loops+checks+saves+stray
       only:
         description: Only tests with such a name (regular expression)
         default: ''
 
+# GitHub shows drafts only to somebody who may write. The token is only used to get the scripts and the download, the games never see it
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: test-release
@@ -44,7 +44,6 @@ jobs:
         shell: bash
     env:
       GIT_LFS_SKIP_SMUDGE: 1
-      GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
       GAMES: ${{ inputs.games }}
       GROUPS_TO_PLAY: ${{ inputs.groups }}
@@ -60,12 +59,15 @@ jobs:
           persist-credentials: false
 
       - name: Get the download
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           temp=$(cygpath -m "$RUNNER_TEMP")
           begin=$SECONDS
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Stratum-*.zip' --dir "$temp/download"
           loaded=$((SECONDS - begin))
           size=$(du -cm "$temp/download"/*.zip | tail -1 | cut -f1)
+          hash=$(sha256sum "$temp/download"/*.zip | cut -d' ' -f1 | tr -d '\\')
           # Without the ray tracing build: there is no graphics card here
           python - "$temp/download" "$temp/game" <<'P'
           import pathlib, sys, zipfile
@@ -78,6 +80,7 @@ jobs:
           {
             echo "### Part $PART"
             echo "- Download of the release: $size MB in $loaded s, unpacked after $((SECONDS - begin)) s"
+            echo "- SHA-256: $hash"
             echo "- Git LFS traffic: $lfs"
             echo "- Free disk: $(df -h "$temp" | awk 'END {print $4}')"
           } | tee -a "$GITHUB_STEP_SUMMARY"

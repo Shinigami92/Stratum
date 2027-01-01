@@ -8,7 +8,7 @@ source Tools/windows.sh
 PARTS="${PARTS:-3}"
 for pawn in ${PAWNS:-Flat VR}; do for ((part = 0; part < PARTS; part++)); do
 	next_window
-	MSYS_NO_PATHCONV=1 timeout 420 "${UE_ROOT:-/e/Epic Games/UE_5.9}/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" /Game/Stratum/Maps/L_Test -game -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" -ResX="${RESX:-960}" -ResY="${RESY:-540}" -ForceRes \
+	MSYS_NO_PATHCONV=1 timeout "${LIMIT:-420}" "${UE_ROOT:-/e/Epic Games/UE_5.9}/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$root/Stratum.uproject" /Game/Stratum/Maps/L_Test -game -nohmd -windowed -WinX="${WINX:-2600}" -WinY="${WINY:-60}" -ResX="${RESX:-960}" -ResY="${RESY:-540}" -ForceRes \
 		-StratumPawn=$pawn -StratumNoSave -StratumMenuTest -StratumMenuTestQuit -StratumMenuPart=$part -StratumMenuParts=$PARTS -UseFixedTimeStep -FPS=60 -nosound -unattended -nosplash "-culture=${CULTURE:-en}" "-log=Menu_${pawn}_$part.log" "$@" > /dev/null 2>&1 &
 	window_taken $!
 done; done

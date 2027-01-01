@@ -31,6 +31,7 @@
 #include "World/StratumLampPickup.h"
 #include "World/StratumLightSphere.h"
 #include "World/StratumSound.h"
+#include "World/StratumWaterZone.h"
 
 namespace
 {
@@ -908,6 +909,10 @@ bool AStratumCharacterBase::IsLedgeBetter(const AStratumFallZone& Zone) const
 	if (Zone.bOnlyOwnPlace || WayBack.HasRidden())
 	{
 		// What carried the player there is somewhere else now
+		return false;
+	}
+	if (AStratumWaterZone::IsFlooded(GetWorld(), SafeLocation, SafeLocation.Z - GetDefaultHalfHeight()))
+	{
 		return false;
 	}
 	// Whoever falls again and again from the same place may not get any further there

@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Core/StratumProgress.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Mechanisms/StratumMover.h"
 #include "Player/StratumCharacterBase.h"
@@ -42,6 +43,33 @@ void AStratumWaterZone::BeginPlay()
 	GetWorldTimerManager().SetTimer(CheckTimer, this, &AStratumWaterZone::Check, 0.1f, true);
 }
 
+TOptional<double> AStratumWaterZone::GetDepthAt(const FVector& Body, double FeetZ) const
+{
+	if (!Surface || Surface->GetProgress() <= 0.f)
+	{
+		return {};
+	}
+	const FVector Local = GetActorTransform().InverseTransformPositionNoScale(Body).GetAbs();
+	if (Local.X >= Extent.X || Local.Y >= Extent.Y || Local.Z >= Extent.Z)
+	{
+		return {};
+	}
+	return Surface->GetMovingMesh()->GetComponentLocation().Z - FeetZ;
+}
+
+bool AStratumWaterZone::IsFlooded(const UWorld* World, const FVector& Body, double FeetZ)
+{
+	for (TActorIterator<AStratumWaterZone> It(World); It; ++It)
+	{
+		const TOptional<double> Above = It->GetDepthAt(Body, FeetZ);
+		if (Above && *Above > (It->Surface->GetProgress() < 1.f ? 0.0 : It->Depth))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void AStratumWaterZone::Check()
 {
 	if (!Surface || Surface->GetProgress() <= 0.f)
@@ -55,8 +83,7 @@ void AStratumWaterZone::Check()
 	{
 		return;
 	}
-	const FVector Local = GetActorTransform().InverseTransformPositionNoScale(Player->GetActorLocation()).GetAbs();
-	if (Local.X < Extent.X && Local.Y < Extent.Y && Local.Z < Extent.Z && Surface->GetMovingMesh()->GetComponentLocation().Z - Player->GetFeetZ() > Depth)
+	if (const TOptional<double> Above = GetDepthAt(Player->GetActorLocation(), Player->GetFeetZ()); Above && *Above > Depth)
 	{
 		Player->Sink();
 	}

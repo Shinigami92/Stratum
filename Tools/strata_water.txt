@@ -29,7 +29,7 @@ use Lever_Float
 place 971880 16700 -51302
 sleep 9
 shot w1_before -60 -10
-fall 971880 16600
+fall 971880 16600 Fall_Spiral_0 zone
 view 141 30
 shot w2_back 141 0
 sleep 12

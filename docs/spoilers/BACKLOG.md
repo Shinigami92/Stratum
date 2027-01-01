@@ -417,7 +417,7 @@ From Claude, checked against the recording of the first playthrough. The user wa
 - [ ] Only if it goes over the limit again: the build for ray tracing becomes a patch on top of the normal one, not a whole game of its own (decided by the user on 2026-12-31). About 340 MiB of the content and 80 MiB of programs are the same in both, byte for byte, so together they would have about 1.35 GiB and still fit into one file. If even that is too much, the patch gets the second zip file. Not tried yet.
 - [ ] The round in the headset, first two tables of `HEADSET_SPOTS.md`. 0.2.0 went out without it, decided by the user: a 0.x version may have minor problems.
 - [ ] The way to a release is in [`RELEASE.md`](../RELEASE.md).
-- [ ] Small: with 30 or 45 frames per second the spanner at the start of `weights` gets caught when a VR hand takes it, and slips out. With 60, 72 and 90 it does not (2027-01-01, `Walk_VR_weights`). One takes it again and it works.
+- [ ] Small: with 30 frames per second the careful stacking of the test level (`Stack`, line 19) ends lower than it should, with both pawns. With 60 it is fine (2027-01-01).
 
 ## Known weak points
 

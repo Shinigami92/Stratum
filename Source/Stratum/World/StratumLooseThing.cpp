@@ -83,6 +83,51 @@ namespace
 		return FQuat(Axis, FMath::Min(Angle, FMath::DegreesToRadians(MostDegrees)));
 	}
 
+	FVector GetLongestAxis(const FVector& Half)
+	{
+		return Half.X >= FMath::Max(Half.Y, Half.Z) ? FVector::XAxisVector : Half.Y >= Half.Z ? FVector::YAxisVector : FVector::ZAxisVector;
+	}
+
+	/** So far one end of a long thing may always turn in one step of the physics, also into something solid. They push it out again, because the lid of a crate is thicker. */
+	constexpr double LeastTurn = 1.0;
+
+	/**
+	 * How much of its turn a held thing can make in the next step, 0 to 1. The physics turn it where it is, all at once, and only then look for what is in the way of its movement.
+	 * With few frames per second one end of something that lies on a thin lid would be below that by then, and hook into it from there, although the hand lifts it.
+	 */
+	double GetFreeTurn(const UStaticMeshComponent& Mesh, const FVector& Spin, double Seconds)
+	{
+		const UStaticMesh* Shape = Mesh.GetStaticMesh();
+		const double Angle = Spin.Size() * Seconds;
+		if (!Shape || Angle < UE_KINDA_SMALL_NUMBER)
+		{
+			return 1.0;
+		}
+		constexpr double Piece = UE_DOUBLE_PI / 36.0;
+		const int32 Pieces = FMath::CeilToInt32(Angle / Piece);
+		const FVector Axis = Spin.GetUnsafeNormal();
+		const FBoxSphereBounds Bounds = Shape->GetBounds();
+		const FVector Long = GetLongestAxis(Bounds.BoxExtent);
+		const FVector Center = Mesh.GetCenterOfMass();
+		const FVector Middle = Mesh.GetComponentTransform().TransformPosition(Bounds.Origin) - Center;
+		const FVector End = Mesh.GetComponentTransform().TransformVector(Long * FVector::DotProduct(Bounds.BoxExtent, Long));
+		const FCollisionQueryParams Params(SCENE_QUERY_STAT(StratumLoose), false, Mesh.GetOwner());
+		FCollisionResponseParams Blocks(Mesh.GetCollisionResponseToChannels());
+		// Other loose things are there to be pushed away
+		Blocks.CollisionResponse.SetResponse(ECC_PhysicsBody, ECR_Ignore);
+		for (int32 Index = 1; Index <= Pieces; ++Index)
+		{
+			// The line through the middle of it, from end to end, must not get into anything
+			const FQuat Turn(Axis, Angle * Index / Pieces);
+			FHitResult Hit;
+			if (Mesh.GetWorld()->LineTraceSingleByChannel(Hit, Center + Turn.RotateVector(Middle - End), Center + Turn.RotateVector(Middle + End), Mesh.GetCollisionObjectType(), Params, Blocks))
+			{
+				return FMath::Min(FMath::Max(double(Index - 1) / Pieces, LeastTurn / FMath::Max(End.Size() * Angle, LeastTurn)), 1.0);
+			}
+		}
+		return 1.0;
+	}
+
 	/** Nobody sees it from further away. */
 	constexpr float SeenFrom = 6000.f;
 
@@ -169,11 +214,10 @@ void AStratumLooseThing::Become(UStaticMesh& InMesh, float InMass, FName InHitSo
 	// Something long is held like a stick, anything else like a stone.
 	const FBoxSphereBounds Bounds = InMesh.GetBounds();
 	const FVector Half = Bounds.BoxExtent;
-	const FVector Longest = Half.X >= FMath::Max(Half.Y, Half.Z) ? FVector::XAxisVector : Half.Y >= Half.Z ? FVector::YAxisVector : FVector::ZAxisVector;
 	const double Long = Half.GetMax();
 	const double Wide = Half.X + Half.Y + Half.Z - Long - Half.GetMin();
 	Grip = Bounds.Origin;
-	Along = Longest;
+	Along = GetLongestAxis(Half);
 	bThick = Long < 2.0 * Wide;
 	GripRange = bThick ? FVector2D::ZeroVector : FVector2D(-0.6, 0.6) * Long;
 }
@@ -564,7 +608,8 @@ void AStratumLooseThing::Follow(float DeltaSeconds)
 	const FVector Velocity = (Goal.TransformPosition(Center) - Mesh->GetCenterOfMass()) * Share / DeltaSeconds;
 	SpeedBefore = Velocity.GetClampedToMaxSize(MostHoldSpeed);
 	Mesh->SetPhysicsLinearVelocity(SpeedBefore);
-	Mesh->SetPhysicsAngularVelocityInRadians(GetSpin(Now.GetRotation(), Goal.GetRotation(), DeltaSeconds) * Share);
+	const FVector Spin = GetSpin(Now.GetRotation(), Goal.GetRotation(), DeltaSeconds) * Share;
+	Mesh->SetPhysicsAngularVelocityInRadians(Spin * GetFreeTurn(*Mesh, Spin, DeltaSeconds));
 }
 
 void AStratumLooseThing::LetGo(bool bThrow)

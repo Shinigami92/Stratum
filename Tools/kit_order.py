@@ -23,6 +23,8 @@ OTHERS = {'build_kit_ferry': 'only L_World', 'build_glow': 'part of build_kit an
           'build_wall_lights': 'part of build_kit_shaft2 and build_kit_ring'}
 # Functions that only work out triangles, for minutes
 SLOW = {'build_kit_giant': ('planet', 'scenery'), 'build_kit_planet': ('planet_mesh', 'parts')}
+# Functions that need files or meshes that are really there, and what is done instead
+INSTEAD = {('build_kit_planet', 'field_texture'): 'return unreal.A()', ('build_kit_outlines', 'outline'): 'return existing(name)'}
 
 made, asked, kit = {}, {}, ''       # asset: kit that made it. {kit: {asset: was it there?}}
 
@@ -125,6 +127,8 @@ def run(name):
     for part in tree.body:
         if getattr(part, 'name', None) in SLOW.get(name, ()):
             part.body = ast.parse('def f(): return unreal.A(), unreal.B()').body[0].body
+        if (name, getattr(part, 'name', None)) in INSTEAD:
+            part.body = ast.parse(f'def f(): {INSTEAD[name, part.name]}').body[0].body
     names = {'__name__': '<run_path>', '__file__': str(path)}
     exec(compile(tree, str(path), 'exec'), names)       # only ever our own scripts
     result = names['RESULT']

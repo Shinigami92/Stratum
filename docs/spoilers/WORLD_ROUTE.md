@@ -110,6 +110,7 @@ Git Bash, project root, editor closed.
 | `Tools/run_scripts.sh check_overlap` | Which parts of one place lie inside the box of another, although streaming never shows both |
 | `LOOPFILE=Tools/strata_water.txt Tools/run_strata.sh <label> loops all` | Rising water in `spiral`: who stays behind, and who falls in later, comes back above it and looks along the way. |
 | `Tools/run_scripts.sh check_things [-Place=mist+dawn]` | Small things that hover, stand on an edge or stand inside each other. The list is in `Saved/Build_check_things.txt`. What hangs on a string or lies tipped over on purpose is listed too, look at the picture first |
+| `Tools/run_scripts.sh export_touch`, then `node Tools/find_floating.mjs place <place>` or `meshes [name]` | What touches nothing: things in the level, and parts inside one mesh. Biggest first, in `Saved/Touch`. Ropes, rubble and everything far away are in the list too, so look for what is beside the way |
 | `Tools/run_scripts.sh check_ghosts [-Place=rim+dawn]` | Things beside the way that one walks through although a body has room there. The list is in `Saved/Build_check_ghosts.txt`. One ray per height, so what only a single ray hits is mostly the edge of something small: leave it. |
 | `Tools/compare_pictures.sh <before> <after> <sheet.png> [places] [least %]` | Which pictures of two rounds differ most, as pairs on one sheet |
 | `Tools/run_scripts.sh set_air` | Gives all moods of the map the dust from `AIR` in `strata.py` after a change there, without building the places again |

@@ -140,13 +140,13 @@ def bundle():
     n, high = 9, 1000
     for i in range(n):
         line = []
-        for k in range(17):
-            t = math.tau * (i / n + 5 / n * k / 16)
-            line.append((43 * math.cos(t), 43 * math.sin(t), high * k / 16))
-        s.path(line, 14.5 if i % 3 else 11.5, 9, size=26)
+        for k in range(25):
+            t = math.tau * (i / n + 5 / n * k / 24)
+            line.append((43 * math.cos(t), 43 * math.sin(t), high * k / 24))
+        s.path(line, 14.5 if i % 3 else 11.5, 14, size=26)
     s.tube(0, 0, high / 2, 33, high, 12)
     for i, z in enumerate((120, 470, 830)):                                     # straps
-        s.tube(0, 0, z, 60, 13, 20, size=30)
+        s.tube(0, 0, z, 60, 13, 32, size=30)
         s.box(61 * math.cos(2.1 * i), 61 * math.sin(2.1 * i), z, 12, 20, 19, yaw=math.degrees(2.1 * i), bevel=1.0, size=16)
     return s
 

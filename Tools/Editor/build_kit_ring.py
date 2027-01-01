@@ -56,6 +56,8 @@ WIDE, LOW, HIGH, SKIN = 250, -300, 380, 18      # the tunnel inside: half width,
 STUB = 2600                                     # half of the part around a standing train
 DOOR = (125, 262)                               # its opening: half width, height
 HALL = (150, -268, -700, 272)                   # the passage behind it: half width, from y, to y (there stands the wall of the place), height
+THIN = 67.5                                     # so far the lining of that opening reaches through the wall of the place. That one is thinner there than elsewhere and stands behind the door as seen
+                                                # from the train: where it reached past the door, one saw a piece of it that seemed to go along with the train
 REVEAL = 118                                    # half width of the opening in its end wall, 1.6 less than that of the walls it stands in front of
 CAPS = (-2200, 2450)                            # x of the black plates. The one behind stands closer: in the ring there is the wall of the shaft
 # x and side of the lamps in a piece, and one more that only the stub has. The first and the last one are as far from the ends as from each other, more or less
@@ -262,10 +264,10 @@ def station():
         t.span(-DOOR[0] - 1, DOOR[0] + 1, y0 - 21.5, y0 - 1.2, DOOR[1], high + 1)
         for side in (-1, 1):
             t.span(side * REVEAL, side * (half + 1), y1 + 0.4, y1 + 15, -1, high + 1)
-            t.span(side * REVEAL, side * (REVEAL + 1.4), y1 - 44, y1 + 1, -1, 259)           # and up to the door, which goes by together with it
+            t.span(side * REVEAL, side * (REVEAL + 1.4), y1 - THIN, y1 + 1, -1, 259)         # and past the door, which goes by together with it, up to the wall of the place
         t.span(-REVEAL - 1, REVEAL + 1, y1 + 0.8, y1 + 14.6, 258, high + 1)
-        t.span(-REVEAL - 1.2, REVEAL + 1.2, y1 - 44, y1 + 1, 258, 259.4)
-        t.span(-REVEAL - 1.2, REVEAL + 1.2, y1 - 44, y1 + 1, -3, 0.15)
+        t.span(-REVEAL - 1.2, REVEAL + 1.2, y1 - THIN, y1 + 1, 258, 259.4)
+        t.span(-REVEAL - 1.2, REVEAL + 1.2, y1 - THIN, y1 + 1, -3, 0.15)
     for side in (-1, 1):                                                                    # its frame, with bolts
         s.span(side * (REVEAL - 0.6), side * (half - 6), y1 + 14, y1 + 19, -1, 276)
         for z in (24, 92, 160, 228):
@@ -281,8 +283,8 @@ def station():
     return s, hull
 
 
-def gate():
-    """10 m of flat wall with an opening of 240 x 260, for the place of one panel of the pipe."""
+def gate(deep=100.0):
+    """10 m of flat wall with an opening of 240 x 260, for the place of one panel of the pipe. `deep`: how thick it is."""
     s, hull = Shape(), Shape()
     w, low, top = 514, -30, 612
 
@@ -291,18 +293,18 @@ def gate():
 
     for t in (s, hull):
         for side in (-1, 1):
-            span(t, side * 120, side * w, 0, 100, low, top, size=400)
-        span(t, -121, 121, 0.6, 99.4, 260, top - 1, size=400)
+            span(t, side * 120, side * w, 0, deep, low, top, size=400)
+        span(t, -121, 121, 0.6, deep - 0.6, 260, top - 1, size=400)
         span(t, -121, 121, 0.6, 99.4, low + 1, -0.4, size=400)
     for side in (-1, 1):
-        span(s, side * 119.2, side * 152, -26, 99, -1, 292, size=60)                         # frame. Behind it the passage of the train goes by
+        span(s, side * 119.2, side * 152, -26, deep - 1, -1, 292, size=60)                         # frame. Behind it the passage of the train goes by
         for x, wide, deep in ((236, 26, 30), (372, 34, 44), (488, 26, 34)):                  # ribs
             span(s, side * (x - wide / 2), side * (x + wide / 2), -deep, 6, low + 1, top - 2, size=60)
         for z, tall in ((66, 130), (222, 150), (404, 170)):                                  # plates between them
             span(s, side * 254, side * 350, -9 - (z % 5), 4, z - tall / 2 + 6, z + tall / 2 - 6, size=16)
         span(s, side * 394, side * 470, -12, 4, 30, 350, size=16)
         s.box(side * 304, -16, 520, 14, 34, 40, size=12)
-    span(s, -153, 153, -27, 99.3, 259.2, 294, size=60)
+    span(s, -153, 153, -27, deep - 0.7, 259.2, 294, size=60)
     span(s, -168, 168, -44, 5, 306, 330, size=40)                                            # hood above the door, a lamp fits below
     span(s, -w + 1, w - 1, -20, 6, 446, 470, size=40)
     for x0, x1, z, r in ((-w + 4, w - 4, 566, 9), (-w + 4, w - 4, 541, 6)):
@@ -679,7 +681,7 @@ def fence(s, hull, x0, y0, x1, y1, posts=2, z=0.0):
     bars(s, [(x0, y0, z), (x1, y1, z)])
     for i in range(posts):
         k = i / (posts - 1)
-        s.box(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, z + 50, 7, 7, 104, size=30)
+        s.box(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, z + 53, 7, 7, 110, size=30)
     hull.span(min(x0, x1) - 3, max(x0, x1) + 3, min(y0, y1) - 3, max(y0, y1) + 3, z - 1, z + 110)
 
 
@@ -934,7 +936,7 @@ def build():
                              run='saturate((Pos.z - lerp(-60.0, 200.0, zones.g)) / 120.0)', grime=f'lerp(0.55, 1.0, saturate((Pos.z - ({LOW + 118}.0)) / 90.0))', gone=CAPS[1] - 260.0)
     fast = line_lit_material('M_Ring_Tunnel_Fast', FILL, 2.6, 90.0, (0.0024, 0.0031, 0.0043), (0.0, 0.0, 0.0), 1100.0, nearest_lamp(FAST_LAMPS, 2 * LAMP_LIGHT), segment=(PIECE / 12, 12), row=(100000.0, 96.0),
                              run='saturate((Pos.z - lerp(-60.0, 200.0, zones.g)) / 120.0)', grime=f'lerp(0.55, 1.0, saturate((Pos.z - ({LOW + 118}.0)) / 90.0))', gone=CAPS[1] - 260.0)
-    wool = material('M_Ring_Scarf', (0.20, 0.030, 0.022), 0.95)
+    wool = material('M_Ring_Scarf', (0.21, 0.032, 0.023), 0.95, texture='Weave', tile=40.0)
     teal = material('M_Ring_Lamp_Teal', (0.0, 0.0, 0.0), 1.0, emissive=(1.6, 8.4, 8.0))
     pale = material('M_Ring_Lamp_Pale', (0.0, 0.0, 0.0), 1.0, emissive=(12.0, 11.2, 9.6))
     meshes = {}
@@ -950,6 +952,8 @@ def build():
     add('SM_Ring_Station', shape, concrete, hull, lods=False)
     shape, hull = gate()
     add('SM_Ring_Gate', shape, concrete, hull)
+    shape, hull = gate(100 - THIN)
+    add('SM_Ring_Gate_Thin', shape, concrete, hull)
     add('SM_Maglev_Door_B', unlike(kit.door_leaf(), 0.37), existing('M_Maglev_Paint'), Boxes().span(-81, 0, -3, 3, 1.5, kit.DOOR_HIGH + 1))
     add('SM_Ring_Shutter', shutter(), material('M_Ring_Shutter', (0.092, 0.060, 0.040), 0.55, 0.3, texture='Paint', tile=200.0, rust=True), Boxes().span(-247, 247, -11, 11, 0, 364), lod_scale=1.0)
     shape, hull = mend()

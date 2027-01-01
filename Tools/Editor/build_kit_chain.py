@@ -57,6 +57,8 @@ import build_kit_stacks
 importlib.reload(kit_lib)       # an open editor would keep the old version
 importlib.reload(soft)
 importlib.reload(build_kit_stacks)
+import rope_look
+importlib.reload(rope_look)
 from build_kit_stacks import Cells
 from kit_lib import Shape, existing, material, report, static_mesh
 
@@ -93,6 +95,7 @@ SPAN_OVER = 1400                        # height of its floor above the undersid
 TEETH = (-2, 5)                         # so many steps down and up
 FINGER = 150                            # above the floor of the bridge: what points at the teeth, so that one sees it over the ledge
 STAYS = (1130, 1800, 2470, 3090)        # where the ropes hold it
+STAY_Y = 116                            # from the middle of its floor to where they hold it
 DRAG = 4200
 
 
@@ -639,7 +642,7 @@ def wheel_rope():
     s = Shape()
     n = 32
     for x in ROPES_X:
-        s.path([(x, WHEEL_R * math.cos(math.pi * i / n), WHEEL_R * math.sin(math.pi * i / n)) for i in range(n + 1)], 12, 8, size=40)
+        s.path([(x, WHEEL_R * math.cos(math.pi * i / n), WHEEL_R * math.sin(math.pi * i / n)) for i in range(n + 1)], 12, 16, size=40)
     return s
 
 
@@ -744,6 +747,11 @@ def span():
         s.box(x1 - 26, y * 104, -20, 40, 8, 76, bevel=2, size=40)
         s.box(x1 - 14, y * 104, 78, 16, 8, 196, bevel=2, size=40)           # and what points at the teeth of the posts: in one line with the thick ones it is level
         s.box(x1 - 7, y * 92, FINGER, 14, 32, 24, bevel=3, size=40)
+    for x in STAYS:                                                         # where the ropes hold it: a fork beside the beam, outside of curb and railing
+        for y in (-1, 1):
+            s.box(x, y * 113, -22, 30, 30, 10, bevel=1, size=30).tube(x, y * STAY_Y, 2, 3.2, 28, 10, roll=90, size=10)
+            for q in (-10, 10):
+                s.box(x, y * (STAY_Y + q), -3, 24, 3, 32, bevel=0.8, size=20)
     # What it hangs on: a band around the weight above and below, two posts in front of it, and an arm over the bridge
     t = math.tan(math.pi / 8)
     r = WEIGHT_R + 27
@@ -783,7 +791,7 @@ def span_ropes():
     px, top = WEIGHT_R + 58, 930
     for i, x in enumerate(STAYS):
         for y in (-1, 1):
-            a, b = (px + 14, y * (5 + 6 * i), top), (x, y * 98, -4)
+            a, b = (px + 14, y * (5 + 6 * i), top), (x, y * STAY_Y, 2)
             s.path([tuple(a[k] + (b[k] - a[k]) * q / 6 for k in range(3)) for q in range(7)], 3.6, 8, size=40)
             d = [b[k] - a[k] for k in range(3)]
             far = math.sqrt(sum(v * v for v in d))
@@ -885,10 +893,16 @@ def car_floor():
     w = CAR[0] / n
     for i in range(n):
         s.box(-hx + w * (i + 0.5), 0, -3, w - 2.2, CAR[1] - 18, 6, bevel=0.6)
-    for y in (-hy + 24, -hy + 40, -hy + 56):                                # a bench along one side
-        s.box(20, y, 45, 210, 13, 4, bevel=0.8, size=10)
-    for x in (-70, 110):
-        s.box(x, -hy + 40, 21, 6, 40, 43, size=10)
+    for y, z, lean in ((-hy + 24, 45.4, -3), (-hy + 40, 45, 0), (-hy + 56, 45.4, 3)):        # a bench along one side: three planks on two frames
+        s.box(20, y, z, 210, 14, 3.6, roll=lean, bevel=1.1, size=10)
+    for z, wide in ((66, 11), (84, 11)):                                    # and two to lean against
+        s.box(20, -hy + 13.5 - (z - 66) * 0.1, z, 210, 2.8, wide, roll=-6, bevel=0.9, size=10)
+    for x in (-70, 20, 110):
+        for y in (-hy + 22, -hy + 58):
+            s.box(x, y, 20.5, 7, 7, 43, bevel=0.6, size=10)
+        s.box(x, -hy + 40, 40, 6, 44, 6, bevel=0.6, size=10).box(x, -hy + 40, 12, 5, 36, 5, bevel=0.6, size=10)
+        s.box(x, -hy + 16.2, 66, 7, 3.2, 54, roll=-6, bevel=0.6, size=10)
+    s.box(20, -hy + 58, 32, 173, 3, 8, bevel=0.6, size=10)                  # a board between the legs in front
     c.box(20, -hy + 40, 23, 210, 45, 47)
     return s, c
 
@@ -1023,9 +1037,9 @@ def bull_frame():
 
 
 def bull_rope():
-    r, n = BULL[0], 24
+    r, n = BULL[0], 48
     s = Shape()
-    s.path([(-r * math.sin(math.pi * i / n), -r * math.cos(math.pi * i / n), 0) for i in range(n + 1)], 4.2, 6, size=20)
+    s.path([(-r * math.sin(math.pi * i / n), -r * math.cos(math.pi * i / n), 0) for i in range(n + 1)], 4.2, 12, size=20)
     return s
 
 
@@ -1066,7 +1080,7 @@ def winch_drum():
 def winch_rope():
     """Turn beside turn over the drum, and a second layer that has only begun."""
     s, points = Shape(), []
-    n, step = 20, 2 * WINCH_ROPE + 0.25
+    n, step = 48, 2 * WINCH_ROPE + 0.25
     turns = int(190 / step)
     for i in range(turns * n + 1):
         a = math.tau * i / n
@@ -1075,7 +1089,7 @@ def winch_rope():
     for i in range(9 * n + 1):
         a = math.tau * i / n
         points.append(((WINCH_R + 2.75 * WINCH_ROPE) * math.cos(a), (WINCH_R + 2.75 * WINCH_ROPE) * math.sin(a), top - step * i / n))
-    s.path(points, WINCH_ROPE, 6, size=30)
+    s.path(points, WINCH_ROPE, 12, size=30)
     return s
 
 
@@ -1561,7 +1575,7 @@ def boards():
 
 RESULT = None
 if __name__ != 'build_kit_chain':           # place_chain.py only wants the sizes
-    concrete, metal, wood, rope, warm = existing('M_Concrete'), existing('M_Metal'), existing('M_Wood'), existing('M_Cable'), existing('M_Light_Warm')
+    concrete, metal, wood, rope, warm = existing('M_Concrete'), existing('M_Metal'), existing('M_Wood'), rope_look.rope_material('M_Rope_Wire'), existing('M_Light_Warm')
     meshes = {}
 
     def add(name, shape, mat, collision=None, **options):

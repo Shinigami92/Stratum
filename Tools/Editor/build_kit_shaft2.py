@@ -46,7 +46,7 @@ import round_lib
 importlib.reload(round_lib)
 from round_lib import Round
 
-iron = material('M_Shaft_Iron', (0.030, 0.031, 0.034), 0.9)
+iron = material('M_Shaft_Iron', (0.034, 0.035, 0.038), 0.85, texture='Metal', tile=300.0, rust=True)
 meshes = {}
 
 
@@ -430,8 +430,15 @@ def drape():
 
 
 def elbow():
-    s = Shape().path([(0, 0, -10)] + [(-110 + 110 * math.cos(a), 0, 60 + 110 * math.sin(a)) for a in (k * math.pi / 12 for k in range(7))] + [(-240, 0, 170)], 60, sides=12, size=500)
-    return s.tube(0, 0, 18, 78, 40, 14, size=300).tube(-150, 0, 170, 92, 46, 14, pitch=90, size=300)
+    s = Shape().path([(0, 0, -10)] + [(-110 + 110 * math.cos(a), 0, 60 + 110 * math.sin(a)) for a in (k * math.pi / 12 for k in range(7))] + [(-240, 0, 170)], 60, sides=24, size=500)
+    s.tube(0, 0, 18, 78, 40, 24, size=300).tube(-150, 0, 170, 92, 46, 24, pitch=90, size=300)
+    for i in range(10):                                 # bolts of both flanges, and the seam where the bend was cast in two halves
+        a = math.tau * (i + 0.5) / 10
+        s.tube(70 * math.cos(a), 70 * math.sin(a), 41, 4.6, 7, 6, size=14)
+        s.tube(-124, 77 * math.cos(a), 170 + 77 * math.sin(a), 5.4, 8, 6, pitch=90, size=16)
+    for y in (-1, 1):
+        s.path([(-110 + 110 * math.cos(a), 60 * y, 60 + 110 * math.sin(a)) for a in (k * math.pi / 16 for k in range(9))], 2.6, 6, size=12)
+    return s
 
 
 # --- The gap opposite the first door, and what stands behind it -----------------------------------------------------------------
@@ -550,9 +557,9 @@ add('SM_Shaft_Shutter', shutter(), collision=Shape().box(0, 0, 355, 480, 22, 710
 
 # --- The bed in the first room ------------------------------------------------------------------------------------------
 
-wool = material('M_Cell_Wool', (0.052, 0.066, 0.080), 0.95)
+wool = material('M_Cell_Wool', (0.058, 0.073, 0.088), 0.95, texture='Weave', tile=40.0)
 cloth = existing('M_Cloth')
-material('M_Cell_Linen', (0.205, 0.128, 0.060), 0.95)        # washing, faded yellow
+material('M_Cell_Linen', (0.215, 0.135, 0.064), 0.95, texture='Weave', tile=40.0)        # washing, faded yellow
 
 
 def smooth(t):
@@ -564,7 +571,9 @@ def blanket(u, v):
     """u along the bed from the feet, v across it. Folds run over it at an angle, at the head it is thrown back."""
     x, y = -112 + 150 * u + 9 * math.sin(7 * v), -64 + 134 * v + 10 * math.sin(4 * u + 1)
     over = smooth((52 - abs(y - 4)) / 12)                               # on the mattress, or beside it on the floor
-    z = 2.5 + 24 * over + 2.6 * over * math.sin(0.085 * x + 0.05 * y) * math.sin(0.03 * x - 0.075 * y + 1.0) + 1.5 * math.sin(0.19 * x + 0.12 * y) + 0.8 * math.sin(0.41 * x - 0.23 * y)
+    ridge = lambda t, sharp: (1 - abs(math.sin(t))) ** sharp             # folds are narrow and long, with flat cloth between them
+    z = 2.5 + 24 * over + over * (4.2 * ridge(0.016 * x + 0.041 * y + 0.5 * math.sin(0.021 * x + 1.0), 5) + 2.8 * ridge(0.037 * x - 0.017 * y + 1.2 + 0.7 * math.sin(0.033 * y), 6)
+                                  + 1.5 * ridge(0.052 * x + 0.029 * y + 2.1 + 0.6 * math.sin(0.05 * x), 4)) + 0.5 * math.sin(0.11 * x + 0.07 * y) + 0.25 * math.sin(0.29 * x - 0.16 * y)
     roll = smooth((u - 0.80) / 0.14)                                    # the roll of cloth at the open end
     return x - 26 * roll * roll, y, z + 7 * math.sin(math.pi * smooth((u - 0.76) / 0.24)) * over
 
@@ -582,8 +591,13 @@ def hanging(u, v):
 bed = Shape().box(0, -30, 4, 214, 14, 8, bevel=1).box(4, 32, 4, 206, 15, 8, yaw=2, bevel=1)
 bed.box(-52, 0, 15, 104, 94, 14, size=40, bevel=4).box(50, 1, 15.4, 102, 96, 14.6, size=40, bevel=4)
 bed.box(78, -4, 28, 40, 66, 13, yaw=9, pitch=5, size=30, bevel=5)
+for x0, x1, y0, y1, z in ((-103.5, -0.5, -46.5, 46.5, 8.4), (-103.5, -0.5, -46.5, 46.5, 21.6), (-0.5, 100.5, -46.5, 48.5, 8.5), (-0.5, 100.5, -46.5, 48.5, 22.2)):       # the seams around both halves
+    bed.path([(x0 + 4, y0, z), (x1 - 4, y0, z), (x1, y0 + 4, z), (x1, y1 - 4, z), (x1 - 4, y1, z), (x0 + 4, y1, z), (x0, y1 - 4, z), (x0, y0 + 4, z), (x0 + 4, y0, z)], 0.7, 6, size=10)
+for x in (-78, -52, -26, 25, 50, 75):                   # what is sewn through them
+    for y in (-26, 0, 26):
+        bed.tube(x, y, 22.3 if x < 0 else 22.9, 1.5, 0.8, 8, size=5)
 add('SM_Cell_Mattress', bed, cloth)
-add('SM_Cell_Blanket', Round().sheet(44, 36, blanket, size=60, thick=1.4), wool)
+add('SM_Cell_Blanket', Round().sheet(66, 54, blanket, size=60, thick=1.4), wool)
 add('SM_Cell_Cloth', Round().sheet(56, 14, hanging, size=60, thick=0.8, up=(1.0, 0.0, 0.0)), wool)
 
 RESULT = report(meshes)

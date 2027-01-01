@@ -467,9 +467,21 @@ def veins(seed):
     s = Shape()
     for i, radius in enumerate((6.5, 4.6, 3.6, 3.0, 2.4)):
         z, x, sag, sway = 14 - 9 * i, 8 + 2 * (i % 2), r.uniform(4, 24), r.uniform(-3, 4)
-        s.path([(x + sway * math.sin(math.pi * k / 6), -LONG / 2 - 1 + (LONG + 2) * k / 6, z - sag * 4 * (k / 6) * (1 - k / 6)) for k in range(7)], radius, 8, size=2 * radius)
+        s.path([(x + sway * math.sin(math.pi * k / 14), -LONG / 2 - 1 + (LONG + 2) * k / 14, z - sag * 4 * (k / 14) * (1 - k / 14)) for k in range(15)], radius, 14, size=2 * radius)
     for y in (-96, 88):
         s.box(7, y, -8, 14, 8, 66, roll=r.uniform(-4, 4), size=14)
+    return s
+
+
+def veins_box():
+    """Where these cables begin, end or go around a corner: an iron box on the wall with a collar for every cable on both sides. Origin as SM_Seam_Veins."""
+    s = Shape().box(11, 0, -4, 23, 38, 62, size=30, bevel=1.5).box(23.5, 0, -4, 3, 33, 57, size=20, bevel=0.8)
+    for y in (-13, 13):
+        for z in (-28, 20):
+            s.tube(25.6, y, z, 1.7, 1.6, 6, pitch=90, size=4)
+    for i, radius in enumerate((6.5, 4.6, 3.6, 3.0, 2.4)):
+        for side in (-1, 1):
+            s.tube(8 + 2 * (i % 2), side * 21, 14 - 9 * i, radius + 1.5, 8, 14, roll=90, size=12)
     return s
 
 
@@ -488,6 +500,24 @@ def columns(seed):
             s.tube(x * waist, y * waist, z + tall / 2, radius * waist * r.uniform(0.9, 1.12), tall + 3, 6, yaw=r.uniform(0, 60), pitch=r.uniform(-1.5, 1.5), size=18)
             z += tall
     return s, Shape().box(0, 0, 260, 118, 118, 520)
+
+
+def room_mass(seed, wide=300, high=424, deep=140):
+    """The mass where it came through the wall of a room, seen from close by: blocks like grown stone. Each one stands on the floor or comes down from the ceiling.
+    Faces +X, origin on the floor at the wall."""
+    r = random.Random(seed)
+    s = Shape()
+    for n in range(36):
+        t = ((n * 0.618) % 1.0) ** 0.8                  # 0 stays close to the wall, 1 comes out farthest
+        d, w = deep * (0.28 + 0.72 * t) * r.uniform(0.84, 1.04), r.uniform(20, 62) * (1 - 0.35 * t)
+        y = r.uniform(-0.5, 0.5) * (wide - w) * (1 - 0.4 * t)
+        if n % 3:
+            tall = max(high * (1.12 - t) * r.uniform(0.5, 1.0), r.uniform(18, 46))
+            s.box(d / 2, y, (min(tall, high + 4) - 8) / 2, d, w, min(tall, high + 4) + 8, size=min(d, w))
+        else:
+            long = high * (0.72 - 0.5 * t) * r.uniform(0.45, 1.0)
+            s.box(d / 2, y, high + 8 - long / 2, d, w, long, size=min(d, w))
+    return s
 
 
 def collar(seed):
@@ -620,7 +650,10 @@ add('SM_Seam_Rib', rib(8), grown)
 add('SM_Seam_Foot', foot(9), grown)
 add('SM_Seam_Slabs', slabs(10), grown)
 add('SM_Seam_Veins', veins(11), cable)
+add('SM_Seam_Veins_Box', veins_box(), metal)
 add('SM_Seam_Columns', columns(12), grown)
+add('SM_Seam_Mass_A', room_mass(14), grown)
+add('SM_Seam_Mass_B', room_mass(15), grown)
 add('SM_Seam_Plug', plug(), existing('M_Builders_Primer'), lod_scale=1.0)
 add('SM_Seam_Hummer', hummer(), metal, lod_scale=1.0)
 add('SM_Seam_Collar', collar(13), grown)

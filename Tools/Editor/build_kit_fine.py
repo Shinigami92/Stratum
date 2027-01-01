@@ -35,6 +35,8 @@ import fine_lib
 importlib.reload(fine_lib)
 import rope_lib
 importlib.reload(rope_lib)
+import rope_look
+importlib.reload(rope_look)
 from kit_lib import Shape, cross, custom, dot, existing, lib, mel, new_material, report, static_mesh, sub, unit
 from round_lib import Line, moved, ngon, rect
 from fine_lib import Fine, cast, greased, mix, smooth
@@ -172,81 +174,6 @@ def wire_material(name, radius, length, lay=0.42, wires=7):
 
 # --- A rope that runs --------------------------------------------------------------------------------------------
 
-# As WIRE, for a tube along any way: UV.x is how far along it in radii, UV.y once around it. `Way` is how far the steel has come, in radii too. All lengths below are those of a rope
-# with a radius of 20 cm, and each of them fits into PERIOD of rope_lib.py a whole number of times. Marks of paint tell that it moves: strands alone could as well only turn.
-RUN = '''
-const float3 N = normalize(Parameters.TangentToWorld[2]);
-const float3 X = normalize(Parameters.TangentToWorld[0]);
-const float3 Y = cross(X, N);
-const float Strands = 12.0, Turns = 0.04, Back = 1568.0 / 8800.0, Wires = 7.0;
-const float around = UV.y, along = 20.0 * (UV.x - Way);
-const float2 px = float2(20.0 * ddx(UV.x), 125.66 * ddx(UV.y)), py = float2(20.0 * ddy(UV.x), 125.66 * ddy(UV.y));       // one pixel: cm along and around
-
-const float3 large = Texture2DSample(Clouds, CloudsSampler, float2(along / 110.0, around + along * 13.0 / 8800.0)).rgb;
-const float3 fine = Texture2DSample(Clouds, CloudsSampler, float2(along / 11.0, 11.0 * around + along * 3.0 / 8800.0)).rgb;
-
-const float2 growS = float2(-Turns, Strands / 125.66);
-const float s = Strands * around - Turns * along;
-const float u = 2.0 * frac(s) - 1.0;                                        // across one strand
-const float pixelS = abs(dot(growS, px)) + abs(dot(growS, py));
-const float showS = saturate(1.6 - 4.0 * pixelS);
-const float bow = sqrt(1.0 - 0.9025 * u * u);
-const float2 growW = Wires / 3.14159265 * 1.9 * growS / bow + float2(Back, 0.0);
-const float w = 2.0 * frac(Wires / 3.14159265 * asin(0.95 * u) + Back * along) - 1.0;       // across one wire
-const float pixelW = abs(dot(growW, px)) + abs(dot(growW, py));
-const float showW = saturate(1.6 - 4.0 * pixelW) * showS;
-
-const float grooveS = smoothstep(0.55, 1.0, abs(u)), grooveW = smoothstep(0.5, 1.0, abs(w));
-const float cavity = lerp(0.62, 1.0 - 0.93 * grooveS, showS) * lerp(0.80, 1.0 - 0.62 * grooveW, showW);
-const float crown = lerp(0.4, saturate(1.0 - 1.2 * u * u), showS) * lerp(0.7, 1.0 - 0.6 * w * w, showW);
-
-const float grease = saturate(smoothstep(0.50, 0.64, large.r + 0.22 * (fine.g - 0.5)) + 0.7 * grooveS * showS);
-const float rust = smoothstep(0.50, 0.66, large.g + 0.35 * (fine.r - 0.5)) * (1.0 - 0.75 * grease);
-float3 color = lerp(float3(0.078, 0.073, 0.065), float3(0.255, 0.243, 0.222), crown * crown);
-color = lerp(color, float3(0.130, 0.060, 0.027) * lerp(0.6, 1.4, fine.b), 0.75 * rust);
-color = lerp(color, float3(0.028, 0.025, 0.021), 0.80 * grease);
-Rough = lerp(lerp(0.46, 0.34, crown), 0.85, rust);
-Rough = lerp(Rough, 0.42 + 0.3 * (fine.g - 0.5), grease);
-Rough = lerp(0.72, Rough, lerp(0.35, 1.0, showS));
-Metal = 0.75 * (1.0 - 0.9 * rust) * (1.0 - 0.7 * grease) * lerp(0.5, 1.0, showS);
-// A band of paint every 22 m, by which whoever stood at the brake counted the rope. Worn off on top of the strands
-const float mark = abs(frac(along / 2200.0) - 0.5) * 2200.0 + 7.0 * (fine.b - 0.5) + 16.0 * (large.r - 0.5);
-const float paint = smoothstep(15.0, 11.0, mark) * smoothstep(0.46, 0.66, fine.r + 0.35 * large.b - 0.20 * crown * showW);
-color = lerp(color, float3(0.27, 0.235, 0.170), 0.80 * paint);
-Rough = lerp(Rough, 0.62, paint);
-Metal *= 1.0 - paint;
-
-const float turnS = saturate((1.0 - abs(u)) / (2.0 * pixelS + 1e-4)), turnW = saturate((1.0 - abs(w)) / (2.0 * pixelW + 1e-4));
-float2 tilt = normalize(growS) * 0.78 * u * showS * turnS + normalize(growW) * 0.42 * w * showW * turnW;
-tilt *= min(1.0, 0.9 / max(length(tilt), 1e-4));
-Normal = normalize(N * sqrt(1.0 - dot(tilt, tilt)) + X * tilt.x + Y * tilt.y);
-return color * cavity;
-'''
-
-
-def running_material(name):
-    mat, node = new_material(name, used_with_instanced_static_meshes=True, tangent_space_normal=False)
-    kinds = unreal.CustomMaterialOutputType
-    outputs = []
-    for key, kind in (('Rough', kinds.CMOT_FLOAT1), ('Metal', kinds.CMOT_FLOAT1), ('Normal', kinds.CMOT_FLOAT3)):
-        o = unreal.CustomOutput()
-        o.set_editor_property('output_name', key)
-        o.set_editor_property('output_type', kind)
-        outputs.append(o)
-    clouds = lib.load_asset(f'{kit_lib.TEXTURES}/T_Noise')
-    look = custom(node, RUN, kinds.CMOT_FLOAT3, outputs, UV=(node(unreal.MaterialExpressionTextureCoordinate, -900, 0), ''),
-                  Way=(node(unreal.MaterialExpressionScalarParameter, -900, 200, parameter_name='Way', default_value=0.0, use_custom_primitive_data=True, primitive_data_index=0), ''),
-                  Clouds=(node(unreal.MaterialExpressionTextureObject, -900, 400, texture=clouds, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR), ''))
-    kind = unreal.MaterialProperty
-    for source, pin, prop in ((look, '', kind.MP_BASE_COLOR), (node(unreal.MaterialExpressionConstant, -200, 300, r=0.45), '', kind.MP_SPECULAR), (look, 'Rough', kind.MP_ROUGHNESS),
-                              (look, 'Metal', kind.MP_METALLIC), (look, 'Normal', kind.MP_NORMAL)):
-        if not mel.connect_material_property(source, pin, prop):
-            raise RuntimeError(f'{name}: {pin or "color"} was not connected')
-    mel.recompile_material(mat)
-    lib.save_loaded_asset(mat)
-    return mat
-
-
 class Running:
     """The mesh of one part of a rope_lib.Way, for static_mesh(). Its origin is the first point."""
 
@@ -305,8 +232,17 @@ def pipe():
         s.box(71, side * 4.5, 500, 14, 3.5, 24, size=14, skip=('-x',))
     s.tube(72, 0, 500, 2.8, 19, 6, roll=90, size=8, closed=True)
     s.lathe(0, 0, 0, [(60, 747), (61.8, 750), (60, 753)], 24, size=4, smooth=True)          # weld
-    for i in range(3):
-        s.box(-84, 0, 170 + i * 330, 52, 30, 40, size=30, skip=('+x', '-x'))
+    return s
+
+
+def pipe_bracket():
+    """From a pipe to the wall behind it. X: 0 to 100, stretched to its real length. Y, Z: as SM_Pipe. Its foot lies on the wall at X 0"""
+    s = Fine()
+    s.box(50, 0, 0, 100, 30, 40, size=30, skip=('+x', '-x'))
+    s.box(4, 0, 0, 8, 62, 72, size=30, skip=('-x',))
+    for y in (-22, 22):
+        for z in (-27, 27):
+            s.tube(10.5, y, z, 4.6, 5, 6, pitch=90, size=8, closed=True)
     return s
 
 
@@ -756,6 +692,7 @@ def add(name, shape, mat, collision=None, **more):
 # `lod_scale` 1: placed one by one, see static_mesh()
 add('SM_Cable', rope(), wire_material('M_Cable_Wire', 6.0, 1000.0), lod_scale=1.0)
 add('SM_Pipe', pipe(), metal, Shape().box(0, 0, 500, 120, 120, 1000))
+add('SM_Pipe_Bracket', pipe_bracket(), metal)
 add('SM_Coat', coat(), existing('M_Cloth_Worn'), lod_scale=1.0)
 add('SM_Shaft_Gear', shaft_gear(), metal, lod_scale=1.0)
 add('SM_Loft_Wheel', loft_wheel(), existing('M_Loft_Wheel'), lod_scale=1.0)
@@ -774,7 +711,7 @@ add('SM_Rope_End', rope_end(), metal)
 shape, bodies = stair_landing()
 add('SM_Stair_Landing', shape, existing('M_Concrete'), bodies)
 
-run = running_material('M_Rope_Run')
+run = rope_look.rope_material('M_Rope_Run', marks=True)
 SOUTH, TOP_BOX = -6700.0, 5800.0 - 170.0            # of `weights`: the wall to the next hall, and the box below its ceiling
 ways = {f'SM_Rope_Winch_{i}': Running(rope_lib.winch()[0], i) for i in range(6)}
 ways |= {'SM_Rope_Rise_0': Running(rope_lib.rise(0)), 'SM_Rope_Rise_1': Running(rope_lib.rise(1)), 'SM_Rope_Ring_A': Running(rope_lib.ring(True)), 'SM_Rope_Ring_B': Running(rope_lib.ring(False))}

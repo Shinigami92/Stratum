@@ -349,7 +349,7 @@ def hub():
                 b = math.tau * (k + 0.5) / 10
                 s.tube(336, 70 * math.cos(b), 70 * math.sin(b), 4, 6, 6, pitch=90, size=4)
             for y in (-1, 1):
-                s.box(262, y * 96, 0, 40, 8, 220, bevel=1.5, size=14)
+                s.span(222, 282, *sorted((y * 92, y * 100)), -110, 110, bevel=1.5, size=14)
     c = Hull()
     for i in range(3):                      # a drum of 12 sides out of three boxes, and its nose
         c.box(0, 0, 0, 2 * HUB * math.cos(math.radians(30)), 2 * HUB * math.sin(math.radians(30)), 370, yaw=60 * i)

@@ -758,8 +758,6 @@ def house_high(t):
         t.iron.tube(x, -461, 1017, 1.6, 16, 6, roll=90)
         for k in range(2):
             t.iron.path([(x + (radius - 3 * k) * math.cos(a) * 0.8, -458 - 4 * k, 1016 - radius + (radius - 3 * k) * math.sin(a)) for a in (math.tau * j / 12 for j in range(13))], 1.9, 5, size=8)
-    for x, y, w, d, high in ((2548, -486, 26, 14, 9), (2590, -478, 9, 9, 17), (2606, -484, 8, 8, 11), (2650, -480, 34, 20, 5)):
-        t.iron.span(x, x + w, y, y + d, 874.8, 875 + high)
     paint(t.green, i0, i1, j0, j1, 800.5, 1010, {'+x': [door], '-x': [look]})
     x, y, z = LAMPS[4][1:4]                                                             # a cold tube below the middle beam, place_rise.py adds the light
     t.iron.span(x - 8, x + 8, y - 76, y + 76, z + 9, z + 13)
@@ -1244,7 +1242,23 @@ def tree():
     foot = (66.0, -30.0)
     trunk = round_lib.smooth_path([(*foot, 2), (foot[0] + 5, foot[1] + 3, 40), (foot[0] - 7, foot[1] + 12, 92), (foot[0] - 2, foot[1] + 6, 140), (foot[0] - 20, foot[1] + 16, 190), (foot[0] - 26, foot[1] + 12, 236)], 5)
     s.tone(bark, sway)
-    s.sweep([(p, (max(5.2 * (1 - i / (len(trunk) - 1)) ** 0.8, 0.9), 0.0, 0.0), (0.0, max(4.8 * (1 - i / (len(trunk) - 1)) ** 0.8, 0.9), 0.0)) for i, p in enumerate(trunk)], 9, 2.0, size=60)
+    s.sweep([(p, (max(5.2 * (1 - i / (len(trunk) - 1)) ** 0.8, 0.9), 0.0, 0.0), (0.0, max(4.8 * (1 - i / (len(trunk) - 1)) ** 0.8, 0.9), 0.0)) for i, p in enumerate(trunk)], 14, 2.0, size=60)
+    for k in range(13):                                         # its bark: ridges that wind up around it, break off and start again, darker and paler ones
+        a, i = math.tau * k / 13 + r.uniform(-0.15, 0.15), 0
+        while i < len(trunk) - 6:
+            n, ridge = r.randint(4, 7), []
+            for j in range(i, min(i + n, len(trunk) - 4)):
+                thick, turn = max(5.0 * (1 - j / (len(trunk) - 1)) ** 0.8, 0.9), a + 0.07 * j + r.uniform(-0.06, 0.06)
+                ridge.append((trunk[j][0] + math.cos(turn) * thick, trunk[j][1] + math.sin(turn) * thick, trunk[j][2]))
+            if len(ridge) > 2:
+                dark = r.uniform(0.55, 1.35)
+                s.tone(tuple(q * dark for q in bark), sway).cord(ridge, r.uniform(0.5, 0.95) * (1 - 0.6 * i / len(trunk)), 5)
+            i += n + r.randint(0, 1)
+    for part, a in ((0.22, 0.9), (0.47, 4.0), (0.63, 2.6)):     # where branches have been
+        o = trunk[round(part * (len(trunk) - 1))]
+        thick = 5.0 * (1 - part) ** 0.8
+        s.tone(tuple(q * 0.7 for q in bark), sway).cord([(o[0] + math.cos(a) * thick * q, o[1] + math.sin(a) * thick * q, o[2] + 2.0 * q) for q in (0.5, 1.0, 1.45)], 1.5 * (1 - 0.4 * part), 8)
+    s.tone(bark, sway)
     for a in (0.4, 1.9, 3.3, 4.6):                              # roots
         s.sweep([((foot[0] + math.cos(a) * d, foot[1] + math.sin(a) * d, h), (w * math.sin(a), -w * math.cos(a), 0.0), (0.0, 0.0, w)) for d, h, w in ((2, 9, 2.6), (6, 5.0, 2.2), (12, 5.8, 1.5), (20, 6.4, 0.9))], 6, 2.0, size=20)
     twigs = []
@@ -1252,19 +1266,19 @@ def tree():
         o = trunk[min(round(part * (len(trunk) - 1)), len(trunk) - 1)]
         tip = (o[0] + math.cos(a) * long, o[1] + math.sin(a) * long, o[2] + rise)
         line = round_lib.smooth_path([o, (o[0] + math.cos(a + 0.3) * long * 0.4, o[1] + math.sin(a + 0.3) * long * 0.4, o[2] + rise * 0.55), tip], 5)
-        s.tone(bark, sway).sweep([(p, (max(1.9 * (1 - k / (len(line) - 1)), 0.35), 0, 0), (0, max(1.9 * (1 - k / (len(line) - 1)), 0.35), 0)) for k, p in enumerate(line)], 6, 2.0, size=30)
+        s.tone(bark, sway).sweep([(p, (max(1.9 * (1 - k / (len(line) - 1)), 0.35), 0, 0), (0, max(1.9 * (1 - k / (len(line) - 1)), 0.35), 0)) for k, p in enumerate(line)], 9, 2.0, size=30)
         for k in range(3, len(line)):
-            for q in range(2):
-                b = a + r.uniform(-1.5, 1.5)
+            for q in range(3):
+                b = a + r.uniform(-1.7, 1.7)
                 end = (line[k][0] + math.cos(b) * r.uniform(12, 24), line[k][1] + math.sin(b) * r.uniform(12, 24), line[k][2] + r.uniform(-4, 14))
                 s.cord([line[k], tuple((u + v) / 2 + (0, 0, 2.5)[j] for j, (u, v) in enumerate(zip(line[k], end))), end], 0.42, 4)
                 twigs.append((line[k], end))
     for o, end in twigs:
-        for k in range(5):
-            q = 0.3 + 0.7 * k / 4
+        for k in range(7):
+            q = 0.2 + 0.8 * k / 6
             at = tuple(u + (v - u) * q + (0, 0, 2.5 * math.sin(math.pi * q))[j] for j, (u, v) in enumerate(zip(o, end)))
-            a = math.atan2(end[1] - o[1], end[0] - o[0]) + (r.uniform(-1.3, 1.3) if k < 4 else 0.0)
-            w = r.uniform(2.2, 3.6)
+            a = math.atan2(end[1] - o[1], end[0] - o[0]) + (r.uniform(-1.3, 1.3) if k < 6 else 0.0)
+            w = r.uniform(1.7, 3.4)
             s.tone(r.choice(LEAVES), sway).leaf(at, (math.cos(a), math.sin(a), r.uniform(-0.45, 0.25)), w, w * r.uniform(2.3, 3.0), r.uniform(0.1, 0.5), 0.35, 4, r.uniform(-0.7, 0.7), size=9)
     return s
 

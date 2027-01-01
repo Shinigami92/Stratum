@@ -564,7 +564,7 @@ def bob_parts(s, paint, marks, solid):
         with s.at(0, 0, 0, yaw=math.degrees(a)):
             s.span(246, 266, -2, 2, z0 + 573, z0 + 653, size=10)
     with s.at(0, 0, z0 + 742, yaw=68):                      # a hatch
-        with s.at(203, 0, 0, pitch=-37):
+        with s.at(203, 0, 0, pitch=37):
             s.tube(0, 0, 0, 38, 9, 20, pitch=90, bevel=1.5).tube(7, 0, 0, 17, 3, 16, pitch=90, size=6).box(4, 41, 0, 8, 10, 22)
             for i in range(8):
                 s.tube(5, 31 * math.cos(math.tau * i / 8), 31 * math.sin(math.tau * i / 8), 2.2, 3, 6, pitch=90, size=4)

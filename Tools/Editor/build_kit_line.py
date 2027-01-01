@@ -194,9 +194,9 @@ def wagon(s, c, y, kind, bars, r, look=0, doors=None, hatch=0):
     s.brush(IRON).span(-90, 90, a + 8, b - 8, -46, -15)
     for side in (-1, 1):
         s.span(side * 128, side * 138, a + 30, b - 30, -34, -15)
-        s.path([(side * 112, y - 172, -32), (side * 112, y - 72, -68), (side * 112, y + 72, -68), (side * 112, y + 172, -32)], 2.2, 6)      # rods that hold the middle up
+        s.path([(side * 112, y - 218, -15), (side * 112, y - 72, -68), (side * 112, y + 72, -68), (side * 112, y + 218, -15)], 2.2, 6)      # rods that hold the middle up
         for q in (-72, 72):
-            s.span(side * 109, side * 115, y + q - 4, y + q + 4, -70, -30)
+            s.span(side * 109, side * 115, y + q - 4, y + q + 4, -70, -14)
         for bogie in (-285, 285):
             m = y + bogie
             s.span(side * 88, side * 96, m - 100, m + 100, -66, -51, bevel=1.5).span(side * 86, side * 98, m - 24, m + 24, -52, -46).span(side * 86, side * 98, m - 24, m + 24, -26, -20)
@@ -577,13 +577,17 @@ def grille():
 def drawbridge():
     """Raised, one sees its top. Two toothed quarters turn with it"""
     s, c, (long, half, _) = Painted(), Boxes(), BRIDGE
-    s.brush(BARE)
-    n = 12
-    for i in range(n):                      # plates across, every one with bars against slipping
-        x0, x1 = 6 + (long - 6) * i / n, 6 + (long - 6) * (i + 1) / n
-        s.span(x0 + 0.6, x1 - 0.6, -half + 9, half - 9, -3, -0.7)
-        for k in (0.25, 0.5, 0.75):
-            s.span(x0 + (x1 - x0) * k - 1, x0 + (x1 - x0) * k + 1, -half + 14, half - 14, -1, 0)
+    r, n, joints = random.Random(5), 9, [(long - 10) * i / 5 + 3 for i in range(1, 6)]
+    wide = 2 * (half - 10) / n
+    for i in range(n):                      # planks along it, each one ends on a beam
+        y, cut = -half + 10 + wide * i, joints[(3 * i + 1) % 4]
+        for x0, x1 in ((6, cut - 0.5), (cut + 0.5, long - 1)):
+            s.brush(PLANK).span(x0, x1, y + 0.6, y + wide - 0.6, -2.5, r.uniform(-0.5, 0.0), bevel=0.5)
+    s.brush(IRON).span(6, long - 1, -half + 9.5, half - 9.5, -3.5, -2.9)        # dark below the gaps, or from far away light flickers through them
+    for x in (*joints, 12):                 # bars against slipping, over the ends of the planks
+        s.brush(BARE).span(x - 4, x + 4, -half + 11, half - 11, -1, 0.9, bevel=0.5)
+        for q in range(n):
+            s.brush(IRON).tube(x, -half + 10 + wide * (q + 0.5), 1.0, 1.4, 1.0, 6, size=2)
     s.brush(COAT)
     for side in (-1, 1):
         s.span(0, long, side * (half - 10), side * half, -20, 5, bevel=1.5)
@@ -2519,7 +2523,13 @@ paint = lerp(paint, float3(0.072, 0.031, 0.016), 0.85 * chip);
 // Not painted: iron below the floor that is black with grease, bare steel where hands and wheels go, planks
 const float3 grease = lerp(float3(0.015, 0.014, 0.013), float3(0.040, 0.024, 0.015), fine.r);
 const float3 worn = float3(0.084, 0.075, 0.066) * lerp(0.50, 1.20, fine.g);
-const float3 planks = float3(0.074, 0.059, 0.045) * lerp(0.60, 1.30, Paint.g) * lerp(0.75, 1.20, fine.b);
+float3 planks = float3(0.074, 0.059, 0.045) * lerp(0.60, 1.30, Paint.g) * lerp(0.82, 1.15, fine.b);
+[branch] if (Paint.r > 0.54 && Paint.r < 0.80)
+{
+    const float2 along = float2(1.0 / 190.0, 1.0 / 11.0);       // their grain, along X below the feet and level on the walls
+    const float3 grain = Texture2DSampleGrad(Clouds, CloudsSampler, uv * along + own.xy + 7.3 * Paint.g, ux * along, uy * along).rgb;
+    planks *= lerp(0.55, 1.35, smoothstep(0.34, 0.64, grain.g)) * lerp(1.0, 0.45, smoothstep(0.66, 0.72, grain.r));
+}
 const float3 rest = Paint.r > 0.54 ? planks : Paint.r > 0.17 ? worn : grease;
 Rough = clamp(lerp(Paint.r > 0.54 ? 0.80 : 0.48, 0.50 + 0.25 * low + (top ? 0.20 : 0.0) + 0.20 * chip, coat) + 0.35 * (fine.r - 0.5) + 0.25 * (big.b - 0.5), 0.25, 0.95);
 Shine = 0.5 * Room;

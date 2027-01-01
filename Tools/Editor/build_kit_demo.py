@@ -11,6 +11,8 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import kit_lib
 importlib.reload(kit_lib)   # an open editor would keep the old version
+import rope_look
+importlib.reload(rope_look)
 from kit_lib import Shape, custom, existing, lib, material, mel, new_material, report, static_mesh
 
 
@@ -219,10 +221,10 @@ def tower_ring():
 
 concrete, metal, deck = (existing(n) for n in ('M_Concrete', 'M_Metal', 'M_Deck'))
 sphere_material('M_Sphere')
-cloth = material('M_Cloth', (0.085, 0.07, 0.055), 0.95)
-hemp = material('M_Rope', (0.16, 0.125, 0.08), 0.9)
+cloth = material('M_Cloth', (0.092, 0.075, 0.058), 0.95, texture='Weave', tile=40.0)
+hemp = rope_look.rope_material('M_Rope', hemp=True)
 enamel = material('M_Enamel', (0.32, 0.33, 0.31), 0.35)
-cable = material('M_Cable', (0.022, 0.022, 0.024), 0.55)
+cable = material('M_Cable', (0.030, 0.030, 0.032), 0.60, texture='Rubber', tile=60.0)
 dead = material('M_Lamp_Dead', (0.03, 0.031, 0.033), 0.35, 0.4)
 
 meshes = {}

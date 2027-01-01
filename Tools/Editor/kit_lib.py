@@ -633,11 +633,13 @@ def append_buffers(m, vertices, normals, triangles, *uvs):
     unreal.GeometryScript_MeshEdits.append_buffers_to_mesh(m, buffers)
 
 
-def append_beveled_box(m, transform, size, bevel):
-    """A box with chamfered edges. The bevel shares the vertices of the faces, so it is shaded round and needs no more vertices."""
+def append_beveled_box(m, transform, size, bevel, grain=None):
+    """A box with chamfered edges. The bevel shares the vertices of the faces, so it is shaded round and needs no more vertices.
+    `grain`: a number for a box of wood. Its UVs are then in meters with U along its longest side, as M_Wood wants them, and no two boxes show the same piece."""
     half = [s / 2 for s in size]
     b = min(bevel, 0.3 * min(size))
-    vertices, normals, index = [], [], {}
+    vertices, normals, index, uvs = [], [], {}, []
+    long = max(range(3), key=lambda k: size[k])
     for axis in range(3):
         for side in (-1, 1):
             for u in (-1, 1):
@@ -647,6 +649,10 @@ def append_beveled_box(m, transform, size, bevel):
                     at = [s * (h if i == axis else h - b) for i, (s, h) in enumerate(zip(signs, half))]
                     normal = [side if i == axis else 0 for i in range(3)]
                     index[(axis, *signs)] = len(vertices)
+                    if grain is not None:
+                        start, across = random.Random(grain).uniform(0, 300), [k for k in range(3) if k != long]
+                        with_it, over_it = (at[long], at[across[0]] + 0.7 * at[across[1]]) if axis != long else (0.1 * at[across[0]], at[across[1]])       # its ends show where it was cut
+                        uvs.append(((with_it + start) / 100, (over_it + 1.7 * start) / 100))
                     p = unreal.MathLibrary.transform_location(transform, unreal.Vector(*at))
                     n = unreal.MathLibrary.transform_direction(transform, unreal.Vector(*normal))
                     vertices.append((p.x, p.y, p.z))
@@ -671,7 +677,7 @@ def append_beveled_box(m, transform, size, bevel):
         for y in (-1, 1):
             for z in (-1, 1):
                 triangles.append(tuple(index[(axis, x, y, z)] for axis in range(3)))
-    append_buffers(m, vertices, normals, triangles)
+    append_buffers(m, vertices, normals, triangles, *([uvs] if uvs else []))
 
 
 class Shape:
@@ -685,6 +691,7 @@ class Shape:
         self.parts = []
         self.boxes = []         # straight ones, for shared_planes()
         self.relief = relief    # parts stick out along +X and get darker towards the surface they sit on
+        self.grain = False      # made of wood, static_mesh() sets it
 
     def box(self, x, y, z, sx, sy, sz, pitch=0.0, yaw=0.0, roll=0.0, size=None, bevel=0.0):
         """`bevel` is the width of the chamfer in cm. It shows only near the camera and only while BEVELS is on."""
@@ -694,11 +701,13 @@ class Shape:
         if straight:
             self.boxes.append((place, sides))       # separate() changes them
 
+        number = len(self.parts)
+
         def build(m, error):
             t = unreal.Transform(location=place, rotation=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw))
             a, b, c = (sides[1], sides[0], sides[2]) if turned else sides
-            if BEVELS and bevel and error == 0:
-                append_beveled_box(m, t, (a, b, c), bevel)
+            if self.grain or BEVELS and bevel and error == 0:
+                append_beveled_box(m, t, (a, b, c), bevel if BEVELS and bevel and error == 0 else 0.0, number if self.grain else None)
             else:
                 prims.append_box(m, OPTIONS, t, a, b, c, 0, 0, 0, CENTER)
 
@@ -717,12 +726,13 @@ class Shape:
         return self
 
     def path(self, points, radius, sides=10, size=None):
-        """A round tube along a list of points, for cables and ropes. The ends are closed."""
+        """A round tube along a list of points, for cables and ropes. The ends are closed.
+        U is how far along it in radii and V once around it, as M_Rope_Wire wants them. Wood: both in meters."""
         def build(m, error):
             n = next((n for n in (4, 6, 8) if n < sides and radius * (1 - math.cos(math.pi / n)) < error), sides)
-            vertices, normals, triangles, caps = [], [], [], []
+            vertices, normals, triangles, caps, uvs = [], [], [], [], []
             up = (0.0, 0.0, 1.0)
-            last = len(points) - 1
+            last, gone, unit_u, unit_v = len(points) - 1, 0.0, *((100.0, math.tau * radius / 100) if self.grain else (radius, 1.0))
             for i, p in enumerate(points):
                 along = unit(sub(points[min(i + 1, last)], points[max(i - 1, 0)]))
                 if i == 0 and abs(along[2]) > 0.9:
@@ -730,21 +740,24 @@ class Shape:
                 right = unit(cross(up, along))
                 up = unit(cross(along, right))      # carried along, so the tube does not twist
                 ring = [tuple(right[k] * math.cos(a) + up[k] * math.sin(a) for k in range(3))
-                        for a in (math.tau * j / n for j in range(n))]
+                        for a in (math.tau * j / n for j in range(n + 1))]                  # the first one twice, for the seam of the texture
                 vertices += [tuple(p[k] + radius * r[k] for k in range(3)) for r in ring]
                 normals += ring
+                gone += math.dist(p, points[i - 1]) if i else 0.0
+                uvs += [(gone / unit_u, unit_v * j / n) for j in range(n + 1)]
                 if i:
                     for j in range(n):
-                        a, b = (i - 1) * n + j, (i - 1) * n + (j + 1) % n
-                        triangles += [(a, b, b + n), (a, b + n, a + n)]
+                        a = (i - 1) * (n + 1) + j
+                        triangles += [(a, a + 1, a + n + 2), (a, a + n + 2, a + n + 1)]
                 if i in (0, last):
-                    caps.append((vertices[-n:], along if i else (-along[0], -along[1], -along[2])))
-            for rim, cap in caps:
+                    caps.append((vertices[-n - 1:-1], along if i else (-along[0], -along[1], -along[2]), gone / unit_u))
+            for rim, cap, at in caps:
                 first = len(vertices)
                 vertices += rim
                 normals += [cap] * n
+                uvs += [(at, unit_v * j / n) for j in range(n)]
                 triangles += [(first, first + j, first + j + 1) for j in range(1, n - 1)]
-            append_buffers(m, vertices, normals, triangles)
+            append_buffers(m, vertices, normals, triangles, uvs)
 
         self.parts.append((size or radius * 2, build))
         return self
@@ -876,11 +889,16 @@ LOD_SCALE = 3.0         # InstanceLODDistanceScale in AStratumInstancedMesh
 PROJECTION = 0.78       # of the headset
 
 
+WOODEN = {'M_Wood', 'M_Dawn_Wood'}          # materials with a grain along the UVs
+
+
 def static_mesh(name, shape, mat, collision=None, lods=True, thin=0.0, meters=False, lod_scale=LOD_SCALE):
     """`thin`: parts at least this size stay until the last LOD, for railings. `lod_scale`: 1 for meshes that are placed
     one by one and not through AStratumInstancedMesh, because then the LODs start closer to the camera."""
     sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     path = f'{FOLDER}/{name}'
+    if isinstance(shape, Shape) and mat and str(mat.get_name()) in WOODEN:
+        shape.grain = True
     shared = shape.separate()
     if shared:
         unreal.log_warning(f'Stratum {name}: {len(shared)} shared planes, for example at {[s[0] for s in shared[:4]]}')

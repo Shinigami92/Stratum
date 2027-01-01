@@ -601,6 +601,22 @@ def blind(seed):
     return s
 
 
+def small_leaf(s, r, at, down, size, shade):
+    """One leaf, bent along its middle. `down`: 0 lies on an edge, 1 hangs."""
+    turn, tilt = r.uniform(-1.0, 1.0) * (1.0 if down else 3.1), (0.25 + 1.05 * down) * r.uniform(0.75, 1.15) * (1 if down else -0.6)
+    e = (-math.sin(turn), math.cos(turn), r.uniform(-0.3, 0.3))
+    d = (math.cos(tilt) * math.cos(turn), math.cos(tilt) * math.sin(turn), -math.sin(tilt))
+    n = (math.sin(tilt) * math.cos(turn), math.sin(tilt) * math.sin(turn), math.cos(tilt))
+    w, h = 0.30 * size * r.uniform(0.8, 1.2), size
+    bow = lambda t: 0.30 * t * (1 - t)              # how far its middle line rises
+    line = lambda t, side: tuple(at[k] + t * h * d[k] + bow(t) * h * n[k] + side * (w * e[k] + 0.22 * w * n[k]) for k in range(3))
+    for side in (-1, 1):                            # a pointed oval in two halves that lean against each other
+        points = (tuple(at), line(0.27, side), line(0.62, 0.78 * side), tuple(at[k] + h * d[k] for k in range(3)))
+        lean = kit_lib.unit(tuple(n[k] - 0.45 * side * e[k] for k in range(3)))
+        s.face(points, lean, [0.5 * shade, 0.85 * shade, shade, min(1.1 * shade, 1.0)])
+        s.face(points, tuple(-v for v in lean), 0.5 * shade)
+
+
 def moss():
     """Small leaves over an edge, and short strings of them that hang down, longest in two or three places."""
     r = random.Random(52)
@@ -608,17 +624,7 @@ def moss():
     long = lambda y: 9 + 30 * max(math.sin(y / 37 + 1.0), 0) ** 2 + 30 * max(math.sin(y / 71 - 0.6), 0) ** 3
 
     def leaf(at, down, size, shade):
-        """`down`: 0 lies on the edge, 1 hangs."""
-        turn, tilt = r.uniform(-1.0, 1.0), (0.25 + 1.05 * down) * r.uniform(0.75, 1.15)
-        e = (-math.sin(turn), math.cos(turn), r.uniform(-0.3, 0.3))
-        d = (math.cos(tilt) * math.cos(turn), math.cos(tilt) * math.sin(turn), -math.sin(tilt))
-        n = (math.sin(tilt) * math.cos(turn), math.sin(tilt) * math.sin(turn), math.cos(tilt))
-        w, h = 0.36 * size * r.uniform(0.8, 1.2), size
-        middle = [at[k] + 0.42 * h * d[k] + 0.12 * h * n[k] for k in range(3)]
-        points = (tuple(at), tuple(middle[k] + w * e[k] for k in range(3)), tuple(at[k] + h * d[k] for k in range(3)), tuple(middle[k] - w * e[k] for k in range(3)))
-        s.face(points, n, [0.5 * shade, shade, shade, shade])
-        if down > 0.5:
-            s.face(points, tuple(-v for v in n), 0.5 * shade)
+        small_leaf(s, r, at, down, size, shade)
 
     for i in range(120):                                # on the edge: many where it hangs far down, few elsewhere
         y = r.uniform(-146, 146)
@@ -651,7 +657,7 @@ def frame():
         s.box(0, y * (DOOR_W / 2 + side / 2), CLEAR / 2, WALL - 4, side, CLEAR, bevel=1.5)
         c.box(0, y * (DOOR_W / 2 + side / 2), CLEAR / 2, WALL, side, CLEAR)
         s.box(0, y * (DOOR_W / 2 + 5), DOOR_H / 2 + 4, WALL + 6, 13, DOOR_H + 8, size=8, bevel=1.5)
-        s.box(0, y * (DOOR_W / 2 - 9), DOOR_H - 9, WALL - 8, 30, 8, roll=-y * 45, size=8)            # the upper corners
+        s.box(0, y * (DOOR_W / 2 - 9), DOOR_H - 9, WALL - 8, 30, 8, roll=y * 45, size=8)             # the upper corners
         for x in (-1, 1):
             s.box(x * (WALL / 2 - 1), y * (CLEAR / 2 - 16), 62, 5, 14, 96, size=3, bevel=1.0)       # plates, and the box a pipe comes out of
             s.box(x * (WALL / 2), y * (CLEAR / 2 - 16), 150, 7, 16, 22, size=3, bevel=1.0)
@@ -946,9 +952,13 @@ def vines():
     for q in range(5):                                      # what holds together over the edge
         y, w, long = -120 + 58 * q + r.uniform(-12, 12), r.uniform(56, 84), r.uniform(70, 240)
         x = r.uniform(9, 24)
-        points = ((-150, y - w / 2, 22), (-150, y + w / 2, 22), (x, y + w / 2, 3), (x, y - w / 2, 3))
-        s.face(points, (0, 0, 1), [0.7, 0.7, 1.0, 1.0])
-        s.face(((x, y - w / 2, 3), (x, y + w / 2, 3), (x + 9, y + w * 0.3, -long), (x + 9, y - w * 0.2, -long)), (0.98, 0, 0.17), [1.0, 1.0, 0.45, 0.45])
+        for i in range(46):                                 # many small leaves, close together at the edge and few further back and further down
+            t = r.random() ** 1.7
+            lies = i % 3 != 0
+            at = (x - 96 * t, y + r.uniform(-0.62, 0.62) * w, r.uniform(0.8, 4.5)) if lies else (x + 4 + 6 * t, y + r.uniform(-0.5, 0.5) * w * (1 - 0.5 * t), 2 - long * t)
+            s.part(1000 if i % 4 == 0 else 6, i)
+            small_leaf(s, r, at, 0.0 if lies else 1.0, r.uniform(12, 22), r.uniform(0.55, 1.0) * (1 - 0.35 * t))
+        s.part(1000)
     for n in range(19):
         y, long = r.uniform(-136, 136), 1150 * r.uniform(0.16, 1.0) ** 1.35
         x, sway = r.uniform(12, 40), r.uniform(-34, 34)
@@ -960,13 +970,14 @@ def vines():
             t = (i + r.uniform(0.1, 0.9)) / steps
             c, w, h, turn = at(t), r.uniform(20, 44) * (1.15 - 0.6 * t), r.uniform(46, 96), r.uniform(-0.9, 0.9)
             e, d = (-math.sin(turn), math.cos(turn), 0.0), (0.28 * math.cos(turn), 0.28 * math.sin(turn), -0.96)
-            tip = [c[k] + d[k] * h for k in range(3)]
-            middle = [c[k] + d[k] * h * 0.4 for k in range(3)]
-            leaf = (tuple(c), tuple(middle[k] + e[k] * w / 2 for k in range(3)), tuple(tip), tuple(middle[k] - e[k] * w / 2 for k in range(3)))
             normal = (math.cos(turn) * 0.96, math.sin(turn) * 0.96, 0.28)
             shade = r.uniform(0.55, 1.0) * (1 - 0.25 * t)
-            s.face(leaf, normal, [0.6 * shade, shade, shade, shade])
-            s.face(leaf, tuple(-v for v in normal), 0.5 * shade)
+            edge = lambda f, side: tuple(c[k] + f * h * d[k] + side * w / 2 * (e[k] + 0.25 * normal[k]) for k in range(3))
+            for side in (-1, 1):
+                leaf = (tuple(c), edge(0.26, side), edge(0.60, 0.74 * side), tuple(c[k] + h * d[k] for k in range(3)))
+                lean = kit_lib.unit(tuple(normal[k] - 0.4 * side * e[k] for k in range(3)))
+                s.face(leaf, lean, [0.6 * shade, 0.85 * shade, shade, min(1.1 * shade, 1.0)])
+                s.face(leaf, tuple(-v for v in lean), 0.5 * shade)
     return s
 
 

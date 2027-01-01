@@ -520,7 +520,9 @@ def signal():
     s.box(-3, 0, 131, 24, 27, 34, bevel=1.5).box(-3, 0, 151, 16, 16, 7, size=12).box(-3, 0, 157, 24, 24, 3, size=16)
     s.tube(11, 0, 131, 11.5, 7, 16, pitch=90, size=14)
     s.path([(-3, -9, 158), (-3, -8, 168), (-3, 0, 171), (-3, 8, 168), (-3, 9, 158)], 0.8, 6, size=4)
-    s.box(12, 15.5, 131, 2, 2, 26, size=4).box(19, 24, 131, 1.6, 18, 22, yaw=38, size=16)                  # its shutter, open
+    s.box(12, 15.5, 131, 2, 2, 26, size=4).box(18.6, 23.5, 131, 1.6, 18, 22, yaw=-38, size=16)               # its shutter, open
+    for z in (122, 140):                                                                                # and its hinges
+        s.box(11, 14.5, z, 5, 5, 4, size=4).box(14.8, 18.6, z, 2.6, 10, 3, yaw=-38, size=4)
     c.box(0, 0, 78, 26, 26, 156)
     return s, c
 
@@ -550,7 +552,7 @@ if __name__ != 'build_kit_cable':       # the places only want the sizes
     add('SM_Cable_Floor_A', floor_a(), wood, lod_scale=1.2)
     add('SM_Cable_Floor_B', floor_b(), wood, lod_scale=1.2)
     add('SM_Cable_Car_Glow', car_glow(), existing('M_Light_Warm'), lods=False)
-    add('SM_Cable_Cloth', cloth(), material('M_Cable_Cloth', (0.235, 0.060, 0.038), 0.95), lod_scale=1.2)
+    add('SM_Cable_Cloth', cloth(), material('M_Cable_Cloth', (0.245, 0.063, 0.040), 0.95, texture='Weave', tile=40.0), lod_scale=1.2)
     add('SM_Cable_Plant', plant(), existing('M_Stacks_Leaves'), lod_scale=1.2)
     add('SM_Cable_Basket', (basket(Shape(), 0, 0, 0), Shape().box(0, 0, 18, 46, 46, 36)), wood, lod_scale=1.2)
     add('SM_Cable_Box', (box(Shape(), 0, 0, 0), Shape().box(0, 0, 17, 62, 40, 34)), wood, lod_scale=1.2)

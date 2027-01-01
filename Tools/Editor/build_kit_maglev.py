@@ -548,8 +548,8 @@ def hull():
         rim = [*rim, *((x, -y) for x, y in reversed(rim[:-1]))]
         s.skin(32, 2, lambda u, v: (m * (rim[round(u * 32)][0] - 6 * v * v), rim[round(u * 32)][1] * (1 - 0.03 * v * v), WAIST - 2.5 - 24 * v), (m * (end - 40), 0.0, WAIST))
         for y in (-34, -17, 0, 17, 34):                         # slats in the middle plate, two latches and a hinge
-            p, q = nose(0.16, 0.5), nose(0.36, 0.5)
-            s.path([(m * p[0], y, p[2] + 3.4), (m * q[0], y, q[2] + 3.4)], 2.2, 6)
+            over = [nose(0.16 + 0.025 * k, 0.5) for k in range(9)]                          # along the bonnet, both ends go into the plate
+            s.path([(m * p[0], y, p[2] + (-2.0 if k in (0, 8) else 3.4)) for k, p in enumerate(over)], 2.2, 10)
         for side in (-1, 1):
             p = nose(0.50, 0.5 - side * 0.12, 2.0)
             s.box(m * p[0], p[1], p[2] + 1.2, 15, 7, 5, pitch=m * -27, bevel=1)
@@ -629,7 +629,7 @@ def rubber():
         for side in (-1, 1):
             s.path([seen(front(side * PILLAR, z, 0.3)) for z in (70, 110, 150, 190, 214)], 1.7, 6)
         s.path([seen(front(turn, 213)) for turn in turns], 1.7, 6).path([seen(front(turn, 83, 1.0)) for turn in turns], 2.4, 6)
-        s.path([seen(front(3, 82, 2)), seen(front(3, 87, 5)), seen(front(-7, 91, 3))], 0.9, 5).path([seen(front(turn, 90 + 0.12 * abs(turn), 1.8)) for turn in (0, -5, -10, -15)], 1.1, 4)      # it rests at the lower edge
+        s.path([seen(front(3, 78, -3)), seen(front(3, 82, 2)), seen(front(3, 87, 4)), seen(front(-7, 91, 2.6))], 0.9, 8).path([seen(front(turn, 90 + 0.12 * abs(turn), 1.2)) for turn in range(0, -16, -3)], 1.2, 6)      # it rests at the lower edge
     return s
 
 

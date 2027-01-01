@@ -156,6 +156,7 @@ def overgrown(seed, wide=3000, high=5200, deep=1500):
     r = random.Random(seed)
     s = Shape(relief=True)
     s.box(deep * 0.3, 0, high * 0.72, deep * 0.6, wide * 0.8, high * 0.5)
+    blocks = [(deep * 0.6, 0, wide * 0.8, high * 0.47)]         # how far they stand out, their middle and width, where they begin
     for n in range(54):
         t = r.random() ** 0.7                           # more of it at the top
         d = deep * (0.18 + 0.82 * t) * r.uniform(0.6, 1.05)
@@ -163,9 +164,14 @@ def overgrown(seed, wide=3000, high=5200, deep=1500):
         y = r.uniform(-wide / 2 + w / 2, wide / 2 - w / 2) * (0.55 + 0.45 * t)
         z = min(high * (0.1 + 0.85 * t) * r.uniform(0.9, 1.08), high - h / 2)
         s.box(d / 2, y, z, d, w, h, size=min(d, w, h))
-    for _ in range(18):                                 # strips hanging from the front
+        blocks.append((d, y, w, z - h / 2))
+    for _ in range(18):                                 # strips hanging from the front, each one out of a block above it
         w, h, d = r.uniform(50, 140), r.uniform(400, 1500), r.uniform(50, 120)
-        s.box(r.uniform(0.2, 0.95) * deep, r.uniform(-0.45, 0.45) * wide, high * r.uniform(0.25, 0.55), d, w, h, size=min(d, w))
+        x, y, z = r.uniform(0.2, 0.95) * deep, r.uniform(-0.45, 0.45) * wide, high * r.uniform(0.25, 0.55)
+        above = [b for b in blocks if abs(y - b[1]) < b[2] / 2] or [max(blocks, key=lambda b: b[2])]
+        reach, middle, width, low = min(above, key=lambda b: max(x + d / 2 - b[0], 0) + 0.5 * abs(b[3] - z - h / 2))
+        x, y = min(x, reach - d / 2 - 3), min(max(y, middle - width / 2 + w / 2 + 2), middle + width / 2 - w / 2 - 2)
+        s.box(x, y, low + 40 - h / 2, d, w, h + 80, size=min(d, w))
     return s
 
 
@@ -285,15 +291,15 @@ def garland(seed):
     """Cables along a wall between clamps, 20 m along +Y, faces +X. Ends fit the next piece."""
     r = random.Random(seed)
     s = Shape()
-    for y in (0, 1000):
-        s.box(62, y, 0, 124, 26, 250, size=60)
+    for y, less in ((0, 0), (1000, 0), (2000, 1)):      # the last one a little smaller: the next piece has its first one there
+        s.box(62 - less / 2, y, 0, 124 - less, 26 - less, 250 - less, size=60)
     for i, radius in enumerate((22, 16, 13, 10, 10, 8)):
         x, z = 92 + 9 * (i % 3), 95 - i * 38
         points = []
         for part in range(2):
             sag = r.uniform(60, 330)
-            points += [(x + 8 * math.sin(math.pi * k / 8), 1000 * (part + k / 8), z - sag * 4 * (k / 8) * (1 - k / 8)) for k in range(8)]
-        s.path(points + [(x, 2000, z)], radius, 7)
+            points += [(x + 8 * math.sin(math.pi * k / 14), 1000 * (part + k / 14), z - sag * 4 * (k / 14) * (1 - k / 14)) for k in range(14)]
+        s.path(points + [(x, 2000, z)], radius, 12)
     return s
 
 

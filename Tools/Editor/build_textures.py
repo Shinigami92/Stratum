@@ -238,6 +238,57 @@ Surface Make(float2 uv)
     return s;
 }
 '''),
+    # The skin of cables and hoses. No direction in it, they turn every way
+    'Rubber': (60.0, 1024, '''
+Surface Make(float2 uv)
+{
+    Surface s;
+    float broad = Fbm(uv, 2, 5, 411);
+    float mottled = Fbm(uv, 12, 4, 417);
+    float grain = Fbm(uv, 180, 3, 421);
+    float2 bent = uv + 0.02 * Fbm(uv, 4, 2, 431);
+    float scuff = smoothstep(0.58, 0.78, abs(Noise(bent, int2(6, 90), 433))) * smoothstep(0.05, 0.35, Noise(uv, 5, 439));
+    scuff = max(scuff, smoothstep(0.58, 0.78, abs(Noise(bent, int2(80, 7), 443))) * smoothstep(0.05, 0.35, Noise(uv, 6, 449)));
+    float dust = smoothstep(-0.10, 0.45, broad + 0.5 * mottled + 0.25 * grain);
+    float split = smoothstep(0.035, 0.0, Borders(uv + 0.02 * Fbm(uv, 9, 3, 457), 7, 461)) * smoothstep(0.05, 0.30, Noise(uv, 4, 463));      // old rubber splits
+    float pit = saturate(Holes(uv, 60, 0.3, 0.08, 0.30, 467).x * 2.0);
+
+    s.Height = 0.05 * broad + 0.03 * mottled + 0.007 * grain - 0.018 * scuff - 0.05 * split - 0.03 * pit;
+    s.Color = (0.34 + 0.05 * mottled + 0.05 * grain + 0.42 * dust + 0.22 * scuff) * (1.0 - 0.6 * split);
+    s.Rough = saturate(0.42 + 0.06 * mottled + 0.36 * dust + 0.10 * scuff);
+    s.Cavity = 1.0 - 0.6 * split - 0.3 * pit;
+    s.Stain = 0.0;
+    return s;
+}
+'''),
+    # Plain coarse cloth: 120 threads each way, over and under one another, a few of them thicker, with folds, dust and places where it has worn thin
+    'Weave': (40.0, 1024, '''
+Surface Make(float2 uv)
+{
+    Surface s;
+    float broad = Fbm(uv, 2, 5, 511);
+    float mottled = Fbm(uv, 9, 4, 517);
+    float grain = Fbm(uv, 240, 2, 521);
+    float2 t = (uv + 0.0022 * float2(Fbm(uv, int2(14, 5), 3, 523), Fbm(uv, int2(5, 14), 3, 541))) * 120.0;
+    int2 i = int2(floor(t));
+    float2 f = 2.0 * frac(t) - 1.0;
+    float over = ((i.x + i.y) & 1) ? 1.0 : -1.0;
+    float2 slub = float2(Rand(int2(i.x, 3), 120, 547).x, Rand(int2(5, i.y), 120, 557).x);
+    float2 thick = 0.86 + 0.20 * slub;
+    float warp = sqrt(saturate(1.0 - f.x * f.x / (thick.x * thick.x))) + 0.55 * over * cos(1.5708 * f.y);
+    float weft = sqrt(saturate(1.0 - f.y * f.y / (thick.y * thick.y))) - 0.55 * over * cos(1.5708 * f.x);
+    float h = max(warp, weft);
+    float tone = warp > weft ? slub.x : slub.y;
+    float worn = smoothstep(0.10, 0.45, broad + 0.35 * mottled);
+
+    s.Height = 0.045 * h + 0.35 * broad + 0.10 * mottled + 0.008 * grain;
+    s.Color = (0.50 + 0.16 * (tone - 0.5) + 0.10 * (h - 1.0) + 0.09 * mottled + 0.08 * grain) * lerp(1.0, 1.35, worn);
+    s.Rough = saturate(0.90 + 0.06 * grain - 0.05 * worn);
+    s.Cavity = lerp(0.45, 1.0, smoothstep(0.35, 1.15, h));
+    s.Stain = 0.0;
+    return s;
+}
+'''),
 }
 
 # Three different clouds: R and G for stains, B smooth, to decide which patch of a texture shows

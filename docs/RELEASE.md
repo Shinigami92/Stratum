@@ -72,7 +72,7 @@ gh release edit v0.2.2 --draft=false --latest
 ## 7. Afterwards
 
 - Compare the SHA-256 on GitHub with the one in the notes, without a download: `gh api repos/Shinigami92/Stratum/releases/tags/v0.2.2 --jq '.assets[] | .name, .digest'`
-- Bring the line "State" at the top of [`BACKLOG.md`](spoilers/BACKLOG.md) up to date, with the commit of the release, and commit it.
+- Bring the line "State" at the top of [`BACKLOG.md`](spoilers/BACKLOG.md) up to date, with the commit of the release, move finished points to [`DONE.md`](spoilers/DONE.md), and commit both.
 - Tell the user what nobody has tested yet, above all in the headset.
 
 ## What is not tested by this

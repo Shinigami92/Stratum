@@ -10,7 +10,8 @@
 | `WORLD_PLAN.md` | Why the places are as they are, rules for new ones |
 | `WORLD_LOOPS.md` | Ways back and far views |
 | `WORLD_PROGRESS.md` | Log of how it was built, measurements, decisions |
-| `BACKLOG.md` | What comes next |
+| `BACKLOG.md` | What comes next, in order |
+| `DONE.md` | What was built and why, and what the playtests showed |
 | `REASON.md` | Why the player goes on this journey, and how one sees it without words |
 | `TEST_PLACES.md` | The test level, and where in the world to test what |
 | `HEADSET_SPOTS.md` | Single spots to check in the headset |

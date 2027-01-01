@@ -85,7 +85,7 @@ The whole game got darker on 2026-12-27, chosen from pictures on a phone. A head
 
 ## After the first guest, about 15 minutes
 
-New since the evening of 2026-12-26. Section 13 of `BACKLOG.md` says why.
+New since the evening of 2026-12-26. Section 13 of `DONE.md` says why.
 
 | Start at | Try | Look for |
 |---|---|---|
@@ -103,7 +103,7 @@ New since the evening of 2026-12-26. Section 13 of `BACKLOG.md` says why.
 
 ## After the marks of 2026-12-26, about 15 minutes
 
-All from the run up to the tree, in the order of the way. Section 11 of `BACKLOG.md` says what was changed.
+All from the run up to the tree, in the order of the way. Section 11 of `DONE.md` says what was changed.
 
 | Start at | Try | Look for |
 |---|---|---|
@@ -120,7 +120,7 @@ All from the run up to the tree, in the order of the way. Section 11 of `BACKLOG
 
 ## After the pictures of 2026-12-27, about 10 minutes
 
-New since the critic and the blind comparisons, see "A critic that rates pictures" in `BACKLOG.md`. Only seen in pictures of the flat screen so far.
+New since the critic and the blind comparisons, see "A critic that rates pictures" in `DONE.md`. Only seen in pictures of the flat screen so far.
 
 | Start at | Try | Look for |
 |---|---|---|

@@ -60,6 +60,8 @@ FAR_SHADE_FINE = '''
 #define FAR_RUN(x, a, w) (floor(x) * (w) + clamp(frac(x) - (a), 0.0, (w)))
 #define FAR_COVER(x, p, a, w) ((FAR_RUN((x) + 0.5 * (p), a, w) - FAR_RUN((x) - 0.5 * (p), a, w)) / (p))
 #define FAR_DICE(c) frac(sin(dot(c, float2(12.9898, 78.233))) * 43758.5453)
+// How much of a pixel at `f` lies in a box that begins at `a` and is `s` large, `p`: how large the pixel is
+#define FAR_BOX(f, p, a, s) (saturate(((f).x - (a).x) / (p).x + 0.5) * saturate(((a).x + (s).x - (f).x) / (p).x + 0.5) * saturate(((f).y - (a).y) / (p).y + 0.5) * saturate(((a).y + (s).y - (f).y) / (p).y + 0.5))
 float3 n = normalize(Normal);
 float kind = floor(Kind * 8.0 + 0.5);
 float shade = lerp(0.6, 1.4, Part) * lerp(0.7, 1.1, Instance) * lerp(0.3, 1.0, Open);
@@ -68,6 +70,9 @@ float3 glow = float3(0.0, 0.0, 0.0);
 float2 along = normalize(float2(-n.y, n.x) + 0.00001);
 float2 q = float2(dot(Pos.xy, along), Pos.z) / 100.0 + Part * float2(37.0, 53.0);
 float2 px = max(fwidth(q), 0.001);
+// Where the light comes from, as seen on this wall: so far to the side and down a shadow falls for every meter that something stands out of it
+float3 toward = normalize(Hole.xyz - Pos);
+float2 falls = clamp(float2(dot(toward.xy, along), toward.z) / max(dot(n, toward), 0.3), -1.5, 1.5);
 // How many windows are lit around here, 0 to 1: whole stretches of a tower are dark, in a few nearly every window burns. Changes too slowly to cut a window in two
 float3 spot = Pos / 100.0;
 float lively = smoothstep(-0.25, 0.50, sin(spot.z / 14.0 + 2.6 * sin(spot.x / 27.0 + 6.3 * Instance)) * sin(spot.y / 22.0 + 2.2 * sin(spot.z / 33.0 + 1.7)));
@@ -80,7 +85,12 @@ if (kind == 1.0)
         float2 g = q / bay, gp = px / bay;
         float2 b = g / float2(4.0, 5.0), bp = gp / float2(4.0, 5.0);
         float pier = FAR_COVER(b.x, bp.x, 0.0, 0.13), belt = FAR_COVER(b.y, bp.y, 0.0, 0.09), under = FAR_COVER(b.y, bp.y, 0.91, 0.09);
-        float hole = FAR_COVER(g.x, gp.x, 0.30, 0.42) * FAR_COVER(g.y, gp.y, 0.20, 0.56) * (1.0 - pier) * (1.0 - belt) * (1.0 - under);
+        // Four kinds of houses: single windows, tall slots between fins, bands of glass with a parapet in front of every floor, and closed walls with few openings
+        float style = floor(frac(Part * 43.7 + 0.13) * 4.0);
+        float fins = style == 1.0 ? 1.0 : 0.0, bands = style == 2.0 ? 1.0 : 0.0, closed = style == 3.0 ? 1.0 : 0.0;
+        float single = FAR_COVER(g.x, gp.x, 0.30, 0.42) * FAR_COVER(g.y, gp.y, 0.20, 0.56);
+        float slots = FAR_COVER(g.x, gp.x, 0.34, 0.40) * FAR_COVER(b.y, bp.y, 0.12, 0.74), glass = FAR_COVER(g.y, gp.y, 0.38, 0.44) * (1.0 - 0.8 * FAR_COVER(g.x, gp.x, 0.0, 0.07));
+        float hole = (fins > 0.0 ? slots : bands > 0.0 ? glass : single * lerp(1.0, step(0.72, FAR_DICE(floor(g / float2(2.0, 1.0)) + floor(Part * 61.0))), closed)) * (1.0 - (bands > 0.0 ? 0.0 : pier)) * (1.0 - belt) * (1.0 - under);
         float seed = floor(Part * 97.0);
         float2 area = floor(b) + seed;
         float chance = FAR_DICE(area) < LIT_PART * 2.2 * lively ? 0.7 : 0.012;
@@ -91,7 +101,15 @@ if (kind == 1.0)
         float dice = FAR_DICE(floor(g) + seed);
         float near = saturate((0.6 - max(gp.x, gp.y)) / 0.3);
         glow = (FAR_DICE(area + 7.0) < 0.2 ? Cold : Window) * hole * lerp(lerp(0.6 * chance, step(1.0 - chance, dice) * lerp(0.3, 1.1, frac(dice * 57.0)), near), lerp(0.45, 0.8, g.y - 5.0 * floor(b.y) < 2.5 ? 1.0 : 0.6), hall);
-        field = lerp(0.88, 1.1, FAR_DICE(area + 3.0)) * (1.0 - 0.75 * hole) * (1.0 + 0.7 * pier + 0.9 * belt - 0.6 * under);
+        field = lerp(0.82, 1.12, FAR_DICE(area + 3.0)) * (1.0 - 0.75 * hole) * (1.0 + 0.7 * pier * (1.0 - bands) + 0.9 * belt - 0.6 * under);
+        // What stands out: one side of a fin is lit and the other one dark, a parapet throws a shadow on the glass below it. Side of a window that the light reaches
+        float lit = falls.x > 0.0 ? 1.0 : 0.0;
+        field *= 1.0 + fins * (0.55 * FAR_COVER(g.x, gp.x, lerp(0.20, 0.74, 1.0 - lit), 0.08) - 0.45 * FAR_COVER(g.x, gp.x, lerp(0.74, 0.20, 1.0 - lit), 0.10));
+        field *= 1.0 + bands * (0.45 * FAR_COVER(g.y, gp.y, 0.30, 0.08) - 0.50 * FAR_COVER(g.y, gp.y, 0.82, 0.18));
+        field *= 1.0 + (1.0 - fins) * (1.0 - bands) * 0.5 * FAR_COVER(g.x, gp.x, lit > 0.0 ? 0.24 : 0.72, 0.06) * FAR_COVER(g.y, gp.y, 0.20, 0.56) * (1.0 - closed);
+        // Water has run down from the belts for a long time
+        float2 run = float2(q.x / 1.9, b.y);
+        field *= 1.0 - 0.34 * saturate((0.6 - px.x / 1.9) / 0.3) * step(0.66, FAR_DICE(float2(floor(run.x), floor(run.y)) + seed)) * frac(run.y) * lerp(0.4, 1.0, FAR_DICE(float2(floor(run.x), seed)));
     }
 }
 else if (kind == 2.0 || kind == 3.0)
@@ -121,6 +139,32 @@ else if (kind == 0.0)
 }
 else if (kind == 5.0)
     glow = Line * lerp(0.6, 1.2, Part);
+// What was hung on the walls later: machines and sheds with a lit upper edge and a shadow, and pipes that climb up. Also on plain walls, smaller there
+if ((kind == 0.0 || kind == 1.0) && abs(n.z) < 0.5)
+{
+    float2 cell = kind == 1.0 ? float2(14.0, 12.0) : float2(11.0, 9.0);
+    for (int i = 0; i < 2; i++)
+    {
+        float2 c = q / cell + float2(0.37, 0.61) * i, cp = px / cell, f = frac(c);
+        float2 id = floor(c) + floor(Part * 113.0) + 17.0 * i;
+        float there = step(FAR_DICE(id + 21.0), (kind == 1.0 ? 0.24 : 0.16)) * saturate((0.35 - max(cp.x, cp.y)) / 0.2);
+        float2 size = lerp(float2(0.14, 0.12), float2(0.52, 0.40), float2(FAR_DICE(id + 33.0), FAR_DICE(id + 45.0)));
+        float2 corner = lerp(float2(0.14, 0.16), 0.90 - size, float2(FAR_DICE(id + 57.0), FAR_DICE(id + 69.0)));
+        float thing = there * FAR_BOX(f, cp, corner, size), shadow = there * FAR_BOX(f, cp, corner - falls * float2(0.085, 0.10), size) * (1.0 - thing);
+        field = lerp(field * (1.0 - 0.55 * shadow), lerp(0.62, 1.2, FAR_DICE(id + 81.0)) * (1.0 + 0.55 * there * FAR_BOX(f, cp, corner + float2(0.0, size.y - 0.05), float2(size.x, 0.05))), thing);
+        glow *= (1.0 - thing) * (1.0 - 0.4 * shadow);
+    }
+    float lane = q.x / 19.0 + Part * 7.0, lp = px.x / 19.0, who = FAR_DICE(float2(floor(lane), floor(Part * 131.0)));
+    float wide = lerp(0.03, 0.075, frac(who * 17.3)), from = lerp(0.1, 0.8, frac(who * 31.9)), across = (frac(lane) - from) / wide;
+    float pipe = step(who, 0.34) * saturate((0.10 - lp) / 0.06) * saturate((frac(lane) - from) / lp + 0.5) * saturate((from + wide - frac(lane)) / lp + 0.5);
+    float beside = step(who, 0.34) * saturate((0.10 - lp) / 0.06) * saturate(1.0 - abs(across - 0.5 + 1.1 * sign(falls.x)) / 0.9) * (1.0 - pipe);
+    field = lerp(field * (1.0 - 0.45 * beside), 0.55 + 0.85 * saturate(falls.x > 0.0 ? across : 1.0 - across), pipe);
+    glow *= 1.0 - pipe;
+}
+// Whole stretches are older or newer than their neighbours, and warmer or colder
+float age = sin(q.x / 31.0 + 9.0 * Part) * sin(q.y / 47.0 + 5.0 * Part + 1.7 * sin(q.x / 53.0));
+field *= 1.0 + 0.16 * age;
+float3 tint = lerp(float3(1.09, 1.0, 0.89), float3(0.92, 1.0, 1.08), frac(Part * 23.1)) ;
 float3 color = Dark * (0.6 + 0.4 * n.z) + Fill * pow(saturate(0.25 + 0.75 * dot(n, FillFrom)), 1.5);
 float3 v = Hole.xyz - Pos;
 float d = dot(v, v);
@@ -128,6 +172,7 @@ color += HoleColor * saturate(dot(n, v) * rsqrt(d)) * exp(-d / (HOLE_REACH * HOL
 v = Deep.xyz - Pos;
 d = dot(v, v);
 color += DeepColor * saturate(dot(n, v) * rsqrt(d)) * exp(-d / (DEEP_REACH * DEEP_REACH));
+color *= tint;
 return lerp(color * shade * field + glow, INTO_COLOR, INTO);
 '''
 # What reaches up into a soft ceiling takes on its color, or one would see it end there. `FAR_INTO`: (middle of the ceiling in the map, its color) or None. The ceiling is under() of build_kit_dawn.py
@@ -179,7 +224,9 @@ def far_material(name):
                    Deep=constant(FAR_DEEP, 800), DeepColor=constant(FAR_DEEP_COLOR, 900), **more)
     if not mel.connect_material_property(color, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError(f'{name}: color was not connected')
-    mel.recompile_material(mat)
+    errors = [str(e) for e in mel.recompile_material(mat) or ()]
+    if errors:
+        raise RuntimeError(f'{name}: ' + ' | '.join(errors)[:1500])
     lib.save_loaded_asset(mat)
     return mat
 

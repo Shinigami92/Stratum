@@ -33,6 +33,10 @@ param(
     [string]$Picture = "",
     # Turn all cameras by this many degrees
     [int]$Yaw = 0,
+    # With the lamp of the player in every view. Needed for everything that changes what throws shadows
+    [switch]$Lamp,
+    # Label of a mover that goes to its end first. The views 620 to 631 need Carrier_Rise, without it they look into an empty hall
+    [string]$Send = "",
     # Write the GPU time of every pass to the log
     [switch]$Profile,
     # The first run of an option compiles shaders and can need more
@@ -94,6 +98,8 @@ if ($Option -eq "Rays") { $Arguments += "-CustomConfig=RayTracing" }
 if ($OnlyView) { $Arguments += "-StratumBenchView=$OnlyView" }
 if ($Start) { $Arguments += "-StratumStart=$Start" }
 if ($Hide) { $Arguments += "-StratumBenchHide=$Hide" }
+if ($Lamp) { $Arguments += "-StratumBenchLamp" }
+if ($Send) { $Arguments += "-StratumBenchSend=$Send" }
 if ($Profile) { $Arguments += "-StratumBenchProfile" }
 if ($Picture) { $Arguments += "-StratumPicture=$Picture" }
 if ($Yaw) { $Arguments += "-StratumBenchYaw=$Yaw" }

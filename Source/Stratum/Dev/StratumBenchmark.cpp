@@ -2,6 +2,7 @@
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Dev/StratumPlaytest.h"
 #include "DynamicRHI.h"
 #include "Engine/Engine.h"
@@ -10,11 +11,13 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Mechanisms/StratumMover.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Player/StratumBodyComponent.h"
+#include "Player/StratumCharacterBase.h"
 #include "RenderTimer.h"
 #include "StereoRenderTargetManager.h"
 #include "Stratum.h"
@@ -166,6 +169,28 @@ void UStratumBenchmark::ShowView(int32 Index)
 		{
 			PlayerStart = PlayerStart.Get(Pawn->GetActorLocation());
 			Stratum::TakePlayerAlong(GetWorld(), *PlayerStart, Views[Index]->GetActorLocation(), Views[Index]->GetActorRotation());
+			const AStratumCharacterBase* Character = Cast<AStratumCharacterBase>(Pawn);
+			if (Character && FParse::Param(FCommandLine::Get(), TEXT("StratumBenchLamp")))
+			{
+				// One for all views. Held a little lower and to the right, as on the flat screen
+				if (!Lamp)
+				{
+					const USpotLightComponent& Own = *Character->GetLampLight();
+					Lamp = NewObject<USpotLightComponent>(this);
+					Lamp->SetMobility(EComponentMobility::Movable);
+					Lamp->IntensityUnits = Own.IntensityUnits;
+					Lamp->bUseInverseSquaredFalloff = Own.bUseInverseSquaredFalloff;
+					Lamp->LightFalloffExponent = Own.LightFalloffExponent;
+					Lamp->Intensity = Own.Intensity;
+					Lamp->LightColor = Own.LightColor;
+					Lamp->AttenuationRadius = Own.AttenuationRadius;
+					Lamp->InnerConeAngle = Own.InnerConeAngle;
+					Lamp->OuterConeAngle = Own.OuterConeAngle;
+					Lamp->RegisterComponentWithWorld(GetWorld());
+				}
+				const FTransform Eyes(Views[Index]->GetActorRotation(), Views[Index]->GetActorLocation());
+				Lamp->SetWorldTransform(FTransform(FRotator(5.5, -2.7, 0.0), FVector(5.0, 28.0, -58.0)) * Eyes);
+			}
 		}
 		PC->SetViewTarget(Views[Index].Get());
 #if WITH_EDITOR
@@ -187,6 +212,31 @@ void UStratumBenchmark::ShowView(int32 Index)
 	}
 }
 
+bool UStratumBenchmark::IsUnderWay()
+{
+	FString Name;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("StratumBenchSend="), Name))
+	{
+		return false;
+	}
+	for (TActorIterator<AStratumMover> It(GetWorld()); It; ++It)
+	{
+		if (Stratum::GetLabel(*It) == Name)
+		{
+			if (!bSent)
+			{
+				bSent = true;
+				It->MoveTo(true);
+				return true;
+			}
+			return It->GetProgress() < 1.f;
+		}
+	}
+	UE_CLOG(!bSent, LogStratum, Error, TEXT("Benchmark: there is no mover %s"), *Name);
+	bSent = true;
+	return false;
+}
+
 void UStratumBenchmark::SetPhase(EPhase NewPhase)
 {
 	Phase = NewPhase;
@@ -206,6 +256,11 @@ void UStratumBenchmark::Tick(float DeltaTime)
 		if (!bBodyAdded)
 		{
 			AddBodyView();
+		}
+		if (IsUnderWay())
+		{
+			PhaseStart = Now;
+			break;
 		}
 		// Look at everything once, so shaders and streaming are done before anything is measured.
 		// Its clock stands still while something compiles. Beginning again would never end in a large map, where every place brings something new.

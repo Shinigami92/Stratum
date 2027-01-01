@@ -5,11 +5,14 @@
 #include "StratumBenchmark.generated.h"
 
 class ACameraActor;
+class USpotLightComponent;
 
 /**
  * Renderer benchmark. Runs only with -StratumBench=<Label>, then quits.
  * Visits every camera tagged "Bench" (ordered by its second tag), measures each one, takes a screenshot
  * and writes Saved/Benchmarks/<Label>.csv.
+ * -StratumBenchLamp: with the lamp of the player in every view, which is on most of the time in the game and throws shadows.
+ * -StratumBenchSend=<Label>: sends a mover to its end before anything is measured. The town of `rise` is far below its views until Carrier_Rise has brought it up.
  */
 UCLASS()
 class UStratumBenchmark : public UTickableWorldSubsystem
@@ -49,6 +52,13 @@ private:
 	bool bBodyAdded = false;
 	/** Where the player stood when the first view was shown. */
 	TOptional<FVector> PlayerStart;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USpotLightComponent> Lamp;
+
+	/** True until the mover of -StratumBenchSend is there. */
+	bool IsUnderWay();
+	bool bSent = false;
 	double PhaseStart = 0.0;
 	double LastTime = 0.0;
 };

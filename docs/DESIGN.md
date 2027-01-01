@@ -362,4 +362,4 @@ The rooms with ray tracing are averages of the whole flight, those for the heads
 
 ### Repeat the measurement
 
-Close the editor, then `Tools\run_benchmark.ps1 -Option A -View Stereo` (or `B`, `Flat`), for the demo with `-Map L_Demo`. About 2 minutes per run, results in `Saved/Benchmarks`. The scene comes from three scripts in `Tools/Editor`, run in this order: `build_textures.py`, `build_kit.py`, `build_shaft.py`. The last two are enough when the textures stay the same.
+Close the editor, then `Tools\run_benchmark.ps1 -Option A -View Stereo` (or `B`, `Flat`), for the demo with `-Map L_Demo`. About 2 minutes per run, results in `Saved/Benchmarks`. The scene comes from three scripts in `Tools/Editor`, run in this order: `build_textures.py`, `build_kit.py`, `build_shaft.py`. The last two are enough when the textures stay the same. `-Lamp` adds the lamp of the player to every view, for everything that changes shadows. `-Send Carrier_Rise` brings the town of `rise` up first, without it the views 620 to 631 look into an empty hall.

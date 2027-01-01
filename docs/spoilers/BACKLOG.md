@@ -356,7 +356,7 @@ Survey, answered on 2026-12-31 (`Saved/Guests/nxtman/survey_1231.json`). First r
 - [ ] Not tried by the automatic player: the trail of lamps in the ray tracing build, a teleport in VR past a lamp (does it still go on?), going back to an earlier light with half of the trail lit.
 - [ ] Telescopes one can look through (141, 148), decided for after 0.2.0.
 - [ ] Throwing with the mouse: a tap takes, a tap puts down, holding winds up and throws. More small things that can be taken in the other places.
-- [ ] **At home many things still can't be taken and thrown** (the user on 2026-12-31, marks 2, 4, 5 and 6 of the run at 22:39): the cans on the kitchen shelf, kettle, mug, plate, radio and candle on the table, the pile of books on the stool, the mug on the desk in `model`. Most of them have a loose twin already (`TWINS` in `loose_lib.py`), but `cell` is not in `TWIN_PLACES`. The cans need one.
+- [x] **At home many things still can't be taken and thrown** (the user on 2026-12-31, marks 2, 4, 5 and 6 of the run at 22:39). Built on 2027-01-01, in every place, see 18. It was: the cans on the kitchen shelf, kettle, mug, plate, radio and candle on the table, the pile of books on the stool, the mug on the desk in `model`. Most of them have a loose twin already (`TWINS` in `loose_lib.py`), but `cell` is not in `TWIN_PLACES`. The cans need one.
 - [ ] **The benchmark page is too technical** (the user on 2026-12-31): it should show a graph of the frame times, and values that somebody who only plays understands at once. Today every room has two numbers in ms.
 - [ ] Outline on wheels, chains and loose things. The inner ring on the button of the works, the small white spot at the handle of levers.
 - [ ] Far views: 106 (`stacks`, still almost only mist), 112 and 116 (`chain`, pale block with a regular grid of windows), 56, 127, 147 (only a little better). 89 and 151 were not seen in a picture.
@@ -364,6 +364,32 @@ Survey, answered on 2026-12-31 (`Saved/Guests/nxtman/survey_1231.json`). First r
 - [ ] Things that stick into each other: umbrella and suitcase in `mist`, two baskets each in `stacks` and `dawn`, suitcases and a cart in `chain`, kettle and stove in the room behind the window of `wheel`, where a plant also hovers 12 cm above its bucket.
 - [ ] Walls of the shaft and of iron have the same open ends at pillars that `cistern` had (17). The repair in `wall_lib.py` works there once their kits are built again.
 - [ ] Dead ends after a jump, all known since 2026-12-28, each needs a look (they may be none), a ladder or a fall zone: `fans` from (971868, 3904, -47254), `drain` from (950510, 26097, -45610) and (950519, 21552, -46265), `cistern` from (968496, 23612, -50387), `dawn` from (994427, -37177, -34714) and (995242, -37177, -34715), three each in `descent` (pit of the lift) and `power`.
+
+**18. The full run in the headset of 2026-12-31** (23:32, 66 marks, answered by the user on 2027-01-01 in `Saved/stratum-answers-4.txt`)
+
+What was right: "Always" is the best way to run, the arrows at the sliders, the orange lamps, the vibration, the red bridge, the crane was clear. The views into the distance are mostly liked.
+
+Built on 2027-01-01, to look at in the next run:
+
+- [x] Parts without a surface: cables, ropes, rubber, pipe bends, cloth, blanket, mattress, benches and floors of wood (13, 15, 21, 25, 26, 28 to 31, 36, 43, 44, 48, 51, 66).
+- [x] Brackets of pipes showed only some of their sides (6, 7, 8, 23). They are a mesh of their own now, and only where something is close enough to hold them.
+- [x] `power`: a slit above the window (9, 12).
+- [x] `rise` and the trains: nearly nothing threw a shadow (53 to 58).
+- [x] Orange lamps were missing beside the way, above all on the way back from the planet (4, 5, 19, 62 to 65). Those at the ring stay dark until the power is on.
+- [x] The city behind the windows of `weights` was not loaded yet (18). A static wall stood in the door of the train and hid the one that passes (59). Seen from the train, the bridge in `yard` looked as if it was not loaded, its deck is planks now (20).
+- [x] The gate at the lake opens sooner (22).
+- [x] Things to take in every place, not only twins of a few (1, 2, 11, 14, 16, 17, 53 and the home).
+- [x] Parts in the air or turned wrongly (10, 21, 24, 27, 32, 35, 37, 38, 46, 47, 60, 61). `Tools/find_floating.mjs` finds them, see `WORLD_ROUTE.md`. Along the way of this run the list of what is more than 4 cm off within 4.5 m was gone through and the real ones repaired, not every one of them was looked at in a picture.
+- [x] The puddle in the mist, moss, leaves and the tree (33, 34, 52).
+- [x] The cities far away: four kinds of facades, pipes and stains on the walls instead of the same windows everywhere (39 to 42, 45, 49, 50).
+
+Open:
+
+- [ ] Sit down on a chair (1), the user wanted to.
+- [ ] One of the two falls of 9 m was not on purpose, the user did not say which one. In the tilting hall of `board` at 26:40 it begins with a jump. In the yard of `line` at 31:08, right after the third wagon, there is no jump, so that is probably the accident. Ask before anything is changed there.
+- [ ] `find_floating.mjs` only looks at one place at a time, so what is held by the neighbour is listed too. Small rivets of iron walls stand up to 6 cm off.
+- [ ] `fans`: the plate behind the lever for the wind shows fine stripes and dots from less than a meter away (at 971044, -1026, -47487, 3014.73 s of the run). It was like that before this round. It is not a shadow and no second surface lies in its plane, so probably `M_Bar_Block` itself.
+- [ ] The facades far away cost 0.1 to 0.45 ms more on the graphics card (stereo, `403_FirstView` 8.55 -> 9.0, all others under 7.5), the shadows in `rise` up to 0.1 ms. All views stay under 11.1 ms on average. If the headset stutters at the first view, begin there.
 
 **8. Ideas after the night of 2026-12-26**
 

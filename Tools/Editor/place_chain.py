@@ -300,6 +300,23 @@ for angle, z, long in ((97, -3380, 34), (126, -2960, 26), (112, -5150, 40), (146
         straight('Shell/Pipes', (*at(a, far + 56), z), (*at(a, far + 56), z + 112), 7)
         straight('Shell/Pipes', (*at(a, kit.shell(z - 160)), z - 200), (*at(a, far + 30), z - 14), 16)
 
+# And inside, far above the way: seen from the bridge these walls were bare. Bundles that climb where a side is whole (type A, its first hole is at 4900), with straps and the boxes they end in
+risers = random.Random('risers')
+for side, letter in SHELLS.items():
+    if letter != 'A':
+        continue
+    for i in range(risers.choice((1, 2, 2, 3))):
+        turn, wide, low, high = risers.uniform(-5.6, 5.6), risers.choice((18, 24, 30, 42)), risers.uniform(1950, 2500), risers.uniform(3300, 4750)
+        flat = math.cos(math.radians(turn))
+        points = [(*at(side + turn, kit.shell(z) / flat - wide / 2 - 16), z) for z in (low, (low + high) / 2, high)]
+        for a, b in zip(points, points[1:]):
+            rope('Shell/Inner', a, b, wide / 12)
+        for z in range(round(low) + 160, round(high) - 100, 420):
+            p.turned('Shell/Inner', *at(side + turn, kit.shell(z) / flat - 14), z, 36, wide + 22, 14, side, collide=False)
+        for z, tall in ((low + 40, 120), (high + 90, 170)):
+            p.turned('Shell/Inner', *at(side + turn, kit.shell(z) / flat - 34), z, 76, wide + risers.uniform(50, 110), tall, side, collide=False)
+            p.turned('Shell/Inner', *at(side + turn, kit.shell(z) / flat - 36), z + 7, 88, wide + 124, 7, side, collide=False)
+
 RUN = (kit.LEDGE_IN + kit.LEDGE_OUT) / 2 + 2
 # (direction, what, height at the first edge as seen on the way), down with the angle getting smaller, up with it getting larger
 DOWN = ((157.5, 'Ledge', D1), (142.5, 'Steps', D1), (127.5, 'Ledge', D1 - 300), (112.5, 'Steps', D1 - 300), (97.5, 'Broken', D1 - 600), (82.5, 'Steps', D1 - 600),
@@ -1140,8 +1157,10 @@ for x, y, z, w in ((437, -57, 176, 0.13), (418, 86, 204, 0.10), (412, -21, 106, 
 for y, z, out, s, long in ((-11.5, 97, 5, 0.42, 0.9), (13, 72, 7, 0.36, 0.8), (-42, 131, 8, 0.6, 0.8), (37, 92, 5, 0.5, 0.9), (-76, 88, 1, 0.7, 0.7), (69, 143, 8, 0.7, 1.0), (-24, 58, 6, 0.3, 0.8), (50, 60, 2, 0.4, 0.8)):
     ahead('SM_Chain_Front_Top', WALL_X - out, y, z, yaw=180, roll=180, scale=(s, s * dice.choice((1, -1)), s * long))         # masses that hang out of it, upside down
     ahead('SM_Block', WALL_X - out + 5 * s, y, z + 0.9, scale=(13.5 * s, 33 * s, 2.4))
-    for side in (-1, 1):                                # and what holds them
-        ahead('SM_Block', WALL_X - out + 1.5, y + side * 11 * s, z + 7, pitch=dice.uniform(28, 40), scale=(17 * s + 6, 0.8, 1.1))
+    for side in (-1, 1):                                # and what holds them: from the front of the plate up into the wall
+        x0, x1 = WALL_X - out - 1.2 * s, WALL_X + 1.5
+        rise = (x1 - x0) * math.tan(math.radians(dice.uniform(40, 52)))
+        ahead('SM_Block', (x0 + x1) / 2, y + side * 11 * s, z + 1.2 + rise / 2, pitch=math.degrees(math.atan2(rise, x1 - x0)), scale=(math.hypot(x1 - x0, rise), 0.8, 1.1))
 
 
 # UNDER THE RIDES: a town of towers with spires, all of them far below the cars and black in front of the glow, so that one never looks down into nothing. The mouth stays free

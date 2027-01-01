@@ -782,7 +782,7 @@ puddle(14290, 1960, 0, 210, 95, 14)
 puddle(15140, 1753, 0, 290, 26, 0, True)
 puddle(16390, 2400, 0, 105, 62, -20)
 puddle(14790, 2270, 0, 170, 22, 90, True)
-puddle(17200, 2300, 0, 240, 130, 25)
+puddle(16560, 1560, 0, 200, 115, 25)
 
 # The first roof. It has a floor of its own, sheets of tar. The house was theirs: washing on the line, a child's height beside the door, boots that got too small
 D = 'Roof_A'

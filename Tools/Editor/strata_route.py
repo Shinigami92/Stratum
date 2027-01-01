@@ -66,6 +66,8 @@ class Trail:
     def __init__(self, actors):
         self.on, self.at, self.left = [], None, {}
         for a in actors:
+            if a.get_editor_property('needs_power'):        # for the way back at the end, behind the last sphere
+                continue
             where = a.get_actor_transform()
             for lamp in a.get_editor_property('lamps'):
                 p = where.transform_location(lamp.get_editor_property('glass').translation)

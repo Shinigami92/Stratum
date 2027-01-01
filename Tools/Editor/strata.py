@@ -74,7 +74,7 @@ PLACES = {
     'crane': dict(stage=1, at=(0, 0, 0), yaw=0, exit=(-112, -40, -48, 180), box=(-112, 67, -128, 20, -80, 30), mood=S, keep=('shaft', 'cell', 'rim', 'power', 'ring')),
     'descent': dict(stage=1, at=(-112, -40, -48), yaw=180, exit=(14, 0, -452, 0), box=(0, 14, -14, 14, -470, 12), mood='inside', keep=('shaft', 'cell', 'rim', 'power', 'crane', 'wheel', 'deep')),
     # Stratum 2
-    'weights': dict(stage=2, at=(-126, -40, -500), yaw=180, exit=(20, -68, 32, -90), box=(-1, 62, -70, 6, -70, 60), mood=W, keep=('outside',)),
+    'weights': dict(stage=2, at=(-126, -40, -500), yaw=180, exit=(20, -68, 32, -90), box=(-1, 62, -70, 6, -70, 60), mood=W, keep=('outside', 'deep')),
     'wheel': dict(stage=2, at=(-146, 28, -468), yaw=90, exit=(74, 0, 38, 0), box=(0, 76, -40, 40, -40, 60), mood=W, keep=('descent', 'deep', 'outside')),
     'board': dict(stage=2, at=(-146, 102, -430), yaw=90, exit=(118, -30, -22, -90), box=(0, 120, -30, 40, -80, 40), mood=W, keep=('deep', 'outside')),
     'deep': dict(stage=2, at=(-202, 60, -330), yaw=180, box=(0, 3000, -1000, 1000, -900, 1300), mood='deep', scenery=True),

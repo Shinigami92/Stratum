@@ -103,14 +103,15 @@ p.attach(town, carrier)
 
 
 def rides(a):
-    """Goes with the town. Moving things must not touch the distance map of the scene, and nothing up there throws a shadow."""
+    """Goes with the town. Moving things must not touch the distance map of the scene. They throw shadows in the lamp that the player carries, all but glass, water and what shines."""
+    clear = any(word in str(a.get_actor_label()) for word in ('Panes', 'Lamps', 'Water', 'Tube'))
     for c in a.get_components_by_class(unreal.StaticMeshComponent):
-        for key in ('cast_shadow', 'affect_distance_field_lighting', 'affect_dynamic_indirect_lighting'):
+        for key in ('affect_distance_field_lighting', 'affect_dynamic_indirect_lighting', *(('cast_shadow',) if clear else ())):
             c.set_editor_property(key, False)
     return p.attach(a, town)
 
 
-for key in ('cast_shadow', 'affect_distance_field_lighting', 'affect_dynamic_indirect_lighting'):
+for key in ('affect_distance_field_lighting', 'affect_dynamic_indirect_lighting'):
     town.get_editor_property('moving_mesh').set_editor_property(key, False)
 town.get_editor_property('moving_mesh').set_material(0, place_lib.lib.load_asset(f'{place_lib.KIT}/{COATS["Ground"]}'))
 for name in ('House_Gate', 'House_Row', 'House_High', 'House_Low', 'House_Back', 'Deck_Iron', 'Wood'):
@@ -128,10 +129,13 @@ for name in ('Basin', 'Basin_Dirt', 'Basin_Water', 'Leaves_Dry', 'Tree'):       
 for name in ('Bench', 'Bench_Iron'):
     rides(p.single(f'Rise_{name}', f'SM_Rise_{name}', kit.BASIN[0] - 225, -60, -DEEP, 2, folder='Town'))
 rides(p.single('Rise_Washing', 'SM_Rise_Washing', 0, 0, -DEEP, folder='Town'))
-for name, x, y, z, yaw in (('SM_Kettle', 987, -102, 474.6, 30), ('SM_Kettle_Grip', 987, -102, 474.6, 30), ('SM_Cup', 1003, -76, 474.6, 70), ('SM_Stool', 962, -28, 400.6, 15), ('SM_Cup', 2560, -462, 875, 200),
-                           ('SM_Coat', 2833, -560, 988, 180), ('SM_Coat_Hook', 2833, -560, 988, 180), ('SM_Kettle', 1218, 1064, 88, 120), ('SM_Kettle_Grip', 1218, 1064, 88, 120), ('SM_Thermos', 3512, 338, 0.5, 40),
-                           ('SM_Cup', 3536, 346, 0.5, 200)):
+for name, x, y, z, yaw in (('SM_Stool', 962, -28, 400.6, 15), ('SM_Coat', 2833, -560, 988, 180), ('SM_Coat_Hook', 2833, -560, 988, 180)):
     rides(p.single(f'Rise_{name[3:]}_{x}', name, x, y, z - DEEP, yaw, folder='Town'))
+# What can be taken. It goes up with the floor or the table it lies on, and throws shadows like everything that is loose
+for name, x, y, z, yaw in (('SM_Loose_Kettle', 987, -102, 474.6, 30), ('SM_Loose_Mug', 1003, -76, 474.6, 70), ('SM_Loose_Kettle', 1218, 1064, 88, 120), ('SM_Thermos', 3512, 338, 0.5, 40), ('SM_Loose_Mug', 3536, 346, 0.5, 200),
+                           ('SM_Loose_Mug', 2548, -463, 875, 200), ('SM_Loose_Battery', 2566, -479, 875, 4), ('SM_Thermos', 2597, -473, 875, 150), ('SM_Loose_Tin', 2613, -482, 875, 20), ('SM_Loose_Tin_Open', 2624, -471, 875, 0),
+                           ('SM_Loose_Tin_Box', 2660, -478, 875, -12), ('SM_Book_2', 2692, -474, 875, 78)):
+    p.thing_to_take(f'Loose_Rise_{name[3:].replace("Loose_", "")}_{x}', name, x, y, z - DEEP, yaw)
 for name, x, y, z, intensity, radius in kit.LAMPS:
     if name == 'Room':                                      # the only cold one of the town
         rides(p.lamp('Rise_Room', x, y, z - 16 - DEEP, intensity, radius, strip=0, color=COLD))

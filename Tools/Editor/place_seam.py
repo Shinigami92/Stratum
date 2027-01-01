@@ -375,8 +375,10 @@ def dim_way(label, name, part, t=0.5, side=1, up=196.0, color=COLD, intensity=DI
     p.wall_lamp(label, x0 + (x1 - x0) * t - 40 * c, y0 + (y1 - y0) * t - 40 * s, z0 + (z1 - z0) * t + up, out, intensity, 750, length, gap=5, color=color, light=light, dead=dead, high=0.45, **more)
 
 
-def veins(points, out, piece=290.0):
-    """Cables on a wall through these points."""
+def veins(points, out, piece=290.0, boxes=True):
+    """Cables on a wall through these points. `boxes`: where they begin and end, otherwise they would stop in the air."""
+    for x, y, z in (points[0], points[-1]) if boxes else ():
+        p.add('Veins', 'SM_Seam_Veins_Box', x, y, z, yaw=out)
     for (x0, y0, z0), (x1, y1, z1) in zip(points, points[1:]):
         long = math.dist((x0, y0), (x1, y1))
         n = max(1, round(long / piece))
@@ -392,12 +394,17 @@ def veins_along(name, side, up=212.0, first=0, last=None):
     """On the wall of a passage, just below its ceiling. `side`: -1 left, 1 right."""
     line = ALL_WAYS[name]
     last = len(line) - 1 if last is None else last
-    for i in range(first, last):
-        (x0, y0, z0), (x1, y1, z1) = line[i], line[i + 1]
-        a = math.degrees(math.atan2(y1 - y0, x1 - x0))
-        c, s = rp.direction(a + 90 * side)
-        d = 82.0
-        veins([(x0 + d * c, y0 + d * s, z0 + up), (x1 + d * c, y1 + d * s, z1 + up)], a - 90 * side)
+    ways = [math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) for a, b in zip(line[first:last], line[first + 1:last + 1])]
+    points, d = [], 82.0
+    for i in range(first, last + 1):
+        before, after = ways[max(i - first - 1, 0)], ways[min(i - first, len(ways) - 1)]
+        turn = (after - before + 180) % 360 - 180               # in a corner both walls meet further away from the middle of the passage
+        c, s = rp.direction(before + turn / 2 + 90 * side)
+        reach = d / math.cos(math.radians(turn / 2))
+        points.append((line[i][0] + reach * c, line[i][1] + reach * s, line[i][2] + up))
+        p.add('Veins', 'SM_Seam_Veins_Box', *points[-1], yaw=before + turn / 2 - 90 * side)
+    for a, b, way in zip(points, points[1:], ways):
+        veins([a, b], way - 90 * side, boxes=False)
 
 
 def lump(group, x, y, z, size, yaw=None, collide=False, flat=1.0):
@@ -410,6 +417,13 @@ def grown(group, cell, side, a, size, up=0.0, deep=1.0, kind=None):
     x, y = cell.plane(side, a)
     c, s = rp.direction(cell.out(side))
     p.add(group, kind or r.choice(('SM_Overgrown_A', 'SM_Overgrown_B')), x - 12 * c, y - 12 * s, cell.z + up, yaw=cell.out(side) + r.uniform(-7, 7), scale=(size * deep, size, size))
+
+
+def mass(group, cell, side, a, wide, deep):
+    """The same in a room where one comes close to it. Its blocks stand on the floor or hang from the ceiling."""
+    x, y = cell.plane(side, a)
+    c, s = rp.direction(cell.out(side))
+    p.add(group, r.choice(('SM_Seam_Mass_A', 'SM_Seam_Mass_B')), x - 12 * c, y - 12 * s, cell.z, yaw=cell.out(side) + r.uniform(-7, 7), scale=(deep, wide, cell.high / 420))
 
 
 def closed(cell, groups, u0, u1, high=300, step=45.0):
@@ -602,8 +616,8 @@ for name, part, side in (('To_Room', 2, 1), ('Arm_1b', 2, -1), ('Out_3', 3, 1), 
 # --- 5. The room with the sphere: somebody lived here until the wall came -------------------------------------------------------
 
 p.sphere('Sphere_Seam', *room.plane('l', 470), room.z, room.out('l'), view=room.yaw, touch=340)
-for a, size, up, deep in ((170, 0.085, -20, 0.8), (400, 0.12, -190, 0.95), (640, 0.1, -60, 1.0), (300, 0.07, -30, 1.3), (540, 0.075, -40, 1.5)):       # the mass came in at the right and took half of the room
-    grown('Rooms/Room/Mass', room, 'r', a, size, up, deep)
+for a, wide, deep in ((170, 0.85, 0.75), (400, 1.2, 1.2), (640, 1.0, 1.1), (300, 0.7, 0.95), (540, 0.75, 1.2)):       # the mass came in at the right and took half of the room
+    mass('Rooms/Room/Mass', room, 'r', a, wide, deep)
 for u, bend in ((180, 5), (430, -7), (690, 9)):         # its old beams gave way
     x, y = room.at(u, 40)
     p.turned('Rooms/Room/Beams', x, y, room.z + 388, 24, 720, 26, room.yaw + bend, collide=False)
@@ -859,8 +873,8 @@ for u in (330, 560):
 for z in (42, 132):
     dead_1.solid(326, 640, -240, -157, z - 5, z, 'Rooms/Dead_1/Bunk', z < 50)
     dead_1.solid(326, 640, -243, -238, z, z + 14, 'Rooms/Dead_1/Bunk', False)
-for a, size, up, deep in ((-150, 0.075, -120, 1.0), (30, 0.085, -190, 0.9), (170, 0.07, -90, 1.1)):
-    grown('Rooms/Dead_1/Mass', dead_1, 'f', a, size, up, deep)
+for a, wide, deep in ((-150, 0.75, 0.8), (30, 0.85, 0.82), (170, 0.7, 0.82)):
+    mass('Rooms/Dead_1/Mass', dead_1, 'f', a, wide, deep)
 dead_1.solid(520, 660, -250, 250, 0, 268, CLIP)
 p.rows('Things', rp.thing('SM_Chair_Wood_Broken', *dead_1.at(480, 60), dead_1.z, dead_1.yaw + 150))
 dim('Dead_1', dead_1, 'r', 380, up=196, color=place_lib.WARM, trail=True, reach=600, intensity=3.5, length=50)

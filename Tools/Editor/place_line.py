@@ -761,7 +761,8 @@ for end, (x, y, z) in PLACES.items():       # two cabins, exactly alike. They st
         if name == 'Lights' and end == 'B':
             continue
         a = stay(p.single(f'Line_Cabin_{end}_{name}', f'SM_Maglev_{name}', x, y, z, folder='Train', only_seen=name in ('Trim', 'Lights', 'Hull', 'Rubber', 'Glass', 'Lights_Front')))
-        a.static_mesh_component.set_editor_property('cast_shadow', False)
+        if name not in ('Trim', 'Seats'):           # as in place_ring.py
+            a.static_mesh_component.set_editor_property('cast_shadow', False)
         if name.startswith('Lights'):
             cabin_lamps.append(a)
     # What its lamps throw ahead, at the end one walks up to: in the first station the back, in the last one the front

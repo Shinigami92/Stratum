@@ -53,7 +53,7 @@ CRANK_TURNS, SPEED_1 = 4, 110.0             # the lake follows the hand on the c
 SPEED_2, RAMP_2 = 60.0, 15.0                # 16 s
 SPEED_3, RAMP_3 = 72.0, 14.0                # 45 s
 DEEP = 300                                  # how far the catching disc lies below the surface
-GATE_1, GATE_2, GATE_3 = 3.0, 17.0, 48.0    # s after which the gates open. The water has to be below the stairs by then
+GATE_1, GATE_2, GATE_3 = 3.0, 11.5, 48.0    # s after which the gates open. The water has to be below the stairs when one fits through, 3 s later
 ON_WALL, CROWN, GALLOWS, COLUMNS = 4.9, 20.8, 27.2, 35.4      # s after which the rows of lamps begin to come on, just when the water has uncovered them
 RUN_OFF, DRY = 60.0, 70.0                   # s for which water still runs out of the hall when the lake is gone, and the cm that its mover goes in that time
 

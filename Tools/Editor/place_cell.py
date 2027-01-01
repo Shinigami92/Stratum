@@ -14,6 +14,7 @@ the chalk adds a stroke to the wall, and the cord brings the lamp back. Then the
 import importlib
 import math
 import os
+import random
 import sys
 
 import unreal
@@ -84,6 +85,24 @@ def at(angle, reach):
     return RX + reach * math.cos(math.radians(angle)), RY + reach * math.sin(math.radians(angle))
 
 
+def tins(label, x, y, yaw, seed):
+    """On a shelf of build_kit_cell.py, in rows, the way somebody does it who has a lot of time. All of them can be taken. None stands on another one: that one would stay in the air."""
+    boards = random.Random(11)              # as in shelf() there: how crooked its boards are
+    boards.uniform(-0.6, 0.6), boards.uniform(-0.6, 0.6)
+    mine, c, s, n = random.Random(seed), math.cos(math.radians(yaw)), math.sin(math.radians(yaw)), 0
+    for z, first, last, gap in ((52, -72, 74, 0.35), (102, -74, 30, 0.4), (152, -40, 72, 0.45)):
+        lean, _ = boards.uniform(-0.8, 0.8), boards.uniform(-0.5, 0.5)
+        v = first
+        while v < last:
+            name = mine.choice(('Tin', 'Tin', 'Tin_Low', 'Tin_Low', 'Tin_Open'))
+            half = 4.2 if name == 'Tin_Open' else 5.2
+            if mine.random() > gap:
+                u, w = mine.uniform(12, 20), v + half
+                p.thing_to_take(f'Loose_Cell_{label}_{n}', f'SM_Loose_{name}', x + u * c - w * s, y + u * s + w * c, z + 1.55 - w * math.sin(math.radians(lean)), mine.uniform(0, 360))
+                n += 1
+            v += 2 * half + mine.uniform(0.4, 1.6)
+
+
 BED = 1                                 # seen from the middle of the room. The way out is at 45
 p.add('Room/Bed', 'SM_Cell_Boards', *at(BED + 1, 452), 0, yaw=BED + 92, collide=True)
 p.add('Room/Bed', 'SM_Cell_Mattress', *at(BED, 446), 7.4, yaw=BED + 94, collide=True)
@@ -122,7 +141,7 @@ p.rows('Room/Stove', rp.thing('SM_Stool', *at(STOVE - 9, 402), 0, 10))
 p.add('Room/Stove', 'SM_Cup', *at(STOVE - 9, 402), 45, yaw=120)
 p.rows('Room/Stove', rp.thing('SM_Bucket_Dented', *at(STOVE + 9.5, 508), 0, 50))
 p.add('Room/Stove', 'SM_Cell_Shelf', *at(STOVE + 23, 584), 0, yaw=STOVE + 203, collide=True)
-p.add('Room/Stove', 'SM_Cell_Tins', *at(STOVE + 23, 584), 0, yaw=STOVE + 203)
+tins('Stove', *at(STOVE + 23, 584), STOVE + 203, 4)
 p.rows('Room/Stove', rp.thing('SM_Jerrycan', *at(STOVE + 18, 548), 0, STOVE + 100))
 p.rows('Room/Stove', rp.thing('SM_Jerrycan', *at(STOVE + 21.5, 552), 0, STOVE + 112))
 p.rows('Room/Stove', rp.thing('SM_Coat', *at(STOVE - 13, 562), 186, STOVE + 167))
@@ -208,7 +227,7 @@ for k in (0, 1):                        # it hangs through where the cloth is
     p.single(f'Cell_Line_{k}', 'SM_Cable', *q, 238, line_yaw + 180 * k, pitch=-math.degrees(math.atan2(11, line_long / 2)), scale=(math.hypot(line_long / 2, 11) / 1000, 0.22, 0.22), folder='Kitchen')      # alone, so that it throws no shadow: that looked like a second, thicker line
 p.single('Cell_Washing', 'SM_Cell_Cloth', *(rope0[k] + (rope1[k] - rope0[k]) * 0.5 for k in (0, 1)), 228, line_yaw + 90, material='M_Cell_Linen', folder='Kitchen', only_seen=False)
 p.add('Kitchen/Things', 'SM_Cell_Shelf', *beside(KIT1 - 1, 252), 0, yaw=225, collide=True)
-p.add('Kitchen/Things', 'SM_Cell_Tins', *beside(KIT1 - 1, 252), 0, yaw=225)
+tins('Kitchen', *beside(KIT1 - 1, 252), 225, 7)
 # The first lamp of the trail (on_trail() in place_lib.py): it comes on when somebody walks in. Before that a little pale light shows where the doorway is
 arm, glow = rp.bracket_lamp(*beside(ta, KIT_DEEP - 25), 226, -45, 62)
 p.rows('Kitchen/Lamp', [row for row in arm if row[0] != 'SM_Lamp_Cage_Glow'])

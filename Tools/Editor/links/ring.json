@@ -1199,6 +1199,18 @@
      "S": {
       "struct": "StratumControlEffect",
       "target": {
+       "L": "Rim_Trail_Return"
+      },
+      "action": {
+       "A": "POWER_ON"
+      },
+      "delay": 43.6
+     }
+    },
+    {
+     "S": {
+      "struct": "StratumControlEffect",
+      "target": {
        "L": "Lift_Home"
       },
       "action": {

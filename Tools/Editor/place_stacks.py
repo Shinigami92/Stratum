@@ -859,11 +859,27 @@ for q in range(8):
     rope('Slid', (x + 40, y, z), (x - rough.uniform(10, 60), y + rough.uniform(-70, 70), z - rough.uniform(300, 1300)), rough.uniform(1.0, 2.2))
 
 
+def on_floor(x, y, z, room=12):
+    """Whether one of the blocks that stand here already is at this point"""
+    for (_, mesh, _), items in p.batches.items():
+        if mesh == 'SM_Block':
+            for bx, by, bz, yaw, pitch, roll, scale in items:
+                if abs(z - bz) < 50 * scale[2] and math.hypot(x - bx, y - by) < 75 * max(scale[:2]) + room:
+                    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+                    if abs((x - bx) * c + (y - by) * s) < 50 * scale[0] + room and abs((y - by) * c - (x - bx) * s) < 50 * scale[1] + room:
+                        return True
+    return False
+
+
 def vines(side, plane, u, k, longest, low, wide=1.0):
     """From the floor `k` of a wall at `plane` down to `low` at most. `u`: along the wall."""
     out = 1 if side[0] == '+' else -1
     d = plane + out * rough.uniform(30, 90)
     long = min(longest * rough.uniform(0.45, 1.0), k * M - low)
+    while on_floor(*((u, d) if side[1] == 'y' else (d, u)), k * M - 4):         # a ledge or a stair goes on here
+        d += 10 * out
+        if abs(d - plane) > 400:
+            return
     if long > 150:
         p.add('Vines', 'SM_Stacks_Vines', *((u, d) if side[1] == 'y' else (d, u)), k * M + 3, yaw=OUT[side], scale=(wide, wide * rough.choice((1, -1)) * rough.uniform(0.9, 1.25), long / 1150))
 
@@ -1173,6 +1189,7 @@ def trail(name, lamps, light=0, box=None, interval=0.5, delay=0.1, loud=False, a
         for i, (x, y, z, yaw) in enumerate(lamps):
             c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
             p.add('Light/Cases', 'SM_Stacks_Lamp_Case', x, y, z, yaw=yaw)
+            p.cases.append((x, y, z, yaw))
             p.on_trail(f'{name}_{i + 1}', 'SM_Lamp_Trail', (x - 19 * c, y - 19 * s, z), (x, y, z), TRAIL_LIGHT / 0.45 if i < light else 0, TRAIL_RADIUS, yaw, scale=(0.58, 0.375, 1.25),
                        reach=650 if len(lamps) > 1 and i == 0 or box is None or 'cell' in more else 850)
         return None
@@ -1184,6 +1201,7 @@ def trail(name, lamps, light=0, box=None, interval=0.5, delay=0.1, loud=False, a
     for x, y, z, yaw in lamps:
         placed.append(unreal.Transform(location=[x - x0, y - y0, z - z0], rotation=unreal.Rotator(yaw=yaw)))
         p.add('Light/Cases', 'SM_Stacks_Lamp_Case', x, y, z, yaw=yaw)
+        p.cases.append((x, y, z, yaw))
     row.set_editor_property('lamps', placed)
     if box:
         p.trigger(f'Stacks_Notice_{name}', *box, [(L(f'Stacks_Row_{name}'), ACT.POWER_ON, delay), *also], **more)
@@ -1226,7 +1244,7 @@ trail('Ahead', lamps, 0, (3900, 4350, *LA, 1470, 1770), interval=0.55, delay=1.2
 
 # The two ways up. Both lines can be seen from the roof
 OUTSIDE = [
-    trail('Out_1', [outside((34, -10, 8), '+x')], 0, (WEST, WEST + 210, -3300, -2800, 2370, 2670)),
+    trail('Out_1', [outside((34, -10, 8), '+x', 285)], 0, (WEST, WEST + 210, -3300, -2800, 2370, 2670)),
     trail('Out_2', [outside((34, -13, 9), '+x'), outside((34, -15, 9), '+x')], 1, (WEST, WEST + 240, -3900, -3500, 2450, 3000)),
     trail('Out_3', [outside((35, -16, 9), '+y'), outside((38, -16, 9), '+y')], 0, (WEST, WEST + 500, NORTH, NORTH + 300, 2670, 2970)),
     trail('Out_4', [outside((41, -16, 9), '+y'), inside((40, -16, 11), '-x')], 1, (11200, 11900, NORTH, NORTH + 210, 2670, 2970)),

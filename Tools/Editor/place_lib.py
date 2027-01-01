@@ -172,6 +172,8 @@ class Place(map_lib.Map):
         self.existing = {label: a for label, a in self.existing.items() if a.actor_has_tag(self.tag)}    # not the views of other places
         self.links, self.route, self.zones, self.lamps, self.attached, self.controls = [], [], [], [], set(), []
         self.trails = {}                        # group: lamps beside the way, see on_trail()
+        self.trail_power = set()                # groups that stay dark until a control gives power to <Place>_Trail_<group>
+        self.cases = []                     # lamps with a case of their own, see hang_cases()
         self.trail_zones = {}                   # group: names of zones. Its lamps only shine while the player is in one of them, as in light_area(). For halls that one cannot look into from elsewhere
         self.without = {}
         self.asset, self.layer = layer(name, self.problems)
@@ -210,7 +212,7 @@ class Place(map_lib.Map):
         if not twins:
             return False
         self.last_loose = None
-        if self.place not in loose_lib.TWIN_PLACES or (self.place, group) in loose_lib.TWINS_STAY or roll or abs(pitch) > 10 or max(scale) - min(scale) > 0.01 or (pitch and len(twins) > 1):
+        if (self.place, group) in loose_lib.TWINS_STAY or roll or abs(pitch) > 10 or max(scale) - min(scale) > 0.01 or (pitch and len(twins) > 1):
             return False
         k, c, s = scale[0], math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         for twin, (dx, dy, dz), turn in twins:
@@ -464,7 +466,7 @@ class Place(map_lib.Map):
                 for key, value in values.items():
                     lamp.set_editor_property(key, value)
                 lamps.append(lamp)
-            self.put(a, meshes=[self.mesh(name) for name in meshes], lamps=lamps, haze_mesh=lib.load_asset('/Engine/BasicShapes/Sphere'), haze_material=lib.load_asset(f'{KIT}/M_Haze'))
+            self.put(a, meshes=[self.mesh(name) for name in meshes], lamps=lamps, haze_mesh=lib.load_asset('/Engine/BasicShapes/Sphere'), haze_material=lib.load_asset(f'{KIT}/M_Haze'), needs_power=group in self.trail_power)
             a.tags = [*a.tags, f'Trail_{self.place}']           # it goes and comes with the place, see areas()
             if group in self.trail_zones:
                 self.light_area(a, self.trail_zones[group])
@@ -569,6 +571,22 @@ class Place(map_lib.Map):
         hit = unreal.SystemLibrary.line_trace_single(world, unreal.Vector(*self.to_map(*start)), unreal.Vector(*self.to_map(*end)), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
                                                      True, list(ignore), unreal.DrawDebugTrace.NONE, True)
         return hit.to_tuple()[3] if hit else None
+
+    def hang_cases(self):
+        """`self.cases`: lamps with a case of their own, (x, y, z, yaw). In front of an opening there is no wall behind them, then two rods hold them from what is above."""
+        own = [a for a in self.scenery if 'Lamp_Case' in str(a.get_actor_label())] + [a for a in self.actors.get_all_level_actors() if isinstance(a, unreal.StratumLightRow)]
+        for x, y, z, yaw in self.cases:
+            c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+            spots = [(x - 18 * c - side * s, y - 18 * s + side * c) for side in (-66, 66)]
+            if all(self.ray((u, v, z + up), (u - 16 * c, v - 16 * s, z + up), own) is not None for u, v in spots for up in (-12, 12)):
+                continue
+            for u, v in spots:
+                far = self.ray((u, v, z + 20), (u, v, z + 170), own)
+                if far is None:
+                    if self.ray((u, v, z), (u - 16 * c, v - 16 * s, z), own) is None:
+                        self.problems.append(f'a lamp at {[round(q) for q in (x, y, z)]} has nothing behind or above it')
+                elif far > 3:
+                    self.add('Light/Holders', 'SM_Block', u, v, z + 20 + far / 2, yaw=yaw, scale=(0.03, 0.03, far / 100 + 0.02))
 
     def hold(self, name, at, out, length, slope=0.0, upwards=False, lean=0.0):
         """Where the surface behind a lamp is, measured against `out` every 20 cm along the lamp, so that no rib goes through it. The closest one counts, so nothing ends up in the wall. If there is a rib,
@@ -1113,13 +1131,16 @@ class Place(map_lib.Map):
 
     def finish(self):
         moved, rest = self.prevent_flicker()
+        pipes = [row for (_, name, _), rows in self.batches.items() if name == 'SM_Pipe' for row in rows]
         self.flush()
         lamps, self.batches, joints = self.lamps, {}, 0
-        if lamps or self.controls:
+        if lamps or self.controls or pipes or self.cases:
             self.solid(True)
             self.place_lamps()
             self.fit_controls()
+            self.hang_cases()
             joints = joint_lib.lay(self)
+            joint_lib.hold_pipes(self, pipes)
             self.solid(False)
             held, left = self.prevent_flicker()
             self.flush_more()

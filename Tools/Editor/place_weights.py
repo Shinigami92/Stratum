@@ -772,9 +772,10 @@ p.sound('Weights_Gallery', 'Hum_Loop', 880, -3300, BRIDGE + 700, 0.3, 2600, 0.7)
 
 # --- Zones ------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-p.here(-20, WEST - 60, -230, 560, -100, 700, 'weights entry')
-p.here(GX0 - 80, WEST - 60, GY0 - 80, GY1 + 80, BRIDGE - 100, GTOP + 100, 'weights gallery')
-p.here(WEST - 60, EAST + 100, SOUTH - 500, NORTH + 60, BOTTOM - 100, TOP, 'weights hall')
+p.here(-20, WEST - 60, -230, 560, -100, 700, 'weights entry', without=('deep',))
+p.here(GX0 - 80, WEST - 60, GY0 - 80, GY1 + 80, BRIDGE - 100, GTOP + 100, 'weights gallery', without=('deep',))
+p.here(WEST - 60, EAST + 100, SOUTH - 500, NORTH + 60, BOTTOM - 100, TOP, 'weights hall', without=('deep',))
+p.here(HOIST1[0] - 300, EAST + 100, -6750, -4850, HIGH + 250, TOP, 'weights hoist')             # from the hoist one looks out of the window, and far out there stands `deep`
 AIR = dict(fog_density=0.006, fog_color=(0.0100, 0.0130, 0.0165), fog_glow=(0.030, 0.042, 0.056), ambient_intensity=0.07, ambient_color=(180, 205, 240), sun_intensity=0.06, sun_color=(205, 225, 255))
 p.mood('Hall', WEST - 40, EAST + 60, SOUTH - 60, NORTH + 40, BOTTOM - 60, TOP, **AIR, second_fog_density=1.0, second_fog_height_falloff=1.0, second_fog_height_offset=-6000.0)
 p.mood('Entry', 0, WEST - 100, -210, 540, -60, 480, priority=1, blend=2.0, **{**AIR, 'fog_density': 0.004})

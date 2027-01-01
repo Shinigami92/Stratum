@@ -1212,6 +1212,7 @@ for k in (-1, 1):
 p.lamp('Wheel_Lever_Side', LX + 30 * c + 62 * s, LY + 30 * s - 62 * c, SECOND + 150, 3.6, 620, strip=0, color=COLD)            # on the side one comes from, it reaches the front of the lever
 p.wall_lamp('', *pat(500, -590), SECOND + 158, YAW, light=False, length=90, high=0.5, slope=90, color=COLD)          # the same one beside the door that waits for the lever, see `pipe`
 p.wall_lamp('Second_Side', *pat(620, -1440), SECOND + 230, 30, light=False, length=120, trail=True, reach=900)
+p.wall_lamp('Second_Way', *d(157.4, 2940), SECOND + 230, 157.4 - 180, 9, 1400, 140, trail=True, reach=1000)
 p.ceiling_lamp('Exit', 7205, 0, HIGH + 200, 0, 7, 1000, 130, trail=True, reach=800)
 p.wall_lamp('Way_Out', 5770, 3330, SECOND + 230, 180, 7, 1000, 120, trail=True, reach=800)
 p.wall_lamp('Way_Out_Door', *d(ways[0] + 7.6, 2940), SECOND + 262, ways[0] + 187.6, 5.4, 1500, 120, color=COLD)       # so that one sees from the landing that there is a door before the ledge ends

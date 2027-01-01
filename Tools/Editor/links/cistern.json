@@ -113,7 +113,7 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 17.0
+      "delay": 11.5
      }
     },
     {
@@ -125,7 +125,7 @@
       "action": {
        "A": "MOVE_TO_END"
       },
-      "delay": 18.5
+      "delay": 13.0
      }
     }
    ]

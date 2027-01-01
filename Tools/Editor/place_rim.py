@@ -963,11 +963,15 @@ for i, (t, side) in enumerate(((0.55, -186), (0.8, 186))):
     x, y = (q[1][k] + (q[2][k] - q[1][k]) * t - d(q[3] - 90)[k] * side for k in (0, 1))
     if i:
         p.post_lamp('Bridge_1', x, y, BRIDGE_Z, q[3], 22, 2200, 260, trail=True, reach=900, air=(240, 0))
-    else:                                       # 5 m away from the other one, it is dead
-        top, (ax, ay) = BRIDGE_Z + 260 + 25, d(q[3] + 90)
-        p.add('Light', 'SM_LightStrip_Dead', x, y, top, yaw=q[3], scale=(1, 140 / 400, 0.6))          # hung as in post_lamp(), without its light
-        p.housing((x, y, top + 9.5), (0, 0, -1), (ax, ay, 0), q[3], 140, 0.5, 0, 0.0, -90.0)          # with its trough: a plain bar of rust looked like a plank
-        p.turned('Bridge/Things', x, y, top + 9, 9, 9, top + 9 - BRIDGE_Z, q[3])
+    else:                                       # 5 m away from the other one. Dark on the way there
+        p.post_lamp('Return_Bridge', x, y, BRIDGE_Z, q[3], 22, 2200, 260, trail='Return', reach=1100, air=(240, 0))
+# Whoever comes home at the end walks this way a second time, and all of its lamps are on already. So others between them wait for that, without power until the last lever
+p.trail_power.add('Return')
+p.wall_lamp('Return_Balcony', 3120, W - 60, 300, -90, 14, 1200, 140, trail='Return', reach=900)
+p.wall_lamp('Return_Stair', 1250, W - 60, Z + 260, -90, 16, 1700, 150, trail='Return', reach=1000)
+p.wall_lamp('Return_Ledge', -380, W - 60, Z + 330, -90, 20, 2000, 170, trail='Return', reach=1000, air=AIR)
+p.ceiling_lamp('Return_Mass', -2330, W - 145, Z + 150, 0, 9, 1100, 120, trail='Return', reach=900)
+p.wall_lamp('Return_East', -3700, W - 60, Z + 330, -90, 20, 2000, 170, trail='Return', reach=1000, air=AIR)
 p.lamp('Rim_Tray', *along(TO - 160, -60), TRAY + 250, 3.2, 1100, strip=0, color=COLD)
 p.wall_lamp('East_1', -4600, W - 60, Z + 330, -90, 22, 2200, 180, trail=True, reach=900, air=AIR)
 p.wall_lamp('Mass', -2780, W - 40, Z + 200, -90, 7, 900, 80, high=0.7, trail=True, reach=750)

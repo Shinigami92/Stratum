@@ -691,6 +691,9 @@
     },
     {
      "L": "Here_weights_2"
+    },
+    {
+     "L": "Here_weights_3"
     }
    ]
   ]
@@ -698,9 +701,20 @@
  "zones": [
   "Here_weights_0",
   "Here_weights_1",
-  "Here_weights_2"
+  "Here_weights_2",
+  "Here_weights_3"
  ],
- "without": {},
+ "without": {
+  "Here_weights_0": [
+   "deep"
+  ],
+  "Here_weights_1": [
+   "deep"
+  ],
+  "Here_weights_2": [
+   "deep"
+  ]
+ },
  "route": [
   "walk -12900 -4000 -50000",
   "walk -13840 -4000 -50000",

@@ -1,4 +1,4 @@
-"""Where walls meet floors: finds the joints along the way through a place and lays strips of dark and dirt on them (SM_Contact_Joint of build_kit_contact.py). Used by finish() in place_lib.py.
+"""What is only known when everything else stands in its place. hold_pipes(): brackets between pipes and walls. lay(): where walls meet floors: finds the joints along the way through a place and lays strips of dark and dirt on them (SM_Contact_Joint of build_kit_contact.py). Used by finish() in place_lib.py.
 
 Without them walls stand on floors as if they had been pushed together today. Rays start every meter of the way that the automatic player takes, in all directions. Where one hits a wall that
 comes up out of the same floor, the joint is followed to both sides in steps of half a meter, so it may be curved. Only scenery counts: a strip at a door would stay behind when it opens.
@@ -9,6 +9,46 @@ STEP = 50.0
 FADE = 45.0             # of an open end
 REACH = 1600.0          # so far from the way
 LONGEST = 900.0         # of one piece
+
+
+def hold_pipes(p, pipes):
+    """Brackets for pipes (SM_Pipe): each one reaches exactly from the pipe to what is behind it, and where nothing is behind it there is none. `pipes`: their rows.
+    Behind is the side -X of a pipe, as for its elbow. Returns how many it made."""
+    import unreal
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    labels = {a.get_path_name(): str(a.get_actor_label()) for a in p.scenery}
+    unseen = [a for a in p.scenery if labels[a.get_path_name()].startswith(('Clip', 'Contact', 'Fixed'))]
+    query, none = unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, unreal.DrawDebugTrace.NONE
+    made = 0
+    for x, y, z, yaw, pitch, roll, (sx, sy, sz) in pipes:
+        k, long = abs(sx), abs(sz) * 1000
+        if sx * sy * sz <= 0 or long < 100:
+            continue
+        place = unreal.Transform(location=[x, y, z], rotation=unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw))
+
+        def at(u, along):
+            """(distance, actor, normal) of what is behind the pipe, `u` beside the middle of the bracket"""
+            a, b = (unreal.MathLibrary.transform_location(place, unreal.Vector(d, 0, along + u)) for d in (-61 * k - 0.3, -61 * k - max(112 * k, 20.0)))
+            a, b = (unreal.Vector(*p.to_map(q.x, q.y, q.z)) for q in (a, b))
+            hit = unreal.SystemLibrary.line_trace_single(world, a, b, query, True, unseen, none, True)
+            if not hit:
+                return None
+            q = hit.to_tuple()
+            label = labels.get(q[9].get_path_name() if q[9] else '', '')
+            way = (b - a).normal()
+            return (q[3], q[3] + 61 * k + 0.3) if label and 'SM_Pipe' not in label and 'Elbow' not in label and q[7].dot(way) < -0.6 else None
+
+        n = max(1, round(long / (330 if k > 0.25 else 220)))
+        for i in range(n):
+            along = long * (i + 0.5) / n
+            found = [at(u, along) for u in (-16 * k, 0.0, 16 * k)]
+            if None in found or max(found)[0] < 2.5 or max(found)[0] - min(found)[0] > max(14 * k, 3.0):        # nothing there, or it lies against it
+                continue
+            far = max(found)[1]
+            foot = unreal.MathLibrary.transform_location(place, unreal.Vector(-far, 0, along))
+            p.add('Brackets', 'SM_Pipe_Bracket', foot.x, foot.y, foot.z, yaw=yaw, pitch=pitch, roll=roll, scale=((far - 58 * k) / 100, k, k))
+            made += 1
+    return made
 
 
 def lay(p):

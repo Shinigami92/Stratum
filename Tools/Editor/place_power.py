@@ -81,7 +81,7 @@ for x in (-1640, -1360):                    # and rests on the pillar. Flat enou
 
 into, frame_in = rp.door(IN, 190, x=0, y=0, base=F)
 out, frame_out = rp.door(IN, 0, x=0, y=0, base=F)
-views = [(-52.5, -37.5, 130, 420), (37.5, 52.5, 130, 420), (102.5, 107.5, 130, 420)]
+views = [(-52.5, -37.5, 130, 420), (37.5, 52.5, 130, 384), (102.5, 107.5, 130, 384)]         # two end behind the side of a ledge, otherwise there is a slit over its floor
 
 
 
@@ -295,8 +295,8 @@ for a, reach, z, yaw in ((172.0, 1100, 0, 81), (176.0, 1104, 0, 77), (173.9, 110
     p.rows('Station/Things', rp.thing('SM_Crate_Wood', *d(a, reach), F + z * h, yaw))
 for mesh in ('SM_Mist_Drum', 'SM_Mist_Drum_Cable'):                                 # new cable for the bundle. Its end lies on the floor
     p.add('Station/Things', mesh, *d(166.5, 1030), F, yaw=166.5 + 150, collide=mesh == 'SM_Mist_Drum')
-for a, reach, z, yaw in ((171.1, 1100, 1, 30), (174.1, 1101, 2, 0)):
-    p.add('Station/Things', 'SM_Power_Insulator', *d(a, reach), F + z * p.mesh('SM_Crate_Wood').get_bounding_box().max.z, yaw=yaw)
+for a, reach, z, yaw in ((171.84, 1100, 0, 30), (173.9, 1102, 1, 0)):               # they stand on the bottom of the crates, one beside the crate that lies on top
+    p.add('Station/Things', 'SM_Power_Insulator', *d(a, reach), F + z * p.mesh('SM_Crate_Wood').get_bounding_box().max.z + 1.8, yaw=yaw)
 for x, y, yaw, pitch in ((*d(143.5, 1000), -126, 94.1), (*d(144.5, 936), -118, 94.1), (*d(143.0, 1060), 0, 0)):          # they get thinner, so one that lies touches the floor with its first and its last disc
     p.add('Station/Things', 'SM_Power_Insulator', x, y, F + (15.9 if pitch else 0), yaw=yaw, pitch=pitch, collide=True)
 
@@ -606,6 +606,8 @@ AIR = (174, 110)                                # must not touch the wall: where
 for label, a, z, i in (('Ring_2', 236, Z0 + 320, 18), ('Ring_3', 283, -2460 + 320, 18), ('Ring_4', 362, -2700 + 320, 20), ('Ring_5', 407, -2660 + 320, 18),
                        ('Ring_6', 462, -2840 + 320, 18), ('Ring_7', 520, F + 330, 20)):
     p.wall_lamp(label, *d(a, WALL + 40), z, a, i * 1.15, 1650, 170, trail=True, reach=1100, air=AIR)         # not farther: they have no shadows, so they also shine through the wall onto the floor of the station
+for i, y in enumerate((4700, 2350)):           # along the walkway, where it was dark between the wall and the pillar
+    p.post_lamp(f'Pier_{i + 2}', -1500 + 186, y, Z0, 0, 18, 2100, 260, trail=True, reach=1000, air=(240, 0))
 p.trail_zones['Inside'] = ['Here_power_0', 'Here_power_1', 'Here_power_2']
 p.wall_lamp('Station_Door', *d(203, 1150), F + 330, 23, 3.6, 1300, 120, color=COLD)             # the one on the table has the shadows here
 p.wall_lamp('Station_Goal', *d(0, 1150), F + 455, 180, 5.9, 1500, 150, color=COLD)          # above the way out to the platform. The first thing to see from the entrance

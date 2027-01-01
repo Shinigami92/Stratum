@@ -526,9 +526,10 @@ def stand(x, y, z, yaw, wide=60.0, high=165.0, deep=40.0):
     p.turned('Way/Stands', x - c * deep / 2, y - s * deep / 2, z + 14, deep + 16, wide + 16, 18, yaw, collide=False)
 
 
-def strip(label, x, y, z, yaw, intensity, radius, color=WARM, glow=0, long=200):
-    """A lamp beside the way that hangs below something: dark until the player comes, see on_trail()."""
-    p.on_trail(label, 'SM_Lamp_Trail', (x, y, z + 18), (x, y, z), intensity, radius, yaw, -90.0, scale=(1.2, long / 400, 0.5), reach=1200)
+def strip(label, x, y, z, yaw, intensity, radius, long=200):
+    """A lamp beside the way below a beam that no ray finds: dark until the player comes, see on_trail(). `z`: the underside of the beam, `yaw`: across it."""
+    q = p.strip(None, (x, y, z), (0, 0, -1), yaw, long, 1.0, 0, True)
+    p.on_trail(label, 'SM_Lamp_Trail', q, (x, y, z - 30), intensity, radius, yaw, -90.0, scale=(1.2, long / 400, 0.5), reach=1200)
 
 
 # --- The walls of the crack -----------------------------------------------------------------------------
@@ -1049,6 +1050,7 @@ for i, (u, z) in enumerate(kit.SEATS):
             p.block('Way/Seats', x - 9, x + 9, y - 8, y + 8, low + 30, floor - 20, False)
         for x in (x0 + 26, x1 - 26):                    # they lead a stone into its place
             p.block('Way/Seats', x - 14, x + 14, *sorted((ROW_Y + side * 153, ROW_Y + side * 158)), floor - 12, floor + 46, False)
+            p.block('Way/Seats', x - 10, x + 10, *sorted((ROW_Y + side * 147, ROW_Y + side * 155)), floor - 11, floor - 3, False)
         p.turned('Way/Seats', (x0 + x1) / 2, y, (low + 126 + floor) / 2, math.hypot(172, floor - low - 150), 7, 8, 0, math.degrees(math.atan2(floor - low - 150, 172)) * (1 if i % 2 else -1), collide=False)
     for x in (x0 + 12, x1 - 12):
         p.block('Way/Seats', x - 8, x + 8, ROW_Y - 126, ROW_Y + 126, floor - 20, floor - 4, False)
@@ -1275,13 +1277,13 @@ p.wall_lamp('Lift_Low', 3385, 8800, L1 + 250, 180, 18, 1600, 160, trail=True, re
 stand(3400, 8800, L1, 180, 220, 320)
 p.post_lamp('Yard_2', 1642, 7540, YARD, 0, 22, 1600, 280, trail=True, reach=1200)
 p.post_lamp('Dock', 1120, 3570, HIGH, 135, 24, 1800, 260, trail=True, reach=1200)
-strip('Row', 480, 7490, HIGH + L3_STEP + 270, 90, 14, 1500)
+strip('Row', 480, 7211, HIGH + L3_STEP + 301, 90, 14, 1500)               # below the first beam of the first empty cell
 p.post_lamp('Crossing_W', 850, 9990, HIGH + L3_STEP, -45, 24, 1900, 260, trail=True, reach=1400)
 p.post_lamp('Crossing_E', 2960, 9330, HIGH, 135, 24, 1900, 260, trail=True, reach=1400)
 p.post_lamp('Landing_1', 3440, 12080, HIGH + 500, 180, 22, 1700, 260, trail=True, reach=1200)
 p.post_lamp('Landing_2', 2560, 14945, SITE, 0, 22, 1700, 260, trail=True, reach=1200)
 p.post_lamp('Goal', 850, 14950, GOAL, 45, 9.9, 1700, 260, color=COLD)
-strip('Lookout', STAND[0], 13444, LOOK + 300, 90, 14, 1300, long=250)
+strip('Lookout', STAND[0], 13444, LOOK + 324, 90, 14, 1300, long=250)
 p.post_lamp('West_2', 310, 16340, UPPER, -45, 20, 1700, 260, trail=True, reach=1200)
 p.wall_lamp('', WALK_EAST - 62, ey - 206, ez + 170, 180, length=110, slope=90, color=COLD)                  # beside the door, not in one's face
 p.wall_lamp('', WALK_EAST - 62, ey + 206, ez + 170, 180, length=110, slope=90, color=COLD)

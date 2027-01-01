@@ -124,7 +124,8 @@ for end, (x, y, z) in TRAIN.items():
     # A cabin that stands still, exactly like the other one
     for name in ('Deck', 'Cabin', 'Trim', 'Seats', 'Lights', 'Hull', 'Lights_Front'):
         a = stay(p.single(f'Ring_Cabin_{end}_{name}', f'SM_Maglev_{name}', x, y, z, folder='Train', scale=(AHEAD, 1, 1), only_seen=name in ('Trim', 'Lights', 'Hull', 'Lights_Front')))
-        a.static_mesh_component.set_editor_property('cast_shadow', False)
+        if name not in ('Trim', 'Seats'):           # only what one walks past inside throws a shadow in the lamp of the player. The shell around it has nothing behind it that one sees
+            a.static_mesh_component.set_editor_property('cast_shadow', False)
     a = stay(p.single(f'Ring_Cabin_{end}_Caps', 'SM_Ring_Caps', x, y, z, folder='Train'))
     a.static_mesh_component.set_editor_property('cast_shadow', False)
     for i, dx in enumerate((-190, 190)):
@@ -163,7 +164,7 @@ for end in TRAIN:
 
 BX, DOOR_B = 12600, RY + PIPE               # the bridge and the first door
 AX, DOOR_A = 11600, RY - PIPE               # the way into the wall, on the other side
-p.add('Pipe/Gates', 'SM_Ring_Gate', BX, DOOR_B, RZ, collide=True)
+p.add('Pipe/Gates', 'SM_Ring_Gate_Thin', BX, DOOR_B, RZ, collide=True)         # behind its door the train goes by, see THIN in build_kit_ring.py
 p.add('Pipe/Gates', 'SM_Ring_Gate', AX, DOOR_A, RZ, yaw=180, collide=True)
 p.ledge('Pipe/Balcony', '-y', DOOR_B, BX - 360, BX + 360, RZ, 430, every=240)
 p.ledge('Pipe/Landing', '+y', DOOR_A, BX - 360, BX + 360, RZ, 430, every=240)
@@ -725,7 +726,7 @@ music = p.spawn(unreal.StratumMusicMoment, 'Ring_Music', f'{p.tag}/Mechanisms', 
 p.put(music, music='Music_Ring', volume=1.0, fade_in=0.0, duck=0.65)
 p.lever('Lever_Ring', LVX, LVY, LOWER + 125, kit.STAND[2] - 90,
         [(L('Ring_Music'), ACT.POWER_ON, 0.0), *((L(label), ACT.POWER_ON, at) for label, at in steps), (L('Ring_Home_Stool'), ACT.MOVE_TO_END, 0.0),
-         (L('Lift_Home'), ACT.POWER_ON, 43.6), (L('Lift_Home_Lamp'), ACT.POWER_ON, 43.6), (L('Row_Home'), ACT.POWER_ON, 43.6), (L('Lift_Home'), ACT.MOVE_TO_END, 44.4)])
+         (L('Lift_Home'), ACT.POWER_ON, 43.6), (L('Lift_Home_Lamp'), ACT.POWER_ON, 43.6), (L('Row_Home'), ACT.POWER_ON, 43.6), (L('Rim_Trail_Return'), ACT.POWER_ON, 43.6), (L('Lift_Home'), ACT.MOVE_TO_END, 44.4)])
 # The card comes at home, in the first room, see place_cell.py. Whoever stays on the pier has the lamps and the music
 
 # --- 11. Sound, zones -----------------------------------------------------------------------------------------------------------------------------

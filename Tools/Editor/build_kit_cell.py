@@ -191,6 +191,17 @@ def shelf():
     return s
 
 
+def shelf_solid():
+    """Every board by itself, so that things stand on them. The same numbers as in shelf()."""
+    r = random.Random(11)
+    s = Round()
+    for y in (-79, 79, 4):
+        s.box(3, y, 86, 4, 8, 172, roll=r.uniform(-0.6, 0.6))
+    for z in SHELVES:
+        s.box(17, 0, z, 27, 168, 3, roll=r.uniform(-0.8, 0.8), yaw=r.uniform(-0.5, 0.5))
+    return s
+
+
 def tins():
     """In rows, the way somebody does it who has a lot of time."""
     r = random.Random(4)
@@ -512,7 +523,7 @@ def add_flat(name, shape, mat, **more):
 
 add('SM_Cell_Stove', stove(), metal, collision=Round().box(0, 0, 42, 62, 60, 84), thin=2.0)
 add_flat('SM_Cell_Stove_Glow', stove_glow(), embers_material('M_Cell_Embers'))
-add('SM_Cell_Shelf', shelf(), wood, collision=Round().box(16, 0, 86, 30, 168, 172), thin=2.0)
+add('SM_Cell_Shelf', shelf(), wood, collision=shelf_solid(), thin=2.0)
 add('SM_Cell_Tins', tins(), enamel)
 add('SM_Cell_Boards', boards(), wood, collision=Round().box(0, 0, 4, 256, 166, 7.8))
 add_flat('SM_Cell_Days', days(), chalk)

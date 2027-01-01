@@ -88,7 +88,8 @@ def at(angle, reach):
 def tins(label, x, y, yaw, seed):
     """On a shelf of build_kit_cell.py, in rows, the way somebody does it who has a lot of time. All of them can be taken. None stands on another one: that one would stay in the air."""
     boards = random.Random(11)              # as in shelf() there: how crooked its boards are
-    boards.uniform(-0.6, 0.6), boards.uniform(-0.6, 0.6)
+    for _ in range(3):
+        boards.uniform(-0.6, 0.6)
     mine, c, s, n = random.Random(seed), math.cos(math.radians(yaw)), math.sin(math.radians(yaw)), 0
     for z, first, last, gap in ((52, -72, 74, 0.35), (102, -74, 30, 0.4), (152, -40, 72, 0.45)):
         lean, _ = boards.uniform(-0.8, 0.8), boards.uniform(-0.5, 0.5)

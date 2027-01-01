@@ -49,7 +49,9 @@ Logs: `Saved/Logs/Stratum.log`. Check it for errors and warnings after every run
 ## Working rules
 
 - Compile after each C++ change and check the log. Verify in the editor before calling something done.
-- Test only what a change can break, see the table in `CONTRIBUTING.md` ("What a change needs"). Everything only before a release.
+- Test only what a change can break, see the table in `CONTRIBUTING.md` ("What a change needs").
+- Asked for a release: read `docs/RELEASE.md` first and follow it step by step. It says what to run, what not to run again, and which commands are for the user.
+- The PC is also what the user plays and works on. Say before anything longer than a few minutes how long it takes, and run it with a low priority.
 - VR results need a person in the headset: write exact steps and what to look for, then wait.
 - Ask before adding plugins or marketplace content, and before large deletions.
 - Commit finished work yourself: compiled, tested as far as the change needs it, and `git status` looked through. One commit per topic, message like `feat: ...`, `fix: ...`, `docs: ...`, without spoilers and without attribution lines.

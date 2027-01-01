@@ -68,9 +68,11 @@ powershell -ExecutionPolicy Bypass -File Tools\play.ps1           # in VR, with 
 
 ### The download for players
 
-`Tools/release.sh 0.1.0` after `Tools/package.sh` makes `Saved/Release/Stratum-0.1.0.zip`: a Shipping build without debug files, with one file to start on the screen and one for VR. It stops if the package contains engine plugins that Epic does not allow to give away, or if the zip file has 2 GiB or more, which GitHub does not take as one file of a release.
+How a release is made, step by step: [`docs/RELEASE.md`](docs/RELEASE.md). `Tools/release_round.sh 0.1.0` makes the download and tests it shortly on this PC, all other tests play on GitHub's machines with the same file.
 
-The flat version with ray tracing is a second build with settings of its own (`Config/Custom/RayTracing`). `Tools/package_rays.sh` after `Tools/package.sh` puts it into the package, and `Tools/release.sh` takes it into the same zip file. Both together have 1.76 GiB. In 0.2.0 it still was a file of its own. Without it the menu says that the files are missing.
+The steps by hand: `Tools/release.sh 0.1.0` after `Tools/package.sh` makes `Saved/Release/Stratum-0.1.0.zip`: a Shipping build without debug files, with one file to start on the screen and one for VR. It stops if the package contains engine plugins that Epic does not allow to give away, or if the zip file has 2 GiB or more, which GitHub does not take as one file of a release.
+
+The flat version with ray tracing is a second build with settings of its own (`Config/Custom/RayTracing`). `Tools/package_rays.sh` after `Tools/package.sh` puts it into the package, and `Tools/release.sh` takes it into the same zip file. Both together have 1.79 GiB. In 0.2.0 it still was a file of its own. Without it the menu says that the files are missing.
 
 ## Rules for files
 
@@ -86,7 +88,7 @@ The flat version with ray tracing is a second build with settings of its own (`C
 - Both targets compile (`Tools/build.sh` and `Tools/build.sh Stratum`).
 - If you could not test something, for example in a headset, say so. That is fine.
 - The automatic player still gets through what the change can break. Not more: walking all places alone takes 24 minutes, 7 with `RENDER=0`.
-- `RENDER=0` before `Tools/run_strata.sh`, `Tools/run_route.sh` or `Tools/test_level.sh` draws nothing. The walk and the report are the same, 8 games fit beside each other (about 32 GB of memory). Use it when only the way through matters. Whatever changes the look needs the pictures, so leave it out there, and also before a release.
+- `RENDER=0` before `Tools/run_strata.sh`, `Tools/run_route.sh` or `Tools/test_level.sh` draws nothing. The walk and the report are the same, 8 games fit beside each other (about 32 GB of memory). Use it when only the way through matters. Whatever changes the look needs the pictures, so leave it out there.
 
 | Changed | Test |
 |---|---|
@@ -105,4 +107,5 @@ The flat version with ray tracing is a second build with settings of its own (`C
 | Walls, large scenery | `Tools/check_holes.sh <label> <recording>`: looks for holes in the world along a recorded playthrough |
 | Code that all places share | `Tools/test_level.sh`, then one place of every kind that uses it, see [`TEST_PLACES.md`](docs/spoilers/TEST_PLACES.md) (spoilers) |
 | Saving, loading, what a mechanism remembers | `MAP=L_Strata Tools/run_save_check.sh <name> -StratumNoEnding` with the files `Tools/strata_save_*` |
-| Before a release | All of it, then the packaged game. Also compare the benchmark for players with the hardest spots of the game again |
+| All places at once, many changes together | `python Tools/packaged_tests.py Saved/StagedBuilds/Windows Saved/Round/all walks+loops+checks+saves 8 --blind` after `Tools/package.sh`: the packaged game without drawing, 8 at a time, about 5 minutes |
+| Before a release | [`docs/RELEASE.md`](docs/RELEASE.md). Not everything again: what this table asks for belongs to the change itself |

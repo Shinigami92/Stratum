@@ -5,7 +5,7 @@
 
 What comes next, in the suggested order. Design and decisions are in `../DESIGN.md`, rules in `CLAUDE.md`. Remove items when they are done.
 
-**State (2026-12-31):** version 0.2.0 is on GitHub, built from `d7bfad250`. Next is the full run of the user in the headset with it, list in `HEADSET_SPOTS.md`. What it shows goes into 0.2.1, everything else that is left is in section 17.
+**State (2027-01-01):** version 0.2.1 is on GitHub, built from `e6b4cb775`: what the full run of the user in the headset with 0.2.0 showed. Next is a look at it in the headset, list in `HEADSET_SPOTS.md`. What is left is in sections 17 and 18.
 
 `L_Strata` is the world: one continuous map of 22 places in six strata, from the first door through machines, cisterns, a layer that is still growing and the mist to the planet, and back to the first door. About two hours, confirmed by the first playthrough. Route and build: `WORLD_ROUTE.md`, reasons: `WORLD_PLAN.md`, ways back and far views: `WORLD_LOOPS.md`, measurements and decisions: `WORLD_PROGRESS.md`. `L_World`, `L_Demo` and the older test maps stay in the project for comparison. They are not in the download any more, and the editor opens `L_Test` (user, 2026-12-26).
 
@@ -416,8 +416,8 @@ From Claude, checked against the recording of the first playthrough. The user wa
 - [ ] The zip file stays below 2 GiB, the most that GitHub takes per file of a release. `Tools/release.sh` prints the size and fails above the limit. 0.2.0 had two files, 1.00 GiB and 0.99 GiB for ray tracing. Since 2026-12-31 everything is in one, with 1.76 GiB: the plugin `NNEDenoiser` is off, whose models only the path tracer uses (227 MiB in both builds). The older maps are out of the package since 2026-12-26, which saved 76 MB.
 - [ ] Only if it goes over the limit again: the build for ray tracing becomes a patch on top of the normal one, not a whole game of its own (decided by the user on 2026-12-31). About 340 MiB of the content and 80 MiB of programs are the same in both, byte for byte, so together they would have about 1.35 GiB and still fit into one file. If even that is too much, the patch gets the second zip file. Not tried yet.
 - [ ] The round in the headset, first two tables of `HEADSET_SPOTS.md`. 0.2.0 went out without it, decided by the user: a 0.x version may have minor problems.
-- [ ] Benchmark for players: compare it with the hardest spots again (`DESIGN.md`), and run it once in the Shipping build. Does its page still name the limit there? Compared on 2027-01-01 for 0.2.1: still a little heavier than the game, 10.5 against 9.0 ms in stereo and 15.5 against 13.6 ms with ray tracing.
-- [ ] Everything the automatic player can test: all places with both pawns, all loops, saving, menu, stray, then the packaged game. With 6 or more games drawing beside each other, two checks run out of time that are fine alone: the HDR page of the menu test (420 s), and loop `L4`, whose door waits until the place behind it is loaded.
+- [ ] The way to a release is in [`RELEASE.md`](../RELEASE.md).
+- [ ] Small: with 30 or 45 frames per second the spanner at the start of `weights` gets caught when a VR hand takes it, and slips out. With 60, 72 and 90 it does not (2027-01-01, `Walk_VR_weights`). One takes it again and it works.
 
 ## Known weak points
 

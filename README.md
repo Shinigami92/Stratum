@@ -25,7 +25,7 @@ It is a work in progress: the way through is complete, looks, sound and controls
 
 The target is 90 frames per second in VR on this PC. It has not been tested on any other, so there are no minimum requirements yet.
 
-The game itself used up to about 4.6 GB of memory and 2.9 GB of graphics memory there, measured in five large places at the resolution of the Steam Frame, without SteamVR. The download has about 1.1 GB, and the one for ray tracing another 1.1 GB.
+The game itself used up to about 4.6 GB of memory and 2.9 GB of graphics memory there, measured in five large places at the resolution of the Steam Frame, without SteamVR. The download has about 1.9 GB, ray tracing for the screen included.
 
 ## Play it
 
@@ -33,11 +33,11 @@ The game itself used up to about 4.6 GB of memory and 2.9 GB of graphics memory 
 2. To play on the screen, with mouse and keyboard or a gamepad: `Stratum on screen.bat`.
 3. To play in VR: start SteamVR, then `Stratum in VR.bat`.
 
-For ray tracing on the screen, also download the zip file with `ray-tracing` in its name, and put its folder `RayTracing` beside `Stratum.exe`. The menu turns it on, under "Graphics".
+Ray tracing on the screen is part of the same download. The menu turns it on, under "Graphics".
 
 Windows may warn about an unknown publisher, because the game is not signed. "More info" and "Run anyway" start it.
 
-The game saves by itself and goes on from the last light you reached. All keys and buttons are in the menu under "Controls", where they can be changed. The menu is in English and German. It has the comfort settings for VR: teleport or smooth movement, turning in steps or smoothly, the direction of walking, the dead zone of the sticks, dark edges, calm rides, playing seated. "Always run" and the brightness work everywhere. On the screen there is also HDR, and ray tracing for graphics cards that support it.
+The game saves by itself and goes on from the last light you reached. All keys and buttons are in the menu under "Controls", where they can be changed. The menu is in English and German. It has the comfort settings for VR: teleport or smooth movement, turning in steps or smoothly, the direction of walking, the dead zone of the sticks, dark edges, calm rides, playing seated. How to run (while held, on and off or always, in VR also with the right stick) and the brightness can be chosen everywhere. On the screen there is also HDR, and ray tracing for graphics cards that support it.
 
 **Let's Plays are absolutely welcome and wanted**, as videos or live, with ads and sponsors too. You don't have to ask. Show as much of the game as you like, viewers decide for themselves how far they watch. Only please **keep spoilers out of titles and thumbnails**, because people see those without choosing to. Please link to <https://github.com/Shinigami92/Stratum> in the description, and add your playthrough to the [list of Let's Plays](docs/LETS_PLAYS.md).
 
